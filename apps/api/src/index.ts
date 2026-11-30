@@ -1,0 +1,168 @@
+import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import { swaggerUI } from '@hono/swagger-ui'
+import { cors } from 'hono/cors'
+import { HTTPException } from 'hono/http-exception'
+import { secureHeaders } from 'hono/secure-headers'
+
+import { createAuth } from './auth'
+import type { AuthBindings } from './auth'
+import { sleepApp } from './sleep'
+import { booksApp } from './books'
+import { itemsApp } from './items'
+import { mealsApp, cookingApp } from './meals'
+import { getCloudflareUsage } from './cloudflare-usage'
+import { releasesApp } from './releases'
+import { trustedOrigins } from './origins'
+import { photosApp } from './record-photos'
+import type { PhotoBindings } from './record-photos'
+import { checkAllReleases } from './release-watch'
+
+type Bindings = PhotoBindings
+
+const app = new OpenAPIHono<{ Bindings: Bindings }>()
+
+// Resources stay with this origin, except photos (record-photos.ts), which
+// the web app on the same site shows.
+app.use('*', secureHeaders({ crossOriginResourcePolicy: false }))
+app.use('*', async (c, next) => {
+  await next()
+  if (!c.res.headers.has('Cross-Origin-Resource-Policy'))
+    c.header('Cross-Origin-Resource-Policy', 'same-origin')
+})
+
+app.use(
+  '/api/*',
+  cors({
+    credentials: true,
+    origin: (origin, c) => {
+      return trustedOrigins(c.env).includes(origin) ? origin : null
+    },
+  }),
+)
+
+app.use('/api/auth/*', async (c, next) => {
+  const origin = c.req.header('Origin')
+  if (origin && !trustedOrigins(c.env).includes(origin)) {
+    return c.json({ error: 'Untrusted origin' }, 403)
+  }
+
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
+    return next()
+  }
+
+  const ip = c.req.header('CF-Connecting-IP') ?? 'unknown'
+  const { success } = await c.env.AUTH_RATE_LIMITER.limit({
+    key: `${ip}:${c.req.path}`,
+  })
+  if (!success) {
+    c.header('Retry-After', '60')
+    return c.json({ error: 'Too many requests' }, 429)
+  }
+
+  return next()
+})
+
+app.all('/api/auth/*', (c) => createAuth(c.env).handler(c.req.raw))
+app.use('/api/v1/*', async (c, next) => {
+  const origin = c.req.header('Origin')
+  const mutatesState = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)
+  if (mutatesState && origin && !trustedOrigins(c.env).includes(origin)) {
+    return c.json({ error: 'Untrusted origin' }, 403)
+  }
+  return next()
+})
+app.route('/api/v1/sleep', sleepApp)
+app.route('/api/v1/books', booksApp)
+app.route('/api/v1/items', itemsApp)
+app.route('/api/v1/meals', mealsApp)
+app.route('/api/v1/cooking', cookingApp)
+app.route('/api/v1/releases', releasesApp)
+app.route('/api/v1/photos', photosApp)
+
+const healthRoute = createRoute({
+  method: 'get',
+  path: '/api/v1/health',
+  responses: {
+    200: {
+      content: {
+        'application/json': {
+          schema: z.object({ status: z.literal('ok') }),
+        },
+      },
+      description: 'The API is available',
+    },
+  },
+})
+
+app.openapi(healthRoute, (c) => c.json({ status: 'ok' as const }))
+
+app.get('/api/v1/cloudflare/usage', async (c) => {
+  const auth = createAuth(c.env)
+  const session = await auth.api.getSession({ headers: c.req.raw.headers })
+  if (!session) return c.json({ error: 'Unauthorized' }, 401)
+
+  try {
+    const usage = await getCloudflareUsage(c.env)
+    return c.json(usage)
+  } catch (error) {
+    const notConfigured =
+      error instanceof Error &&
+      error.message === 'CLOUDFLARE_ANALYTICS_NOT_CONFIGURED'
+    console.error('Unable to load Cloudflare usage', error)
+    return c.json(
+      { error: notConfigured ? 'Not configured' : 'Unable to load usage' },
+      notConfigured ? 503 : 502,
+    )
+  }
+})
+
+app.doc('/api/v1/openapi.json', {
+  openapi: '3.1.0',
+  info: {
+    title: 'shizuku86 API',
+    version: '0.1.0',
+  },
+})
+
+// The same document to read and try in a browser. Reads work with the
+// signed-in session on this origin; changes are refused here by the origin
+// check above, since this page is not one of the web app's origins.
+app.get('/api/v1/docs', swaggerUI({ url: '/api/v1/openapi.json' }))
+
+app.onError((error, c) => {
+  if (error instanceof HTTPException) return error.getResponse()
+
+  console.error(
+    JSON.stringify({
+      event: 'unhandled_api_error',
+      message: error.message,
+      method: c.req.method,
+      path: c.req.path,
+      rayId: c.req.header('CF-Ray') ?? null,
+      stack: error.stack,
+    }),
+  )
+  return c.json({ error: 'Internal server error' }, 500)
+})
+
+/** Daily cron (see `triggers` in wrangler.jsonc): look for new releases. */
+async function scheduled(
+  _controller: ScheduledController,
+  env: Bindings,
+  ctx: ExecutionContext,
+) {
+  ctx.waitUntil(
+    checkAllReleases(env).catch((error: unknown) => {
+      console.error(
+        JSON.stringify({
+          event: 'release_check_failed',
+          message: error instanceof Error ? error.message : String(error),
+        }),
+      )
+    }),
+  )
+}
+
+// Keep the Hono app as the default export (tests call `app.request`) and add
+// the cron handler next to its `fetch`.
+export default Object.assign(app, { scheduled })

@@ -1,0 +1,1 @@
+ALTER TABLE `book_copy` ADD `price_status` text;

@@ -1,0 +1,60 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shizuku86-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "api.shizuku86.com",
+      "custom_domain": true,
+    },
+  ],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+  },
+  "vars": {
+    "API_ORIGIN": "https://api.shizuku86.com",
+    "AUTH_SIGN_UP_ENABLED": "false",
+    "CLOUDFLARE_ACCOUNT_ID": "8d1370b8e98c2f341f425b6357696fce",
+    "CLOUDFLARE_D1_DATABASE_ID": "f4fdd95e-1324-49ef-972b-cb811e89da60",
+    "ENVIRONMENT": "production",
+    "PASSKEY_RP_ID": "shizuku86.com",
+    "WEB_ORIGIN": "https://home.shizuku86.com",
+  },
+  "ratelimits": [
+    {
+      "name": "AUTH_RATE_LIMITER",
+      "namespace_id": "8601",
+      "simple": {
+        "limit": 10,
+        "period": 60,
+      },
+    },
+  ],
+  // Daily new-release check at 06:00 JST (src/release-watch.ts).
+  "triggers": {
+    "crons": ["0 21 * * *"],
+  },
+  // Names each deploy, so cached library answers are dropped when the
+  // API's answers may have changed shape (src/library-revision.ts).
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA",
+  },
+  // Photos of meal and cooking records; private, served by the API only.
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "shizuku86-home-media",
+    },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shizuku86-home",
+      "database_id": "f4fdd95e-1324-49ef-972b-cb811e89da60",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

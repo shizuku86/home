@@ -1,0 +1,1 @@
+ALTER TABLE `book` ADD `amazon_product_url` text;

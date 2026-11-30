@@ -1,0 +1,12 @@
+# The default rules, plus an allowlist for the public domain name that the
+# generic-api-key rule reads as a key. Only these exact settings are allowed:
+# any other value under these names is still reported.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public domain name in settings, not a secret"
+regexTarget = "line"
+regexes = [
+  '''(PASSKEY_RP_ID|ZAP_AUTH_HEADER_SITE)["']?\s*[:=]\s*["']?shizuku86\.com\b''',
+]

@@ -1,0 +1,205 @@
+name: Staging gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      force:
+        type: boolean
+        default: true
+
+concurrency:
+  group: staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  staging-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: staging
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_API_TOKEN }}
+      STAGING_AUTH_ALLOWED_EMAIL: ${{ secrets.STAGING_AUTH_ALLOWED_EMAIL }}
+      STAGING_AUTH_PASSWORD: ${{ secrets.STAGING_AUTH_PASSWORD }}
+      STAGING_API_ORIGIN: https://api-staging.shizuku86.com
+      STAGING_WEB_ORIGIN: https://home-staging.shizuku86.com
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Decide whether this PR requires the security staging gate
+        id: scope
+        shell: bash
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          FORCE: ${{ inputs.force }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          required=false
+          reason="normal feature change"
+          # ZAP takes about 19 minutes, so it only runs for changes to the
+          # attack surface or when explicitly requested.
+          zap=false
+          if [[ "$EVENT_NAME" != "pull_request" || "$FORCE" == "true" ]]; then required=true; reason="manual or reusable run"; fi
+          if [[ "$HEAD_REF" == security-* ]]; then required=true; zap=true; reason="security remediation branch"; fi
+          if [[ ",$LABELS," == *,security-staging,* ]]; then required=true; zap=true; reason="security-staging label"; fi
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            # Three dots: only this PR's own changes since it branched. A plain
+            # base..head diff of a branch that is behind main would also list
+            # files other PRs changed on main and trigger staging and ZAP.
+            mapfile -t changed_files < <(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+            if [[ "$(node scripts/requires-staging.mjs "${changed_files[@]}")" == "true" ]]; then
+              required=true
+              reason="security-sensitive files changed"
+            fi
+            if [[ "$(node scripts/requires-staging.mjs --zap "${changed_files[@]}")" == "true" ]]; then
+              zap=true
+              reason="attack surface changed"
+            fi
+          fi
+          echo "required=$required" >> "$GITHUB_OUTPUT"
+          echo "zap=$zap" >> "$GITHUB_OUTPUT"
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          if [[ "$required" == "false" ]]; then echo "Normal feature PR: staging skipped for speed."; else echo "Staging required: $reason (ZAP: $zap)"; fi
+      - uses: pnpm/action-setup@v4
+        if: steps.scope.outputs.required == 'true'
+        with:
+          run_install: false
+      - uses: actions/setup-node@v6
+        if: steps.scope.outputs.required == 'true'
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - if: steps.scope.outputs.required == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Verify staging secrets and exact targets
+        if: steps.scope.outputs.required == 'true'
+        shell: bash
+        run: |
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$STAGING_AUTH_ALLOWED_EMAIL"
+          test -n "$STAGING_AUTH_PASSWORD"
+          test "$STAGING_API_ORIGIN" = "https://api-staging.shizuku86.com"
+          test "$STAGING_WEB_ORIGIN" = "https://home-staging.shizuku86.com"
+      - name: Find or create the isolated staging database
+        if: steps.scope.outputs.required == 'true'
+        id: database
+        shell: bash
+        run: |
+          database_id="$(pnpm --filter @shizuku86/api exec wrangler d1 list --json | jq -r '.[] | select(.name == "shizuku86-home-staging") | .uuid' | head -n 1)"
+          if [[ -z "$database_id" ]]; then
+            pnpm --filter @shizuku86/api exec wrangler d1 create shizuku86-home-staging --location apac
+            database_id="$(pnpm --filter @shizuku86/api exec wrangler d1 list --json | jq -r '.[] | select(.name == "shizuku86-home-staging") | .uuid' | head -n 1)"
+          fi
+          test -n "$database_id"
+          echo "database_id=$database_id" >> "$GITHUB_OUTPUT"
+      - name: Render bootstrap and locked staging configurations
+        if: steps.scope.outputs.required == 'true'
+        env:
+          STAGING_D1_DATABASE_ID: ${{ steps.database.outputs.database_id }}
+        shell: bash
+        run: |
+          STAGING_AUTH_SIGN_UP_ENABLED=true node scripts/render-staging-config.mjs apps/api/wrangler.staging.jsonc apps/api/wrangler.staging.bootstrap.jsonc
+          STAGING_AUTH_SIGN_UP_ENABLED=false node scripts/render-staging-config.mjs apps/api/wrangler.staging.jsonc apps/api/wrangler.staging.generated.jsonc
+      - name: Migrate and reset staging D1
+        if: steps.scope.outputs.required == 'true'
+        shell: bash
+        run: |
+          pnpm --filter @shizuku86/api exec wrangler d1 migrations apply DB --remote --config wrangler.staging.generated.jsonc
+          pnpm --filter @shizuku86/api exec wrangler d1 execute DB --remote --file ../../scripts/reset-staging.sql --config wrangler.staging.generated.jsonc
+      - name: Deploy temporary signup-enabled staging API
+        if: steps.scope.outputs.required == 'true'
+        run: pnpm --filter @shizuku86/api exec wrangler deploy --minify --config wrangler.staging.bootstrap.jsonc
+      - name: Configure staging-only API secrets
+        if: steps.scope.outputs.required == 'true'
+        env:
+          BETTER_AUTH_SECRET: ${{ secrets.STAGING_BETTER_AUTH_SECRET }}
+        shell: bash
+        run: |
+          test -n "$BETTER_AUTH_SECRET"
+          jq -n --arg email "$STAGING_AUTH_ALLOWED_EMAIL" --arg secret "$BETTER_AUTH_SECRET" '{AUTH_ALLOWED_EMAIL: $email, BETTER_AUTH_SECRET: $secret}' |
+            pnpm --filter @shizuku86/api exec wrangler secret bulk --config wrangler.staging.bootstrap.jsonc
+      - name: Seed disposable account and test data
+        if: steps.scope.outputs.required == 'true'
+        env:
+          SEED_STAGING: 'true'
+        run: node scripts/staging-session.mjs
+      - name: Lock signup and deploy final staging API
+        if: steps.scope.outputs.required == 'true'
+        run: pnpm --filter @shizuku86/api exec wrangler deploy --minify --config wrangler.staging.generated.jsonc
+      - name: Build staging web against staging API
+        if: steps.scope.outputs.required == 'true'
+        env:
+          VITE_API_URL: https://api-staging.shizuku86.com
+        shell: bash
+        run: |
+          cp apps/web/wrangler.staging.jsonc apps/web/wrangler.jsonc
+          pnpm --filter @shizuku86/web run build
+      - name: Deploy staging web
+        if: steps.scope.outputs.required == 'true'
+        run: pnpm --filter @shizuku86/web exec wrangler deploy --config dist/server/wrangler.json
+      - name: Verify isolated staging endpoints
+        if: steps.scope.outputs.required == 'true'
+        shell: bash
+        run: |
+          curl --fail --retry 5 --retry-delay 5 "$STAGING_API_ORIGIN/api/v1/health"
+          curl --fail --retry 5 --retry-delay 5 --head "$STAGING_WEB_ORIGIN"
+      - name: Install Chromium
+        if: steps.scope.outputs.required == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run authenticated staging browser test
+        if: steps.scope.outputs.required == 'true'
+        env:
+          E2E_BASE_URL: https://home-staging.shizuku86.com
+        run: pnpm exec playwright test e2e/authenticated-staging.spec.ts
+      - name: Rate-limited authenticated ZAP web scan
+        if: steps.scope.outputs.required == 'true' && steps.scope.outputs.zap == 'true' && github.event_name == 'pull_request'
+        uses: zaproxy/action-full-scan@3c58388149901b9a03b7718852c5ba889646c27c # v0.13.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          docker_name: ghcr.io/zaproxy/zaproxy:stable
+          target: https://home-staging.shizuku86.com
+          cmd_options: >-
+            -m 2 -T 5 -s
+            -z "-config scanner.threadPerHost=1 -config scanner.delayInMs=250
+            -config scanner.maxScanDurationInMins=12 -config scanner.maxRuleDurationInMins=2
+            -config scanner.maxAlertsPerRule=20"
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap-security-pr-web
+      - name: Preserve ZAP web report
+        if: steps.scope.outputs.required == 'true' && steps.scope.outputs.zap == 'true' && github.event_name == 'pull_request'
+        run: mv report_json.json zap-web.json
+      - name: Rate-limited authenticated ZAP API scan
+        if: steps.scope.outputs.required == 'true' && steps.scope.outputs.zap == 'true' && github.event_name == 'pull_request'
+        uses: zaproxy/action-api-scan@5158fe4d9d8fcc75ea204db81317cce7f9e5453d # v0.10.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          docker_name: ghcr.io/zaproxy/zaproxy:stable
+          target: https://api-staging.shizuku86.com/api/v1/openapi.json
+          format: openapi
+          cmd_options: >-
+            -T 5 -s
+            -z "-config scanner.threadPerHost=1 -config scanner.delayInMs=250
+            -config scanner.maxScanDurationInMins=12 -config scanner.maxRuleDurationInMins=2
+            -config scanner.maxAlertsPerRule=20"
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap-security-pr-api
+      - name: Preserve ZAP API report
+        if: steps.scope.outputs.required == 'true' && steps.scope.outputs.zap == 'true' && github.event_name == 'pull_request'
+        run: mv report_json.json zap-api.json
+      - name: Block verified high-risk findings
+        if: steps.scope.outputs.required == 'true' && steps.scope.outputs.zap == 'true' && github.event_name == 'pull_request'
+        run: node scripts/zap-severity-gate.mjs security/zap-exceptions.json zap-web.json zap-api.json

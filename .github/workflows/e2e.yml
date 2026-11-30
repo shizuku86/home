@@ -1,0 +1,50 @@
+name: E2E
+
+on:
+  # Called by deploy.yml after the production deploy job succeeds, so it
+  # never runs for a deploy that was skipped.
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit that was deployed
+        required: true
+        type: string
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-production
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Run production smoke tests
+        run: pnpm exec playwright test e2e/smoke.spec.ts
+        env:
+          # Empty for a manual run, which skips the deployed-commit check.
+          EXPECTED_COMMIT: ${{ inputs.ref }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

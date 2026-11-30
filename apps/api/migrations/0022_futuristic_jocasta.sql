@@ -1,0 +1,1 @@
+ALTER TABLE `book` ADD `label_number` text;

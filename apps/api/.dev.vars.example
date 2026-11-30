@@ -1,0 +1,4 @@
+BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
+AUTH_ALLOWED_EMAIL=you@example.com
+AUTH_SIGN_UP_ENABLED=true
+ENVIRONMENT=development

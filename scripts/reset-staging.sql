@@ -1,0 +1,18 @@
+PRAGMA foreign_keys = OFF;
+DELETE FROM book_tag_assignment;
+DELETE FROM book_author;
+DELETE FROM book_copy;
+DELETE FROM book;
+DELETE FROM book_series;
+DELETE FROM book_tag;
+DELETE FROM library_location;
+DELETE FROM tracked_item;
+DELETE FROM cooking_record;
+DELETE FROM meal_record;
+DELETE FROM sleep_record;
+DELETE FROM passkey;
+DELETE FROM session;
+DELETE FROM account;
+DELETE FROM user;
+DELETE FROM verification;
+PRAGMA foreign_keys = ON;

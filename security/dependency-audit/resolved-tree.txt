@@ -1,0 +1,379 @@
+.                                        |  WARN  Unsupported engine: wanted: {"node":">=24 <25"} (current: {"node":"v20.11.1","pnpm":"10.31.0"})
+@better-auth/core@1.7.7
+├─┬ @better-auth/drizzle-adapter@1.7.7
+│ ├── @shizuku86/api (dependencies)
+│ └─┬ better-auth@1.7.7
+│   ├─┬ @better-auth/passkey@1.7.7
+│   │ ├── @shizuku86/api (dependencies)
+│   │ └── @shizuku86/web (dependencies)
+│   ├── @shizuku86/api (dependencies)
+│   └── @shizuku86/web (dependencies)
+├─┬ @better-auth/kysely-adapter@1.7.7
+│ └── better-auth@1.7.7 [deduped]
+├─┬ @better-auth/memory-adapter@1.7.7
+│ └── better-auth@1.7.7 [deduped]
+├─┬ @better-auth/mongo-adapter@1.7.7
+│ └── better-auth@1.7.7 [deduped]
+├── @better-auth/passkey@1.7.7 [deduped]
+├─┬ @better-auth/prisma-adapter@1.7.7
+│ └── better-auth@1.7.7 [deduped]
+├─┬ @better-auth/telemetry@1.7.7
+│ └── better-auth@1.7.7 [deduped]
+└── better-auth@1.7.7 [deduped]
+
+@better-auth/drizzle-adapter@1.7.7
+├── @shizuku86/api (dependencies)
+└─┬ better-auth@1.7.7
+  ├─┬ @better-auth/passkey@1.7.7
+  │ ├── @shizuku86/api (dependencies)
+  │ └── @shizuku86/web (dependencies)
+  ├── @shizuku86/api (dependencies)
+  └── @shizuku86/web (dependencies)
+
+@better-auth/passkey@1.7.7
+├── @shizuku86/api (dependencies)
+└── @shizuku86/web (dependencies)
+
+@tanstack/react-start@1.169.4
+├── @shizuku86/web (dependencies)
+└─┬ better-auth@1.7.7
+  ├─┬ @better-auth/passkey@1.7.7
+  │ ├── @shizuku86/api (dependencies)
+  │ └── @shizuku86/web (dependencies)
+  ├── @shizuku86/api (dependencies)
+  └── @shizuku86/web (dependencies)
+
+@tanstack/start-server-core@1.169.45
+├─┬ @tanstack/react-start@1.169.4
+│ ├── @shizuku86/web (dependencies)
+│ └─┬ better-auth@1.7.7
+│   ├─┬ @better-auth/passkey@1.7.7
+│   │ ├── @shizuku86/api (dependencies)
+│   │ └── @shizuku86/web (dependencies)
+│   ├── @shizuku86/api (dependencies)
+│   └── @shizuku86/web (dependencies)
+├─┬ @tanstack/react-start-server@1.167.52
+│ └── @tanstack/react-start@1.169.4 [deduped]
+└─┬ @tanstack/start-plugin-core@1.171.55
+  ├── @tanstack/react-start@1.169.4 [deduped]
+  └─┬ @tanstack/react-start-rsc@0.1.65
+    └── @tanstack/react-start@1.169.4 [deduped]
+
+@vitest/mocker@5.1.0
+└─┬ vitest@5.1.0
+  ├── @shizuku86/server (devDependencies)
+  └─┬ better-auth@1.7.7
+    ├─┬ @better-auth/passkey@1.7.7
+    │ ├── @shizuku86/api (dependencies)
+    │ └── @shizuku86/web (dependencies)
+    ├── @shizuku86/api (dependencies)
+    └── @shizuku86/web (dependencies)
+
+better-auth@1.7.7
+├─┬ @better-auth/passkey@1.7.7
+│ ├── @shizuku86/api (dependencies)
+│ └── @shizuku86/web (dependencies)
+├── @shizuku86/api (dependencies)
+└── @shizuku86/web (dependencies)
+
+esbuild@0.25.12
+├─┬ @esbuild-kit/core-utils@3.3.2
+│ └─┬ @esbuild-kit/esm-loader@2.6.5
+│   └─┬ drizzle-kit@0.31.10
+│     ├── @shizuku86/api (devDependencies)
+│     └─┬ better-auth@1.7.7
+│       ├─┬ @better-auth/passkey@1.7.7
+│       │ ├── @shizuku86/api (dependencies)
+│       │ └── @shizuku86/web (dependencies)
+│       ├── @shizuku86/api (dependencies)
+│       └── @shizuku86/web (dependencies)
+└── drizzle-kit@0.31.10 [deduped]
+
+esbuild@0.28.1
+├─┬ tsx@4.23.13
+│ ├─┬ drizzle-kit@0.31.10
+│ │ ├── @shizuku86/api (devDependencies)
+│ │ └─┬ better-auth@1.7.7
+│ │   ├─┬ @better-auth/passkey@1.7.7
+│ │   │ ├── @shizuku86/api (dependencies)
+│ │   │ └── @shizuku86/web (dependencies)
+│ │   ├── @shizuku86/api (dependencies)
+│ │   └── @shizuku86/web (dependencies)
+│ └─┬ vite@8.3.5
+│   ├─┬ @cloudflare/vite-plugin@1.54.11
+│   │ └── @shizuku86/web (devDependencies)
+│   ├── @shizuku86/web (devDependencies)
+│   ├─┬ @tailwindcss/vite@4.3.3
+│   │ └── @shizuku86/web (dependencies)
+│   ├─┬ @tanstack/devtools-vite@0.8.5
+│   │ └── @shizuku86/web (devDependencies)
+│   ├─┬ @tanstack/react-start@1.169.4
+│   │ ├── @shizuku86/web (dependencies)
+│   │ └── better-auth@1.7.7 [deduped]
+│   ├─┬ @tanstack/router-plugin@1.168.48
+│   │ └─┬ @tanstack/start-plugin-core@1.171.55
+│   │   ├── @tanstack/react-start@1.169.4 [deduped]
+│   │   └─┬ @tanstack/react-start-rsc@0.1.65
+│   │     └── @tanstack/react-start@1.169.4 [deduped]
+│   ├── @tanstack/start-plugin-core@1.171.55 [deduped]
+│   ├─┬ @vitejs/plugin-react@6.1.1
+│   │ └── @shizuku86/web (devDependencies)
+│   ├─┬ @vitest/mocker@5.1.0
+│   │ └─┬ vitest@5.1.0
+│   │   ├── @shizuku86/server (devDependencies)
+│   │   └── better-auth@1.7.7 [deduped]
+│   ├─┬ unplugin@3.4.0
+│   │ └── @tanstack/router-plugin@1.168.48 [deduped]
+│   ├─┬ vitefu@1.1.3
+│   │ └── @tanstack/start-plugin-core@1.171.55 [deduped]
+│   └── vitest@5.1.0 [deduped]
+├── unplugin@3.4.0 [deduped]
+├── vite@8.3.5 [deduped]
+└─┬ wrangler@4.133.0
+  ├── @cloudflare/vite-plugin@1.54.11 [deduped]
+  ├── @shizuku86/api (devDependencies)
+  ├── @shizuku86/redirect (devDependencies)
+  └── @shizuku86/web (devDependencies)
+
+hono@4.13.16
+├─┬ @hono/zod-openapi@1.6.3
+│ └── @shizuku86/api (dependencies)
+├─┬ @hono/zod-validator@0.9.1
+│ └── @hono/zod-openapi@1.6.3 [deduped]
+└── @shizuku86/api (dependencies)
+
+seroval@1.6.11
+├─┬ @tanstack/router-core@1.171.32
+│ ├─┬ @tanstack/react-router@1.170.38
+│ │ ├── @shizuku86/web (dependencies)
+│ │ └─┬ @tanstack/react-router-devtools@1.167.2
+│ │   └── @shizuku86/web (dependencies)
+│ └─┬ @tanstack/router-generator@1.167.38
+│   └─┬ @tanstack/router-cli@1.167.38
+│     └── @shizuku86/web (devDependencies)
+├─┬ @tanstack/router-core@1.171.39
+│ ├─┬ @tanstack/react-router@1.170.46
+│ │ ├─┬ @tanstack/react-start@1.169.4
+│ │ │ ├── @shizuku86/web (dependencies)
+│ │ │ └─┬ better-auth@1.7.7
+│ │ │   ├─┬ @better-auth/passkey@1.7.7
+│ │ │   │ ├── @shizuku86/api (dependencies)
+│ │ │   │ └── @shizuku86/web (dependencies)
+│ │ │   ├── @shizuku86/api (dependencies)
+│ │ │   └── @shizuku86/web (dependencies)
+│ │ ├─┬ @tanstack/react-start-client@1.168.44
+│ │ │ └── @tanstack/react-start@1.169.4 [deduped]
+│ │ ├─┬ @tanstack/react-start-rsc@0.1.65
+│ │ │ └── @tanstack/react-start@1.169.4 [deduped]
+│ │ ├─┬ @tanstack/react-start-server@1.167.52
+│ │ │ └── @tanstack/react-start@1.169.4 [deduped]
+│ │ └─┬ @tanstack/router-plugin@1.168.48
+│ │   └─┬ @tanstack/start-plugin-core@1.171.55
+│ │     ├── @tanstack/react-start@1.169.4 [deduped]
+│ │     └── @tanstack/react-start-rsc@0.1.65 [deduped]
+│ ├── @tanstack/react-router-devtools@1.167.2 [deduped]
+│ ├── @tanstack/react-start-client@1.168.44 [deduped]
+│ ├── @tanstack/react-start-rsc@0.1.65 [deduped]
+│ ├── @tanstack/react-start-server@1.167.52 [deduped]
+│ ├─┬ @tanstack/router-devtools-core@1.168.2
+│ │ └── @tanstack/react-router-devtools@1.167.2 [deduped]
+│ ├─┬ @tanstack/router-generator@1.167.46
+│ │ ├── @tanstack/router-plugin@1.168.48 [deduped]
+│ │ └── @tanstack/start-plugin-core@1.171.55 [deduped]
+│ ├── @tanstack/router-plugin@1.168.48 [deduped]
+│ ├─┬ @tanstack/start-client-core@1.170.39
+│ │ ├── @tanstack/react-start@1.169.4 [deduped]
+│ │ ├── @tanstack/react-start-client@1.168.44 [deduped]
+│ │ ├── @tanstack/react-start-rsc@0.1.65 [deduped]
+│ │ └─┬ @tanstack/start-server-core@1.169.45
+│ │   ├── @tanstack/react-start@1.169.4 [deduped]
+│ │   ├── @tanstack/react-start-server@1.167.52 [deduped]
+│ │   └── @tanstack/start-plugin-core@1.171.55 [deduped]
+│ ├── @tanstack/start-plugin-core@1.171.55 [deduped]
+│ ├── @tanstack/start-server-core@1.169.45 [deduped]
+│ └─┬ @tanstack/start-storage-context@1.167.41
+│   ├── @tanstack/react-start-rsc@0.1.65 [deduped]
+│   ├── @tanstack/start-client-core@1.170.39 [deduped]
+│   └── @tanstack/start-server-core@1.169.45 [deduped]
+├── @tanstack/start-client-core@1.170.39 [deduped]
+├── @tanstack/start-plugin-core@1.171.55 [deduped]
+├── @tanstack/start-server-core@1.169.45 [deduped]
+├─┬ seroval-plugins@1.5.6
+│ └─┬ solid-js@1.9.15
+│   ├─┬ @neodrag/solid@3.0.0-next.11
+│   │ └─┬ @tanstack/devtools@0.14.2
+│   │   └─┬ @tanstack/react-devtools@0.10.12
+│   │     └── @shizuku86/web (dependencies)
+│   ├─┬ @solid-primitives/event-listener@2.4.6
+│   │ ├─┬ @solid-primitives/keyboard@1.3.7
+│   │ │ └── @tanstack/devtools@0.14.2 [deduped]
+│   │ ├─┬ @solid-primitives/resize-observer@2.2.0
+│   │ │ └── @tanstack/devtools@0.14.2 [deduped]
+│   │ └── @tanstack/devtools@0.14.2 [deduped]
+│   ├── @solid-primitives/keyboard@1.3.7 [deduped]
+│   ├── @solid-primitives/resize-observer@2.2.0 [deduped]
+│   ├─┬ @solid-primitives/rootless@1.5.4
+│   │ ├── @solid-primitives/keyboard@1.3.7 [deduped]
+│   │ └── @solid-primitives/resize-observer@2.2.0 [deduped]
+│   ├─┬ @solid-primitives/static-store@0.1.4
+│   │ └── @solid-primitives/resize-observer@2.2.0 [deduped]
+│   ├─┬ @solid-primitives/utils@6.4.1
+│   │ ├── @solid-primitives/event-listener@2.4.6 [deduped]
+│   │ ├── @solid-primitives/keyboard@1.3.7 [deduped]
+│   │ ├── @solid-primitives/resize-observer@2.2.0 [deduped]
+│   │ ├── @solid-primitives/rootless@1.5.4 [deduped]
+│   │ └── @solid-primitives/static-store@0.1.4 [deduped]
+│   ├── @tanstack/devtools@0.14.2 [deduped]
+│   ├─┬ @tanstack/devtools-ui@0.7.1
+│   │ └── @tanstack/devtools@0.14.2 [deduped]
+│   └── better-auth@1.7.7 [deduped]
+├─┬ seroval-plugins@1.6.7
+│ ├── @tanstack/router-core@1.171.32 [deduped]
+│ └── @tanstack/router-core@1.171.39 [deduped]
+└── solid-js@1.9.15 [deduped]
+
+source-map-js@1.2.2
+├─┬ @tailwindcss/node@4.3.3
+│ └─┬ @tailwindcss/vite@4.3.3
+│   └── @shizuku86/web (dependencies)
+└─┬ postcss@8.5.32
+  └─┬ vite@8.3.5
+    ├─┬ @cloudflare/vite-plugin@1.54.11
+    │ └── @shizuku86/web (devDependencies)
+    ├── @shizuku86/web (devDependencies)
+    ├── @tailwindcss/vite@4.3.3 [deduped]
+    ├─┬ @tanstack/devtools-vite@0.8.5
+    │ └── @shizuku86/web (devDependencies)
+    ├─┬ @tanstack/react-start@1.169.4
+    │ ├── @shizuku86/web (dependencies)
+    │ └─┬ better-auth@1.7.7
+    │   ├─┬ @better-auth/passkey@1.7.7
+    │   │ ├── @shizuku86/api (dependencies)
+    │   │ └── @shizuku86/web (dependencies)
+    │   ├── @shizuku86/api (dependencies)
+    │   └── @shizuku86/web (dependencies)
+    ├─┬ @tanstack/router-plugin@1.168.48
+    │ └─┬ @tanstack/start-plugin-core@1.171.55
+    │   ├── @tanstack/react-start@1.169.4 [deduped]
+    │   └─┬ @tanstack/react-start-rsc@0.1.65
+    │     └── @tanstack/react-start@1.169.4 [deduped]
+    ├── @tanstack/start-plugin-core@1.171.55 [deduped]
+    ├─┬ @vitejs/plugin-react@6.1.1
+    │ └── @shizuku86/web (devDependencies)
+    ├─┬ @vitest/mocker@5.1.0
+    │ └─┬ vitest@5.1.0
+    │   ├── @shizuku86/server (devDependencies)
+    │   └── better-auth@1.7.7 [deduped]
+    ├─┬ unplugin@3.4.0
+    │ └── @tanstack/router-plugin@1.168.48 [deduped]
+    ├─┬ vitefu@1.1.3
+    │ └── @tanstack/start-plugin-core@1.171.55 [deduped]
+    └── vitest@5.1.0 [deduped]
+
+vite@8.3.5
+├─┬ @cloudflare/vite-plugin@1.54.11
+│ └── @shizuku86/web (devDependencies)
+├── @shizuku86/web (devDependencies)
+├─┬ @tailwindcss/vite@4.3.3
+│ └── @shizuku86/web (dependencies)
+├─┬ @tanstack/devtools-vite@0.8.5
+│ └── @shizuku86/web (devDependencies)
+├─┬ @tanstack/react-start@1.169.4
+│ ├── @shizuku86/web (dependencies)
+│ └─┬ better-auth@1.7.7
+│   ├─┬ @better-auth/passkey@1.7.7
+│   │ ├── @shizuku86/api (dependencies)
+│   │ └── @shizuku86/web (dependencies)
+│   ├── @shizuku86/api (dependencies)
+│   └── @shizuku86/web (dependencies)
+├─┬ @tanstack/router-plugin@1.168.48
+│ └─┬ @tanstack/start-plugin-core@1.171.55
+│   ├── @tanstack/react-start@1.169.4 [deduped]
+│   └─┬ @tanstack/react-start-rsc@0.1.65
+│     └── @tanstack/react-start@1.169.4 [deduped]
+├── @tanstack/start-plugin-core@1.171.55 [deduped]
+├─┬ @vitejs/plugin-react@6.1.1
+│ └── @shizuku86/web (devDependencies)
+├─┬ @vitest/mocker@5.1.0
+│ └─┬ vitest@5.1.0
+│   ├── @shizuku86/server (devDependencies)
+│   └── better-auth@1.7.7 [deduped]
+├─┬ unplugin@3.4.0
+│ └── @tanstack/router-plugin@1.168.48 [deduped]
+├─┬ vitefu@1.1.3
+│ └── @tanstack/start-plugin-core@1.171.55 [deduped]
+└── vitest@5.1.0 [deduped]
+
+vitest@5.1.0
+├── @shizuku86/server (devDependencies)
+└─┬ better-auth@1.7.7
+  ├─┬ @better-auth/passkey@1.7.7
+  │ ├── @shizuku86/api (dependencies)
+  │ └── @shizuku86/web (dependencies)
+  ├── @shizuku86/api (dependencies)
+  └── @shizuku86/web (dependencies)
+
+zod@4.6.7
+├─┬ @asteasolutions/zod-to-openapi@9.1.0
+│ └─┬ @hono/zod-openapi@1.6.3
+│   └── @shizuku86/api (dependencies)
+├─┬ @better-auth/core@1.7.7
+│ ├─┬ @better-auth/drizzle-adapter@1.7.7
+│ │ ├── @shizuku86/api (dependencies)
+│ │ └─┬ better-auth@1.7.7
+│ │   ├─┬ @better-auth/passkey@1.7.7
+│ │   │ ├── @shizuku86/api (dependencies)
+│ │   │ └── @shizuku86/web (dependencies)
+│ │   ├── @shizuku86/api (dependencies)
+│ │   └── @shizuku86/web (dependencies)
+│ ├─┬ @better-auth/kysely-adapter@1.7.7
+│ │ └── better-auth@1.7.7 [deduped]
+│ ├─┬ @better-auth/memory-adapter@1.7.7
+│ │ └── better-auth@1.7.7 [deduped]
+│ ├─┬ @better-auth/mongo-adapter@1.7.7
+│ │ └── better-auth@1.7.7 [deduped]
+│ ├── @better-auth/passkey@1.7.7 [deduped]
+│ ├─┬ @better-auth/prisma-adapter@1.7.7
+│ │ └── better-auth@1.7.7 [deduped]
+│ ├─┬ @better-auth/telemetry@1.7.7
+│ │ └── better-auth@1.7.7 [deduped]
+│ └── better-auth@1.7.7 [deduped]
+├── @better-auth/passkey@1.7.7 [deduped]
+├── @hono/zod-openapi@1.6.3 [deduped]
+├─┬ @hono/zod-validator@0.9.1
+│ └── @hono/zod-openapi@1.6.3 [deduped]
+├── @shizuku86/api (dependencies)
+├─┬ @tanstack/router-generator@1.167.38
+│ └─┬ @tanstack/router-cli@1.167.38
+│   └── @shizuku86/web (devDependencies)
+├─┬ @tanstack/router-generator@1.167.46
+│ ├─┬ @tanstack/router-plugin@1.168.48
+│ │ └─┬ @tanstack/start-plugin-core@1.171.55
+│ │   ├─┬ @tanstack/react-start@1.169.4
+│ │   │ ├── @shizuku86/web (dependencies)
+│ │   │ └── better-auth@1.7.7 [deduped]
+│ │   └─┬ @tanstack/react-start-rsc@0.1.65
+│ │     └── @tanstack/react-start@1.169.4 [deduped]
+│ └── @tanstack/start-plugin-core@1.171.55 [deduped]
+├── @tanstack/router-plugin@1.168.48 [deduped]
+├── @tanstack/start-plugin-core@1.171.55 [deduped]
+├── better-auth@1.7.7 [deduped]
+└─┬ better-call@1.4.0
+  ├── @better-auth/core@1.7.7 [deduped]
+  ├── @better-auth/passkey@1.7.7 [deduped]
+  └── better-auth@1.7.7 [deduped]
+
+Found 1 version of @better-auth/core
+Found 1 version of @better-auth/drizzle-adapter
+Found 1 version of @better-auth/passkey
+Found 1 version of @tanstack/react-start
+Found 1 version of @tanstack/start-server-core
+Found 1 version of @vitest/mocker
+Found 1 version of better-auth
+Found 2 versions of esbuild
+Found 1 version of hono
+Found 1 version of seroval
+Found 1 version of source-map-js
+Found 1 version of vite
+Found 1 version of vitest
+Found 1 version of zod

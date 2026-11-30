@@ -1,0 +1,364 @@
+{
+  "startedAt": "2026-11-03T00:33:48Z",
+  "command": [
+    "pnpm",
+    "audit",
+    "--json"
+  ],
+  "exitCode": 1,
+  "lockfileSha256": "606ac35a3d93b01cea66bb0023f3a06b029d8ea5dec98906719110d279421b76",
+  "complete": true,
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 3,
+      "moderate": 12,
+      "high": 8,
+      "critical": 1
+    },
+    "dependencies": 638,
+    "devDependencies": 0,
+    "optionalDependencies": 0,
+    "totalDependencies": 638
+  },
+  "recordCount": 24,
+  "uniqueGhsaCount": 24,
+  "records": [
+    {
+      "id": 1239933,
+      "ghsa": "GHSA-3wwx-pv8p-q78v",
+      "module": "undici",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1240036,
+      "ghsa": "GHSA-pmjh-fq2x-6v4x",
+      "module": "undici",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1240038,
+      "ghsa": "GHSA-r53p-7pc4-xj5r",
+      "module": "undici",
+      "severity": "low",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1240041,
+      "ghsa": "GHSA-rfgv-xxqx-mfg5",
+      "module": "undici",
+      "severity": "high",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1240044,
+      "ghsa": "GHSA-3xpg-4rpp-hhhm",
+      "module": "undici",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1240046,
+      "ghsa": "GHSA-2jfj-6hjv-fm6j",
+      "module": "undici",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1240048,
+      "ghsa": "GHSA-2gqq-gqf2-x968",
+      "module": "undici",
+      "severity": "low",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1240050,
+      "ghsa": "GHSA-w293-vg96-wgc3",
+      "module": "undici",
+      "severity": "high",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1240052,
+      "ghsa": "GHSA-8436-99hf-9mmv",
+      "module": "undici",
+      "severity": "low",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1240055,
+      "ghsa": "GHSA-rx4f-c7p8-82vq",
+      "module": "undici",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1241331,
+      "ghsa": "GHSA-wq5f-xc86-pv6w",
+      "module": "sharp",
+      "severity": "high",
+      "findings": [
+        {
+          "version": "0.35.4",
+          "paths": [
+            "apps__api>wrangler>miniflare>sharp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1241332,
+      "ghsa": "GHSA-pqg4-j6r4-53mv",
+      "module": "shell-quote",
+      "severity": "critical",
+      "findings": [
+        {
+          "version": "1.10.0",
+          "paths": [
+            "apps__web>@tanstack/devtools-vite>@tanstack/devtools-bundler-core>launch-editor>shell-quote"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1242627,
+      "ghsa": "GHSA-698v-4r3x-3vcv",
+      "module": "launch-editor",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "2.14.1",
+          "paths": [
+            "apps__web>@tanstack/devtools-vite>@tanstack/devtools-bundler-core>launch-editor"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1242656,
+      "ghsa": "GHSA-r825-w8mm-5pxw",
+      "module": "launch-editor",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "2.14.1",
+          "paths": [
+            "apps__web>@tanstack/devtools-vite>@tanstack/devtools-bundler-core>launch-editor"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1242663,
+      "ghsa": "GHSA-587h-7wmj-h5pm",
+      "module": "launch-editor",
+      "severity": "high",
+      "findings": [
+        {
+          "version": "2.14.1",
+          "paths": [
+            "apps__web>@tanstack/devtools-vite>@tanstack/devtools-bundler-core>launch-editor"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1243078,
+      "ghsa": "GHSA-4qv8-2p9j-2685",
+      "module": "undici",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1243081,
+      "ghsa": "GHSA-f72v-6w45-q472",
+      "module": "undici",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1243113,
+      "ghsa": "GHSA-xjj6-f33q-929c",
+      "module": "undici",
+      "severity": "high",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1243473,
+      "ghsa": "GHSA-4w7w-5xrc-9h26",
+      "module": "undici",
+      "severity": "high",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1243475,
+      "ghsa": "GHSA-2m5v-pch6-74hx",
+      "module": "undici",
+      "severity": "high",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1243478,
+      "ghsa": "GHSA-qrxm-fqhp-jwvm",
+      "module": "undici",
+      "severity": "high",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1243481,
+      "ghsa": "GHSA-9fm3-97px-rjf6",
+      "module": "undici",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1243484,
+      "ghsa": "GHSA-55wc-3pg8-jfw6",
+      "module": "undici",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            "apps__api>wrangler>miniflare>undici"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1244012,
+      "ghsa": "GHSA-g3hv-75wg-m249",
+      "module": "minimatch",
+      "severity": "moderate",
+      "findings": [
+        {
+          "version": "10.2.6",
+          "paths": [
+            ".>@tanstack/eslint-config>eslint-plugin-import-x>minimatch"
+          ]
+        }
+      ]
+    }
+  ]
+}

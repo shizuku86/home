@@ -1,0 +1,8 @@
+**/dist
+**/.wrangler
+**/routeTree.gen.ts
+**/worker-configuration.d.ts
+pnpm-lock.yaml
+
+# Verbatim audit evidence (including incomplete registry responses)
+security/dependency-audit/

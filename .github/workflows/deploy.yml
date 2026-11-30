@@ -1,0 +1,79 @@
+name: Deploy
+run-name: Deploy ${{ github.event.workflow_run.head_sha }}
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # The branches filter above matches only the branch name, so a pull
+    # request from a fork's own "main" would also pass it. Deploy only a
+    # push to this repository's main.
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    outputs:
+      deployed: ${{ steps.deployed.outputs.deployed }}
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_API_TOKEN }}
+    steps:
+      - name: Check deployment configuration
+        id: config
+        shell: bash
+        run: |
+          if [[ -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deployment skipped because Cloudflare deployment secrets are not configured."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v6
+        if: steps.config.outputs.configured == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: pnpm/action-setup@v4
+        if: steps.config.outputs.configured == 'true'
+        with:
+          run_install: false
+      - uses: actions/setup-node@v6
+        if: steps.config.outputs.configured == 'true'
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - if: steps.config.outputs.configured == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.config.outputs.configured == 'true'
+        run: pnpm --filter @shizuku86/api run db:migrate:remote
+      - if: steps.config.outputs.configured == 'true'
+        run: pnpm --filter @shizuku86/api run deploy
+      - if: steps.config.outputs.configured == 'true'
+        run: pnpm --filter @shizuku86/web run deploy
+      - if: steps.config.outputs.configured == 'true'
+        run: pnpm --filter @shizuku86/redirect run deploy
+      - id: deployed
+        if: steps.config.outputs.configured == 'true'
+        run: echo "deployed=true" >> "$GITHUB_OUTPUT"
+
+  e2e:
+    needs: deploy
+    # Not when the deploy steps were skipped for missing secrets.
+    if: needs.deploy.outputs.deployed == 'true'
+    uses: ./.github/workflows/e2e.yml
+    with:
+      ref: ${{ github.event.workflow_run.head_sha }}

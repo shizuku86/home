@@ -1,0 +1,56 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shizuku86-api-staging",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "api-staging.shizuku86.com",
+      "custom_domain": true,
+    },
+  ],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+  },
+  "vars": {
+    "API_ORIGIN": "https://api-staging.shizuku86.com",
+    "AUTH_SIGN_UP_ENABLED": "__STAGING_SIGN_UP_ENABLED__",
+    "CLOUDFLARE_ACCOUNT_ID": "8d1370b8e98c2f341f425b6357696fce",
+    "CLOUDFLARE_D1_DATABASE_ID": "__STAGING_D1_DATABASE_ID__",
+    "ENVIRONMENT": "staging",
+    "PASSKEY_RP_ID": "shizuku86.com",
+    "WEB_ORIGIN": "https://home-staging.shizuku86.com",
+  },
+  "ratelimits": [
+    {
+      "name": "AUTH_RATE_LIMITER",
+      "namespace_id": "8602",
+      "simple": {
+        "limit": 10,
+        "period": 60,
+      },
+    },
+  ],
+  // Names each deploy, so cached library answers are dropped when the
+  // API's answers may have changed shape (src/library-revision.ts).
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA",
+  },
+  // Photos of meal and cooking records; private, served by the API only.
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "shizuku86-home-media-staging",
+    },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shizuku86-home-staging",
+      "database_id": "__STAGING_D1_DATABASE_ID__",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

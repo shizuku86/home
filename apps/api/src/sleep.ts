@@ -1,0 +1,183 @@
+import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import { createAuth } from './auth'
+import type { AuthBindings } from './auth'
+
+const absoluteTime = z.iso
+  .datetime({ offset: true })
+  .transform((value) => new Date(value).toISOString())
+  .refine((value) => /^\d{4}-/u.test(value), {
+    message: 'UTC year must be between 0000 and 9999',
+  })
+const validTimes = (value: { sleptAt: string | null; wokeAt: string | null }) =>
+  (value.sleptAt !== null || value.wokeAt !== null) &&
+  (value.sleptAt === null ||
+    value.wokeAt === null ||
+    Date.parse(value.wokeAt) > Date.parse(value.sleptAt))
+const optionalFields = z.object({
+  sleptAt: absoluteTime.nullable().optional().default(null),
+  wokeAt: absoluteTime.nullable().optional().default(null),
+})
+const requiredFields = z.object({
+  sleptAt: absoluteTime.nullable(),
+  wokeAt: absoluteTime.nullable(),
+})
+const timeMessage = {
+  message: 'At least one time is required and wake time must follow sleep time',
+}
+export const sleepInputSchema = optionalFields.refine(validTimes, timeMessage)
+export const sleepPatchSchema = requiredFields.refine(validTimes, timeMessage)
+const output = z.object({
+  id: z.string(),
+  sleptAt: z.string().nullable(),
+  wokeAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+const error = {
+  description: 'Request failed',
+  content: { 'application/json': { schema: z.object({ error: z.string() }) } },
+}
+const errors = { 400: error, 401: error, 404: error }
+const record = {
+  description: 'Sleep record',
+  content: { 'application/json': { schema: output } },
+}
+const params = z.object({ id: z.string().min(1) })
+type Row = {
+  id: string
+  slept_at: string | null
+  woke_at: string | null
+  created_at: number
+  updated_at: number
+}
+const mapRow = (row: Row) => ({
+  id: row.id,
+  sleptAt: row.slept_at,
+  wokeAt: row.woke_at,
+  createdAt: new Date(row.created_at).toISOString(),
+  updatedAt: new Date(row.updated_at).toISOString(),
+})
+export const sleepApp = new OpenAPIHono<{
+  Bindings: AuthBindings
+  Variables: { userId: string }
+}>({
+  defaultHook: (result, c) => {
+    if (!result.success) return c.json({ error: 'Invalid request' }, 400)
+  },
+})
+sleepApp.use('*', async (c, next) => {
+  const session = await createAuth(c.env).api.getSession({
+    headers: c.req.raw.headers,
+  })
+  if (!session) return c.json({ error: 'Unauthorized' }, 401)
+  c.set('userId', session.user.id)
+  await next()
+})
+sleepApp.openapi(
+  createRoute({
+    method: 'get',
+    path: '/',
+    request: {
+      query: z.object({
+        limit: z.coerce.number().int().min(1).max(100).default(50),
+        offset: z.coerce.number().int().min(0).max(1000000).default(0),
+      }),
+    },
+    responses: {
+      200: {
+        description: 'Sleep records',
+        content: { 'application/json': { schema: z.array(output) } },
+      },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const { limit, offset } = c.req.valid('query')
+    const rows = await c.env.DB.prepare(
+      'SELECT * FROM sleep_record WHERE user_id = ? ORDER BY COALESCE(woke_at, slept_at) DESC, created_at DESC, id DESC LIMIT ? OFFSET ?',
+    )
+      .bind(c.get('userId'), limit, offset)
+      .all<Row>()
+    return c.json(rows.results.map(mapRow), 200)
+  },
+)
+sleepApp.openapi(
+  createRoute({
+    method: 'post',
+    path: '/',
+    request: {
+      body: {
+        required: true,
+        content: { 'application/json': { schema: sleepInputSchema } },
+      },
+    },
+    responses: { 201: record, ...errors },
+  }),
+  async (c) => {
+    const data = c.req.valid('json'),
+      id = crypto.randomUUID(),
+      now = Date.now()
+    await c.env.DB.prepare(
+      'INSERT INTO sleep_record (id, user_id, slept_at, woke_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+      .bind(id, c.get('userId'), data.sleptAt, data.wokeAt, now, now)
+      .run()
+    return c.json(
+      mapRow({
+        id,
+        slept_at: data.sleptAt,
+        woke_at: data.wokeAt,
+        created_at: now,
+        updated_at: now,
+      }),
+      201,
+    )
+  },
+)
+sleepApp.openapi(
+  createRoute({
+    method: 'get',
+    path: '/{id}',
+    request: { params },
+    responses: { 200: record, ...errors },
+  }),
+  async (c) => {
+    const row = await c.env.DB.prepare(
+      'SELECT * FROM sleep_record WHERE id = ? AND user_id = ?',
+    )
+      .bind(c.req.valid('param').id, c.get('userId'))
+      .first<Row>()
+    return row ? c.json(mapRow(row), 200) : c.json({ error: 'Not found' }, 404)
+  },
+)
+sleepApp.openapi(
+  createRoute({
+    method: 'patch',
+    path: '/{id}',
+    request: {
+      params,
+      body: {
+        required: true,
+        content: { 'application/json': { schema: sleepPatchSchema } },
+      },
+    },
+    responses: { 200: record, ...errors },
+  }),
+  async (c) => {
+    const data = c.req.valid('json'),
+      id = c.req.valid('param').id,
+      userId = c.get('userId')
+    const result = await c.env.DB.prepare(
+      'UPDATE sleep_record SET slept_at = ?, woke_at = ?, updated_at = ? WHERE id = ? AND user_id = ?',
+    )
+      .bind(data.sleptAt, data.wokeAt, Date.now(), id, userId)
+      .run()
+    if (!result.meta.changes) return c.json({ error: 'Not found' }, 404)
+    const row = await c.env.DB.prepare(
+      'SELECT * FROM sleep_record WHERE id = ? AND user_id = ?',
+    )
+      .bind(id, userId)
+      .first<Row>()
+    return row ? c.json(mapRow(row), 200) : c.json({ error: 'Not found' }, 404)
+  },
+)

@@ -1,0 +1,36 @@
+name: Production monitor
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-monitor
+  cancel-in-progress: true
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check web
+        run: |
+          curl --fail --silent --show-error --retry 2 --max-time 20 \
+            https://home.shizuku86.com/ | grep -F 'home.shizuku86.com'
+      - name: Check API
+        run: |
+          response="$(curl --fail --silent --show-error --retry 2 --max-time 20 \
+            https://api.shizuku86.com/api/v1/health)"
+          test "$response" = '{"status":"ok"}'
+      - name: Check alternate-domain redirect
+        run: |
+          status="$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code}' --max-time 20 https://sizuku86.com/)"
+          test "$status" = '308'
+          location="$(curl --silent --show-error --head --max-time 20 \
+            https://sizuku86.com/ | awk 'BEGIN { IGNORECASE=1 } /^location:/ { gsub(/\r/, ""); print $2 }')"
+          test "$location" = 'https://shizuku86.com/'

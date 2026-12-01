@@ -6,6 +6,7 @@ import { BackLink } from '#/components/back-link'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
+import { forgetDeviceKeys } from '#/lib/device-keys'
 import { clearStored } from '#/lib/stored'
 
 function defaultPasskeyName() {
@@ -93,8 +94,9 @@ function Security() {
   }
   async function signOut() {
     await authClient.signOut()
-    // Nothing of the library stays in this browser.
+    // Nothing of the library, and no encryption key, stays in this browser.
     clearStored()
+    await forgetDeviceKeys()
     await navigate({ to: '/login' })
   }
 
@@ -128,6 +130,19 @@ function Security() {
         <p className="mt-2 text-sm text-muted-foreground">
           {session.data.user.email}
         </p>
+      </section>
+      <section className="mt-4 rounded-2xl border p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="font-semibold">暗号化の鍵</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              マスターパスワードとリカバリーキーで守る、データ暗号化用の鍵（準備中）。
+            </p>
+          </div>
+          <Button className="shrink-0" variant="outline" asChild>
+            <Link to="/settings/keys">開く</Link>
+          </Button>
+        </div>
       </section>
       <section className="mt-4 rounded-2xl border p-6">
         <div className="flex items-start justify-between gap-4">

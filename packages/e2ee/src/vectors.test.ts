@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { accountId } from './account'
 import { encode } from './canonical'
 import type { Record, Schema } from './canonical'
 import {
@@ -58,6 +59,7 @@ const id = (n: number) => fill(16, n)
 const b32 = (n: number) => fill(32, n)
 
 const samples: [Schema, Record][] = [
+  [schemas.userIdSchema, { authUserId: 'abcDEF0123456789abcDEF0123456789' }],
   [schemas.fingerprintSchema, { kind: 1, publicKey: b32(1) }],
   [
     schemas.userKeySchema,
@@ -233,6 +235,12 @@ const samples: [Schema, Record][] = [
   ],
 ]
 
+function inviteFields(): Record {
+  const found = samples.find(([schema]) => schema === schemas.inviteSchema)
+  if (!found) throw new Error('invite sample missing')
+  return found[1]
+}
+
 function buildVectors() {
   const signing = sodium.crypto_sign_seed_keypair(b32(0x11))
   const member = sodium.crypto_box_seed_keypair(b32(0x22))
@@ -268,6 +276,10 @@ function buildVectors() {
       input: serialise(record),
       encoding: hex(encode(schema, record)),
     })),
+    accountId: {
+      authUserId: 'abcDEF0123456789abcDEF0123456789',
+      id: hex(accountId(sodium, 'abcDEF0123456789abcDEF0123456789')),
+    },
     fingerprints: {
       signingPublicKey: hex(keys.signingPublicKey),
       signing: hex(fpA),
@@ -318,8 +330,8 @@ function buildVectors() {
     },
     inviteProof: {
       secret: hex(b32(0x66)),
-      fields: serialise(samples[2]![1]),
-      proof: hex(inviteProof(sodium, b32(0x66), samples[2]![1])),
+      fields: serialise(inviteFields()),
+      proof: hex(inviteProof(sodium, b32(0x66), inviteFields())),
     },
     bundle: {
       secrets: serialise(secrets),

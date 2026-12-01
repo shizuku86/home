@@ -1,0 +1,436 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import type * as E2eeModule from '@shizuku86/e2ee'
+import type {
+  BundleSecrets,
+  Checkpoint,
+  Sodium,
+  WireAccount,
+  WireBundle,
+} from '@shizuku86/e2ee'
+import { apiOrigin, authClient } from './auth-client'
+import {
+  forgetDeviceKeys,
+  holdKeys,
+  isHoldingKeys,
+  loadHeldKeys,
+  releaseHeldKeys,
+} from './device-keys'
+import { useSessionSettled } from './session-check'
+import { readStored, writeStored } from './stored'
+
+// The account keys in this tab (docs/e2ee-design.md stage 2). libsodium is
+// loaded only when a page asks for the keys, so other pages stay light.
+// Secrets live in memory while unlocked and are dropped on lock, after a
+// quiet period, and on sign-out.
+
+export const AUTO_LOCK_MINUTES = 15
+
+type E2ee = typeof E2eeModule
+let loading: Promise<{ e2ee: E2ee; sodium: Sodium }> | undefined
+function loadCrypto() {
+  loading ??= import('@shizuku86/e2ee').then(async (e2ee) => ({
+    e2ee,
+    sodium: await e2ee.loadSodium(),
+  }))
+  return loading
+}
+
+export type KeyringStatus =
+  'signed-out' | 'loading' | 'not-set-up' | 'locked' | 'unlocked' | 'error'
+
+export interface PendingSecret {
+  /** Shown once (4.8). */
+  recoveryKey: string
+  /** Saves it after the user confirmed keeping the recovery key. */
+  commit: () => Promise<void>
+}
+
+interface Keyring {
+  status: KeyringStatus
+  error?: string
+  /** The signing key fingerprint, in groups for reading out. */
+  fingerprint?: string
+  keyVersion?: string
+  holding: boolean
+  refresh: () => Promise<void>
+  prepareSetup: (masterPassword: string) => Promise<PendingSecret>
+  unlock: (masterPassword: string) => Promise<void>
+  recover: (recoveryKey: string, newPassword: string) => Promise<void>
+  lock: () => void
+  changePassword: (newPassword: string) => Promise<void>
+  prepareNewRecoveryKey: () => Promise<PendingSecret>
+  setHolding: (hold: boolean) => Promise<void>
+}
+
+const KeyringContext = createContext<Keyring | null>(null)
+
+class KeyringError extends Error {}
+
+async function api(path: string, init?: RequestInit) {
+  const response = await fetch(`${apiOrigin}/api/v1/keys${path}`, {
+    credentials: 'include',
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...init?.headers },
+  })
+  if (response.status === 409)
+    throw new KeyringError(
+      '別の画面や端末で鍵が変更されました。ページを開き直してください。',
+    )
+  if (!response.ok)
+    throw new KeyringError('鍵の保存または読み込みに失敗しました。')
+  return response.json() as Promise<unknown>
+}
+
+function checkpointKey(authUserId: string) {
+  return `e2ee:checkpoint:${authUserId}`
+}
+
+export function KeyringProvider({ children }: { children: React.ReactNode }) {
+  const session = authClient.useSession()
+  const settled = useSessionSettled(session)
+  const authUserId = session.data?.user.id
+  const [status, setStatus] = useState<KeyringStatus>('loading')
+  const [error, setError] = useState<string>()
+  const [account, setAccount] = useState<WireAccount>()
+  const [fingerprint, setFingerprint] = useState<string>()
+  const [holding, setHoldingState] = useState(false)
+  const secrets = useRef<BundleSecrets | undefined>(undefined)
+  const vaultVersion = useRef(0n)
+  const lockTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  const checkpoint = useCallback((): Checkpoint => {
+    const saved = authUserId
+      ? readStored<{ keyVersion: string; vaultVersion: string }>(
+          'local',
+          checkpointKey(authUserId),
+        )
+      : undefined
+    return {
+      keyVersion: BigInt(saved?.keyVersion ?? '1'),
+      vaultVersion: BigInt(saved?.vaultVersion ?? '1'),
+    }
+  }, [authUserId])
+
+  const remember = useCallback(
+    (keyVersion: bigint, version: bigint) => {
+      if (!authUserId) return
+      const previous = checkpoint()
+      writeStored('local', checkpointKey(authUserId), {
+        keyVersion: String(
+          keyVersion > previous.keyVersion ? keyVersion : previous.keyVersion,
+        ),
+        vaultVersion: String(
+          version > previous.vaultVersion ? version : previous.vaultVersion,
+        ),
+      })
+    },
+    [authUserId, checkpoint],
+  )
+
+  const lock = useCallback(() => {
+    secrets.current = undefined
+    clearTimeout(lockTimer.current)
+    setStatus((current) => (current === 'unlocked' ? 'locked' : current))
+  }, [])
+
+  const opened = useCallback(
+    (next: BundleSecrets, version: bigint) => {
+      secrets.current = next
+      vaultVersion.current = version
+      remember(next.keyVersion, version)
+      setError(undefined)
+      setStatus('unlocked')
+    },
+    [remember],
+  )
+
+  const refresh = useCallback(async () => {
+    if (!authUserId) return
+    setStatus('loading')
+    try {
+      const [{ e2ee, sodium }, body] = await Promise.all([
+        loadCrypto(),
+        api('/me') as Promise<{ account: WireAccount | null }>,
+      ])
+      const wire = body.account
+      setAccount(wire ?? undefined)
+      setHoldingState(await isHoldingKeys(authUserId))
+      if (!wire) {
+        secrets.current = undefined
+        setStatus('not-set-up')
+        return
+      }
+      const fp = e2ee.ownFingerprint(sodium, wire)
+      setFingerprint(
+        Array.from(fp, (b) => b.toString(16).padStart(2, '0'))
+          .join('')
+          .match(/.{4}/g)!
+          .join(' '),
+      )
+      if (secrets.current) return setStatus('unlocked')
+      const held = await loadHeldKeys(authUserId)
+      if (held) {
+        try {
+          const kept = e2ee.decodeHeldSecrets(sodium, authUserId, wire, held)
+          return opened(kept, BigInt(wire.vault.version))
+        } catch {
+          // The account's keys changed since: forget the stale copy.
+          await releaseHeldKeys(authUserId)
+          setHoldingState(false)
+        }
+      }
+      setStatus('locked')
+    } catch (cause) {
+      setError(
+        cause instanceof KeyringError
+          ? cause.message
+          : '鍵の状態を確認できませんでした。',
+      )
+      setStatus('error')
+    }
+  }, [authUserId, opened])
+
+  // Follow the sign-in: load on sign-in, drop everything on sign-out.
+  useEffect(() => {
+    if (!settled) return
+    if (!authUserId) {
+      secrets.current = undefined
+      setAccount(undefined)
+      setStatus('signed-out')
+      if (!session.error) void forgetDeviceKeys()
+      return
+    }
+    void refresh()
+  }, [settled, authUserId, session.error, refresh])
+
+  // Lock after a quiet period (4.7).
+  useEffect(() => {
+    if (status !== 'unlocked') return
+    const restart = () => {
+      clearTimeout(lockTimer.current)
+      lockTimer.current = setTimeout(lock, AUTO_LOCK_MINUTES * 60_000)
+    }
+    restart()
+    const events = ['pointerdown', 'keydown', 'scroll'] as const
+    for (const name of events) window.addEventListener(name, restart)
+    return () => {
+      clearTimeout(lockTimer.current)
+      for (const name of events) window.removeEventListener(name, restart)
+    }
+  }, [status, lock])
+
+  const requireAccount = useCallback(() => {
+    if (!authUserId || !account) throw new KeyringError('鍵が見つかりません。')
+    return { authUserId, wire: account }
+  }, [authUserId, account])
+
+  const unlock = useCallback(
+    async (masterPassword: string) => {
+      const { authUserId: id, wire } = requireAccount()
+      const { e2ee, sodium } = await loadCrypto()
+      let result
+      try {
+        result = e2ee.unlockAccount(
+          sodium,
+          id,
+          wire,
+          { password: masterPassword },
+          checkpoint(),
+        )
+      } catch (cause) {
+        throw new KeyringError(unlockMessage(cause))
+      }
+      if (result.needsRewrap) {
+        // Older, weaker Argon2id settings: rewrap with today's (A.3).
+        await api('/me/bundle', {
+          method: 'PUT',
+          body: JSON.stringify({
+            keyVersion: wire.keyVersion,
+            bundle: e2ee.rewrapWithPassword(
+              sodium,
+              result.secrets,
+              masterPassword,
+            ),
+          }),
+        })
+      }
+      opened(result.secrets, result.vaultVersion)
+      if (holding) await holdKeys(id, e2ee.encodeSecrets(result.secrets))
+    },
+    [requireAccount, checkpoint, opened, holding],
+  )
+
+  const putBundle = useCallback(
+    async (wire: WireAccount, bundle: WireBundle) => {
+      await api('/me/bundle', {
+        method: 'PUT',
+        body: JSON.stringify({ keyVersion: wire.keyVersion, bundle }),
+      })
+    },
+    [],
+  )
+
+  const recover = useCallback(
+    async (recoveryKey: string, newPassword: string) => {
+      const { authUserId: id, wire } = requireAccount()
+      const { e2ee, sodium } = await loadCrypto()
+      let result
+      try {
+        result = e2ee.unlockAccount(
+          sodium,
+          id,
+          wire,
+          { recoveryKey },
+          checkpoint(),
+        )
+      } catch (cause) {
+        throw new KeyringError(unlockMessage(cause, 'リカバリーキー'))
+      }
+      await putBundle(
+        wire,
+        e2ee.rewrapWithPassword(sodium, result.secrets, newPassword),
+      )
+      opened(result.secrets, result.vaultVersion)
+      await refresh()
+    },
+    [requireAccount, checkpoint, putBundle, opened, refresh],
+  )
+
+  const prepareSetup = useCallback(
+    async (masterPassword: string): Promise<PendingSecret> => {
+      if (!authUserId) throw new KeyringError('ログインが必要です。')
+      const { e2ee, sodium } = await loadCrypto()
+      const created = e2ee.createAccount(
+        sodium,
+        authUserId,
+        masterPassword,
+        new Date(),
+      )
+      return {
+        recoveryKey: created.recoveryKey,
+        commit: async () => {
+          await api('/me', {
+            method: 'POST',
+            body: JSON.stringify(created.wire),
+          })
+          setAccount(created.wire)
+          opened(created.secrets, 1n)
+          await refresh()
+        },
+      }
+    },
+    [authUserId, opened, refresh],
+  )
+
+  const changePassword = useCallback(
+    async (newPassword: string) => {
+      const { wire } = requireAccount()
+      if (!secrets.current) throw new KeyringError('先に鍵を開いてください。')
+      const { e2ee, sodium } = await loadCrypto()
+      await putBundle(
+        wire,
+        e2ee.rewrapWithPassword(sodium, secrets.current, newPassword),
+      )
+      await refresh()
+    },
+    [requireAccount, putBundle, refresh],
+  )
+
+  const prepareNewRecoveryKey =
+    useCallback(async (): Promise<PendingSecret> => {
+      const { wire } = requireAccount()
+      if (!secrets.current) throw new KeyringError('先に鍵を開いてください。')
+      const { e2ee, sodium } = await loadCrypto()
+      const { recoveryKey, bundle } = e2ee.reissueRecoveryKey(
+        sodium,
+        secrets.current,
+      )
+      return {
+        recoveryKey,
+        commit: async () => {
+          await putBundle(wire, bundle)
+          await refresh()
+        },
+      }
+    }, [requireAccount, putBundle, refresh])
+
+  const setHolding = useCallback(
+    async (hold: boolean) => {
+      if (!authUserId) return
+      if (!hold) {
+        await releaseHeldKeys(authUserId)
+        setHoldingState(false)
+        return
+      }
+      if (!secrets.current) throw new KeyringError('先に鍵を開いてください。')
+      const { e2ee } = await loadCrypto()
+      await holdKeys(authUserId, e2ee.encodeSecrets(secrets.current))
+      setHoldingState(true)
+    },
+    [authUserId],
+  )
+
+  const value = useMemo<Keyring>(
+    () => ({
+      status,
+      error,
+      fingerprint,
+      keyVersion: account?.keyVersion,
+      holding,
+      refresh,
+      prepareSetup,
+      unlock,
+      recover,
+      lock,
+      changePassword,
+      prepareNewRecoveryKey,
+      setHolding,
+    }),
+    [
+      status,
+      error,
+      fingerprint,
+      account,
+      holding,
+      refresh,
+      prepareSetup,
+      unlock,
+      recover,
+      lock,
+      changePassword,
+      prepareNewRecoveryKey,
+      setHolding,
+    ],
+  )
+  return (
+    <KeyringContext.Provider value={value}>{children}</KeyringContext.Provider>
+  )
+}
+
+function unlockMessage(cause: unknown, what = 'マスターパスワード') {
+  const message = cause instanceof Error ? cause.message : ''
+  if (/decryption failed/.test(message)) return `${what}が違います。`
+  if (/rolled back/.test(message))
+    return 'サーバーが以前より古い鍵の状態を返しました。安全のため開けません。'
+  if (/certificate|public keys/.test(message))
+    return '鍵の証明が正しくありません。安全のため開けません。'
+  if (/out of range|recovery key/.test(message))
+    return `${what}の形式が正しくありません。`
+  return '鍵を開けませんでした。'
+}
+
+export function useKeyring() {
+  const keyring = useContext(KeyringContext)
+  if (!keyring) throw new Error('KeyringProvider is required')
+  return keyring
+}
+
+export { KeyringError }

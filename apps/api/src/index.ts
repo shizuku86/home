@@ -9,6 +9,7 @@ import type { AuthBindings } from './auth'
 import { sleepApp } from './sleep'
 import { booksApp } from './books'
 import { itemsApp } from './items'
+import { keysApp } from './keys'
 import { mealsApp, cookingApp } from './meals'
 import { getCloudflareUsage } from './cloudflare-usage'
 import { trustedOrigins } from './origins'
@@ -72,6 +73,7 @@ app.use('/api/v1/*', async (c, next) => {
 app.route('/api/v1/sleep', sleepApp)
 app.route('/api/v1/books', booksApp)
 app.route('/api/v1/items', itemsApp)
+app.route('/api/v1/keys', keysApp)
 app.route('/api/v1/meals', mealsApp)
 app.route('/api/v1/cooking', cookingApp)
 app.route('/api/v1/photos', photosApp)

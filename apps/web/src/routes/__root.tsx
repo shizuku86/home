@@ -4,6 +4,7 @@ import { AppNavigation } from '../components/app-navigation'
 import { SiteFooter } from '../components/site-footer'
 
 import { apiOrigin } from '../lib/auth-client'
+import { KeyringProvider } from '../lib/keyring'
 import { LibraryCacheProvider } from '../lib/library-cache-provider'
 
 import appCss from '../styles.css?url'
@@ -47,7 +48,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <LibraryCacheProvider>
-          <AppNavigation>{children}</AppNavigation>
+          <KeyringProvider>
+            <AppNavigation>{children}</AppNavigation>
+          </KeyringProvider>
         </LibraryCacheProvider>
         <SiteFooter />
         <Scripts />

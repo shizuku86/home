@@ -18,6 +18,7 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SleepRouteImport } from './routes/sleep'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
 import { Route as SettingsCloudflareRouteImport } from './routes/settings.cloudflare'
+import { Route as SettingsKeysRouteImport } from './routes/settings.keys'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
 
 const IndexRoute = IndexRouteImport.update({
@@ -65,6 +66,11 @@ const SettingsCloudflareRoute = SettingsCloudflareRouteImport.update({
   path: '/settings/cloudflare',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsKeysRoute = SettingsKeysRouteImport.update({
+  id: '/settings/keys',
+  path: '/settings/keys',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsSecurityRoute = SettingsSecurityRouteImport.update({
   id: '/settings/security',
   path: '/settings/security',
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/sleep': typeof SleepRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
+  '/settings/keys': typeof SettingsKeysRoute
   '/settings/security': typeof SettingsSecurityRoute
 }
 export interface FileRoutesByTo {
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/sleep': typeof SleepRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
+  '/settings/keys': typeof SettingsKeysRoute
   '/settings/security': typeof SettingsSecurityRoute
 }
 export interface FileRoutesById {
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/sleep': typeof SleepRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
+  '/settings/keys': typeof SettingsKeysRoute
   '/settings/security': typeof SettingsSecurityRoute
 }
 export interface FileRouteTypes {
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
     | '/sleep'
     | '/library/$bookId'
     | '/settings/cloudflare'
+    | '/settings/keys'
     | '/settings/security'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -132,6 +142,7 @@ export interface FileRouteTypes {
     | '/sleep'
     | '/library/$bookId'
     | '/settings/cloudflare'
+    | '/settings/keys'
     | '/settings/security'
   id:
     | '__root__'
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/sleep'
     | '/library_/$bookId'
     | '/settings/cloudflare'
+    | '/settings/keys'
     | '/settings/security'
   fileRoutesById: FileRoutesById
 }
@@ -157,6 +169,7 @@ export interface RootRouteChildren {
   SleepRoute: typeof SleepRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
   SettingsCloudflareRoute: typeof SettingsCloudflareRoute
+  SettingsKeysRoute: typeof SettingsKeysRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
 }
 
@@ -225,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsCloudflareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/keys': {
+      id: '/settings/keys'
+      path: '/settings/keys'
+      fullPath: '/settings/keys'
+      preLoaderRoute: typeof SettingsKeysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/security': {
       id: '/settings/security'
       path: '/settings/security'
@@ -245,6 +265,7 @@ const rootRouteChildren: RootRouteChildren = {
   SleepRoute: SleepRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
   SettingsCloudflareRoute: SettingsCloudflareRoute,
+  SettingsKeysRoute: SettingsKeysRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,
 }
 export const routeTree = rootRouteImport

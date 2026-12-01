@@ -24,7 +24,6 @@ import {
   releaseHeldKeys,
 } from './device-keys'
 import { useSessionSettled } from './session-check'
-import { readStored, writeStored } from './stored'
 
 // The account keys in this tab (docs/e2ee-design.md stage 2). libsodium is
 // loaded only when a page asks for the keys, so other pages stay light.
@@ -89,8 +88,37 @@ async function api(path: string, init?: RequestInit) {
   return response.json() as Promise<unknown>
 }
 
-function checkpointKey(authUserId: string) {
-  return `e2ee:checkpoint:${authUserId}`
+/**
+ * The rollback checkpoint (8.5) is kept outside the `shizuku86:` storage
+ * that sign-out clears: forgetting it would let a server serve an older
+ * key or vault state to this device after the next sign-in. It holds only
+ * version numbers.
+ */
+const CHECKPOINT_PREFIX = 'shizuku86-e2ee-checkpoint:'
+
+function readCheckpoint(authUserId: string) {
+  try {
+    const text = window.localStorage.getItem(CHECKPOINT_PREFIX + authUserId)
+    return text
+      ? (JSON.parse(text) as { keyVersion: string; vaultVersion: string })
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function writeCheckpoint(
+  authUserId: string,
+  value: { keyVersion: string; vaultVersion: string },
+) {
+  try {
+    window.localStorage.setItem(
+      CHECKPOINT_PREFIX + authUserId,
+      JSON.stringify(value),
+    )
+  } catch {
+    // Storage blocked: this device simply cannot detect rollbacks.
+  }
 }
 
 export function KeyringProvider({ children }: { children: React.ReactNode }) {
@@ -111,12 +139,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
   const generation = useRef(0)
 
   const checkpoint = useCallback((): Checkpoint => {
-    const saved = authUserId
-      ? readStored<{ keyVersion: string; vaultVersion: string }>(
-          'local',
-          checkpointKey(authUserId),
-        )
-      : undefined
+    const saved = authUserId ? readCheckpoint(authUserId) : undefined
     return {
       keyVersion: BigInt(saved?.keyVersion ?? '1'),
       vaultVersion: BigInt(saved?.vaultVersion ?? '1'),
@@ -127,7 +150,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     (keyVersion: bigint, version: bigint) => {
       if (!authUserId) return
       const previous = checkpoint()
-      writeStored('local', checkpointKey(authUserId), {
+      writeCheckpoint(authUserId, {
         keyVersion: String(
           keyVersion > previous.keyVersion ? keyVersion : previous.keyVersion,
         ),

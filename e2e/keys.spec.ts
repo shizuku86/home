@@ -218,7 +218,7 @@ test('keeps the keys on this device and still checks the vault', async ({
   server.account!.vault = vault
   await page.evaluate(() =>
     localStorage.setItem(
-      'shizuku86:e2ee:checkpoint:keys-user',
+      'shizuku86-e2ee-checkpoint:keys-user',
       JSON.stringify({ keyVersion: '1', vaultVersion: '2' }),
     ),
   )
@@ -525,7 +525,9 @@ test('says so when the kept keys cannot be removed', async ({ page }) => {
   })
   await page.getByRole('button', { name: '保持をやめる' }).click()
   await expect(page.getByRole('status')).toContainText('鍵を消せませんでした')
-  await expect(page.getByRole('button', { name: '保持をやめる' })).toBeVisible()
+  await expect(page.getByTestId('holding-state')).toHaveText(
+    'この端末で保持しています。',
+  )
 })
 
 test('reports a removal whose transaction aborts', async ({ page }) => {
@@ -550,7 +552,9 @@ test('reports a removal whose transaction aborts', async ({ page }) => {
   })
   await page.getByRole('button', { name: '保持をやめる' }).click()
   await expect(page.getByRole('status')).toContainText('鍵を消せませんでした')
-  await expect(page.getByRole('button', { name: '保持をやめる' })).toBeVisible()
+  await expect(page.getByTestId('holding-state')).toHaveText(
+    'この端末で保持しています。',
+  )
 })
 
 test('a sign-out in another tab drops a write still running here', async ({
@@ -816,6 +820,33 @@ test('unlocking does not claim to keep keys another tab stopped keeping', async 
   await expect(
     page.getByRole('heading', { name: '鍵は開いています' }),
   ).toBeVisible()
-  await expect(page.getByRole('button', { name: '保持する' })).toBeVisible()
+  await expect(page.getByTestId('holding-state')).toHaveText(
+    'この端末では保持していません。',
+  )
   expect(await storedKeys(other)).not.toContain('user:keys-user')
+})
+
+test('the rollback checkpoint survives signing out and back in', async ({
+  page,
+}) => {
+  const server = await setUpUnlocked(page)
+  // This device has seen vault version 2; the server now serves version 1.
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'shizuku86-e2ee-checkpoint:keys-user',
+      JSON.stringify({ keyVersion: '1', vaultVersion: '2' }),
+    ),
+  )
+  await page.route('**/api/auth/sign-out', (route) =>
+    route.fulfill({ json: { success: true } }),
+  )
+  await page.goto('/settings/security')
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await page.waitForURL('**/login')
+  // Signed in again (the session mock still answers), the old state is refused.
+  await page.goto('/settings/keys')
+  await page.getByLabel('マスターパスワード').fill(masterPassword)
+  await page.getByRole('button', { name: '鍵を開く' }).click()
+  await expect(page.getByRole('alert')).toContainText('古い鍵の状態')
+  expect(server.account).not.toBeNull()
 })

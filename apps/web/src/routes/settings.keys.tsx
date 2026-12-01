@@ -408,21 +408,38 @@ function Unlocked() {
         <p className="mt-2 text-sm text-muted-foreground">
           保持すると、この端末ではログインするだけで鍵が開きます。鍵はこのブラウザの中で、取り出せない鍵で暗号化して保存します。ただし、このページで動く悪意あるプログラムからは守れません。共用の端末では保持しないでください。
         </p>
-        <Button
-          className="mt-4"
-          variant="outline"
-          disabled={busy}
-          onClick={() =>
-            void run(
-              () => keyring.setHolding(!keyring.holding),
-              keyring.holding
-                ? 'この端末での保持をやめました。'
-                : 'この端末で鍵を保持します。',
-            )
-          }
-        >
-          {keyring.holding ? '保持をやめる' : '保持する'}
-        </Button>
+        <p className="mt-3 text-sm" data-testid="holding-state">
+          {keyring.holding
+            ? 'この端末で保持しています。'
+            : 'この端末では保持していません。'}
+        </p>
+        {/* One action per button: each keeps its place and meaning. */}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={busy || keyring.holding}
+            onClick={() =>
+              void run(
+                () => keyring.setHolding(true),
+                'この端末で鍵を保持します。',
+              )
+            }
+          >
+            保持する
+          </Button>
+          <Button
+            variant="outline"
+            disabled={busy || !keyring.holding}
+            onClick={() =>
+              void run(
+                () => keyring.setHolding(false),
+                'この端末での保持をやめました。',
+              )
+            }
+          >
+            保持をやめる
+          </Button>
+        </div>
       </section>
 
       <section className="mt-6 rounded-2xl border p-6">

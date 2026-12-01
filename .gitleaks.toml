@@ -2,8 +2,8 @@
 # - the public domain name that the generic-api-key rule reads as a key. Only
 #   these exact settings are allowed: any other value under these names is
 #   still reported.
-# - the E2EE test vectors, whose keys are derived from fixed public test
-#   inputs (packages/e2ee/src/vectors.test.ts) and protect nothing.
+# - the E2EE test vectors and the fixed public test inputs they are made
+#   from (packages/e2ee/src/vectors.test.ts); they protect nothing.
 [extend]
 useDefault = true
 
@@ -12,6 +12,7 @@ description = "Public domain name in settings, and fixed E2EE test vectors"
 regexTarget = "line"
 paths = [
   '''^packages/e2ee/vectors/v1\.json$''',
+  '''^packages/e2ee/src/vectors\.test\.ts$''',
 ]
 regexes = [
   '''(PASSKEY_RP_ID|ZAP_AUTH_HEADER_SITE)["']?\s*[:=]\s*["']?shizuku86\.com\b''',

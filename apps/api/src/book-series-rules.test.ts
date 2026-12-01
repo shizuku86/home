@@ -306,7 +306,7 @@ describe('inferSeriesFromCatalog', () => {
     },
   )
 
-  it('returns null without any clue, so Claude can be asked', () => {
+  it('returns null without any clue', () => {
     expect(
       inferSeriesFromCatalog({ ...none, title: '単発の本', seriesHints: [] }),
     ).toBeNull()

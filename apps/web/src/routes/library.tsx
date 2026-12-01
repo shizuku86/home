@@ -13,7 +13,6 @@ import {
   LibraryBig,
   Plus,
   Search,
-  Sparkles,
 } from 'lucide-react'
 
 import { normalizeAmazonProductUrl } from '../../../shared/amazon-product-url'
@@ -206,9 +205,7 @@ function Library() {
   // A form left half filled (for another page, say) is there on return.
   const restored = useRef(false)
   const [showDetails, setShowDetails] = useState(false)
-  const [seriesSource, setSeriesSource] = useState<'catalog' | 'ai' | null>(
-    null,
-  )
+  const [seriesSource, setSeriesSource] = useState<'catalog' | null>(null)
   const [authorsFromSeries, setAuthorsFromSeries] = useState(false)
   // The authors before series authors replaced them, restored when the series changes.
   const authorsBeforeSeries = useRef<Contributor[]>([])
@@ -416,7 +413,7 @@ function Library() {
         metadataSourceId: string
         seriesName: string | null
         volumeNumber: string | null
-        seriesSuggestedBy: 'catalog' | 'ai' | null
+        seriesSuggestedBy: 'catalog' | null
         labelName?: string | null
         labelNumber?: string | null
         authorsFromSeries?: boolean
@@ -749,10 +746,7 @@ function Library() {
                   className="-mt-2 flex items-center gap-1 text-xs text-muted-foreground sm:col-span-2"
                   data-testid="series-source-note"
                 >
-                  {seriesSource === 'ai' && <Sparkles className="size-3.5" />}
-                  {seriesSource === 'ai'
-                    ? 'シリーズと巻数はAIが書誌データから推定しました。'
-                    : 'シリーズと巻数は書誌データから自動で入力しました。'}
+                  シリーズと巻数は書誌データから自動で入力しました。
                   違っていたら直してください。
                 </p>
               )}

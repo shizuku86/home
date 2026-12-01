@@ -6,12 +6,12 @@ import {
 } from '../../shared/book-metadata'
 
 import type { SeriesHint } from './book-lookup'
-import { kanjiNumber } from './book-series-ai'
-import type { SeriesSuggestion } from './book-series-ai'
+import { kanjiNumber } from './book-series'
+import type { SeriesSuggestion } from './book-series'
 
 /**
  * Free, rule-based series inference from openBD and NDL Search clues.
- * Claude is only asked when these rules cannot name a series.
+ * When they cannot name a series, the user fills it in.
  */
 export interface SeriesRuleInput {
   title: string
@@ -200,7 +200,7 @@ export function inferSeriesFromCatalog(
   const work = ndlTitle ? splitVolumeFromTitle(ndlTitle).work : fromTitle.work
 
   // Comics: the work title is the series. A comic's work title is enough even
-  // without a volume; Claude could not ground a volume the data lacks anyway.
+  // without a volume.
   if (isComic(input, labels)) {
     if (!work) return null
     return { seriesName: work, volumeNumber: ndlVolume ?? fromTitle.volume }
@@ -220,8 +220,8 @@ export function inferSeriesFromCatalog(
   )
   if (namedPart && work) return { seriesName: work, volumeNumber: namedPart }
 
-  // Whether a labelled book continues a work (竜の道 in 幻冬舎文庫) is left
-  // to Claude, which knows the label is not the series.
+  // Whether a labelled book continues a work (竜の道 in 幻冬舎文庫) cannot
+  // be told from the data: the user decides.
   if (label?.name) return null
 
   // Numbered works without a label.

@@ -1,14 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { groundSuggestion, kanjiNumber, suggestSeries } from './book-series-ai'
-import type { SeriesInput } from './book-series-ai'
-
-const { parse } = vi.hoisted(() => ({ parse: vi.fn() }))
-vi.mock('@anthropic-ai/sdk', () => ({
-  default: class {
-    messages = { parse }
-  },
-}))
+import { groundSuggestion, kanjiNumber } from './book-series'
+import type { SeriesInput } from './book-series'
 
 // Clues returned for ミハルの戦場 1 (9784098540877) by openBD and NDL Search.
 const manga: SeriesInput = {
@@ -176,40 +169,5 @@ describe('kanjiNumber', () => {
     ['二〇二', 202],
   ])('%s → %d', (value, expected) => {
     expect(kanjiNumber(value)).toBe(expected)
-  })
-})
-
-describe('suggestSeries', () => {
-  beforeEach(() => parse.mockReset())
-
-  it('is skipped without an API key', async () => {
-    expect(await suggestSeries(manga, {})).toBeNull()
-    expect(parse).not.toHaveBeenCalled()
-  })
-
-  it('returns the grounded answer from Claude', async () => {
-    parse.mockResolvedValue({
-      stop_reason: 'end_turn',
-      parsed_output: { seriesName: 'ミハルの戦場', volumeNumber: '1' },
-    })
-    expect(await suggestSeries(manga, { ANTHROPIC_API_KEY: 'test' })).toEqual({
-      seriesName: 'ミハルの戦場',
-      volumeNumber: '1',
-    })
-    const request = parse.mock.calls[0][0]
-    expect(request.model).toBe('claude-haiku-5-5')
-    expect(request.messages[0].content).toContain('マンガワンコミックス')
-  })
-
-  it('returns null when Claude fails, refuses, or invents everything', async () => {
-    parse.mockRejectedValueOnce(new Error('network'))
-    expect(await suggestSeries(manga, { ANTHROPIC_API_KEY: 'test' })).toBeNull()
-    parse.mockResolvedValueOnce({ stop_reason: 'refusal', parsed_output: null })
-    expect(await suggestSeries(manga, { ANTHROPIC_API_KEY: 'test' })).toBeNull()
-    parse.mockResolvedValueOnce({
-      stop_reason: 'end_turn',
-      parsed_output: { seriesName: '架空', volumeNumber: '99' },
-    })
-    expect(await suggestSeries(manga, { ANTHROPIC_API_KEY: 'test' })).toBeNull()
   })
 })

@@ -101,7 +101,7 @@ test('library registration only asks for the essentials after a lookup', async (
         ],
         seriesName: '漱石作品集',
         volumeNumber: null,
-        seriesSuggestedBy: 'ai',
+        seriesSuggestedBy: 'catalog',
         labelName: '新潮文庫',
         labelNumber: 'な-1-1',
         genre: 'novel',
@@ -164,14 +164,14 @@ test('library registration only asks for the essentials after a lookup', async (
   await page.getByLabel('しまっている場所（任意）').fill('リビングの本棚')
   await expect(page.getByLabel('著者名 1')).toHaveValue('夏目漱石')
   await expect(page.getByLabel('著者 2 の役割')).toHaveValue('訳者')
-  // AI-suggested series fields sit with the essentials and are labelled.
+  // Suggested series fields sit with the essentials and are labelled.
   await expect(page.getByLabel('シリーズ（任意）')).toHaveValue('漱石作品集')
   await expect(page.getByLabel('巻数・巻名（任意）')).toHaveValue('')
   // The catalog's label fills its own field, not the series.
   await expect(page.getByLabel('レーベル（任意）')).toHaveValue('新潮文庫')
   await expect(page.getByLabel('レーベル番号（任意）')).toHaveValue('な-1-1')
   await expect(page.getByTestId('series-source-note')).toContainText(
-    'AIが書誌データから推定しました',
+    '書誌データから自動で入力しました',
   )
   expect(new URL(lookupUrl).searchParams.has('priceCode')).toBe(false)
   // Only the cover is missing, so the details stay folded.

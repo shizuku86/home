@@ -1,21 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type * as seriesAi from './book-series-ai'
 import { booksApp } from './books'
 
-const { session, lookupBook, suggestSeries } = vi.hoisted(() => ({
+const { session, lookupBook } = vi.hoisted(() => ({
   session: vi.fn(),
   lookupBook: vi.fn(),
-  suggestSeries: vi.fn(),
 }))
 vi.mock('./auth', () => ({
   createAuth: () => ({ api: { getSession: session } }),
 }))
 vi.mock('./book-lookup', () => ({ lookupBook }))
-vi.mock('./book-series-ai', async (importOriginal) => ({
-  ...(await importOriginal<typeof seriesAi>()),
-  suggestSeries,
-}))
 
 const metadata = {
   isbn13: '9784004319849',
@@ -45,7 +39,7 @@ async function lookup(db = database()) {
   const response = await booksApp.request(
     '/lookup?isbn=9784004319849',
     {},
-    { DB: db, ANTHROPIC_API_KEY: 'test' },
+    { DB: db },
   )
   expect(response.status).toBe(200)
   return response.json()
@@ -92,7 +86,6 @@ describe('authors of an existing series', () => {
   })
 
   it('keeps the looked-up authors for a new series', async () => {
-    suggestSeries.mockResolvedValue(null)
     lookupBook.mockResolvedValue({
       ...metadata,
       authors: [{ name: '山田', role: '著者' }],
@@ -107,7 +100,6 @@ describe('authors of an existing series', () => {
 
 beforeEach(() => {
   session.mockResolvedValue({ user: { id: 'owner' } })
-  suggestSeries.mockReset()
 })
 
 describe('genre suggestion', () => {
@@ -132,7 +124,7 @@ describe('genre suggestion', () => {
 })
 
 describe('series suggestion order', () => {
-  it('fills from catalog rules without calling Claude', async () => {
+  it('fills from catalog rules', async () => {
     lookupBook.mockResolvedValue({
       ...metadata,
       seriesHints: [
@@ -146,7 +138,6 @@ describe('series suggestion order', () => {
       seriesSuggestedBy: 'catalog',
       labelName: null,
     })
-    expect(suggestSeries).not.toHaveBeenCalled()
   })
 
   it('returns a label apart from the series', async () => {
@@ -157,7 +148,6 @@ describe('series suggestion order', () => {
         { label: 'openBDの巻・番号', value: '1984' },
       ],
     })
-    suggestSeries.mockResolvedValue(null)
     expect(await lookup()).toMatchObject({
       seriesName: null,
       volumeNumber: null,
@@ -166,54 +156,8 @@ describe('series suggestion order', () => {
     })
   })
 
-  it('drops a Claude answer that names the label as the series', async () => {
-    lookupBook.mockResolvedValue({
-      ...metadata,
-      seriesHints: [{ label: 'openBDのシリーズ・レーベル', value: '角川文庫' }],
-    })
-    suggestSeries.mockResolvedValue({
-      seriesName: '角川文庫',
-      volumeNumber: '15706',
-    })
-    expect(await lookup()).toMatchObject({
-      seriesName: null,
-      volumeNumber: null,
-      labelName: '角川文庫',
-    })
-  })
-
-  it('keeps a work Claude finds under a label (竜の道)', async () => {
-    lookupBook.mockResolvedValue({
-      ...metadata,
-      seriesHints: [
-        { label: 'openBDのシリーズ・レーベル', value: '幻冬舎文庫' },
-      ],
-    })
-    suggestSeries.mockResolvedValue({ seriesName: '竜の道', volumeNumber: '2' })
-    expect(await lookup()).toMatchObject({
-      seriesName: '竜の道',
-      volumeNumber: '2',
-      seriesSuggestedBy: 'ai',
-      labelName: '幻冬舎文庫',
-    })
-  })
-
-  it('asks Claude only when the rules cannot name a series', async () => {
+  it('leaves the fields empty when the catalog has no answer', async () => {
     lookupBook.mockResolvedValue({ ...metadata, seriesHints: [] })
-    suggestSeries.mockResolvedValue({
-      seriesName: 'ハイチ革命の世界史',
-      volumeNumber: null,
-    })
-    expect(await lookup()).toMatchObject({
-      seriesName: 'ハイチ革命の世界史',
-      seriesSuggestedBy: 'ai',
-    })
-    expect(suggestSeries).toHaveBeenCalledOnce()
-  })
-
-  it('leaves the fields empty when neither source has an answer', async () => {
-    lookupBook.mockResolvedValue({ ...metadata, seriesHints: [] })
-    suggestSeries.mockResolvedValue(null)
     expect(await lookup()).toMatchObject({
       seriesName: null,
       volumeNumber: null,

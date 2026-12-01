@@ -22,13 +22,12 @@ import {
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
 import { lookupBook } from './book-lookup'
-import { groundSuggestion, suggestSeries } from './book-series-ai'
+import { groundSuggestion } from './book-series'
 import {
   inferLabel,
   inferLabelNumber,
   inferSeriesFromCatalog,
 } from './book-series-rules'
-import type { SeriesBindings } from './book-series-ai'
 
 import {
   libraryEtag,
@@ -591,10 +590,10 @@ const lookupResultSchema = bookInputSchema
     seriesName: z.string().nullable(),
     volumeNumber: z.string().nullable(),
     /**
-     * `catalog` when the series came from openBD/NDL data by rule, `ai` when
-     * Claude proposed it because the rules could not; the user confirms it.
+     * `catalog` when the series came from openBD/NDL data by rule; the user
+     * confirms it.
      */
-    seriesSuggestedBy: z.enum(['catalog', 'ai']).nullable(),
+    seriesSuggestedBy: z.enum(['catalog']).nullable(),
     /** The catalog's label (`角川文庫`, `ジャンプコミックス`), if any. */
     labelName: z.string().nullable(),
     /** The book's number within that label (`す-12-01`), if the catalog has it. */
@@ -669,20 +668,13 @@ booksApp.openapi(lookupRoute, async (c) => {
     cCode,
     existingSeries: series.results.map((row) => row.name),
   }
-  // Free catalog rules first; Claude (paid) only when they cannot decide.
+  // From the catalog data only; nothing is guessed.
   const fromCatalog = inferSeriesFromCatalog(input)
   const catalog = fromCatalog && groundSuggestion(input, fromCatalog)
   const labelName = inferLabel(input)
-  const ai = catalog?.seriesName
-    ? null
-    : await suggestSeries(input, c.env as SeriesBindings)
   const suggestion = catalog?.seriesName
     ? { ...catalog, by: 'catalog' as const }
-    : // A label is recorded as the label, never as the series, and its
-      // serial number is not a volume.
-      ai && !(labelName && ai.seriesName === labelName)
-      ? { ...ai, by: 'ai' as const }
-      : null
+    : null
   // A volume of a series the user already has: reuse the curated authors
   // and their roles (原作, 漫画, …) from the latest volume.
   const previousAuthors = await seriesAuthors(

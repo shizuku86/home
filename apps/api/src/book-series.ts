@@ -1,15 +1,7 @@
-import Anthropic from '@anthropic-ai/sdk'
-import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
-import { z } from 'zod'
-
 import { normalizeBookText } from '../../shared/book-metadata'
 import type { Contributor } from '../../shared/book-metadata'
 
 import type { SeriesHint } from './book-lookup'
-
-export interface SeriesBindings {
-  ANTHROPIC_API_KEY?: string
-}
 
 export interface SeriesInput {
   title: string
@@ -19,44 +11,13 @@ export interface SeriesInput {
   seriesHints: SeriesHint[]
   /** Four-digit C-code from the price barcode, when already scanned. */
   cCode: string | null
-  /** Series names the user already has, so the AI reuses their spelling. */
+  /** Series names the user already has, so a suggestion reuses their spelling. */
   existingSeries: string[]
 }
 
 export interface SeriesSuggestion {
   seriesName: string | null
   volumeNumber: string | null
-}
-
-const outputSchema = z.object({
-  seriesName: z.string().nullable(),
-  volumeNumber: z.string().nullable(),
-})
-
-const instructions = `あなたは日本の蔵書管理アプリで、書誌データから「シリーズ名」と「巻数」を決める係です。
-渡された書誌データだけを根拠に判断し、JSON で答えてください。
-
-ルール:
-- 漫画（C コードの 2 桁目が 9、NDC が 726.1、またはコミックスのレーベルに属する本）は、作品名をシリーズ名にします。作品名は、タイトルから巻数・英語の並列タイトル（「 = 」以降）・レーベル名を除いたものです。巻数は算用数字だけで書きます（例: 「3」）。
-- 新書・文庫・選書・コミックスなどのレーベル名（例: 「角川文庫」「岩波新書 新赤版」）は、シリーズ名にしません。レーベルは別に記録します。
-- 漫画以外の本は、同じ作品が巻を重ねて続く場合（例: 「竜の道」の 1、2、3）だけ作品名をシリーズ名にし、単独の作品ならシリーズ名と巻数を null にします。レーベル内の通し番号や、「な-1-1」のような著者記号は巻数ではありません。
-- 上下巻・前後編の本は、巻数を「上」「中」「下」「前」「後」のいずれかにします。
-- 「既存のシリーズ名」に同じシリーズがあれば、その表記をそのまま使います。
-- 資料に書かれていない作品名・レーベル名・番号は作りません。判断できない項目は null にします。`
-
-function describe(input: SeriesInput) {
-  const lines = [
-    `タイトル: ${input.title}`,
-    input.subtitle && `サブタイトル: ${input.subtitle}`,
-    input.publisher && `出版社: ${input.publisher}`,
-    input.authors.length > 0 &&
-      `著者: ${input.authors.map((author) => author.name).join('、')}`,
-    input.cCode && `C コード: ${input.cCode}`,
-    ...input.seriesHints.map((hint) => `${hint.label}: ${hint.value}`),
-    input.existingSeries.length > 0 &&
-      `既存のシリーズ名: ${input.existingSeries.join(' / ')}`,
-  ]
-  return lines.filter(Boolean).join('\n')
 }
 
 /** Compare text ignoring width, case, and spacing. */
@@ -162,38 +123,4 @@ export function groundSuggestion(
   }
 
   return { seriesName, volumeNumber }
-}
-
-/**
- * Ask Claude for the series and volume. Returns null when no API key is
- * configured or the call fails, so registration never depends on it.
- */
-export async function suggestSeries(
-  input: SeriesInput,
-  env: SeriesBindings,
-): Promise<SeriesSuggestion | null> {
-  if (!env.ANTHROPIC_API_KEY) return null
-  try {
-    const client = new Anthropic({
-      apiKey: env.ANTHROPIC_API_KEY,
-      maxRetries: 1,
-      timeout: 10_000,
-    })
-    const response = await client.messages.parse({
-      model: 'claude-haiku-5-5',
-      max_tokens: 1024,
-      system: instructions,
-      messages: [{ role: 'user', content: describe(input) }],
-      output_config: {
-        effort: 'low',
-        format: zodOutputFormat(outputSchema),
-      },
-    })
-    if (response.stop_reason !== 'end_turn' || !response.parsed_output)
-      return null
-    const grounded = groundSuggestion(input, response.parsed_output)
-    return grounded.seriesName || grounded.volumeNumber ? grounded : null
-  } catch {
-    return null
-  }
 }

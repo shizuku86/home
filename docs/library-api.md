@@ -125,28 +125,15 @@ no cost (`apps/api/src/book-series-rules.ts`):
 - `上`/`中`/`下`/`前`/`後` parts, and numbered works without a label, use the
   work title and the NDL volume.
 
-The response then sets `seriesSuggestedBy: "catalog"`. Only when these rules
-cannot name a series (a book with no series data; a comic always gets its work
-title, with an empty volume when the data has none) and the Worker secret `ANTHROPIC_API_KEY` is configured,
-the lookup asks Claude Haiku (`claude-haiku-5-5`) for the series name and volume. The client may pass the
-scanned `priceCode` so the C-code is available. Claude receives the title,
-publisher, authors, the catalog clues (openBD series/label and volume, NDL series
-title, volume, and NDC classification), and the user's existing series names, and
-follows these rules:
-
-- comics (C-code form `9`, NDC 726.1, or a comics label) use the work title as
-  the series and an Arabic numeral as the volume;
-- other books in shinsho, bunko, and similar labels use the label name as the series and
-  the label's serial number as the volume when the data has one;
-- two-part books use `上`/`中`/`下`/`前`/`後`.
-
-Answers are only kept when grounded in the catalog data: the series name must
-appear in the title or catalog clues (the user's existing spelling is then
-reused), and a volume number must appear in the title, an explicit volume field,
-or a label serial number. Classification codes and bunko author marks such as
-`な-1-1` never count as evidence. Without a key, or when the call fails or is
-refused, the fields stay empty and registration continues normally. The response
-sets `seriesSuggestedBy: "ai"` and the form marks the fields as AI suggestions.
+The response then sets `seriesSuggestedBy: "catalog"`. When these rules cannot
+name a series (a book with no series data; a comic always gets its work title,
+with an empty volume when the data has none), the fields stay empty and the
+user fills them in. The client may pass the scanned `priceCode` so the C-code is
+available to the rules. Nothing is guessed: a series name must appear in the
+title or catalog clues (the user's existing spelling is then reused), and a
+volume number must appear in the title, an explicit volume field, or a label
+serial number. Classification codes and bunko author marks such as `な-1-1`
+never count as evidence.
 
 ### Covers
 

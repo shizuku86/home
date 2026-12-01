@@ -443,3 +443,86 @@ test('signing out while the keys are being kept leaves nothing behind', async ({
   expect(kept).toBe(false)
   expect(remaining).toBeLessThanOrEqual(1)
 })
+
+test('a kept-keys write finishing after the erase but before the session updates is dropped', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = crypto.subtle.encrypt.bind(crypto.subtle)
+    const gate = window as unknown as {
+      releaseEncrypt?: () => void
+      encryptWaiting?: boolean
+    }
+    crypto.subtle.encrypt = async (...args: Parameters<typeof original>) => {
+      gate.encryptWaiting = true
+      await new Promise<void>((resolve) => (gate.releaseEncrypt = resolve))
+      return original(...args)
+    }
+  })
+  await setUpUnlocked(page)
+  await page.route('**/api/auth/sign-out', (route) =>
+    route.fulfill({ json: { success: true } }),
+  )
+  // After sign-out, the page only learns it is signed out when the test
+  // lets the session answer through.
+  let signedIn = true
+  let openSession = () => {}
+  const sessionGate = new Promise<void>((resolve) => (openSession = resolve))
+  await page.route('**/api/auth/get-session*', async (route) => {
+    if (signedIn) return route.fallback()
+    await sessionGate
+    return route.fulfill({ json: null })
+  })
+  await page.getByRole('button', { name: '保持する' }).click()
+  await page.waitForFunction(
+    () => (window as unknown as { encryptWaiting?: boolean }).encryptWaiting,
+  )
+  await page.evaluate(() => {
+    history.pushState({}, '', '/settings/security')
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
+  signedIn = false
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await page.waitForURL('**/login')
+  // The erase has run; the session has not updated yet. Finish the write.
+  await page.evaluate(() =>
+    (window as unknown as { releaseEncrypt: () => void }).releaseEncrypt(),
+  )
+  await page.waitForTimeout(300)
+  const kept = await page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const req = indexedDB.open('shizuku86-e2ee')
+        req.onupgradeneeded = () => req.result.createObjectStore('device')
+        req.onsuccess = () => {
+          const db = req.result
+          const get = db
+            .transaction('device', 'readonly')
+            .objectStore('device')
+            .get('user:keys-user')
+          get.onsuccess = () => {
+            db.close()
+            resolve(get.result !== undefined)
+          }
+        }
+      }),
+  )
+  openSession()
+  expect(kept).toBe(false)
+})
+
+test('says so when the kept keys cannot be removed', async ({ page }) => {
+  await setUpUnlocked(page)
+  await page.getByRole('button', { name: '保持する' }).click()
+  await expect(page.getByRole('status')).toHaveText(
+    'この端末で鍵を保持します。',
+  )
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.delete = () => {
+      throw new DOMException('blocked', 'UnknownError')
+    }
+  })
+  await page.getByRole('button', { name: '保持をやめる' }).click()
+  await expect(page.getByRole('status')).toContainText('鍵を消せませんでした')
+  await expect(page.getByRole('button', { name: '保持をやめる' })).toBeVisible()
+})

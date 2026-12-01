@@ -211,7 +211,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
             return setStatus('error')
           }
           // The account's keys changed since: forget the stale copy.
-          await releaseHeldKeys(authUserId)
+          await releaseHeldKeys(authUserId).catch(() => undefined)
           if (stale()) return
           setHoldingState(false)
         }
@@ -434,7 +434,13 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       if (!authUserId) return
       const op = { user: authUserId, started: generation.current }
       if (!hold) {
-        await releaseHeldKeys(op.user)
+        try {
+          await releaseHeldKeys(op.user)
+        } catch {
+          throw new KeyringError(
+            'この端末に保持した鍵を消せませんでした。ブラウザのサイトデータを削除してください。',
+          )
+        }
         setHoldingState(false)
         return
       }

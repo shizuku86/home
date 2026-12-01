@@ -6,6 +6,18 @@
 // XSS or malicious code (A5); the settings page says so.
 
 const DATABASE = 'shizuku86-e2ee'
+
+/**
+ * Raised the moment an erase starts, in this tab and (by broadcast) in the
+ * others. A write that began before it is dropped, so keys can never be
+ * written back after a sign-out erased them.
+ */
+let erasures = 0
+const channel =
+  typeof BroadcastChannel === 'undefined'
+    ? undefined
+    : new BroadcastChannel('shizuku86-e2ee')
+if (channel) channel.onmessage = () => erasures++
 const STORE = 'device'
 const WRAPPING_KEY = 'wrapping-key'
 
@@ -65,6 +77,7 @@ export async function holdKeys(
   secrets: Uint8Array,
   stillCurrent: () => boolean,
 ): Promise<boolean> {
+  const startedAt = erasures
   const key = await wrappingKey()
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const ciphertext = await crypto.subtle.encrypt(
@@ -78,7 +91,7 @@ export async function holdKeys(
     new Uint8Array(secrets),
   )
   return withStore('readwrite', async (store) => {
-    if (!stillCurrent()) return false
+    if (!stillCurrent() || startedAt !== erasures) return false
     await request(
       store.put({ iv, ciphertext } satisfies Held, `user:${authUserId}`),
     )
@@ -124,15 +137,17 @@ export async function isHoldingKeys(authUserId: string): Promise<boolean> {
   }
 }
 
-/** Stops keeping one user's keys; the wrapping key stays for others. */
+/**
+ * Stops keeping one user's keys; the wrapping key stays for others. Throws
+ * when the record could not be removed, so the page does not claim it was.
+ */
 export async function releaseHeldKeys(authUserId: string) {
-  try {
-    await withStore('readwrite', (store) =>
-      request(store.delete(`user:${authUserId}`)),
-    )
-  } catch {
-    // Nothing kept.
-  }
+  erasures++
+  channel?.postMessage('erase')
+  if (!(await databaseExists())) return
+  await withStore('readwrite', (store) =>
+    request(store.delete(`user:${authUserId}`)),
+  )
 }
 
 /**
@@ -142,6 +157,8 @@ export async function releaseHeldKeys(authUserId: string) {
  * Returns false when even that failed.
  */
 export async function forgetDeviceKeys(): Promise<boolean> {
+  erasures++
+  channel?.postMessage('erase')
   let cleared = false
   try {
     await withStore('readwrite', (store) => request(store.clear()))

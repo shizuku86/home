@@ -62,3 +62,52 @@ test('staging account can access private seeded data', async ({ page }) => {
   await page.goto('/items')
   await expect(page.getByText('Staging security test item')).toBeVisible()
 })
+
+test('staging keeps public sign-up closed and serves invites', async ({
+  page,
+}) => {
+  const email = process.env.STAGING_AUTH_ALLOWED_EMAIL
+  const password = process.env.STAGING_AUTH_PASSWORD
+  const apiOrigin = process.env.STAGING_API_ORIGIN
+  test.skip(
+    !email || !password || !apiOrigin,
+    'staging credentials are required',
+  )
+  const headers = { Origin: process.env.E2E_BASE_URL! }
+
+  // Only a checked invite may create an account.
+  const signUp = await page.request.post(
+    `${apiOrigin}/api/auth/sign-up/email`,
+    {
+      data: {
+        email: 'not-invited@example.invalid',
+        password: 'a long enough password',
+        name: 'Not invited',
+      },
+      headers,
+    },
+  )
+  expect(signUp.ok()).toBeFalsy()
+  const redeem = await page.request.post(
+    `${apiOrigin}/api/v1/invites/00000000-0000-4000-8000-000000000000/redeem`,
+    {
+      data: {
+        code: '00000000',
+        name: 'Not invited',
+        email: 'not-invited@example.invalid',
+        password: 'a long enough password',
+      },
+      headers,
+    },
+  )
+  expect(redeem.status()).toBe(410)
+
+  const signIn = await page.request.post(
+    `${apiOrigin}/api/auth/sign-in/email`,
+    { data: { email, password }, headers },
+  )
+  expect(signIn.ok()).toBeTruthy()
+  const invites = await page.request.get(`${apiOrigin}/api/v1/invites`)
+  expect(invites.ok()).toBeTruthy()
+  expect(await invites.json()).toEqual({ invites: expect.any(Array) })
+})

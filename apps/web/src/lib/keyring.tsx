@@ -322,7 +322,12 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       }
       ensureCurrent(op)
       opened(result.secrets, result.vaultVersion)
-      if (holding) await holdKeys(op.user, e2ee.encodeSecrets(result.secrets))
+      if (holding)
+        await holdKeys(
+          op.user,
+          e2ee.encodeSecrets(result.secrets),
+          () => op.started === generation.current,
+        )
       if (result.needsRewrap) {
         // Older, weaker Argon2id settings: rewrap with today's (A.3). If
         // another tab changed the bundle meanwhile, its change wins.
@@ -436,8 +441,13 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       if (!secrets.current) throw new KeyringError('先に鍵を開いてください。')
       const { e2ee } = await loadCrypto()
       ensureCurrent(op)
-      await holdKeys(op.user, e2ee.encodeSecrets(secrets.current))
-      setHoldingState(true)
+      const kept = await holdKeys(
+        op.user,
+        e2ee.encodeSecrets(secrets.current),
+        () => op.started === generation.current,
+      )
+      ensureCurrent(op)
+      if (kept) setHoldingState(true)
     },
     [authUserId, ensureCurrent],
   )

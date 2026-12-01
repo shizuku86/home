@@ -53,8 +53,18 @@ async function wrappingKey(): Promise<CryptoKey> {
 
 type Held = { iv: Uint8Array; ciphertext: ArrayBuffer }
 
-/** Keeps the encoded secrets for this auth user on this device. */
-export async function holdKeys(authUserId: string, secrets: Uint8Array) {
+/**
+ * Keeps the encoded secrets for this auth user on this device.
+ * `stillCurrent` is checked synchronously right before the write, inside
+ * the transaction: if the user signed out during the encryption above, the
+ * sign-out's erase already ran and nothing must be written after it.
+ * Returns whether the keys were written.
+ */
+export async function holdKeys(
+  authUserId: string,
+  secrets: Uint8Array,
+  stillCurrent: () => boolean,
+): Promise<boolean> {
   const key = await wrappingKey()
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const ciphertext = await crypto.subtle.encrypt(
@@ -67,9 +77,13 @@ export async function holdKeys(authUserId: string, secrets: Uint8Array) {
     // A copy backed by a plain ArrayBuffer, as WebCrypto requires.
     new Uint8Array(secrets),
   )
-  await withStore('readwrite', (store) =>
-    request(store.put({ iv, ciphertext } satisfies Held, `user:${authUserId}`)),
-  )
+  return withStore('readwrite', async (store) => {
+    if (!stillCurrent()) return false
+    await request(
+      store.put({ iv, ciphertext } satisfies Held, `user:${authUserId}`),
+    )
+    return true
+  })
 }
 
 /** The kept secrets, or undefined when this device does not keep them. */

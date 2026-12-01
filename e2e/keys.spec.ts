@@ -355,3 +355,91 @@ test('does not save one user’s new keys after another user signed in', async (
   )
   expect(server.account).toBeNull()
 })
+
+test('signing out while the keys are being kept leaves nothing behind', async ({
+  page,
+}) => {
+  // Hold every WebCrypto encryption until the test releases it.
+  await page.addInitScript(() => {
+    const original = crypto.subtle.encrypt.bind(crypto.subtle)
+    const gate = window as unknown as {
+      releaseEncrypt?: () => void
+      encryptWaiting?: boolean
+    }
+    crypto.subtle.encrypt = async (...args: Parameters<typeof original>) => {
+      gate.encryptWaiting = true
+      await new Promise<void>((resolve) => (gate.releaseEncrypt = resolve))
+      return original(...args)
+    }
+  })
+  await setUpUnlocked(page)
+  await page.route('**/api/auth/sign-out', (route) =>
+    route.fulfill({ json: { success: true } }),
+  )
+  let signedIn = true
+  let sawSignedOut = () => {}
+  const signedOut = new Promise<void>((resolve) => (sawSignedOut = resolve))
+  await page.route('**/api/auth/get-session*', async (route) => {
+    if (signedIn) return route.fallback()
+    await route.fulfill({ json: null })
+    sawSignedOut()
+  })
+  await page.getByRole('button', { name: '保持する' }).click()
+  await page.waitForFunction(
+    () => (window as unknown as { encryptWaiting?: boolean }).encryptWaiting,
+  )
+  // Sign out inside the app while the encryption is still waiting.
+  await page.evaluate(() => {
+    history.pushState({}, '', '/settings/security')
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
+  signedIn = false
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await page.waitForURL('**/login')
+  // The page has learnt it is signed out and erased the device keys; only
+  // then does the delayed encryption finish.
+  await signedOut
+  await page.waitForTimeout(200)
+  await page.evaluate(() =>
+    (window as unknown as { releaseEncrypt: () => void }).releaseEncrypt(),
+  )
+  await page.waitForTimeout(300)
+  const remaining = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const req = indexedDB.open('shizuku86-e2ee')
+        req.onupgradeneeded = () => req.result.createObjectStore('device')
+        req.onsuccess = () => {
+          const db = req.result
+          const count = db
+            .transaction('device', 'readonly')
+            .objectStore('device')
+            .count()
+          count.onsuccess = () => {
+            db.close()
+            resolve(count.result)
+          }
+        }
+      }),
+  )
+  // The wrapping key may be recreated; the user's keys must not be there.
+  const kept = await page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const req = indexedDB.open('shizuku86-e2ee')
+        req.onsuccess = () => {
+          const db = req.result
+          const get = db
+            .transaction('device', 'readonly')
+            .objectStore('device')
+            .get('user:keys-user')
+          get.onsuccess = () => {
+            db.close()
+            resolve(get.result !== undefined)
+          }
+        }
+      }),
+  )
+  expect(kept).toBe(false)
+  expect(remaining).toBeLessThanOrEqual(1)
+})

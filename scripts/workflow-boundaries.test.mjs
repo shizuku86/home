@@ -43,6 +43,47 @@ describe('workflow boundaries', () => {
     ])
   })
 
+  it.each([
+    [
+      'a block mapping',
+      `${header}jobs:
+  a:
+    env:
+      CF_TOKEN: \${{ secrets.CLOUDFLARE_DEPLOY_API_TOKEN }}
+`,
+      'job a',
+    ],
+    [
+      'an inline mapping',
+      `${header}jobs:
+  a:
+    env: { CF_TOKEN: '\${{ secrets.STAGING_AUTH_PASSWORD }}' }
+`,
+      'job a',
+    ],
+    [
+      'index syntax at workflow level',
+      `${header}env:
+  X: \${{ secrets['STAGING_BETTER_AUTH_SECRET'] }}
+`,
+      'workflow-level',
+    ],
+  ])('rejects a secret under another name in %s', (_, text, where) => {
+    expect(workflowBoundaryFailures('w.yml', text)).toEqual([
+      `w.yml: ${where} env ${where === 'workflow-level' ? 'X' : 'CF_TOKEN'} reads a secret; pass secrets in step-level env only`,
+    ])
+  })
+
+  it('allows non-secret values in job-level env', () => {
+    const text = `${header}jobs:
+  a:
+    env:
+      ORIGIN: https://example.com
+      SHA: \${{ github.sha }}
+`
+    expect(workflowBoundaryFailures('w.yml', text)).toEqual([])
+  })
+
   it('rejects job-level env that is an expression', () => {
     const text = `${header}jobs:\n  a:\n    env: \${{ fromJSON(secrets.ALL) }}\n`
     expect(workflowBoundaryFailures('w.yml', text)).toEqual([

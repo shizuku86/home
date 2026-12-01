@@ -15,15 +15,23 @@ export const stepScopedSecrets = [
 const isObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
 
-// An env block is broad if it names a step-scoped secret, or if it is not a
-// plain mapping (for example an expression), which cannot be checked.
+// Workflow- and job-level env is visible to every step, so it may neither
+// name a step-scoped secret nor read any secret under another name. An env
+// that is not a plain mapping (for example an expression) cannot be checked.
 function broadEnvFailures(name, where, env) {
   if (env === undefined || env === null) return []
   if (!isObject(env))
     return [`${name}: ${where} env must be a mapping so it can be checked`]
-  return Object.keys(env)
-    .filter((key) => stepScopedSecrets.includes(key.trim()))
-    .map((key) => `${name}: ${key.trim()} must be set in step-level env only`)
+  const failures = []
+  for (const [key, value] of Object.entries(env)) {
+    if (stepScopedSecrets.includes(key.trim()))
+      failures.push(`${name}: ${key.trim()} must be set in step-level env only`)
+    else if (/\bsecrets\s*(\.|\[)/.test(String(value)))
+      failures.push(
+        `${name}: ${where} env ${key.trim()} reads a secret; pass secrets in step-level env only`,
+      )
+  }
+  return failures
 }
 
 function triggers(on) {

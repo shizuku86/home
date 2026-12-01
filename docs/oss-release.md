@@ -102,6 +102,7 @@ staging のトークンは、アカウント全体の D1 権限を持つ。本�
 - トークンは、Cloudflare を操作するステップにだけ環境変数で渡し、ジョブ全体には置かない（`deploy-staging.yml`、`deploy.yml`）。依存パッケージのインストール、Web のビルド、ブラウザテスト、ZAP のコンテナからは見えない。
 - 依存パッケージのインストール時のスクリプトは、`onlyBuiltDependencies` に挙げたものだけが動く（pnpm 10 の既定）。
 - これは多層防御であって、分離ではない。先に動いたコードが `node_modules` や `GITHUB_ENV` を書き換えれば、後のステップでトークンに届き得る。
+- staging の独自ドメイン（`api-staging.shizuku86.com`、`home-staging.shizuku86.com`）は Cloudflare のダッシュボードで Worker に付けておき、`wrangler.staging.jsonc` では管理しない。デプロイから付け替えるには、ゾーン全体の「Workers Routes」の権限が要り、漏れると本番のドメインを付け替えられるため。staging のトークンには、ゾーンの権限を付けない。
 - **E2EE の実装を始める前に、staging を別の Cloudflare アカウントに分ける**（設計書 12章）。別アカウントには shizuku86.com のゾーンを置けないので、staging 用の別ドメインが要る。
 
 値はリポジトリ、ログ、Pull Request、AI への入力に出さず、本人が Cloudflare と GitHub の画面（または `gh secret set` に標準入力で渡す）で登録する。

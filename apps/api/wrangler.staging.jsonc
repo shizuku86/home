@@ -4,12 +4,12 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-09-17",
   "compatibility_flags": ["nodejs_compat"],
-  "routes": [
-    {
-      "pattern": "api-staging.shizuku86.com",
-      "custom_domain": true,
-    },
-  ],
+  // The custom domain (api-staging.shizuku86.com) is attached once in the Cloudflare
+  // dashboard and not managed here: attaching it from a deploy needs the
+  // zone-wide Workers Routes permission, which would also let the staging
+  // token move production's domains (docs/oss-release.md).
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,

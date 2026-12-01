@@ -26,7 +26,8 @@ function broadEnvFailures(name, where, env) {
   for (const [key, value] of Object.entries(env)) {
     if (stepScopedSecrets.includes(key.trim()))
       failures.push(`${name}: ${key.trim()} must be set in step-level env only`)
-    else if (/\bsecrets\b/.test(String(value)))
+    // Expressions are case-insensitive, so `Secrets.X` reads a secret too.
+    else if (/\bsecrets\b/i.test(String(value)))
       failures.push(
         `${name}: ${where} env ${key.trim()} reads a secret; pass secrets in step-level env only`,
       )

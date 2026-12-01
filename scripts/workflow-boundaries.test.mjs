@@ -69,6 +69,20 @@ describe('workflow boundaries', () => {
       'workflow-level',
     ],
     [
+      'different letter case',
+      `${header}env:
+  X: \${{ Secrets.X }}
+`,
+      'workflow-level',
+    ],
+    [
+      'upper case inside a function',
+      `${header}env:
+  X: \${{ toJSON(SECRETS) }}
+`,
+      'workflow-level',
+    ],
+    [
       'every secret as JSON',
       `${header}env:
   X: \${{ toJSON(secrets) }}

@@ -65,12 +65,16 @@ function request(
   method = 'GET',
   body?: unknown,
   db = database(),
+  expectedUser = 'owner',
 ) {
   return app.request(
     `/api/v1/keys${path}`,
     {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(method === 'GET' ? {} : { 'X-Expected-User': expectedUser }),
+      },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     },
     { DB: db },
@@ -123,6 +127,33 @@ describe('account keys API', () => {
       },
     })
     expect(db.statement.bind).toHaveBeenCalledWith('owner')
+  })
+
+  it('refuses writes prepared for another user or for nobody', async () => {
+    const switched = database()
+    const response = await request(
+      '/me',
+      'POST',
+      account,
+      switched,
+      'someone-else',
+    )
+    expect(response.status).toBe(409)
+    expect(switched.batch).not.toHaveBeenCalled()
+    const unnamed = await app.request(
+      '/api/v1/keys/me/vault',
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          keyVersion: '1',
+          expectedVersion: '1',
+          vault: { version: '2', nonce: b64(24), ciphertext: b64(40) },
+        }),
+      },
+      { DB: database() },
+    )
+    expect(unnamed.status).toBe(400)
   })
 
   it('creates the keys once', async () => {

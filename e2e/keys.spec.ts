@@ -17,6 +17,8 @@ async function mockKeys(page: Page) {
     bundlePuts: 0,
     /** Answer the next bundle replacement as if another tab won. */
     conflict: false,
+    /** Whose cookie the API sees; another tab may have signed in. */
+    sessionUser: 'keys-user',
   }
   await page.route('**/api/auth/get-session*', (route) =>
     route.fulfill({
@@ -33,6 +35,11 @@ async function mockKeys(page: Page) {
   await page.route('**/api/v1/**', (route) => route.fulfill({ json: [] }))
   await page.route('**/api/v1/keys/me', async (route) => {
     const request = route.request()
+    if (
+      request.method() === 'POST' &&
+      request.headers()['x-expected-user'] !== server.sessionUser
+    )
+      return route.fulfill({ status: 409, json: { error: 'user changed' } })
     if (request.method() === 'POST') {
       server.posted.push(request.postData() ?? '')
       const account = request.postDataJSON() as NonNullable<
@@ -50,6 +57,8 @@ async function mockKeys(page: Page) {
       bundle: { kind: number }
       expectedRevision: string
     }
+    if (route.request().headers()['x-expected-user'] !== server.sessionUser)
+      return route.fulfill({ status: 409, json: { error: 'user changed' } })
     server.bundlePuts++
     server.posted.push(route.request().postData() ?? '')
     const current = server.account?.bundles.find((b) => b.kind === bundle.kind)
@@ -228,7 +237,7 @@ test('does not overwrite a password another tab changed', async ({ page }) => {
     .fill('another long phrase')
   await page.getByRole('button', { name: '変更する' }).click()
   await expect(page.getByRole('status')).toContainText(
-    '別の画面や端末で鍵が変更されました',
+    '別の画面や端末で、鍵またはログイン中の利用者が変わりました',
   )
   // The stored password row is still the original one.
   await page.getByRole('button', { name: '鍵を閉じる' }).click()
@@ -330,4 +339,19 @@ test('a slow answer for the previous sign-in cannot bring its keys back', async 
     page.getByRole('heading', { name: 'ログインが必要です' }),
   ).toBeVisible()
   await expect(page.getByText('鍵は開いています')).toHaveCount(0)
+})
+
+test('does not save one user’s new keys after another user signed in', async ({
+  page,
+}) => {
+  const server = await mockKeys(page)
+  const { group } = await createKeys(page)
+  // Another tab signs in as someone else before this one saves.
+  server.sessionUser = 'someone-else'
+  await page.getByLabel(/番目の4文字を入力してください/).fill(group)
+  await page.getByRole('button', { name: '保存して鍵を作る' }).click()
+  await expect(page.getByRole('alert')).toContainText(
+    'ログイン中の利用者が変わりました',
+  )
+  expect(server.account).toBeNull()
 })

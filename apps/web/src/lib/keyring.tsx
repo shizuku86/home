@@ -82,7 +82,7 @@ async function api(path: string, init?: RequestInit) {
   })
   if (response.status === 409)
     throw new KeyringError(
-      '別の画面や端末で鍵が変更されました。ページを開き直してください。',
+      '別の画面や端末で、鍵またはログイン中の利用者が変わりました。ページを開き直してください。',
     )
   if (!response.ok)
     throw new KeyringError('鍵の保存または読み込みに失敗しました。')
@@ -259,53 +259,77 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     }
   }, [status, lock])
 
-  const requireAccount = useCallback(() => {
+  /**
+   * Fixes who an operation is for when it starts. Every write checks it
+   * again just before sending and names the user to the API, which refuses
+   * it if the session has switched meanwhile (another tab signing in).
+   */
+  const begin = useCallback(() => {
     if (!authUserId || !account) throw new KeyringError('鍵が見つかりません。')
-    return { authUserId, wire: account }
+    return { user: authUserId, started: generation.current, wire: account }
   }, [authUserId, account])
+
+  type Operation = { user: string; started: number }
+
+  const ensureCurrent = useCallback((op: Operation) => {
+    if (op.started !== generation.current)
+      throw new KeyringError(
+        'ログインしている利用者が変わりました。ページを開き直してください。',
+      )
+  }, [])
+
+  const write = useCallback(
+    async (op: Operation, path: string, method: string, body: unknown) => {
+      ensureCurrent(op)
+      await api(path, {
+        method,
+        headers: { 'X-Expected-User': op.user },
+        body: JSON.stringify(body),
+      })
+      ensureCurrent(op)
+    },
+    [ensureCurrent],
+  )
 
   /** Replaces a bundle, naming the revision this tab read (409 if changed). */
   const putBundle = useCallback(
-    async (wire: WireAccount, bundle: WireBundle) => {
+    async (op: Operation, wire: WireAccount, bundle: WireBundle) => {
       const read = wire.bundles.find((stored) => stored.kind === bundle.kind)
-      await api('/me/bundle', {
-        method: 'PUT',
-        body: JSON.stringify({
-          keyVersion: wire.keyVersion,
-          expectedRevision: read?.revision ?? '1',
-          bundle,
-        }),
+      await write(op, '/me/bundle', 'PUT', {
+        keyVersion: wire.keyVersion,
+        expectedRevision: read?.revision ?? '1',
+        bundle,
       })
     },
-    [],
+    [write],
   )
 
   const unlock = useCallback(
     async (masterPassword: string) => {
-      const started = generation.current
-      const { authUserId: id, wire } = requireAccount()
+      const op = begin()
       const { e2ee, sodium } = await loadCrypto()
       let result
       try {
         result = e2ee.unlockAccount(
           sodium,
-          id,
-          wire,
+          op.user,
+          op.wire,
           { password: masterPassword },
           checkpoint(),
         )
       } catch (cause) {
         throw new KeyringError(unlockMessage(cause))
       }
-      if (started !== generation.current) return
+      ensureCurrent(op)
       opened(result.secrets, result.vaultVersion)
-      if (holding) await holdKeys(id, e2ee.encodeSecrets(result.secrets))
+      if (holding) await holdKeys(op.user, e2ee.encodeSecrets(result.secrets))
       if (result.needsRewrap) {
         // Older, weaker Argon2id settings: rewrap with today's (A.3). If
         // another tab changed the bundle meanwhile, its change wins.
         try {
           await putBundle(
-            wire,
+            op,
+            op.wire,
             e2ee.rewrapWithPassword(sodium, result.secrets, masterPassword),
           )
         } catch {
@@ -313,80 +337,78 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [requireAccount, checkpoint, opened, holding, putBundle],
+    [begin, checkpoint, ensureCurrent, opened, holding, putBundle],
   )
 
   const recover = useCallback(
     async (recoveryKey: string, newPassword: string) => {
-      const { authUserId: id, wire } = requireAccount()
+      const op = begin()
       const { e2ee, sodium } = await loadCrypto()
       let result
       try {
         result = e2ee.unlockAccount(
           sodium,
-          id,
-          wire,
+          op.user,
+          op.wire,
           { recoveryKey },
           checkpoint(),
         )
       } catch (cause) {
         throw new KeyringError(unlockMessage(cause, 'リカバリーキー'))
       }
-      const started = generation.current
       await putBundle(
-        wire,
+        op,
+        op.wire,
         e2ee.rewrapWithPassword(sodium, result.secrets, newPassword),
       )
-      if (started !== generation.current) return
       opened(result.secrets, result.vaultVersion)
       await refresh()
     },
-    [requireAccount, checkpoint, putBundle, opened, refresh],
+    [begin, checkpoint, putBundle, opened, refresh],
   )
 
   const prepareSetup = useCallback(
     async (masterPassword: string): Promise<PendingSecret> => {
       if (!authUserId) throw new KeyringError('ログインが必要です。')
+      const op = { user: authUserId, started: generation.current }
       const { e2ee, sodium } = await loadCrypto()
       const created = e2ee.createAccount(
         sodium,
-        authUserId,
+        op.user,
         masterPassword,
         new Date(),
       )
       return {
         recoveryKey: created.recoveryKey,
         commit: async () => {
-          await api('/me', {
-            method: 'POST',
-            body: JSON.stringify(created.wire),
-          })
+          await write(op, '/me', 'POST', created.wire)
           setAccount(created.wire)
           opened(created.secrets, 1n)
           await refresh()
         },
       }
     },
-    [authUserId, opened, refresh],
+    [authUserId, write, opened, refresh],
   )
 
   const changePassword = useCallback(
     async (newPassword: string) => {
-      const { wire } = requireAccount()
+      const op = begin()
       if (!secrets.current) throw new KeyringError('先に鍵を開いてください。')
       const { e2ee, sodium } = await loadCrypto()
       await putBundle(
-        wire,
+        op,
+        op.wire,
         e2ee.rewrapWithPassword(sodium, secrets.current, newPassword),
       )
       await refresh()
     },
-    [requireAccount, putBundle, refresh],
+    [begin, putBundle, refresh],
   )
 
   const prepareNewRecoveryKey =
     useCallback(async (): Promise<PendingSecret> => {
-      const { wire } = requireAccount()
+      const op = begin()
       if (!secrets.current) throw new KeyringError('先に鍵を開いてください。')
       const { e2ee, sodium } = await loadCrypto()
       const { recoveryKey, bundle } = e2ee.reissueRecoveryKey(
@@ -396,26 +418,28 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       return {
         recoveryKey,
         commit: async () => {
-          await putBundle(wire, bundle)
+          await putBundle(op, op.wire, bundle)
           await refresh()
         },
       }
-    }, [requireAccount, putBundle, refresh])
+    }, [begin, putBundle, refresh])
 
   const setHolding = useCallback(
     async (hold: boolean) => {
       if (!authUserId) return
+      const op = { user: authUserId, started: generation.current }
       if (!hold) {
-        await releaseHeldKeys(authUserId)
+        await releaseHeldKeys(op.user)
         setHoldingState(false)
         return
       }
       if (!secrets.current) throw new KeyringError('先に鍵を開いてください。')
       const { e2ee } = await loadCrypto()
-      await holdKeys(authUserId, e2ee.encodeSecrets(secrets.current))
+      ensureCurrent(op)
+      await holdKeys(op.user, e2ee.encodeSecrets(secrets.current))
       setHoldingState(true)
     },
-    [authUserId],
+    [authUserId, ensureCurrent],
   )
 
   const value = useMemo<Keyring>(

@@ -127,6 +127,15 @@ keysApp.use('*', async (c, next) => {
     headers: c.req.raw.headers,
   })
   if (!session) return c.json({ error: 'Unauthorized' }, 401)
+  // Every write names the user the browser prepared it for. If the session
+  // switched to someone else in between (another tab), the write would put
+  // one user's keys on another account: refuse it.
+  if (c.req.method !== 'GET') {
+    const expected = c.req.header('X-Expected-User')
+    if (!expected) return c.json({ error: 'Invalid request' }, 400)
+    if (expected !== session.user.id)
+      return c.json({ error: 'The signed-in user changed' }, 409)
+  }
   c.set('keysUserId', session.user.id)
   // Key material is never cached by the browser or a proxy.
   c.header('Cache-Control', 'no-store')

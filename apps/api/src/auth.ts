@@ -25,7 +25,20 @@ export interface AuthBindings {
   GOOGLE_BOOKS_API_KEY?: string
 }
 
-export function createAuth(env: AuthBindings) {
+/** The operator: the one account allowed to sign up without an invite. */
+export function isOwner(env: AuthBindings, user: { email: string }) {
+  return user.email.toLowerCase() === env.AUTH_ALLOWED_EMAIL.toLowerCase()
+}
+
+export interface AuthOptions {
+  /**
+   * Set only by the invite endpoint (invites.ts) after it checked and
+   * claimed an invite: lets exactly this e-mail address sign up.
+   */
+  invitedEmail?: string
+}
+
+export function createAuth(env: AuthBindings, options: AuthOptions = {}) {
   const production = env.ENVIRONMENT === 'production'
   const apiOrigin =
     env.API_ORIGIN ??
@@ -46,9 +59,10 @@ export function createAuth(env: AuthBindings) {
       user: {
         create: {
           before: async (user) => {
-            if (
-              user.email.toLowerCase() !== env.AUTH_ALLOWED_EMAIL.toLowerCase()
-            ) {
+            const invited =
+              options.invitedEmail !== undefined &&
+              user.email.toLowerCase() === options.invitedEmail.toLowerCase()
+            if (!invited && !isOwner(env, user)) {
               throw new APIError('FORBIDDEN', {
                 message: 'This service does not accept public registration.',
               })
@@ -60,7 +74,9 @@ export function createAuth(env: AuthBindings) {
       },
     },
     emailAndPassword: {
-      disableSignUp: env.AUTH_SIGN_UP_ENABLED !== 'true',
+      disableSignUp:
+        options.invitedEmail === undefined &&
+        env.AUTH_SIGN_UP_ENABLED !== 'true',
       enabled: true,
       minPasswordLength: 12,
       revokeSessionsOnPasswordReset: true,

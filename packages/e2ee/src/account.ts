@@ -219,14 +219,24 @@ export interface UnlockedAccount {
   needsRewrap: boolean
 }
 
+/** The public half of an account's keys, as the API returns them. */
+export type WirePublicKey = Pick<
+  WireAccount,
+  | 'keyVersion'
+  | 'signingPublicKey'
+  | 'receivingPublicKey'
+  | 'createdAt'
+  | 'signature'
+>
+
 /**
- * Checks the account's self-signed certificate (the public keys of this
- * key version, signed by its own signing key, naming this user).
+ * Checks a self-signed certificate (the public keys of one key version,
+ * signed by their own signing key, naming the user `userId`).
  */
-function checkedPublicKeys(
+export function checkPublicKeys(
   sodium: Sodium,
   userId: Uint8Array,
-  wire: WireAccount,
+  wire: WirePublicKey,
 ) {
   const keyVersion = BigInt(wire.keyVersion)
   const signingPublicKey = fromBase64(sodium, wire.signingPublicKey, 32)
@@ -247,7 +257,6 @@ function checkedPublicKeys(
   if (!ok) throw new CryptoFormatError('public key certificate invalid')
   return { keyVersion, signingPublicKey, receivingPublicKey }
 }
-
 /** Authenticates and opens the vault, refusing a rolled-back one (8.5). */
 function openAccountVault(
   sodium: Sodium,
@@ -284,7 +293,7 @@ export function unlockAccount(
   checkpoint: Checkpoint,
 ): UnlockedAccount {
   const userId = accountId(sodium, authUserId)
-  const keys = checkedPublicKeys(sodium, userId, wire)
+  const keys = checkPublicKeys(sodium, userId, wire)
   const kind =
     'password' in credential ? BundleKind.password : BundleKind.recovery
   const row = wire.bundles.find((bundle) => bundle.kind === kind)
@@ -410,9 +419,19 @@ function decodeHeldSecrets(
   wire: WireAccount,
   bytes: Uint8Array,
 ): BundleSecrets {
-  const userId = accountId(sodium, authUserId)
-  const keys = checkedPublicKeys(sodium, userId, wire)
   const secrets = decode(bundlePlainSchema, bytes) as unknown as BundleSecrets
+  return matchSecrets(sodium, authUserId, wire, secrets)
+}
+
+/** Refuses secrets that are not this user's current, certified keys. */
+function matchSecrets(
+  sodium: Sodium,
+  authUserId: string,
+  wire: WireAccount,
+  secrets: BundleSecrets,
+): BundleSecrets {
+  const userId = accountId(sodium, authUserId)
+  const keys = checkPublicKeys(sodium, userId, wire)
   const derived = accountKeys(
     sodium,
     secrets.signingSeed,
@@ -426,6 +445,22 @@ function decodeHeldSecrets(
   )
     throw new CryptoFormatError('kept keys no longer match the account')
   return secrets
+}
+
+/**
+ * Reads the vault again with the secrets already open in this tab (before
+ * changing it): the keys must still be this user's current ones, and the
+ * vault is authenticated and checked against the checkpoint.
+ */
+export function readVault(
+  sodium: Sodium,
+  authUserId: string,
+  wire: WireAccount,
+  secrets: BundleSecrets,
+  checkpoint: Checkpoint,
+): { vault: UnlockedAccount['vault']; vaultVersion: bigint } {
+  matchSecrets(sodium, authUserId, wire, secrets)
+  return openAccountVault(sodium, secrets, wire, checkpoint)
 }
 
 /** This account's signing key fingerprint, for showing to the user. */

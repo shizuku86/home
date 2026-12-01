@@ -142,7 +142,7 @@ keysApp.use('*', async (c, next) => {
   return next()
 })
 
-async function currentKey(db: D1Database, userId: string) {
+export async function currentKey(db: D1Database, userId: string) {
   return db
     .prepare(
       `SELECT key_version, signing_public, receiving_public,

@@ -1,4 +1,10 @@
-import { primaryKey, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+} from 'drizzle-orm/sqlite-core'
 import { user } from './auth-schema'
 
 // End-to-end encryption keys (docs/e2ee-design.md 5章). The server stores
@@ -60,3 +66,29 @@ export const vault = sqliteTable('vault', {
   ciphertext: text('ciphertext').notNull(),
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
 })
+
+/**
+ * Invites (4.1) and verification links (4.2). The browser that creates one
+ * keeps the secret `s` in its vault; the server stores only an HMAC of the
+ * one-time code and, once used, who used it and their `proof`.
+ */
+export const invite = sqliteTable(
+  'invite',
+  {
+    id: text('id').primaryKey(),
+    inviterId: text('inviter_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    // 1 = create an account, 2 = verify an existing account.
+    kind: integer('kind').notNull(),
+    codeHmac: text('code_hmac').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    failedAttempts: integer('failed_attempts').notNull().default(0),
+    usedAt: integer('used_at', { mode: 'timestamp_ms' }),
+    usedBy: text('used_by').references(() => user.id, { onDelete: 'cascade' }),
+    proofKeyVersion: integer('proof_key_version'),
+    proof: text('proof'),
+  },
+  (table) => [index('invite_inviter_idx').on(table.inviterId)],
+)

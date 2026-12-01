@@ -4,11 +4,12 @@ import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
 
-import { createAuth } from './auth'
+import { createAuth, isOwner } from './auth'
 import type { AuthBindings } from './auth'
 import { sleepApp } from './sleep'
 import { booksApp } from './books'
 import { itemsApp } from './items'
+import { invitesApp } from './invites'
 import { keysApp } from './keys'
 import { mealsApp, cookingApp } from './meals'
 import { getCloudflareUsage } from './cloudflare-usage'
@@ -74,6 +75,7 @@ app.route('/api/v1/sleep', sleepApp)
 app.route('/api/v1/books', booksApp)
 app.route('/api/v1/items', itemsApp)
 app.route('/api/v1/keys', keysApp)
+app.route('/api/v1/invites', invitesApp)
 app.route('/api/v1/meals', mealsApp)
 app.route('/api/v1/cooking', cookingApp)
 app.route('/api/v1/photos', photosApp)
@@ -99,6 +101,8 @@ app.get('/api/v1/cloudflare/usage', async (c) => {
   const auth = createAuth(c.env)
   const session = await auth.api.getSession({ headers: c.req.raw.headers })
   if (!session) return c.json({ error: 'Unauthorized' }, 401)
+  // Account-wide usage is the operator's business, not an invited user's.
+  if (!isOwner(c.env, session.user)) return c.json({ error: 'Forbidden' }, 403)
 
   try {
     const usage = await getCloudflareUsage(c.env)

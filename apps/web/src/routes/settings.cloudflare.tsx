@@ -44,6 +44,8 @@ function CloudflareUsage() {
       })
       if (response.status === 503)
         throw new Error('Cloudflare APIトークンがまだ設定されていません。')
+      if (response.status === 403)
+        throw new Error('この画面は管理者だけが見られます。')
       if (!response.ok) throw new Error('利用状況を取得できませんでした。')
       setUsage((await response.json()) as UsageResponse)
     } catch (cause) {

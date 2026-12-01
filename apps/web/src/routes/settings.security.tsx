@@ -150,6 +150,19 @@ function Security() {
       <section className="mt-4 rounded-2xl border p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
+            <h2 className="font-semibold">相手の確認と招待</h2>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              招待や確認リンクで、共有する相手の鍵を確かめます（準備中）。
+            </p>
+          </div>
+          <Button className="shrink-0" variant="outline" asChild>
+            <Link to="/settings/contacts">開く</Link>
+          </Button>
+        </div>
+      </section>
+      <section className="mt-4 rounded-2xl border p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
             <h2 className="font-semibold">Passkey</h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
               Face ID、指紋認証、端末のPINなどでログインできます。

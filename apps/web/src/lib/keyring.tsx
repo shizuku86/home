@@ -12,6 +12,7 @@ import type {
   BundleSecrets,
   Checkpoint,
   Sodium,
+  UnlockedAccount,
   WireAccount,
   WireBundle,
 } from '@shizuku86/e2ee'
@@ -34,7 +35,7 @@ export const AUTO_LOCK_MINUTES = 15
 
 type E2ee = typeof E2eeModule
 let loading: Promise<{ e2ee: E2ee; sodium: Sodium }> | undefined
-function loadCrypto() {
+export function loadCrypto() {
   loading ??= import('@shizuku86/e2ee').then(async (e2ee) => ({
     e2ee,
     sodium: await e2ee.loadSodium(),
@@ -44,6 +45,9 @@ function loadCrypto() {
 
 export type KeyringStatus =
   'signed-out' | 'loading' | 'not-set-up' | 'locked' | 'unlocked' | 'error'
+
+/** The vault contents (A.4): JSON only the owner can read. */
+export type VaultContents = UnlockedAccount['vault']
 
 export interface PendingSecret {
   /** Shown once (4.8). */
@@ -59,6 +63,21 @@ interface Keyring {
   fingerprint?: string
   keyVersion?: string
   holding: boolean
+  /** The signed-in user the keys belong to. */
+  authUserId?: string
+  /** The public keys and stored ciphertext as the server returned them. */
+  account?: WireAccount
+  /** The vault contents while unlocked. */
+  vault?: VaultContents
+  /**
+   * Changes the vault: reads the newest version from the server, applies
+   * `change` to a copy (return undefined to leave it), and stores it as the
+   * next version. Retried when another tab or device wrote meanwhile, so
+   * `change` must only depend on its argument and what it closes over.
+   */
+  updateVault: (
+    change: (vault: VaultContents) => VaultContents | undefined,
+  ) => Promise<VaultContents>
   refresh: () => Promise<void>
   prepareSetup: (masterPassword: string) => Promise<PendingSecret>
   unlock: (masterPassword: string) => Promise<void>
@@ -71,7 +90,14 @@ interface Keyring {
 
 const KeyringContext = createContext<Keyring | null>(null)
 
-class KeyringError extends Error {}
+class KeyringError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message)
+  }
+}
 
 async function api(path: string, init?: RequestInit) {
   const response = await fetch(`${apiOrigin}/api/v1/keys${path}`, {
@@ -82,6 +108,7 @@ async function api(path: string, init?: RequestInit) {
   if (response.status === 409)
     throw new KeyringError(
       '別の画面や端末で、鍵またはログイン中の利用者が変わりました。ページを開き直してください。',
+      409,
     )
   if (!response.ok)
     throw new KeyringError('鍵の保存または読み込みに失敗しました。')
@@ -130,6 +157,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
   const [account, setAccount] = useState<WireAccount>()
   const [fingerprint, setFingerprint] = useState<string>()
   const [holding, setHoldingState] = useState(false)
+  const [vault, setVault] = useState<VaultContents>()
   const secrets = useRef<BundleSecrets | undefined>(undefined)
   const vaultVersion = useRef(0n)
   const lockTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -164,14 +192,16 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
 
   const lock = useCallback(() => {
     secrets.current = undefined
+    setVault(undefined)
     clearTimeout(lockTimer.current)
     setStatus((current) => (current === 'unlocked' ? 'locked' : current))
   }, [])
 
   const opened = useCallback(
-    (next: BundleSecrets, version: bigint) => {
+    (next: BundleSecrets, version: bigint, contents: VaultContents) => {
       secrets.current = next
       vaultVersion.current = version
+      setVault(contents)
       remember(next.keyVersion, version)
       setError(undefined)
       setStatus('unlocked')
@@ -196,6 +226,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       setHoldingState(isHolding)
       if (!wire) {
         secrets.current = undefined
+        setVault(undefined)
         setStatus('not-set-up')
         return
       }
@@ -220,7 +251,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
             held,
             checkpoint(),
           )
-          return opened(kept.secrets, kept.vaultVersion)
+          return opened(kept.secrets, kept.vaultVersion, kept.vault)
         } catch (cause) {
           const message = cause instanceof Error ? cause.message : ''
           if (/rolled back|decryption failed/.test(message)) {
@@ -256,6 +287,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     if (!settled) return
     generation.current++
     secrets.current = undefined
+    setVault(undefined)
     if (!authUserId) {
       secrets.current = undefined
       setAccount(undefined)
@@ -344,7 +376,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         throw new KeyringError(unlockMessage(cause))
       }
       ensureCurrent(op)
-      opened(result.secrets, result.vaultVersion)
+      opened(result.secrets, result.vaultVersion, result.vault)
       if (holding) {
         const kept = await holdKeys(
           op.user,
@@ -392,7 +424,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         op.wire,
         e2ee.rewrapWithPassword(sodium, result.secrets, newPassword),
       )
-      opened(result.secrets, result.vaultVersion)
+      opened(result.secrets, result.vaultVersion, result.vault)
       await refresh()
     },
     [begin, checkpoint, putBundle, opened, refresh],
@@ -414,7 +446,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         commit: async () => {
           await write(op, '/me', 'POST', created.wire)
           setAccount(created.wire)
-          opened(created.secrets, 1n)
+          opened(created.secrets, 1n, { ...e2ee.EMPTY_VAULT })
           await refresh()
         },
       }
@@ -454,6 +486,68 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         },
       }
     }, [begin, putBundle, refresh])
+
+  const updateVault = useCallback(
+    async (change: (vault: VaultContents) => VaultContents | undefined) => {
+      const op = begin()
+      const { e2ee, sodium } = await loadCrypto()
+      for (let attempt = 1; ; attempt++) {
+        const held = secrets.current
+        if (!held) throw new KeyringError('先に鍵を開いてください。')
+        const body = (await api('/me')) as { account: WireAccount | null }
+        ensureCurrent(op)
+        if (!body.account) throw new KeyringError('鍵が見つかりません。')
+        let current
+        try {
+          current = e2ee.readVault(
+            sodium,
+            op.user,
+            body.account,
+            held,
+            checkpoint(),
+          )
+        } catch (cause) {
+          throw new KeyringError(unlockMessage(cause))
+        }
+        remember(held.keyVersion, current.vaultVersion)
+        const next = change(structuredClone(current.vault))
+        if (!next) {
+          setVault(current.vault)
+          return current.vault
+        }
+        const sealed = e2ee.sealNextVault(
+          sodium,
+          held,
+          current.vaultVersion,
+          next,
+        )
+        try {
+          await write(op, '/me/vault', 'PUT', {
+            keyVersion: body.account.keyVersion,
+            expectedVersion: current.vaultVersion.toString(),
+            vault: sealed,
+          })
+        } catch (cause) {
+          // Another tab or device wrote first: apply the change to theirs.
+          if (
+            cause instanceof KeyringError &&
+            cause.status === 409 &&
+            attempt < 3
+          )
+            continue
+          throw cause
+        }
+        const version = BigInt(sealed.version)
+        if (secrets.current === held) {
+          vaultVersion.current = version
+          setVault(next)
+        }
+        remember(held.keyVersion, version)
+        return next
+      }
+    },
+    [begin, ensureCurrent, checkpoint, remember, write],
+  )
 
   const setHolding = useCallback(
     async (hold: boolean) => {
@@ -495,6 +589,10 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       fingerprint,
       keyVersion: account?.keyVersion,
       holding,
+      authUserId,
+      account,
+      vault,
+      updateVault,
       refresh,
       prepareSetup,
       unlock,
@@ -510,6 +608,9 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       fingerprint,
       account,
       holding,
+      authUserId,
+      vault,
+      updateVault,
       refresh,
       prepareSetup,
       unlock,

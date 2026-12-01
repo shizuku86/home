@@ -322,12 +322,15 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       }
       ensureCurrent(op)
       opened(result.secrets, result.vaultVersion)
-      if (holding)
-        await holdKeys(
+      if (holding) {
+        const kept = await holdKeys(
           op.user,
           e2ee.encodeSecrets(result.secrets),
           () => op.started === generation.current,
         )
+        // Another tab stopped keeping (or erased) meanwhile: show the truth.
+        if (!kept && op.started === generation.current) setHoldingState(false)
+      }
       if (result.needsRewrap) {
         // Older, weaker Argon2id settings: rewrap with today's (A.3). If
         // another tab changed the bundle meanwhile, its change wins.

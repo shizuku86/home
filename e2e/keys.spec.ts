@@ -785,3 +785,37 @@ test('two tabs keeping the keys at once both use the stored wrapping key', async
     third.getByRole('heading', { name: '鍵は開いています' }),
   ).toBeVisible()
 })
+
+test('unlocking does not claim to keep keys another tab stopped keeping', async ({
+  page,
+  context,
+}) => {
+  const server = await setUpUnlocked(page)
+  await page.getByRole('button', { name: '保持する' }).click()
+  await expect(page.getByRole('status')).toHaveText(
+    'この端末で鍵を保持します。',
+  )
+  await page.getByRole('button', { name: '鍵を閉じる' }).click()
+  // Unlocking re-keeps the keys; hold that write.
+  await page.evaluate(gateWebCrypto, 'encrypt')
+  await page.getByLabel('マスターパスワード').fill(masterPassword)
+  await page.getByRole('button', { name: '鍵を開く' }).click()
+  await waitAtGate(page, 'encrypt')
+  // Meanwhile another tab stops keeping the keys on this device.
+  const other = await context.newPage()
+  await signedInPage(other)
+  await other.route('**/api/v1/keys/me', (route) =>
+    route.fulfill({ json: { account: server.account } }),
+  )
+  await other.goto('/settings/keys')
+  await other.getByRole('button', { name: '保持をやめる' }).click()
+  await expect(other.getByRole('status')).toHaveText(
+    'この端末での保持をやめました。',
+  )
+  await release(page, 'encrypt')
+  await expect(
+    page.getByRole('heading', { name: '鍵は開いています' }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: '保持する' })).toBeVisible()
+  expect(await storedKeys(other)).not.toContain('user:keys-user')
+})

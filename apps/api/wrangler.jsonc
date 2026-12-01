@@ -33,9 +33,10 @@
       },
     },
   ],
-  // Daily new-release check at 06:00 JST (src/release-watch.ts).
+  // No scheduled jobs. The empty list removes the former daily new-release
+  // check from the deployed Worker (an absent "triggers" would keep it).
   "triggers": {
-    "crons": ["0 21 * * *"],
+    "crons": [],
   },
   // Names each deploy, so cached library answers are dropped when the
   // API's answers may have changed shape (src/library-revision.ts).

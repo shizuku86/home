@@ -1,3 +1,6 @@
+// Tables of the removed new-release feature (docs/e2ee-design.md stage 0).
+// Nothing reads or writes them any more; they stay until deleting their data
+// is approved, and are then dropped by a new migration.
 import { sql } from 'drizzle-orm'
 import {
   index,

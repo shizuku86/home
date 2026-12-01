@@ -11,11 +11,9 @@ import { booksApp } from './books'
 import { itemsApp } from './items'
 import { mealsApp, cookingApp } from './meals'
 import { getCloudflareUsage } from './cloudflare-usage'
-import { releasesApp } from './releases'
 import { trustedOrigins } from './origins'
 import { photosApp } from './record-photos'
 import type { PhotoBindings } from './record-photos'
-import { checkAllReleases } from './release-watch'
 
 type Bindings = PhotoBindings
 
@@ -76,7 +74,6 @@ app.route('/api/v1/books', booksApp)
 app.route('/api/v1/items', itemsApp)
 app.route('/api/v1/meals', mealsApp)
 app.route('/api/v1/cooking', cookingApp)
-app.route('/api/v1/releases', releasesApp)
 app.route('/api/v1/photos', photosApp)
 
 const healthRoute = createRoute({
@@ -145,24 +142,4 @@ app.onError((error, c) => {
   return c.json({ error: 'Internal server error' }, 500)
 })
 
-/** Daily cron (see `triggers` in wrangler.jsonc): look for new releases. */
-async function scheduled(
-  _controller: ScheduledController,
-  env: Bindings,
-  ctx: ExecutionContext,
-) {
-  ctx.waitUntil(
-    checkAllReleases(env).catch((error: unknown) => {
-      console.error(
-        JSON.stringify({
-          event: 'release_check_failed',
-          message: error instanceof Error ? error.message : String(error),
-        }),
-      )
-    }),
-  )
-}
-
-// Keep the Hono app as the default export (tests call `app.request`) and add
-// the cron handler next to its `fetch`.
-export default Object.assign(app, { scheduled })
+export default app

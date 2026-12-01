@@ -1,0 +1,19 @@
+{
+  "name": "@shizuku86/e2ee",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "libsodium-wrappers-sumo": "^0.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.5",
+    "typescript": "^6.0.2"
+  }
+}

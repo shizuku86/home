@@ -473,8 +473,7 @@ export interface AudienceStatement {
 /**
  * Checks an audience statement's signature with the owner's pinned signing
  * key, that it names that key, and that it is not older than this device's
- * checkpoint (8.5). Only a statement that passed this check may be given to
- * `acceptAudienceKey`.
+ * checkpoint (8.5). `acceptAudienceKey` runs this itself.
  */
 export function verifyAudienceStatement(
   sodium: Sodium,
@@ -506,19 +505,35 @@ export function verifyAudienceStatement(
   return statement
 }
 
+/** The current audience statement as served, with the owner's signature. */
+export interface SignedAudienceStatement {
+  statement: AudienceStatement
+  signature: Uint8Array
+  /** This device's checkpoint of the statement version (8.5). */
+  minVersion: bigint
+}
+
 /**
- * The member accepts an audience key only if the current verified statement
- * (`verifyAudienceStatement`) lists them with this receiving key and the
- * epoch is readable; then it checks the owner's signature on the hand-over,
- * opens the sealed box and checks that it names the same audience and epoch.
+ * The member accepts an audience key only if the current statement, verified
+ * here with the owner's pinned key (`grant.ownerSigningPublicKey`), lists
+ * them with this receiving key and the epoch is readable; then it checks the
+ * owner's signature on the hand-over, opens the sealed box and checks that it
+ * names the same audience and epoch.
  */
 export function acceptAudienceKey(
   sodium: Sodium,
   grant: AudienceKeyGrant,
   handOver: { wrapped: Uint8Array; signature: Uint8Array },
   recipientReceivingSecretKey: Uint8Array,
-  statement: AudienceStatement,
+  current: SignedAudienceStatement,
 ): Uint8Array {
+  const statement = verifyAudienceStatement(
+    sodium,
+    current.statement,
+    current.signature,
+    grant.ownerSigningPublicKey,
+    current.minVersion,
+  )
   if (
     !equalBytes(statement.audienceId, grant.audienceId) ||
     !equalBytes(statement.ownerId, grant.ownerId) ||

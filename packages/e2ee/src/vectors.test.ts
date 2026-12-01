@@ -23,6 +23,7 @@ import {
   signCanonical,
 } from './keys'
 import type { KdfPurpose } from './keys'
+import type { AudienceStatement } from './envelope'
 import * as schemas from './schemas'
 import { loadSodium } from './sodium'
 import type { Sodium } from './sodium'
@@ -415,6 +416,16 @@ describe('test vectors', () => {
       recipientId: id(4),
       recipientReceivingPublicKey: member.publicKey,
     }
+    const signedStatement = (statement: AudienceStatement) => ({
+      statement,
+      signature: signCanonical(
+        sodium,
+        schemas.audienceSchema,
+        { ...statement },
+        signing.privateKey,
+      ),
+      minVersion: 1n,
+    })
     expect(
       hex(
         acceptAudienceKey(
@@ -425,7 +436,7 @@ describe('test vectors', () => {
             signature: Buffer.from(storedGrant.signature, 'hex'),
           },
           member.privateKey,
-          {
+          signedStatement({
             audienceId: grant.audienceId,
             ownerId: grant.ownerId,
             ownerSigningFingerprint: fingerprint(sodium, 1, signing.publicKey),
@@ -439,7 +450,7 @@ describe('test vectors', () => {
                 receivingFingerprint: fingerprint(sodium, 2, member.publicKey),
               },
             ],
-          },
+          }),
         ),
       ),
     ).toBe(storedGrant.audienceKey)

@@ -303,10 +303,26 @@ describe('audience key hand-over', () => {
     return { owner, member, grant, statement, audienceKey, handOver }
   }
 
+  const signed = (
+    owner: { privateKey: Uint8Array },
+    statement: AudienceStatement,
+    minVersion = 2n,
+  ) => ({
+    statement,
+    signature: signCanonical(
+      sodium,
+      audienceSchema,
+      { ...statement },
+      owner.privateKey,
+    ),
+    minVersion,
+  })
+
   it('lets only the named member accept, and binds audience and epoch', () => {
     const { owner, member, grant, statement, audienceKey, handOver } = setup()
+    const current = signed(owner, statement)
     expect(
-      acceptAudienceKey(sodium, grant, handOver, member.privateKey, statement),
+      acceptAudienceKey(sodium, grant, handOver, member.privateKey, current),
     ).toEqual(audienceKey)
 
     expect(() =>
@@ -315,12 +331,9 @@ describe('audience key hand-over', () => {
         { ...grant, epoch: 6n },
         handOver,
         member.privateKey,
-        {
-          ...statement,
-          readableEpochs: [5n, 6n],
-        },
+        signed(owner, { ...statement, readableEpochs: [5n, 6n] }),
       ),
-    ).toThrow(/signature/)
+    ).toThrow(/signature invalid/)
     const forger = sodium.crypto_sign_seed_keypair(new Uint8Array(32).fill(9))
     const forged = grantAudienceKey(
       sodium,
@@ -329,36 +342,36 @@ describe('audience key hand-over', () => {
       forger.privateKey,
     )
     expect(() =>
-      acceptAudienceKey(sodium, grant, forged, member.privateKey, statement),
-    ).toThrow(/signature/)
+      acceptAudienceKey(sodium, grant, forged, member.privateKey, current),
+    ).toThrow(/audience key signature invalid/)
     const other = sodium.crypto_box_seed_keypair(new Uint8Array(32).fill(8))
     expect(() =>
-      acceptAudienceKey(sodium, grant, handOver, other.privateKey, statement),
+      acceptAudienceKey(sodium, grant, handOver, other.privateKey, current),
     ).toThrow(/cannot be opened/)
-    expect(owner.publicKey.length).toBe(32)
   })
 
   it('refuses a hand-over the current statement does not allow', () => {
-    const { member, grant, statement, handOver } = setup()
+    const { owner, member, grant, statement, handOver } = setup()
+    const accept = (changed: AudienceStatement) =>
+      acceptAudienceKey(
+        sodium,
+        grant,
+        handOver,
+        member.privateKey,
+        signed(owner, changed),
+      )
     // Removed from the audience: an earlier, correctly signed hand-over
     // resent by the server must not be accepted.
-    expect(() =>
-      acceptAudienceKey(sodium, grant, handOver, member.privateKey, {
-        ...statement,
-        members: [],
-      }),
-    ).toThrow(/not a member/)
+    expect(() => accept({ ...statement, version: 3n, members: [] })).toThrow(
+      /not a member/,
+    )
     // The epoch is no longer readable (after a rotation was cleaned up).
     expect(() =>
-      acceptAudienceKey(sodium, grant, handOver, member.privateKey, {
-        ...statement,
-        writeEpoch: 6n,
-        readableEpochs: [6n],
-      }),
+      accept({ ...statement, writeEpoch: 6n, readableEpochs: [6n] }),
     ).toThrow(/not readable/)
     // A member listed with another receiving key.
     expect(() =>
-      acceptAudienceKey(sodium, grant, handOver, member.privateKey, {
+      accept({
         ...statement,
         members: [
           {
@@ -370,11 +383,40 @@ describe('audience key hand-over', () => {
     ).toThrow(/not a member/)
     // A statement for another audience.
     expect(() =>
-      acceptAudienceKey(sodium, grant, handOver, member.privateKey, {
-        ...statement,
-        audienceId: new Uint8Array(16),
-      }),
+      accept({ ...statement, audienceId: new Uint8Array(16) }),
     ).toThrow(/does not match/)
+  })
+
+  it('refuses statements the owner did not sign or that are older than the checkpoint', () => {
+    const { owner, member, grant, statement, handOver } = setup()
+    // The server invents a statement that still lists the member.
+    expect(() =>
+      acceptAudienceKey(sodium, grant, handOver, member.privateKey, {
+        statement: { ...statement, version: 9n },
+        signature: signed(owner, statement).signature,
+        minVersion: 2n,
+      }),
+    ).toThrow(/statement signature invalid/)
+    const stranger = sodium.crypto_sign_seed_keypair(new Uint8Array(32).fill(9))
+    expect(() =>
+      acceptAudienceKey(
+        sodium,
+        grant,
+        handOver,
+        member.privateKey,
+        signed(stranger, statement),
+      ),
+    ).toThrow(/statement signature invalid/)
+    // An old statement from before the member was removed.
+    expect(() =>
+      acceptAudienceKey(
+        sodium,
+        grant,
+        handOver,
+        member.privateKey,
+        signed(owner, statement, 3n),
+      ),
+    ).toThrow(/rolled back/)
   })
 
   it('verifies statements with the pinned owner key and the checkpoint', () => {

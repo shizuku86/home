@@ -22,6 +22,7 @@ export type {
   BundleSecrets,
   OpenBundleExpectation,
   OpenVaultExpectation,
+  SignedAudienceStatement,
   VaultHeader,
 } from './envelope'
 export * from './keys'

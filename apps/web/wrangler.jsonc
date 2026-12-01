@@ -8,12 +8,12 @@
     "binding": "ASSETS",
     "run_worker_first": true,
   },
-  "routes": [
-    {
-      "pattern": "home.shizuku86.com",
-      "custom_domain": true,
-    },
-  ],
+  // The custom domains (`home.shizuku86.com`) are attached once in the Cloudflare
+  // dashboard and not managed here: attaching them from a deploy needs the
+  // zone-wide Workers Routes permission, which the deploy token does not
+  // have (docs/oss-release.md).
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,

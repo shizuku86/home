@@ -4,12 +4,12 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-09-17",
   "compatibility_flags": ["nodejs_compat"],
-  "routes": [
-    {
-      "pattern": "api.shizuku86.com",
-      "custom_domain": true,
-    },
-  ],
+  // The custom domains (`api.shizuku86.com`) are attached once in the Cloudflare
+  // dashboard and not managed here: attaching them from a deploy needs the
+  // zone-wide Workers Routes permission, which the deploy token does not
+  // have (docs/oss-release.md).
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,

@@ -5,25 +5,49 @@ import {
 } from './workflow-boundaries.mjs'
 
 const header = 'name: t\non:\n  push:\npermissions:\n  contents: read\n'
+const failure = (key) => `w.yml: ${key} must be set in step-level env only`
 
 describe('workflow boundaries', () => {
   it.each(stepScopedSecrets)('rejects %s in workflow-level env', (key) => {
     const text = `${header}env:\n  ${key}: \${{ secrets.X }}\njobs: {}\n`
-    expect(workflowBoundaryFailures('w.yml', text)).toEqual([
-      `w.yml: ${key} must be set in step-level env only`,
-    ])
+    expect(workflowBoundaryFailures('w.yml', text)).toEqual([failure(key)])
   })
 
   it.each(stepScopedSecrets)('rejects %s in job-level env', (key) => {
     const text = `${header}jobs:\n  a:\n    runs-on: x\n    env:\n      ${key}: \${{ secrets.X }}\n    steps:\n      - run: 'true'\n`
-    expect(workflowBoundaryFailures('w.yml', text)).toEqual([
-      `w.yml: ${key} must be set in step-level env only`,
-    ])
+    expect(workflowBoundaryFailures('w.yml', text)).toEqual([failure(key)])
   })
 
   it.each(stepScopedSecrets)('allows %s in step-level env', (key) => {
     const text = `${header}jobs:\n  a:\n    runs-on: x\n    steps:\n      - run: 'true'\n        env:\n          ${key}: \${{ secrets.X }}\n`
     expect(workflowBoundaryFailures('w.yml', text)).toEqual([])
+  })
+
+  it.each([
+    [
+      'an inline mapping',
+      `${header}jobs:\n  a:\n    env: { CLOUDFLARE_API_TOKEN: x }\n`,
+    ],
+    [
+      'a space before the colon',
+      `${header}jobs:\n  a:\n    env:\n      CLOUDFLARE_API_TOKEN : x\n`,
+    ],
+    [
+      'four-space indentation',
+      'on:\n    push:\npermissions:\n    contents: read\nenv:\n    CLOUDFLARE_API_TOKEN: x\n',
+    ],
+    ['a quoted key', `${header}env:\n  "CLOUDFLARE_API_TOKEN": x\n`],
+  ])('rejects the token written as %s', (_, text) => {
+    expect(workflowBoundaryFailures('w.yml', text)).toEqual([
+      failure('CLOUDFLARE_API_TOKEN'),
+    ])
+  })
+
+  it('rejects job-level env that is an expression', () => {
+    const text = `${header}jobs:\n  a:\n    env: \${{ fromJSON(secrets.ALL) }}\n`
+    expect(workflowBoundaryFailures('w.yml', text)).toEqual([
+      'w.yml: job a env must be a mapping so it can be checked',
+    ])
   })
 
   it('keeps the existing rules', () => {
@@ -37,7 +61,22 @@ describe('workflow boundaries', () => {
       'w.yml: pull_request_target is forbidden',
     ])
     expect(
-      workflowBoundaryFailures('w.yml', 'on:\n  push:\njobs: {}\n'),
-    ).toEqual(['w.yml: top-level permissions are required'])
+      workflowBoundaryFailures('w.yml', 'on: [push, pull_request_target]\n'),
+    ).toEqual([
+      'w.yml: top-level permissions are required',
+      'w.yml: pull_request_target is forbidden',
+    ])
+    expect(
+      workflowBoundaryFailures(
+        'w.yml',
+        `${header}jobs:\n  a:\n    permissions: write-all\n`,
+      ),
+    ).toEqual(['w.yml: write-all is forbidden'])
+  })
+
+  it('rejects invalid YAML', () => {
+    expect(workflowBoundaryFailures('w.yml', 'on: [\n')[0]).toMatch(
+      /^w\.yml: invalid YAML/,
+    )
   })
 })

@@ -9,10 +9,11 @@ import {
   sealBundleWithRecovery,
   sealExport,
   sealVault,
+  verifyAudienceStatement,
 } from './envelope'
-import type { BundleRow, BundleSecrets } from './envelope'
-import { accountKeys } from './keys'
-import { BundleKind, KdfAlgorithm } from './schemas'
+import type { AudienceStatement, BundleRow, BundleSecrets } from './envelope'
+import { accountKeys, fingerprint, signCanonical } from './keys'
+import { BundleKind, KdfAlgorithm, KeyKind, audienceSchema } from './schemas'
 import { CryptoFormatError, loadSodium } from './sodium'
 import type { Sodium } from './sodium'
 
@@ -174,15 +175,55 @@ describe('vault', () => {
   }
   const vaultKey = new Uint8Array(32).fill(4)
 
+  const expect7 = {
+    userId: header.userId,
+    minKeyVersion: 3n,
+    minVaultVersion: 7n,
+  }
+
   it('round-trips and is bound to its header', () => {
     const sealed = sealVault(sodium, vaultKey, header, '{"schema":1}')
-    expect(openVault(sodium, vaultKey, header, sealed, 7n)).toBe('{"schema":1}')
-    expect(() =>
-      openVault(sodium, vaultKey, { ...header, vaultVersion: 8n }, sealed, 7n),
-    ).toThrow(/decryption failed/)
-    expect(() => openVault(sodium, vaultKey, header, sealed, 8n)).toThrow(
-      /rolled back/,
+    expect(openVault(sodium, vaultKey, header, sealed, expect7)).toBe(
+      '{"schema":1}',
     )
+    expect(() =>
+      openVault(
+        sodium,
+        vaultKey,
+        { ...header, vaultVersion: 8n },
+        sealed,
+        expect7,
+      ),
+    ).toThrow(/decryption failed/)
+  })
+
+  it.each([
+    [
+      'another user',
+      { userId: new Uint8Array(16).fill(2) },
+      {},
+      /another user/,
+    ],
+    [
+      'an older key version',
+      {},
+      { minKeyVersion: 4n },
+      /key version rolled back/,
+    ],
+    [
+      'an older vault version',
+      {},
+      { minVaultVersion: 8n },
+      /vault rolled back/,
+    ],
+  ])('rejects %s before decrypting', (_, headerChange, expectChange, error) => {
+    const sealed = sealVault(sodium, vaultKey, header, '{}')
+    expect(() =>
+      openVault(sodium, vaultKey, { ...header, ...headerChange }, sealed, {
+        ...expect7,
+        ...expectChange,
+      }),
+    ).toThrow(error)
   })
 })
 
@@ -218,7 +259,7 @@ describe('encrypted export', () => {
 })
 
 describe('audience key hand-over', () => {
-  it('lets only the named recipient accept, and binds audience and epoch', () => {
+  function setup() {
     const owner = sodium.crypto_sign_seed_keypair(new Uint8Array(32).fill(1))
     const member = sodium.crypto_box_seed_keypair(new Uint8Array(32).fill(2))
     const grant = {
@@ -229,6 +270,29 @@ describe('audience key hand-over', () => {
       recipientId: new Uint8Array(16).fill(6),
       recipientReceivingPublicKey: member.publicKey,
     }
+    const statement: AudienceStatement = {
+      audienceId: grant.audienceId,
+      ownerId: grant.ownerId,
+      ownerSigningFingerprint: fingerprint(
+        sodium,
+        KeyKind.signing,
+        owner.publicKey,
+      ),
+      version: 2n,
+      writeEpoch: 5n,
+      readableEpochs: [5n],
+      members: [
+        {
+          userId: grant.recipientId,
+          signingFingerprint: new Uint8Array(32).fill(6),
+          receivingFingerprint: fingerprint(
+            sodium,
+            KeyKind.receiving,
+            member.publicKey,
+          ),
+        },
+      ],
+    }
     const audienceKey = new Uint8Array(32).fill(7)
     const handOver = grantAudienceKey(
       sodium,
@@ -236,8 +300,13 @@ describe('audience key hand-over', () => {
       audienceKey,
       owner.privateKey,
     )
+    return { owner, member, grant, statement, audienceKey, handOver }
+  }
+
+  it('lets only the named member accept, and binds audience and epoch', () => {
+    const { owner, member, grant, statement, audienceKey, handOver } = setup()
     expect(
-      acceptAudienceKey(sodium, grant, handOver, member.privateKey),
+      acceptAudienceKey(sodium, grant, handOver, member.privateKey, statement),
     ).toEqual(audienceKey)
 
     expect(() =>
@@ -246,6 +315,10 @@ describe('audience key hand-over', () => {
         { ...grant, epoch: 6n },
         handOver,
         member.privateKey,
+        {
+          ...statement,
+          readableEpochs: [5n, 6n],
+        },
       ),
     ).toThrow(/signature/)
     const forger = sodium.crypto_sign_seed_keypair(new Uint8Array(32).fill(9))
@@ -256,11 +329,98 @@ describe('audience key hand-over', () => {
       forger.privateKey,
     )
     expect(() =>
-      acceptAudienceKey(sodium, grant, forged, member.privateKey),
+      acceptAudienceKey(sodium, grant, forged, member.privateKey, statement),
     ).toThrow(/signature/)
     const other = sodium.crypto_box_seed_keypair(new Uint8Array(32).fill(8))
     expect(() =>
-      acceptAudienceKey(sodium, grant, handOver, other.privateKey),
+      acceptAudienceKey(sodium, grant, handOver, other.privateKey, statement),
     ).toThrow(/cannot be opened/)
+    expect(owner.publicKey.length).toBe(32)
+  })
+
+  it('refuses a hand-over the current statement does not allow', () => {
+    const { member, grant, statement, handOver } = setup()
+    // Removed from the audience: an earlier, correctly signed hand-over
+    // resent by the server must not be accepted.
+    expect(() =>
+      acceptAudienceKey(sodium, grant, handOver, member.privateKey, {
+        ...statement,
+        members: [],
+      }),
+    ).toThrow(/not a member/)
+    // The epoch is no longer readable (after a rotation was cleaned up).
+    expect(() =>
+      acceptAudienceKey(sodium, grant, handOver, member.privateKey, {
+        ...statement,
+        writeEpoch: 6n,
+        readableEpochs: [6n],
+      }),
+    ).toThrow(/not readable/)
+    // A member listed with another receiving key.
+    expect(() =>
+      acceptAudienceKey(sodium, grant, handOver, member.privateKey, {
+        ...statement,
+        members: [
+          {
+            ...statement.members[0]!,
+            receivingFingerprint: new Uint8Array(32),
+          },
+        ],
+      }),
+    ).toThrow(/not a member/)
+    // A statement for another audience.
+    expect(() =>
+      acceptAudienceKey(sodium, grant, handOver, member.privateKey, {
+        ...statement,
+        audienceId: new Uint8Array(16),
+      }),
+    ).toThrow(/does not match/)
+  })
+
+  it('verifies statements with the pinned owner key and the checkpoint', () => {
+    const { owner, statement } = setup()
+    const signature = signCanonical(
+      sodium,
+      audienceSchema,
+      { ...statement },
+      owner.privateKey,
+    )
+    expect(
+      verifyAudienceStatement(
+        sodium,
+        statement,
+        signature,
+        owner.publicKey,
+        2n,
+      ),
+    ).toBe(statement)
+    expect(() =>
+      verifyAudienceStatement(
+        sodium,
+        statement,
+        signature,
+        owner.publicKey,
+        3n,
+      ),
+    ).toThrow(/rolled back/)
+    expect(() =>
+      verifyAudienceStatement(
+        sodium,
+        { ...statement, version: 3n },
+        signature,
+        owner.publicKey,
+        2n,
+      ),
+    ).toThrow(/signature invalid/)
+    const other = sodium.crypto_sign_seed_keypair(new Uint8Array(32).fill(9))
+    expect(() =>
+      verifyAudienceStatement(
+        sodium,
+        statement,
+        signature,
+        other.publicKey,
+        2n,
+      ),
+    ).toThrow(/another owner key/)
   })
 })

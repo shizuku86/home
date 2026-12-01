@@ -12,6 +12,7 @@ import {
   KdfAlgorithm,
   KeyKind,
   audienceKeyPlainSchema,
+  audienceSchema,
   audienceKeySchema,
   bundlePlainSchema,
   bundleSchema,
@@ -23,7 +24,9 @@ import type { Sodium } from './sodium'
 
 // Wrapping formats of docs/e2ee-design.md appendix A.4, and the audience key
 // hand-over of A.2. All use XChaCha20-Poly1305 with a fresh 24-byte nonce.
-// `nonce` and `salt` options exist for the fixed test vectors only.
+// The public functions always draw a fresh nonce and salt. The `…Fixed`
+// variants take them as arguments for the test vectors only; they are not
+// exported from the package (src/index.ts).
 
 const ZERO_SALT = new Uint8Array(16)
 
@@ -110,7 +113,7 @@ function bundlePlain(secrets: BundleSecrets) {
   return encode(bundlePlainSchema, { ...secrets })
 }
 
-export function sealBundleWithPassword(
+export function sealBundleWithPasswordFixed(
   sodium: Sodium,
   secrets: BundleSecrets,
   password: string,
@@ -141,7 +144,7 @@ export function sealBundleWithPassword(
   return { ...header, ...sealed }
 }
 
-export function sealBundleWithRecovery(
+export function sealBundleWithRecoveryFixed(
   sodium: Sodium,
   secrets: BundleSecrets,
   recoveryKey: Uint8Array,
@@ -246,7 +249,7 @@ export interface VaultHeader {
   vaultVersion: bigint
 }
 
-export function sealVault(
+export function sealVaultFixed(
   sodium: Sodium,
   vaultKey: Uint8Array,
   header: VaultHeader,
@@ -262,14 +265,28 @@ export function sealVault(
   )
 }
 
+export interface OpenVaultExpectation {
+  /** The signed-in user. */
+  userId: Uint8Array
+  /** The newest key version this device has seen. */
+  minKeyVersion: bigint
+  /** This device's checkpoint of the vault version (8.5). */
+  minVaultVersion: bigint
+}
+
+/** Checks the row's header against this device's knowledge, then decrypts. */
 export function openVault(
   sodium: Sodium,
   vaultKey: Uint8Array,
   header: VaultHeader,
   sealed: { nonce: Uint8Array; ciphertext: Uint8Array },
-  minVaultVersion: bigint,
+  expect: OpenVaultExpectation,
 ): string {
-  if (header.vaultVersion < minVaultVersion)
+  if (!equalBytes(header.userId, expect.userId))
+    throw new CryptoFormatError('vault belongs to another user')
+  if (header.keyVersion < expect.minKeyVersion)
+    throw new CryptoFormatError('vault key version rolled back')
+  if (header.vaultVersion < expect.minVaultVersion)
     throw new CryptoFormatError('vault rolled back')
   const plain = aeadDecrypt(
     sodium,
@@ -285,7 +302,7 @@ export function openVault(
 
 const EXPORT_MAGIC = new TextEncoder().encode('S86EXP1\n')
 
-export function sealExport(
+export function sealExportFixed(
   sodium: Sodium,
   password: string,
   header: { userId: Uint8Array; createdAt: bigint },
@@ -438,16 +455,94 @@ export function grantAudienceKey(
   return { wrapped, signature }
 }
 
+/** An audience statement (A.2 `audience`) as decoded. */
+export interface AudienceStatement {
+  audienceId: Uint8Array
+  ownerId: Uint8Array
+  ownerSigningFingerprint: Uint8Array
+  version: bigint
+  writeEpoch: bigint
+  readableEpochs: readonly bigint[]
+  members: readonly {
+    userId: Uint8Array
+    signingFingerprint: Uint8Array
+    receivingFingerprint: Uint8Array
+  }[]
+}
+
 /**
- * The member checks the owner's signature with the owner's pinned key, opens
- * the sealed box and checks that it names the same audience and epoch.
+ * Checks an audience statement's signature with the owner's pinned signing
+ * key, that it names that key, and that it is not older than this device's
+ * checkpoint (8.5). Only a statement that passed this check may be given to
+ * `acceptAudienceKey`.
+ */
+export function verifyAudienceStatement(
+  sodium: Sodium,
+  statement: AudienceStatement,
+  signature: Uint8Array,
+  ownerSigningPublicKey: Uint8Array,
+  minVersion: bigint,
+): AudienceStatement {
+  if (
+    !equalBytes(
+      statement.ownerSigningFingerprint,
+      fingerprint(sodium, KeyKind.signing, ownerSigningPublicKey),
+    )
+  )
+    throw new CryptoFormatError('statement names another owner key')
+  if (
+    signature.length !== 64 ||
+    !sodium.crypto_sign_verify_detached(
+      signature,
+      encode(audienceSchema, { ...statement }),
+      ownerSigningPublicKey,
+    )
+  )
+    throw new CryptoFormatError('audience statement signature invalid')
+  if (statement.version < minVersion)
+    throw new CryptoFormatError('audience statement rolled back')
+  if (!statement.readableEpochs.includes(statement.writeEpoch))
+    throw new CryptoFormatError('write epoch is not readable')
+  return statement
+}
+
+/**
+ * The member accepts an audience key only if the current verified statement
+ * (`verifyAudienceStatement`) lists them with this receiving key and the
+ * epoch is readable; then it checks the owner's signature on the hand-over,
+ * opens the sealed box and checks that it names the same audience and epoch.
  */
 export function acceptAudienceKey(
   sodium: Sodium,
   grant: AudienceKeyGrant,
   handOver: { wrapped: Uint8Array; signature: Uint8Array },
   recipientReceivingSecretKey: Uint8Array,
+  statement: AudienceStatement,
 ): Uint8Array {
+  if (
+    !equalBytes(statement.audienceId, grant.audienceId) ||
+    !equalBytes(statement.ownerId, grant.ownerId) ||
+    !equalBytes(
+      statement.ownerSigningFingerprint,
+      fingerprint(sodium, KeyKind.signing, grant.ownerSigningPublicKey),
+    )
+  )
+    throw new CryptoFormatError('hand-over does not match the audience')
+  if (!statement.readableEpochs.includes(grant.epoch))
+    throw new CryptoFormatError('epoch is not readable in the audience')
+  const receivingFingerprint = fingerprint(
+    sodium,
+    KeyKind.receiving,
+    grant.recipientReceivingPublicKey,
+  )
+  if (
+    !statement.members.some(
+      (member) =>
+        equalBytes(member.userId, grant.recipientId) &&
+        equalBytes(member.receivingFingerprint, receivingFingerprint),
+    )
+  )
+    throw new CryptoFormatError('recipient is not a member of the audience')
   const signed = encode(
     audienceKeySchema,
     grantRecord(sodium, grant, handOver.wrapped),
@@ -482,4 +577,40 @@ export function acceptAudienceKey(
   )
     throw new CryptoFormatError('audience key names another audience or epoch')
   return inner.audienceKey
+}
+
+// ---- Public sealing (always a fresh nonce and salt) -----------------------------
+
+export function sealBundleWithPassword(
+  sodium: Sodium,
+  secrets: BundleSecrets,
+  password: string,
+): BundleRow {
+  return sealBundleWithPasswordFixed(sodium, secrets, password)
+}
+
+export function sealBundleWithRecovery(
+  sodium: Sodium,
+  secrets: BundleSecrets,
+  recoveryKey: Uint8Array,
+): BundleRow {
+  return sealBundleWithRecoveryFixed(sodium, secrets, recoveryKey)
+}
+
+export function sealVault(
+  sodium: Sodium,
+  vaultKey: Uint8Array,
+  header: VaultHeader,
+  json: string,
+) {
+  return sealVaultFixed(sodium, vaultKey, header, json)
+}
+
+export function sealExport(
+  sodium: Sodium,
+  password: string,
+  header: { userId: Uint8Array; createdAt: bigint },
+  json: string,
+): Uint8Array {
+  return sealExportFixed(sodium, password, header, json)
 }

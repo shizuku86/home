@@ -6,10 +6,10 @@ import {
   acceptAudienceKey,
   grantAudienceKey,
   openExport,
-  sealBundleWithPassword,
-  sealBundleWithRecovery,
-  sealExport,
-  sealVault,
+  sealBundleWithPasswordFixed,
+  sealBundleWithRecoveryFixed,
+  sealExportFixed,
+  sealVaultFixed,
 } from './envelope'
 import {
   KDF_CONTEXTS,
@@ -324,14 +324,14 @@ function buildVectors() {
       secrets: serialise(secrets),
       password: 'pass phrase',
       passwordRow: serialise(
-        sealBundleWithPassword(sodium, secrets, 'pass phrase', {
+        sealBundleWithPasswordFixed(sodium, secrets, 'pass phrase', {
           salt: fill(16, 7),
           nonce: fill(24, 8),
         }),
       ),
       recoveryKey: hex(b32(0x77)),
       recoveryRow: serialise(
-        sealBundleWithRecovery(sodium, secrets, b32(0x77), {
+        sealBundleWithRecoveryFixed(sodium, secrets, b32(0x77), {
           nonce: fill(24, 9),
         }),
       ),
@@ -341,7 +341,7 @@ function buildVectors() {
       header: { userId: hex(id(1)), keyVersion: '1', vaultVersion: '9' },
       json: '{"schema":1}',
       sealed: serialise(
-        sealVault(
+        sealVaultFixed(
           sodium,
           secrets.vaultKey,
           { userId: id(1), keyVersion: 1n, vaultVersion: 9n },
@@ -354,7 +354,7 @@ function buildVectors() {
       password: 'pass phrase',
       json: '{"books":[]}',
       file: hex(
-        sealExport(
+        sealExportFixed(
           sodium,
           'pass phrase',
           { userId: id(1), createdAt: 1_800_000_000n },
@@ -425,6 +425,21 @@ describe('test vectors', () => {
             signature: Buffer.from(storedGrant.signature, 'hex'),
           },
           member.privateKey,
+          {
+            audienceId: grant.audienceId,
+            ownerId: grant.ownerId,
+            ownerSigningFingerprint: fingerprint(sodium, 1, signing.publicKey),
+            version: 1n,
+            writeEpoch: 3n,
+            readableEpochs: [3n],
+            members: [
+              {
+                userId: grant.recipientId,
+                signingFingerprint: b32(0),
+                receivingFingerprint: fingerprint(sodium, 2, member.publicKey),
+              },
+            ],
+          },
         ),
       ),
     ).toBe(storedGrant.audienceKey)

@@ -730,7 +730,8 @@ test('a sign-out in another tab while the wrapping key is made leaves no key', a
   await page.evaluate(() =>
     (window as unknown as { releaseGate: () => void }).releaseGate(),
   )
-  await page.waitForTimeout(300)
+  // This tab says it did not keep them, instead of claiming it did.
+  await expect(page.getByRole('status')).toContainText('保持しませんでした')
   expect(await storedKeys(other)).toEqual(['erasures'])
 })
 

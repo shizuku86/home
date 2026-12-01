@@ -453,7 +453,11 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         () => op.started === generation.current,
       )
       ensureCurrent(op)
-      if (kept) setHoldingState(true)
+      if (!kept)
+        throw new KeyringError(
+          '別の画面で鍵の保持がやめられたため、保持しませんでした。もう一度お試しください。',
+        )
+      setHoldingState(true)
     },
     [authUserId, ensureCurrent],
   )

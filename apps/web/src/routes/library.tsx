@@ -7,7 +7,6 @@ import {
   useSyncExternalStore,
 } from 'react'
 import {
-  BellRing,
   BookOpen,
   Camera,
   ExternalLink,
@@ -162,7 +161,7 @@ function Library() {
   const cache = useLibraryCache()
   const view = Route.useSearch()
   const navigate = Route.useNavigate()
-  // Coming back from a book (or the 新刊 page) restores the sort and
+  // Coming back from a book restores the sort and
   // filters the list had, as long as the user has not left the library.
   const skipNextSave = useRef(false)
   useEffect(() => {
@@ -199,7 +198,6 @@ function Library() {
   const [tagSuggestions, setTagSuggestions] = useState<string[]>([])
   const [authorNames, setAuthorNames] = useState<string[]>([])
   const [locationNames, setLocationNames] = useState<string[]>([])
-  const [unreadReleases, setUnreadReleases] = useState(0)
   // The scan field is a buffer for barcode readers, separate from the form's
   // ISBN, so a price code scanned right after an ISBN never joins it.
   const [scanValue, setScanValue] = useState('')
@@ -246,14 +244,6 @@ function Library() {
   }, [draft, showDetails, showForm])
 
   const loadBooks = useCallback(async () => {
-    const options = { credentials: 'include' as const }
-    // The new-release count is a hint; failing to load it must not block.
-    void fetch(`${apiOrigin}/api/v1/releases?status=new`, options)
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { unreadCount?: number } | null) =>
-        setUnreadReleases(body?.unreadCount ?? 0),
-      )
-      .catch(() => setUnreadReleases(0))
     // Suggestions come from the list itself (see below), not more reads.
     await cache.load()
   }, [cache])
@@ -592,13 +582,6 @@ function Library() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {unreadReleases > 0 && (
-            <Button variant="outline" asChild>
-              <Link to="/library/releases">
-                <BellRing /> 新刊 {unreadReleases}件
-              </Link>
-            </Button>
-          )}
           <Button onClick={() => document.getElementById('isbn')?.focus()}>
             <Plus /> 本を登録
           </Button>

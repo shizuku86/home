@@ -1,7 +1,6 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import {
-  BellRing,
   BookOpen,
   Cloud,
   Home,
@@ -100,13 +99,6 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
               >
                 <Plus aria-hidden="true" className="size-4" />
                 本を登録
-              </Link>
-              <Link
-                to="/library/releases"
-                className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <BellRing aria-hidden="true" className="size-4" />
-                新刊
               </Link>
             </div>
           </nav>

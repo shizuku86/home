@@ -8,11 +8,35 @@ const password = requireEnv('STAGING_AUTH_PASSWORD')
 const shouldSeed = process.env.SEED_STAGING === 'true'
 
 if (shouldSeed) {
-  await request('/api/auth/sign-up/email', {
-    name: 'Staging Security Test',
-    email,
-    password,
-  })
+  await signUpWhenDeployed()
+}
+
+/**
+ * The signup-enabled API was just deployed, but for a few seconds the edge
+ * can still answer with the previous, signup-locked version. Retry only that
+ * answer, for up to a minute; any other failure stops at once.
+ */
+async function signUpWhenDeployed() {
+  for (let attempt = 1; ; attempt++) {
+    const response = await fetch(`${apiOrigin}/api/auth/sign-up/email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: webOrigin },
+      body: JSON.stringify({ name: 'Staging Security Test', email, password }),
+    })
+    if (response.ok) return
+    const text = await response.text()
+    const stillLocked =
+      response.status === 400 &&
+      text.includes('EMAIL_PASSWORD_SIGN_UP_DISABLED')
+    if (!stillLocked || attempt >= 12)
+      throw new Error(
+        `/api/auth/sign-up/email failed (${response.status}): ${text}`,
+      )
+    console.log(
+      `Signup still locked (attempt ${attempt}); waiting for the new version`,
+    )
+    await new Promise((resolve) => setTimeout(resolve, 5000))
+  }
 }
 
 const signIn = await request('/api/auth/sign-in/email', { email, password })

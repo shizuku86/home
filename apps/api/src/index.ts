@@ -11,6 +11,7 @@ import { booksApp } from './books'
 import { itemsApp } from './items'
 import { invitesApp } from './invites'
 import { keysApp } from './keys'
+import { audiencesApp, sealedItemsApp } from './sealed'
 import { mealsApp, cookingApp } from './meals'
 import { getCloudflareUsage } from './cloudflare-usage'
 import { trustedOrigins } from './origins'
@@ -76,6 +77,8 @@ app.route('/api/v1/books', booksApp)
 app.route('/api/v1/items', itemsApp)
 app.route('/api/v1/keys', keysApp)
 app.route('/api/v1/invites', invitesApp)
+app.route('/api/v1/audiences', audiencesApp)
+app.route('/api/v1/sealed-items', sealedItemsApp)
 app.route('/api/v1/meals', mealsApp)
 app.route('/api/v1/cooking', cookingApp)
 app.route('/api/v1/photos', photosApp)

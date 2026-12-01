@@ -24,6 +24,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@shizuku86/e2ee": "workspace:*",
     "@types/node": "^24.13.5",
     "@cloudflare/workers-types": "latest",
     "drizzle-kit": "^0.31.10",

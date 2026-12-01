@@ -170,7 +170,8 @@ describe('canonical encoding', () => {
     expect((decode(indexBodySchema, bytes).entries as unknown[]).length).toBe(
       100_000,
     )
-  })
+    // Builds and encodes about 8 MiB: slow when every test file runs at once.
+  }, 20_000)
 
   it('encodes nested structs inside lists', () => {
     const member = (n: number) => ({

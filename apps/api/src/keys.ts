@@ -30,16 +30,16 @@ function base64url(limits: { bytes?: number; max?: number }) {
 }
 const decimal = z.string().regex(/^(0|[1-9][0-9]{0,15})$/)
 
-const bundleSchema = z
-  .object({
-    kind: z.union([z.literal(PASSWORD), z.literal(RECOVERY)]),
-    kdf: z.union([z.literal(ARGON2ID13), z.literal(NO_KDF)]),
-    opslimit: decimal,
-    memlimit: decimal,
-    salt: base64url({ bytes: 16 }),
-    nonce: base64url({ bytes: 24 }),
-    ciphertext: base64url({ max: 2048 }),
-  })
+const bundleFields = z.object({
+  kind: z.union([z.literal(PASSWORD), z.literal(RECOVERY)]),
+  kdf: z.union([z.literal(ARGON2ID13), z.literal(NO_KDF)]),
+  opslimit: decimal,
+  memlimit: decimal,
+  salt: base64url({ bytes: 16 }),
+  nonce: base64url({ bytes: 24 }),
+  ciphertext: base64url({ max: 2048 }),
+})
+const bundleSchema = bundleFields
   .strict()
   // Only the combinations of appendix A.4 (checked again by the browser).
   .refine((bundle) => {
@@ -79,6 +79,11 @@ const accountSchema = z
   })
   .strict()
 
+/** What a read returns: the stored bundles with their revision. */
+const storedAccountSchema = accountSchema.extend({
+  bundles: z.array(bundleFields.extend({ revision: decimal })),
+})
+
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
   content: { 'application/json': { schema } },
   description,
@@ -98,6 +103,7 @@ type UserKeyRow = {
   signature: string
 }
 type BundleRow = {
+  revision: number
   kind: number
   kdf: number
   opslimit: number
@@ -145,7 +151,7 @@ keysApp.openapi(
     path: '/me',
     responses: {
       200: json(
-        z.object({ account: accountSchema.nullable() }),
+        z.object({ account: storedAccountSchema.nullable() }),
         'The signed-in user’s keys, or null before they are set up',
       ),
       ...errors,
@@ -157,7 +163,7 @@ keysApp.openapi(
     if (!key) return c.json({ account: null }, 200)
     const [bundles, vault] = await Promise.all([
       c.env.DB.prepare(
-        `SELECT kind, kdf, opslimit, memlimit, salt, nonce, ciphertext
+        `SELECT revision, kind, kdf, opslimit, memlimit, salt, nonce, ciphertext
         FROM key_bundle WHERE user_id = ? AND key_version = ? ORDER BY kind`,
       )
         .bind(userId, key.key_version)
@@ -180,6 +186,7 @@ keysApp.openapi(
           createdAt: String(key.certificate_created_at),
           signature: key.signature,
           bundles: bundles.results.map((row) => ({
+            revision: String(row.revision),
             kind: row.kind as 1 | 2,
             kdf: row.kdf as 1 | 2,
             opslimit: String(row.opslimit),
@@ -283,7 +290,11 @@ keysApp.openapi(
         content: {
           'application/json': {
             schema: z
-              .object({ keyVersion: decimal, bundle: bundleSchema })
+              .object({
+                keyVersion: decimal,
+                expectedRevision: decimal,
+                bundle: bundleSchema,
+              })
               .strict(),
           },
         },
@@ -296,14 +307,14 @@ keysApp.openapi(
   }),
   async (c) => {
     const userId = c.get('keysUserId')
-    const { keyVersion, bundle } = c.req.valid('json')
+    const { keyVersion, expectedRevision, bundle } = c.req.valid('json')
     const key = await currentKey(c.env.DB, userId)
     if (!key || String(key.key_version) !== keyVersion)
       return c.json({ error: 'Key version changed' }, 409)
     const result = await c.env.DB.prepare(
       `UPDATE key_bundle SET kdf = ?, opslimit = ?, memlimit = ?, salt = ?,
-        nonce = ?, ciphertext = ?, updated_at = ?
-      WHERE user_id = ? AND key_version = ? AND kind = ?`,
+        nonce = ?, ciphertext = ?, revision = revision + 1, updated_at = ?
+      WHERE user_id = ? AND key_version = ? AND kind = ? AND revision = ?`,
     )
       .bind(
         bundle.kdf,
@@ -316,10 +327,12 @@ keysApp.openapi(
         userId,
         key.key_version,
         bundle.kind,
+        Number(expectedRevision),
       )
       .run()
+    // Another tab or device replaced it after this one read it.
     if (result.meta.changes !== 1)
-      return c.json({ error: 'Key version changed' }, 409)
+      return c.json({ error: 'The bundle changed; read it again' }, 409)
     return c.json({ ok: true as const }, 200)
   },
 )

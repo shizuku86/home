@@ -8,6 +8,7 @@ CREATE TABLE `key_bundle` (
 	`salt` text NOT NULL,
 	`nonce` text NOT NULL,
 	`ciphertext` text NOT NULL,
+	`revision` integer DEFAULT 1 NOT NULL,
 	`updated_at` integer NOT NULL,
 	PRIMARY KEY(`user_id`, `key_version`, `kind`),
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade

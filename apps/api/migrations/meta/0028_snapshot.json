@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "40df902a-5af5-462d-bfcc-2628529895e6",
+  "id": "d61958fd-cd43-45d3-977e-984540fb7633",
   "prevId": "84a28ed1-6d4c-4531-830a-31e8dcc0dcf9",
   "tables": {
     "account": {
@@ -1764,6 +1764,14 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
         },
         "updated_at": {
           "name": "updated_at",

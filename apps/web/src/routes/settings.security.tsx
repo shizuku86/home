@@ -96,7 +96,10 @@ function Security() {
     await authClient.signOut()
     // Nothing of the library, and no encryption key, stays in this browser.
     clearStored()
-    await forgetDeviceKeys()
+    if (!(await forgetDeviceKeys()))
+      window.alert(
+        'この端末に保持した暗号化の鍵を消せませんでした。ブラウザのサイトデータを削除してください。',
+      )
     await navigate({ to: '/login' })
   }
 

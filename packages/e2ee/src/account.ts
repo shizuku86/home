@@ -61,6 +61,8 @@ export function accountId(sodium: Sodium, authUserId: string): Uint8Array {
 }
 
 export interface WireBundle {
+  /** Set by the server on read; a bundle replacement names the one it read. */
+  revision?: string
   kind: number
   kdf: number
   opslimit: string
@@ -246,6 +248,33 @@ function checkedPublicKeys(
   return { keyVersion, signingPublicKey, receivingPublicKey }
 }
 
+/** Authenticates and opens the vault, refusing a rolled-back one (8.5). */
+function openAccountVault(
+  sodium: Sodium,
+  secrets: BundleSecrets,
+  wire: WireAccount,
+  checkpoint: Checkpoint,
+) {
+  const vaultVersion = BigInt(wire.vault.version)
+  const vault = JSON.parse(
+    openVault(
+      sodium,
+      secrets.vaultKey,
+      { userId: secrets.userId, keyVersion: secrets.keyVersion, vaultVersion },
+      {
+        nonce: fromBase64(sodium, wire.vault.nonce, 24),
+        ciphertext: fromBase64(sodium, wire.vault.ciphertext),
+      },
+      {
+        userId: secrets.userId,
+        minKeyVersion: checkpoint.keyVersion,
+        minVaultVersion: checkpoint.vaultVersion,
+      },
+    ),
+  ) as UnlockedAccount['vault']
+  return { vault, vaultVersion }
+}
+
 /** Opens the account with the master password or the recovery key. */
 export function unlockAccount(
   sodium: Sodium,
@@ -274,23 +303,12 @@ export function unlockAccount(
       receivingPublicKey: keys.receivingPublicKey,
     },
   )
-  const vaultVersion = BigInt(wire.vault.version)
-  const vault = JSON.parse(
-    openVault(
-      sodium,
-      secrets.vaultKey,
-      { userId, keyVersion: keys.keyVersion, vaultVersion },
-      {
-        nonce: fromBase64(sodium, wire.vault.nonce, 24),
-        ciphertext: fromBase64(sodium, wire.vault.ciphertext),
-      },
-      {
-        userId,
-        minKeyVersion: checkpoint.keyVersion,
-        minVaultVersion: checkpoint.vaultVersion,
-      },
-    ),
-  ) as UnlockedAccount['vault']
+  const { vault, vaultVersion } = openAccountVault(
+    sodium,
+    secrets,
+    wire,
+    checkpoint,
+  )
   const passwordRow = wire.bundles.find(
     (candidate) => candidate.kind === BundleKind.password,
   )
@@ -362,10 +380,31 @@ export function encodeSecrets(secrets: BundleSecrets): Uint8Array {
 }
 
 /**
- * Reads secrets kept on this device and checks that they still belong to
- * this user's current, certified public keys.
+ * Opens the account with secrets kept on this device (4.7): they must still
+ * belong to this user's current, certified public keys and key version, and
+ * the vault is authenticated and checked against the checkpoint exactly as
+ * when unlocking with the password.
  */
-export function decodeHeldSecrets(
+export function unlockWithHeldSecrets(
+  sodium: Sodium,
+  authUserId: string,
+  wire: WireAccount,
+  bytes: Uint8Array,
+  checkpoint: Checkpoint,
+): UnlockedAccount {
+  const secrets = decodeHeldSecrets(sodium, authUserId, wire, bytes)
+  if (secrets.keyVersion < checkpoint.keyVersion)
+    throw new CryptoFormatError('key version rolled back')
+  const { vault, vaultVersion } = openAccountVault(
+    sodium,
+    secrets,
+    wire,
+    checkpoint,
+  )
+  return { secrets, vault, vaultVersion, needsRewrap: false }
+}
+
+function decodeHeldSecrets(
   sodium: Sodium,
   authUserId: string,
   wire: WireAccount,

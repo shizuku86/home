@@ -39,6 +39,9 @@ export const keyBundle = sqliteTable(
     salt: text('salt').notNull(),
     nonce: text('nonce').notNull(),
     ciphertext: text('ciphertext').notNull(),
+    // Raised on every replacement; a replacement must name the revision it
+    // read, so two tabs cannot silently overwrite each other.
+    revision: integer('revision').notNull().default(1),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (table) => [

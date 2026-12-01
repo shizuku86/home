@@ -16,10 +16,13 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
   })
 }
 
-function open(): Promise<IDBDatabase> {
+async function open(): Promise<IDBDatabase> {
   const req = indexedDB.open(DATABASE, 1)
   req.onupgradeneeded = () => req.result.createObjectStore(STORE)
-  return request(req)
+  const db = await request(req)
+  // Another tab signing out deletes the database: let it.
+  db.onversionchange = () => db.close()
+  return db
 }
 
 async function withStore<T>(
@@ -118,14 +121,38 @@ export async function releaseHeldKeys(authUserId: string) {
   }
 }
 
-/** Removes everything, wrapping key included (sign-out). */
-export function forgetDeviceKeys(): Promise<void> {
-  return new Promise((resolve) => {
+/**
+ * Removes everything, wrapping key included (sign-out). The records are
+ * cleared first, in a normal transaction, so they are gone even when another
+ * tab's connection keeps the database itself from being deleted at once.
+ * Returns false when even that failed.
+ */
+export async function forgetDeviceKeys(): Promise<boolean> {
+  let cleared = false
+  try {
+    await withStore('readwrite', (store) => request(store.clear()))
+    cleared = true
+  } catch {
+    // No database yet, or storage is blocked: nothing could be kept either.
+    cleared = !(await databaseExists())
+  }
+  await new Promise<void>((resolve) => {
     try {
       const req = indexedDB.deleteDatabase(DATABASE)
+      // Blocked: the cleared, empty database stays until the other tab closes.
       req.onsuccess = req.onerror = req.onblocked = () => resolve()
     } catch {
       resolve()
     }
   })
+  return cleared
+}
+
+async function databaseExists(): Promise<boolean> {
+  try {
+    const databases = await indexedDB.databases()
+    return databases.some((info) => info.name === DATABASE)
+  } catch {
+    return true
+  }
 }

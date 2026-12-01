@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import {
   accountId,
   createAccount,
-  decodeHeldSecrets,
+  unlockWithHeldSecrets,
   encodeSecrets,
   fromBase64,
   reissueRecoveryKey,
@@ -176,15 +176,58 @@ describe('vault updates', () => {
 })
 
 describe('keys kept on this device', () => {
-  it('round-trips and still checks the account', () => {
+  it('opens the account and its vault with the kept secrets', () => {
     const bytes = encodeSecrets(created.secrets)
-    expect(decodeHeldSecrets(sodium, user, created.wire, bytes)).toEqual(
-      created.secrets,
+    const opened = unlockWithHeldSecrets(
+      sodium,
+      user,
+      created.wire,
+      bytes,
+      start,
     )
+    expect(opened.secrets).toEqual(created.secrets)
+    expect(opened.vault).toEqual({ schema: 1 })
     const other = createAccount(sodium, user, 'x'.repeat(12), new Date(0))
-    expect(() => decodeHeldSecrets(sodium, user, other.wire, bytes)).toThrow(
-      /no longer match/,
-    )
+    expect(() =>
+      unlockWithHeldSecrets(sodium, user, other.wire, bytes, start),
+    ).toThrow(/no longer match/)
+  })
+
+  it('authenticates the vault and refuses rolled-back or invented versions', () => {
+    const bytes = encodeSecrets(created.secrets)
+    const next = sealNextVault(sodium, created.secrets, 1n, { schema: 1 })
+    // An older vault than this device has seen.
+    expect(() =>
+      unlockWithHeldSecrets(sodium, user, created.wire, bytes, {
+        keyVersion: 1n,
+        vaultVersion: 2n,
+      }),
+    ).toThrow(/rolled back/)
+    // A version number the vault was not sealed with.
+    expect(() =>
+      unlockWithHeldSecrets(
+        sodium,
+        user,
+        { ...created.wire, vault: { ...next, version: '99' } },
+        bytes,
+        start,
+      ),
+    ).toThrow(/decryption failed/)
+    // A changed ciphertext.
+    const tampered = fromBase64(sodium, next.ciphertext)
+    tampered[0] = (tampered[0] ?? 0) ^ 1
+    expect(() =>
+      unlockWithHeldSecrets(
+        sodium,
+        user,
+        {
+          ...created.wire,
+          vault: { ...next, ciphertext: toBase64(sodium, tampered) },
+        },
+        bytes,
+        start,
+      ),
+    ).toThrow(/decryption failed/)
   })
 })
 

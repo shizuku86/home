@@ -107,13 +107,20 @@ describe('account keys API', () => {
       key: keyRow,
       vault: { version: 3, nonce: b64(24), ciphertext: b64(40) },
       bundles: [
-        { ...passwordBundle, opslimit: 3, memlimit: 64 * MiB },
-        { ...recoveryBundle, opslimit: 0, memlimit: 0 },
+        { ...passwordBundle, opslimit: 3, memlimit: 64 * MiB, revision: 2 },
+        { ...recoveryBundle, opslimit: 0, memlimit: 0, revision: 1 },
       ],
     })
     const response = await request('/me', 'GET', undefined, db)
     expect(await response.json()).toEqual({
-      account: { ...account, vault: { ...account.vault, version: '3' } },
+      account: {
+        ...account,
+        bundles: [
+          { revision: '2', ...passwordBundle },
+          { revision: '1', ...recoveryBundle },
+        ],
+        vault: { ...account.vault, version: '3' },
+      },
     })
     expect(db.statement.bind).toHaveBeenCalledWith('owner')
   })
@@ -179,7 +186,7 @@ describe('account keys API', () => {
         await request(
           '/me/bundle',
           'PUT',
-          { keyVersion: '1', bundle: passwordBundle },
+          { keyVersion: '1', expectedRevision: '1', bundle: passwordBundle },
           database({ key: keyRow }),
         )
       ).status,
@@ -189,11 +196,48 @@ describe('account keys API', () => {
         await request(
           '/me/bundle',
           'PUT',
-          { keyVersion: '2', bundle: passwordBundle },
+          { keyVersion: '2', expectedRevision: '1', bundle: passwordBundle },
           database({ key: keyRow }),
         )
       ).status,
     ).toBe(409)
+  })
+
+  it('refuses a bundle replacement based on a revision someone else replaced', async () => {
+    const db = database({ key: keyRow, changes: 0 })
+    const response = await request(
+      '/me/bundle',
+      'PUT',
+      { keyVersion: '1', expectedRevision: '1', bundle: passwordBundle },
+      db,
+    )
+    expect(response.status).toBe(409)
+    const sql = db.prepare.mock.calls.map(([text]) => text).join(' ')
+    expect(sql).toMatch(/revision = revision \+ 1/)
+    expect(sql).toMatch(/AND revision = \?/)
+    expect(db.statement.bind).toHaveBeenLastCalledWith(
+      1,
+      3,
+      64 * MiB,
+      passwordBundle.salt,
+      passwordBundle.nonce,
+      passwordBundle.ciphertext,
+      expect.any(Number),
+      'owner',
+      1,
+      1,
+      1,
+    )
+  })
+
+  it('requires the revision that was read', async () => {
+    const response = await request(
+      '/me/bundle',
+      'PUT',
+      { keyVersion: '1', bundle: passwordBundle },
+      database({ key: keyRow }),
+    )
+    expect(response.status).toBe(400)
   })
 
   it('updates the vault one version at a time, from the version read', async () => {

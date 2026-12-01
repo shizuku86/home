@@ -10,11 +10,13 @@ async function mockKeys(page: Page) {
   const server = {
     account: null as null | {
       keyVersion: string
-      bundles: { kind: number }[]
-      vault: unknown
+      bundles: { kind: number; revision?: string }[]
+      vault: { version: string; nonce: string; ciphertext: string }
     },
     posted: [] as string[],
     bundlePuts: 0,
+    /** Answer the next bundle replacement as if another tab won. */
+    conflict: false,
   }
   await page.route('**/api/auth/get-session*', (route) =>
     route.fulfill({
@@ -33,20 +35,33 @@ async function mockKeys(page: Page) {
     const request = route.request()
     if (request.method() === 'POST') {
       server.posted.push(request.postData() ?? '')
-      server.account = request.postDataJSON()
+      const account = request.postDataJSON() as NonNullable<
+        typeof server.account
+      >
+      // Stored bundles carry a revision, as the real API returns them.
+      account.bundles = account.bundles.map((b) => ({ ...b, revision: '1' }))
+      server.account = account
       return route.fulfill({ status: 201, json: { ok: true } })
     }
     return route.fulfill({ json: { account: server.account } })
   })
   await page.route('**/api/v1/keys/me/bundle', async (route) => {
-    const { bundle } = route.request().postDataJSON() as {
+    const { bundle, expectedRevision } = route.request().postDataJSON() as {
       bundle: { kind: number }
+      expectedRevision: string
     }
     server.bundlePuts++
     server.posted.push(route.request().postData() ?? '')
+    const current = server.account?.bundles.find((b) => b.kind === bundle.kind)
+    if (server.conflict || current?.revision !== expectedRevision) {
+      server.conflict = false
+      return route.fulfill({ status: 409, json: { error: 'changed' } })
+    }
     if (server.account)
       server.account.bundles = server.account.bundles.map((b) =>
-        b.kind === bundle.kind ? bundle : b,
+        b.kind === bundle.kind
+          ? { ...bundle, revision: String(Number(b.revision) + 1) }
+          : b,
       )
     return route.fulfill({ json: { ok: true } })
   })
@@ -149,4 +164,170 @@ test('recovers with the recovery key and sets a new password', async ({
   await expect(
     page.getByRole('heading', { name: '鍵は開いています' }),
   ).toBeVisible()
+})
+
+async function setUpUnlocked(page: Page) {
+  const server = await mockKeys(page)
+  const { group } = await createKeys(page)
+  await page.getByLabel(/番目の4文字を入力してください/).fill(group)
+  await page.getByRole('button', { name: '保存して鍵を作る' }).click()
+  await expect(
+    page.getByRole('heading', { name: '鍵は開いています' }),
+  ).toBeVisible()
+  return server
+}
+
+test('keeps the keys on this device and still checks the vault', async ({
+  page,
+}) => {
+  const server = await setUpUnlocked(page)
+  await page.getByRole('button', { name: '保持する' }).click()
+  await expect(page.getByRole('status')).toHaveText(
+    'この端末で鍵を保持します。',
+  )
+
+  // Kept: a reload opens the keys without the password.
+  await page.reload()
+  await expect(
+    page.getByRole('heading', { name: '鍵は開いています' }),
+  ).toBeVisible()
+
+  // The server answers with a changed vault: refuse, do not open.
+  const vault = server.account!.vault
+  const flipped = vault.ciphertext.startsWith('A') ? 'B' : 'A'
+  server.account!.vault = {
+    ...vault,
+    ciphertext: flipped + vault.ciphertext.slice(1),
+  }
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('開けません')
+  await expect(
+    page.getByRole('heading', { name: '鍵は開いています' }),
+  ).toHaveCount(0)
+
+  // This device has seen a newer vault than the server now serves.
+  server.account!.vault = vault
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'shizuku86:e2ee:checkpoint:keys-user',
+      JSON.stringify({ keyVersion: '1', vaultVersion: '2' }),
+    ),
+  )
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('古い鍵の状態')
+})
+
+test('does not overwrite a password another tab changed', async ({ page }) => {
+  const server = await setUpUnlocked(page)
+  server.conflict = true
+  await page
+    .getByLabel('新しいマスターパスワード', { exact: true })
+    .fill('another long phrase')
+  await page
+    .getByLabel('新しいマスターパスワード（確認）')
+    .fill('another long phrase')
+  await page.getByRole('button', { name: '変更する' }).click()
+  await expect(page.getByRole('status')).toContainText(
+    '別の画面や端末で鍵が変更されました',
+  )
+  // The stored password row is still the original one.
+  await page.getByRole('button', { name: '鍵を閉じる' }).click()
+  await page.getByLabel('マスターパスワード').fill(masterPassword)
+  await page.getByRole('button', { name: '鍵を開く' }).click()
+  await expect(
+    page.getByRole('heading', { name: '鍵は開いています' }),
+  ).toBeVisible()
+})
+
+test('signing out erases kept keys even while another connection is open', async ({
+  page,
+}) => {
+  await setUpUnlocked(page)
+  await page.getByRole('button', { name: '保持する' }).click()
+  await expect(page.getByRole('status')).toHaveText(
+    'この端末で鍵を保持します。',
+  )
+  await page.route('**/api/auth/sign-out', (route) =>
+    route.fulfill({ json: { success: true } }),
+  )
+  await page.goto('/settings/security')
+  // Another tab's open connection that ignores the deletion request.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const req = indexedDB.open('shizuku86-e2ee')
+        req.onsuccess = () => {
+          ;(window as unknown as { held: IDBDatabase }).held = req.result
+          resolve()
+        }
+      }),
+  )
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await page.waitForURL('**/login')
+  // Read through the connection that is still open: a new one would wait
+  // for the pending deletion.
+  const remaining = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const db = (window as unknown as { held: IDBDatabase }).held
+        const count = db
+          .transaction('device', 'readonly')
+          .objectStore('device')
+          .count()
+        count.onsuccess = () => resolve(count.result)
+      }),
+  )
+  expect(remaining).toBe(0)
+})
+
+test('a slow answer for the previous sign-in cannot bring its keys back', async ({
+  page,
+}) => {
+  await setUpUnlocked(page)
+  await page.getByRole('button', { name: '保持する' }).click()
+  await expect(page.getByRole('status')).toHaveText(
+    'この端末で鍵を保持します。',
+  )
+  let signedIn = true
+  let sawSignedOut = () => {}
+  const signedOut = new Promise<void>((resolve) => (sawSignedOut = resolve))
+  await page.route('**/api/auth/get-session*', async (route) => {
+    if (signedIn) return route.fallback()
+    await route.fulfill({ json: null })
+    sawSignedOut()
+  })
+  await page.route('**/api/auth/sign-out', (route) => {
+    signedIn = false
+    return route.fulfill({ json: { success: true } })
+  })
+  // The next read of the keys hangs until the test lets it through.
+  let release = () => {}
+  const released = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/api/v1/keys/me', async (route) => {
+    await released
+    return route.fallback()
+  })
+  await page.goto('/settings/keys')
+  // Inside the app (no reload), so the hanging read stays in flight.
+  await page.evaluate(() => {
+    history.pushState({}, '', '/settings/security')
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await page.waitForURL('**/login')
+  // The page has learnt it is signed out; only then does the old answer come.
+  await signedOut
+  await page.waitForTimeout(200)
+  release()
+  // Let the late answer arrive and be handled.
+  await page.waitForTimeout(500)
+  // Back to the keys page inside the app (no reload): still signed out.
+  await page.evaluate(() => {
+    history.pushState({}, '', '/settings/keys')
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(
+    page.getByRole('heading', { name: 'ログインが必要です' }),
+  ).toBeVisible()
+  await expect(page.getByText('鍵は開いています')).toHaveCount(0)
 })

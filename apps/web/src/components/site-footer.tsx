@@ -30,6 +30,12 @@ export function SiteFooter() {
         ) : (
           <span>配信中のコミット: 開発版</span>
         )}
+        <a
+          href={`${sourceRepositoryUrl}/blob/main/docs/e2ee-design.md`}
+          className="underline underline-offset-2 hover:text-foreground"
+        >
+          エンドツーエンド暗号化: 設計段階（未実装）
+        </a>
       </p>
     </footer>
   )

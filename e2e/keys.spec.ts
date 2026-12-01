@@ -620,3 +620,167 @@ test('a sign-out in another tab drops a write still running here', async ({
   )
   expect(kept).toBe(false)
 })
+
+/**
+ * Holds calls of the named WebCrypto method (runs in the page): each call
+ * waits until the test releases it with `releaseGate(name)`.
+ */
+function gateWebCrypto(name: string) {
+  const subtle = crypto.subtle as unknown as {
+    [key: string]: (...args: unknown[]) => Promise<unknown>
+  }
+  const original = subtle[name].bind(crypto.subtle)
+  const page = window as unknown as {
+    gates?: { [name: string]: { waiting: number; release?: () => void } }
+    releaseGate?: (name?: string) => void
+    gateWaiting?: boolean
+  }
+  page.gates ??= {}
+  const gate = (page.gates[name] = { waiting: 0 } as {
+    waiting: number
+    release?: () => void
+  })
+  page.releaseGate = (which?: string) => {
+    const target = page.gates![which ?? name]
+    target.release?.()
+  }
+  subtle[name] = async (...args: unknown[]) => {
+    gate.waiting++
+    page.gateWaiting = true
+    await new Promise<void>((resolve) => (gate.release = resolve))
+    gate.waiting--
+    return original(...args)
+  }
+}
+
+async function waitAtGate(tab: Page, name: string) {
+  await tab.waitForFunction(
+    (which) =>
+      ((window as unknown as { gates?: { [n: string]: { waiting: number } } })
+        .gates?.[which]?.waiting ?? 0) > 0,
+    name,
+  )
+}
+
+async function release(tab: Page, name: string) {
+  await tab.evaluate(
+    (which) =>
+      (window as unknown as { releaseGate: (n: string) => void }).releaseGate(
+        which,
+      ),
+    name,
+  )
+}
+
+async function signedInPage(page: Page) {
+  await page.route('**/api/auth/get-session*', (route) =>
+    route.fulfill({
+      json: {
+        user: { id: 'keys-user', name: 'Test', email: 'test@example.invalid' },
+        session: {
+          id: 's',
+          userId: 'keys-user',
+          expiresAt: '2099-01-01T00:00:00Z',
+        },
+      },
+    }),
+  )
+  await page.route('**/api/v1/**', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/auth/sign-out', (route) =>
+    route.fulfill({ json: { success: true } }),
+  )
+}
+
+async function storedKeys(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<IDBValidKey[]>((resolve) => {
+        const req = indexedDB.open('shizuku86-e2ee')
+        req.onupgradeneeded = () => req.result.createObjectStore('device')
+        req.onsuccess = () => {
+          const db = req.result
+          const keys = db
+            .transaction('device', 'readonly')
+            .objectStore('device')
+            .getAllKeys()
+          keys.onsuccess = () => {
+            db.close()
+            resolve(keys.result)
+          }
+        }
+      }),
+  )
+}
+
+test('a sign-out in another tab while the wrapping key is made leaves no key', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(gateWebCrypto, 'generateKey')
+  await setUpUnlocked(page)
+  await page.getByRole('button', { name: '保持する' }).click()
+  await page.waitForFunction(
+    () => (window as unknown as { gateWaiting?: boolean }).gateWaiting,
+  )
+  const other = await context.newPage()
+  await signedInPage(other)
+  await other.goto('/settings/security')
+  await other.getByRole('button', { name: 'ログアウト' }).click()
+  await other.waitForURL('**/login')
+  await page.evaluate(() =>
+    (window as unknown as { releaseGate: () => void }).releaseGate(),
+  )
+  await page.waitForTimeout(300)
+  expect(await storedKeys(other)).toEqual(['erasures'])
+})
+
+test('two tabs keeping the keys at once both use the stored wrapping key', async ({
+  page,
+  context,
+}) => {
+  const server = await setUpUnlocked(page)
+  const second = await context.newPage()
+  await signedInPage(second)
+  await second.route('**/api/v1/keys/me', (route) =>
+    route.fulfill({ json: { account: server.account } }),
+  )
+  await second.goto('/settings/keys')
+  await second.getByLabel('マスターパスワード').fill(masterPassword)
+  await second.getByRole('button', { name: '鍵を開く' }).click()
+  await expect(
+    second.getByRole('heading', { name: '鍵は開いています' }),
+  ).toBeVisible()
+  // Hold both tabs' key creation and encryption, then interleave them so
+  // that A stores its wrapping key, B stores another one, and A writes its
+  // kept keys last: only one wrapping key may ever be used.
+  for (const tab of [page, second]) {
+    await tab.evaluate(gateWebCrypto, 'generateKey')
+    await tab.evaluate(gateWebCrypto, 'encrypt')
+  }
+  await page.getByRole('button', { name: '保持する' }).click()
+  await second.getByRole('button', { name: '保持する' }).click()
+  await waitAtGate(page, 'generateKey')
+  await waitAtGate(second, 'generateKey')
+  await release(page, 'generateKey')
+  await waitAtGate(page, 'encrypt')
+  await release(second, 'generateKey')
+  await waitAtGate(second, 'encrypt')
+  await release(second, 'encrypt')
+  await expect(second.getByRole('status')).toHaveText(
+    'この端末で鍵を保持します。',
+  )
+  await release(page, 'encrypt')
+  await expect(page.getByRole('status')).toHaveText(
+    'この端末で鍵を保持します。',
+  )
+  // Whatever tab wrote last, the kept keys open with the stored key.
+  const third = await context.newPage()
+  await signedInPage(third)
+  await third.route('**/api/v1/keys/me', (route) =>
+    route.fulfill({ json: { account: server.account } }),
+  )
+  await third.goto('/settings/keys')
+  await expect(
+    third.getByRole('heading', { name: '鍵は開いています' }),
+  ).toBeVisible()
+})

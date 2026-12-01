@@ -74,18 +74,31 @@ async function erasureCount(store: IDBObjectStore): Promise<number> {
   return ((await request(store.get(ERASURES))) as number | undefined) ?? 0
 }
 
-async function wrappingKey(): Promise<CryptoKey> {
-  const existing = await withStore('readonly', (store) =>
-    request(store.get(WRAPPING_KEY) as IDBRequest<CryptoKey | undefined>),
-  )
+function storedWrappingKey(store: IDBObjectStore) {
+  return request(store.get(WRAPPING_KEY) as IDBRequest<CryptoKey | undefined>)
+}
+
+/**
+ * The wrapping key, created on first use. Undefined when an erase happened
+ * since `startedAt`. Creation re-checks inside one read-write transaction,
+ * so two tabs creating it at once both end up with the same, stored key,
+ * and a key is never stored after an erase that came first.
+ */
+async function wrappingKey(startedAt: number): Promise<CryptoKey | undefined> {
+  const existing = await withStore('readonly', storedWrappingKey)
   if (existing) return existing
-  const key = await crypto.subtle.generateKey(
+  const candidate = await crypto.subtle.generateKey(
     { name: 'AES-GCM', length: 256 },
     false, // not extractable
     ['encrypt', 'decrypt'],
   )
-  await withStore('readwrite', (store) => request(store.put(key, WRAPPING_KEY)))
-  return key
+  return withStore('readwrite', async (store) => {
+    if ((await erasureCount(store)) !== startedAt) return undefined
+    const stored = await storedWrappingKey(store)
+    if (stored) return stored
+    await request(store.put(candidate, WRAPPING_KEY))
+    return candidate
+  })
 }
 
 type Held = { iv: Uint8Array; ciphertext: ArrayBuffer }
@@ -102,7 +115,8 @@ export async function holdKeys(
   stillCurrent: () => boolean,
 ): Promise<boolean> {
   const startedAt = await withStore('readonly', erasureCount)
-  const key = await wrappingKey()
+  const key = await wrappingKey(startedAt)
+  if (!key) return false
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const ciphertext = await crypto.subtle.encrypt(
     {
@@ -133,7 +147,9 @@ export async function loadHeldKeys(
       request(store.get(`user:${authUserId}`) as IDBRequest<Held | undefined>),
     )
     if (!held) return undefined
-    const key = await wrappingKey()
+    // Reading never creates a wrapping key.
+    const key = await withStore('readonly', storedWrappingKey)
+    if (!key) return undefined
     return new Uint8Array(
       await crypto.subtle.decrypt(
         {

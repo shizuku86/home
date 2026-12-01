@@ -1,0 +1,438 @@
+import { decode, encode } from './canonical'
+import {
+  openBundle,
+  openVault,
+  sealBundleWithPassword,
+  sealBundleWithRecovery,
+  sealVault,
+} from './envelope'
+import type { BundleRow, BundleSecrets } from './envelope'
+import {
+  accountKeys,
+  fingerprint,
+  formatRecoveryKey,
+  isWeakerThanCurrent,
+  parseRecoveryKey,
+  signCanonical,
+  verifyCanonical,
+} from './keys'
+import {
+  BundleKind,
+  KeyKind,
+  bundlePlainSchema,
+  userIdSchema,
+  userKeySchema,
+} from './schemas'
+import { CryptoFormatError, equalBytes } from './sodium'
+import type { Sodium } from './sodium'
+
+// Account-level operations of stage 2 (docs/e2ee-design.md 3, 4.7, 4.8, 8.1):
+// creating the key bundle, unlocking it, and rewrapping it. The wire format
+// is JSON with byte strings in unpadded base64url and u64 values as decimal
+// strings; the API stores what it receives and cannot read any of it.
+
+export function toBase64(sodium: Sodium, bytes: Uint8Array): string {
+  return sodium.to_base64(bytes, sodium.base64_variants.URLSAFE_NO_PADDING)
+}
+
+export function fromBase64(
+  sodium: Sodium,
+  text: string,
+  length?: number,
+): Uint8Array {
+  let bytes: Uint8Array
+  try {
+    bytes = sodium.from_base64(text, sodium.base64_variants.URLSAFE_NO_PADDING)
+  } catch {
+    throw new CryptoFormatError('invalid base64url')
+  }
+  if (length !== undefined && bytes.length !== length)
+    throw new CryptoFormatError(`expected ${length} bytes`)
+  return bytes
+}
+
+/** The 16-byte account ID used inside every signed record (A.1). */
+export function accountId(sodium: Sodium, authUserId: string): Uint8Array {
+  return sodium.crypto_generichash(
+    16,
+    encode(userIdSchema, { authUserId }),
+    null,
+  )
+}
+
+export interface WireBundle {
+  /** Set by the server on read; a bundle replacement names the one it read. */
+  revision?: string
+  kind: number
+  kdf: number
+  opslimit: string
+  memlimit: string
+  salt: string
+  nonce: string
+  ciphertext: string
+}
+
+export interface WireVault {
+  version: string
+  nonce: string
+  ciphertext: string
+}
+
+export interface WireAccount {
+  keyVersion: string
+  signingPublicKey: string
+  receivingPublicKey: string
+  createdAt: string
+  signature: string
+  bundles: WireBundle[]
+  vault: WireVault
+}
+
+export function bundleToWire(sodium: Sodium, row: BundleRow): WireBundle {
+  return {
+    kind: row.kind,
+    kdf: row.kdf,
+    opslimit: row.opslimit.toString(),
+    memlimit: row.memlimit.toString(),
+    salt: toBase64(sodium, row.salt),
+    nonce: toBase64(sodium, row.nonce),
+    ciphertext: toBase64(sodium, row.ciphertext),
+  }
+}
+
+function bundleFromWire(
+  sodium: Sodium,
+  userId: Uint8Array,
+  keyVersion: bigint,
+  wire: WireBundle,
+): BundleRow {
+  return {
+    userId,
+    keyVersion,
+    kind: wire.kind as BundleRow['kind'],
+    kdf: wire.kdf as BundleRow['kdf'],
+    opslimit: BigInt(wire.opslimit),
+    memlimit: BigInt(wire.memlimit),
+    salt: fromBase64(sodium, wire.salt, 16),
+    nonce: fromBase64(sodium, wire.nonce, 24),
+    ciphertext: fromBase64(sodium, wire.ciphertext),
+  }
+}
+
+/** A fresh, empty vault (A.4: JSON with a schema version). */
+export const EMPTY_VAULT = { schema: 1 } as const
+
+export interface CreatedAccount {
+  /** Shown once; the user must keep it (4.8). */
+  recoveryKey: string
+  secrets: BundleSecrets
+  wire: WireAccount
+}
+
+/**
+ * Creates the account key bundle (3章): signing and receiving keys and the
+ * vault key, wrapped by the master password and by a new recovery key, the
+ * self-signed public key certificate, and an empty vault.
+ */
+export function createAccount(
+  sodium: Sodium,
+  authUserId: string,
+  masterPassword: string,
+  now: Date,
+): CreatedAccount {
+  const userId = accountId(sodium, authUserId)
+  const secrets: BundleSecrets = {
+    userId,
+    keyVersion: 1n,
+    signingSeed: sodium.randombytes_buf(32),
+    receivingSecretKey: sodium.randombytes_buf(32),
+    vaultKey: sodium.randombytes_buf(32),
+  }
+  const recoveryKey = sodium.randombytes_buf(32)
+  const keys = accountKeys(
+    sodium,
+    secrets.signingSeed,
+    secrets.receivingSecretKey,
+  )
+  const createdAt = BigInt(Math.floor(now.getTime() / 1000))
+  const certificate = {
+    userId,
+    keyVersion: secrets.keyVersion,
+    signingPublicKey: keys.signingPublicKey,
+    receivingPublicKey: keys.receivingPublicKey,
+    createdAt,
+  }
+  const vault = sealVault(
+    sodium,
+    secrets.vaultKey,
+    { userId, keyVersion: secrets.keyVersion, vaultVersion: 1n },
+    JSON.stringify(EMPTY_VAULT),
+  )
+  return {
+    recoveryKey: formatRecoveryKey(recoveryKey),
+    secrets,
+    wire: {
+      keyVersion: secrets.keyVersion.toString(),
+      signingPublicKey: toBase64(sodium, keys.signingPublicKey),
+      receivingPublicKey: toBase64(sodium, keys.receivingPublicKey),
+      createdAt: createdAt.toString(),
+      signature: toBase64(
+        sodium,
+        signCanonical(
+          sodium,
+          userKeySchema,
+          certificate,
+          keys.signingSecretKey,
+        ),
+      ),
+      bundles: [
+        bundleToWire(
+          sodium,
+          sealBundleWithPassword(sodium, secrets, masterPassword),
+        ),
+        bundleToWire(
+          sodium,
+          sealBundleWithRecovery(sodium, secrets, recoveryKey),
+        ),
+      ],
+      vault: {
+        version: '1',
+        nonce: toBase64(sodium, vault.nonce),
+        ciphertext: toBase64(sodium, vault.ciphertext),
+      },
+    },
+  }
+}
+
+/** What this device remembers to detect a server serving older state (8.5). */
+export interface Checkpoint {
+  keyVersion: bigint
+  vaultVersion: bigint
+}
+
+export interface UnlockedAccount {
+  secrets: BundleSecrets
+  /** The vault contents. */
+  vault: { schema: number; [key: string]: unknown }
+  vaultVersion: bigint
+  /** The password row's KDF settings are weaker than today's: rewrap it. */
+  needsRewrap: boolean
+}
+
+/**
+ * Checks the account's self-signed certificate (the public keys of this
+ * key version, signed by its own signing key, naming this user).
+ */
+function checkedPublicKeys(
+  sodium: Sodium,
+  userId: Uint8Array,
+  wire: WireAccount,
+) {
+  const keyVersion = BigInt(wire.keyVersion)
+  const signingPublicKey = fromBase64(sodium, wire.signingPublicKey, 32)
+  const receivingPublicKey = fromBase64(sodium, wire.receivingPublicKey, 32)
+  const ok = verifyCanonical(
+    sodium,
+    userKeySchema,
+    {
+      userId,
+      keyVersion,
+      signingPublicKey,
+      receivingPublicKey,
+      createdAt: BigInt(wire.createdAt),
+    },
+    fromBase64(sodium, wire.signature, 64),
+    signingPublicKey,
+  )
+  if (!ok) throw new CryptoFormatError('public key certificate invalid')
+  return { keyVersion, signingPublicKey, receivingPublicKey }
+}
+
+/** Authenticates and opens the vault, refusing a rolled-back one (8.5). */
+function openAccountVault(
+  sodium: Sodium,
+  secrets: BundleSecrets,
+  wire: WireAccount,
+  checkpoint: Checkpoint,
+) {
+  const vaultVersion = BigInt(wire.vault.version)
+  const vault = JSON.parse(
+    openVault(
+      sodium,
+      secrets.vaultKey,
+      { userId: secrets.userId, keyVersion: secrets.keyVersion, vaultVersion },
+      {
+        nonce: fromBase64(sodium, wire.vault.nonce, 24),
+        ciphertext: fromBase64(sodium, wire.vault.ciphertext),
+      },
+      {
+        userId: secrets.userId,
+        minKeyVersion: checkpoint.keyVersion,
+        minVaultVersion: checkpoint.vaultVersion,
+      },
+    ),
+  ) as UnlockedAccount['vault']
+  return { vault, vaultVersion }
+}
+
+/** Opens the account with the master password or the recovery key. */
+export function unlockAccount(
+  sodium: Sodium,
+  authUserId: string,
+  wire: WireAccount,
+  credential: { password: string } | { recoveryKey: string },
+  checkpoint: Checkpoint,
+): UnlockedAccount {
+  const userId = accountId(sodium, authUserId)
+  const keys = checkedPublicKeys(sodium, userId, wire)
+  const kind =
+    'password' in credential ? BundleKind.password : BundleKind.recovery
+  const row = wire.bundles.find((bundle) => bundle.kind === kind)
+  if (!row) throw new CryptoFormatError('bundle missing')
+  const bundle = bundleFromWire(sodium, userId, keys.keyVersion, row)
+  const secrets = openBundle(
+    sodium,
+    bundle,
+    'password' in credential
+      ? { password: credential.password }
+      : { recoveryKey: parseRecoveryKey(credential.recoveryKey) },
+    {
+      userId,
+      minKeyVersion: checkpoint.keyVersion,
+      signingPublicKey: keys.signingPublicKey,
+      receivingPublicKey: keys.receivingPublicKey,
+    },
+  )
+  const { vault, vaultVersion } = openAccountVault(
+    sodium,
+    secrets,
+    wire,
+    checkpoint,
+  )
+  const passwordRow = wire.bundles.find(
+    (candidate) => candidate.kind === BundleKind.password,
+  )
+  return {
+    secrets,
+    vault,
+    vaultVersion,
+    needsRewrap:
+      passwordRow !== undefined &&
+      isWeakerThanCurrent(
+        BigInt(passwordRow.opslimit),
+        BigInt(passwordRow.memlimit),
+      ),
+  }
+}
+
+/** A new password row for the same secrets (8.1; not a revocation, 4.8). */
+export function rewrapWithPassword(
+  sodium: Sodium,
+  secrets: BundleSecrets,
+  masterPassword: string,
+): WireBundle {
+  return bundleToWire(
+    sodium,
+    sealBundleWithPassword(sodium, secrets, masterPassword),
+  )
+}
+
+/** A new recovery key and its row for the same secrets (not a revocation, 4.8). */
+export function reissueRecoveryKey(
+  sodium: Sodium,
+  secrets: BundleSecrets,
+): { recoveryKey: string; bundle: WireBundle } {
+  const key = sodium.randombytes_buf(32)
+  return {
+    recoveryKey: formatRecoveryKey(key),
+    bundle: bundleToWire(sodium, sealBundleWithRecovery(sodium, secrets, key)),
+  }
+}
+
+/** The next vault version, sealed with the same vault key. */
+export function sealNextVault(
+  sodium: Sodium,
+  secrets: BundleSecrets,
+  currentVersion: bigint,
+  contents: UnlockedAccount['vault'],
+): WireVault {
+  const version = currentVersion + 1n
+  const sealed = sealVault(
+    sodium,
+    secrets.vaultKey,
+    {
+      userId: secrets.userId,
+      keyVersion: secrets.keyVersion,
+      vaultVersion: version,
+    },
+    JSON.stringify(contents),
+  )
+  return {
+    version: version.toString(),
+    nonce: toBase64(sodium, sealed.nonce),
+    ciphertext: toBase64(sodium, sealed.ciphertext),
+  }
+}
+
+/** Serialises the secrets for keeping them on this device (4.7). */
+export function encodeSecrets(secrets: BundleSecrets): Uint8Array {
+  return encode(bundlePlainSchema, { ...secrets })
+}
+
+/**
+ * Opens the account with secrets kept on this device (4.7): they must still
+ * belong to this user's current, certified public keys and key version, and
+ * the vault is authenticated and checked against the checkpoint exactly as
+ * when unlocking with the password.
+ */
+export function unlockWithHeldSecrets(
+  sodium: Sodium,
+  authUserId: string,
+  wire: WireAccount,
+  bytes: Uint8Array,
+  checkpoint: Checkpoint,
+): UnlockedAccount {
+  const secrets = decodeHeldSecrets(sodium, authUserId, wire, bytes)
+  if (secrets.keyVersion < checkpoint.keyVersion)
+    throw new CryptoFormatError('key version rolled back')
+  const { vault, vaultVersion } = openAccountVault(
+    sodium,
+    secrets,
+    wire,
+    checkpoint,
+  )
+  return { secrets, vault, vaultVersion, needsRewrap: false }
+}
+
+function decodeHeldSecrets(
+  sodium: Sodium,
+  authUserId: string,
+  wire: WireAccount,
+  bytes: Uint8Array,
+): BundleSecrets {
+  const userId = accountId(sodium, authUserId)
+  const keys = checkedPublicKeys(sodium, userId, wire)
+  const secrets = decode(bundlePlainSchema, bytes) as unknown as BundleSecrets
+  const derived = accountKeys(
+    sodium,
+    secrets.signingSeed,
+    secrets.receivingSecretKey,
+  )
+  if (
+    !equalBytes(secrets.userId, userId) ||
+    secrets.keyVersion !== keys.keyVersion ||
+    !equalBytes(derived.signingPublicKey, keys.signingPublicKey) ||
+    !equalBytes(derived.receivingPublicKey, keys.receivingPublicKey)
+  )
+    throw new CryptoFormatError('kept keys no longer match the account')
+  return secrets
+}
+
+/** This account's signing key fingerprint, for showing to the user. */
+export function ownFingerprint(sodium: Sodium, wire: WireAccount): Uint8Array {
+  return fingerprint(
+    sodium,
+    KeyKind.signing,
+    fromBase64(sodium, wire.signingPublicKey, 32),
+  )
+}

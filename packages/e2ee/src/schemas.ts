@@ -29,6 +29,12 @@ const keyKindType = enumType(Object.values(KeyKind))
 const itemKindType = enumType(Object.values(ItemKind))
 const itemStateType = enumType(Object.values(ItemState))
 
+/** Turns a Better Auth user ID (a string) into the 16-byte `id` of A.1. */
+export const userIdSchema: Schema = {
+  purpose: 'shizuku86/user-id/v1',
+  fields: [{ name: 'authUserId', type: { kind: 'str', maxBytes: 255 } }],
+}
+
 export const fingerprintSchema: Schema = {
   purpose: 'shizuku86/fingerprint/v1',
   fields: [

@@ -68,6 +68,13 @@ describe('workflow boundaries', () => {
 `,
       'workflow-level',
     ],
+    [
+      'every secret as JSON',
+      `${header}env:
+  X: \${{ toJSON(secrets) }}
+`,
+      'workflow-level',
+    ],
   ])('rejects a secret under another name in %s', (_, text, where) => {
     expect(workflowBoundaryFailures('w.yml', text)).toEqual([
       `w.yml: ${where} env ${where === 'workflow-level' ? 'X' : 'CF_TOKEN'} reads a secret; pass secrets in step-level env only`,

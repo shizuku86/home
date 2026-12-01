@@ -277,16 +277,17 @@ test('signing out erases kept keys even while another connection is open', async
   // for the pending deletion.
   const remaining = await page.evaluate(
     () =>
-      new Promise<number>((resolve) => {
+      new Promise<IDBValidKey[]>((resolve) => {
         const db = (window as unknown as { held: IDBDatabase }).held
-        const count = db
+        const keys = db
           .transaction('device', 'readonly')
           .objectStore('device')
-          .count()
-        count.onsuccess = () => resolve(count.result)
+          .getAllKeys()
+        keys.onsuccess = () => resolve(keys.result)
       }),
   )
-  expect(remaining).toBe(0)
+  // Only the erase count remains: no wrapping key, no user's keys.
+  expect(remaining).toEqual(['erasures'])
 })
 
 test('a slow answer for the previous sign-in cannot bring its keys back', async ({
@@ -525,4 +526,97 @@ test('says so when the kept keys cannot be removed', async ({ page }) => {
   await page.getByRole('button', { name: '保持をやめる' }).click()
   await expect(page.getByRole('status')).toContainText('鍵を消せませんでした')
   await expect(page.getByRole('button', { name: '保持をやめる' })).toBeVisible()
+})
+
+test('reports a removal whose transaction aborts', async ({ page }) => {
+  await setUpUnlocked(page)
+  await page.getByRole('button', { name: '保持する' }).click()
+  await expect(page.getByRole('status')).toHaveText(
+    'この端末で鍵を保持します。',
+  )
+  await page.evaluate(() => {
+    const original = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (
+      this: IDBObjectStore,
+      ...args: Parameters<typeof original>
+    ) {
+      const result = original.apply(this, args)
+      // The last request of the removal succeeds, then the whole
+      // transaction is rolled back before it commits.
+      if (args[1] === 'erasures')
+        result.addEventListener('success', () => this.transaction.abort())
+      return result
+    }
+  })
+  await page.getByRole('button', { name: '保持をやめる' }).click()
+  await expect(page.getByRole('status')).toContainText('鍵を消せませんでした')
+  await expect(page.getByRole('button', { name: '保持をやめる' })).toBeVisible()
+})
+
+test('a sign-out in another tab drops a write still running here', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    const original = crypto.subtle.encrypt.bind(crypto.subtle)
+    const gate = window as unknown as {
+      releaseEncrypt?: () => void
+      encryptWaiting?: boolean
+    }
+    crypto.subtle.encrypt = async (...args: Parameters<typeof original>) => {
+      gate.encryptWaiting = true
+      await new Promise<void>((resolve) => (gate.releaseEncrypt = resolve))
+      return original(...args)
+    }
+  })
+  await setUpUnlocked(page)
+  await page.getByRole('button', { name: '保持する' }).click()
+  await page.waitForFunction(
+    () => (window as unknown as { encryptWaiting?: boolean }).encryptWaiting,
+  )
+  // Another tab of the same browser signs out and erases the device keys.
+  const other = await context.newPage()
+  await other.route('**/api/auth/get-session*', (route) =>
+    route.fulfill({
+      json: {
+        user: { id: 'keys-user', name: 'Test', email: 'test@example.invalid' },
+        session: {
+          id: 's',
+          userId: 'keys-user',
+          expiresAt: '2099-01-01T00:00:00Z',
+        },
+      },
+    }),
+  )
+  await other.route('**/api/v1/**', (route) => route.fulfill({ json: [] }))
+  await other.route('**/api/auth/sign-out', (route) =>
+    route.fulfill({ json: { success: true } }),
+  )
+  await other.goto('/settings/security')
+  await other.getByRole('button', { name: 'ログアウト' }).click()
+  await other.waitForURL('**/login')
+  // Now the first tab's encryption finishes and tries to write.
+  await page.evaluate(() =>
+    (window as unknown as { releaseEncrypt: () => void }).releaseEncrypt(),
+  )
+  await page.waitForTimeout(300)
+  const kept = await other.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const req = indexedDB.open('shizuku86-e2ee')
+        req.onupgradeneeded = () => req.result.createObjectStore('device')
+        req.onsuccess = () => {
+          const db = req.result
+          const get = db
+            .transaction('device', 'readonly')
+            .objectStore('device')
+            .get('user:keys-user')
+          get.onsuccess = () => {
+            db.close()
+            resolve(get.result !== undefined)
+          }
+        }
+      }),
+  )
+  expect(kept).toBe(false)
 })

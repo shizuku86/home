@@ -29,13 +29,16 @@ jobs:
     environment: production
     outputs:
       deployed: ${{ steps.deployed.outputs.deployed }}
-    env:
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_API_TOKEN }}
+    # The Cloudflare token is passed only to the steps that call Cloudflare,
+    # never to the whole job, so dependency install scripts and the web
+    # build cannot read it (docs/oss-release.md).
     steps:
       - name: Check deployment configuration
         id: config
         shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_API_TOKEN }}
         run: |
           if [[ -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$CLOUDFLARE_API_TOKEN" ]]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
@@ -58,14 +61,33 @@ jobs:
           cache: pnpm
       - if: steps.config.outputs.configured == 'true'
         run: pnpm install --frozen-lockfile
-      - if: steps.config.outputs.configured == 'true'
+      - name: Build web
+        if: steps.config.outputs.configured == 'true'
+        run: pnpm --filter @shizuku86/web run build
+      - name: Migrate production D1
+        if: steps.config.outputs.configured == 'true'
         run: pnpm --filter @shizuku86/api run db:migrate:remote
-      - if: steps.config.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_API_TOKEN }}
+      - name: Deploy API
+        if: steps.config.outputs.configured == 'true'
         run: pnpm --filter @shizuku86/api run deploy
-      - if: steps.config.outputs.configured == 'true'
-        run: pnpm --filter @shizuku86/web run deploy
-      - if: steps.config.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_API_TOKEN }}
+      - name: Deploy web
+        if: steps.config.outputs.configured == 'true'
+        run: pnpm --filter @shizuku86/web exec wrangler deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_API_TOKEN }}
+      - name: Deploy redirect
+        if: steps.config.outputs.configured == 'true'
         run: pnpm --filter @shizuku86/redirect run deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_API_TOKEN }}
       - id: deployed
         if: steps.config.outputs.configured == 'true'
         run: echo "deployed=true" >> "$GITHUB_OUTPUT"

@@ -29,6 +29,8 @@ async function mockServer(
     /** Every value sent as a login password, to sign in or to check it. */
     sent: [] as string[],
     marked: 0,
+    /** Answer the record of a finished move with a server error. */
+    failMark: false,
     bundlePuts: 0,
   }
   await page.route('**/api/auth/get-session*', (route) =>
@@ -52,6 +54,8 @@ async function mockServer(
   await page.route('**/api/v1/login-scheme/derived', (route) => {
     if (route.request().headers()['x-expected-user'] !== user)
       return route.fulfill({ status: 409, json: { error: 'user' } })
+    if (server.failMark)
+      return route.fulfill({ status: 500, json: { error: 'down' } })
     server.marked++
     server.legacy = false
     return route.fulfill({ status: 204 })
@@ -180,8 +184,9 @@ test('an older account signs in once with the password, then moves', async ({
   const server = await mockServer(page, { legacy: true, account: null })
   server.loginPassword = password
   await signIn(page)
-  // Signed in with the password itself, then changed to the derived value.
-  expect(server.sent).toEqual([password, password, secrets.auth])
+  // The derived value first; refused, then the password itself, then
+  // changed to the derived value.
+  expect(server.sent).toEqual([secrets.auth, password, password, secrets.auth])
   expect(server.loginPassword).toBe(secrets.auth)
   expect(server.marked).toBe(1)
 
@@ -244,4 +249,21 @@ test('keys guarded by an older master password move to the login password', asyn
   await expect(
     page.getByRole('heading', { name: 'この端末で開いています' }),
   ).toBeVisible()
+})
+
+test('a lost record of the move never makes the password itself be sent', async ({
+  page,
+}) => {
+  const secrets = await derived()
+  const server = await mockServer(page, { legacy: true, account: null })
+  server.loginPassword = password
+  server.failMark = true
+  await signIn(page)
+  expect(server.loginPassword).toBe(secrets.auth)
+  // The server still says "legacy", yet only the derived value is sent.
+  expect(server.legacy).toBe(true)
+  server.signedIn = false
+  server.sent = []
+  await signIn(page)
+  expect(server.sent).toEqual([secrets.auth])
 })

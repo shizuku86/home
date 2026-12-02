@@ -100,28 +100,23 @@ export async function signInWithPassword(email: string, password: string) {
     deriveLogin(email, password),
     isLegacy(email),
   ])
-  if (legacy) {
-    // Once only: this account's server still checks the password itself.
-    const result = await authClient.signIn.email({ email, password })
-    if (result.data) {
-      await moveToDerived(result.data.user.id, password, secrets)
-      rememberLogin(result.data.user.id, secrets)
-      return
-    }
-    if (
-      result.error.message === 'PASSKEY_REQUIRED' ||
-      result.error.status === 429
-    )
-      throw loginError(result.error)
-    // It may have moved already: try the derived value below.
-  }
+  // Always the derived value first: should the record of a finished move
+  // be missing, the password itself is still not sent.
   const result = await authClient.signIn.email({
     email,
     password: secrets.auth,
   })
-  if (result.error) throw loginError(result.error)
-  if (legacy) await markDerived(result.data.user.id)
-  rememberLogin(result.data.user.id, secrets)
+  if (result.data) {
+    if (legacy) await markDerived(result.data.user.id)
+    rememberLogin(result.data.user.id, secrets)
+    return
+  }
+  if (!legacy || result.error.status !== 401) throw loginError(result.error)
+  // Once only: this account's server still checks the password itself.
+  const old = await authClient.signIn.email({ email, password })
+  if (old.error) throw loginError(old.error)
+  await moveToDerived(old.data.user.id, password, secrets)
+  rememberLogin(old.data.user.id, secrets)
 }
 
 /**
@@ -137,19 +132,18 @@ export async function confirmLoginPassword(
     deriveLogin(user.email, password),
     isLegacy(user.email),
   ])
-  let confirmed = legacy && (await moveToDerived(user.id, password, secrets))
-  if (!confirmed) {
-    // Rewrites the same value: how the server confirms it without a
-    // separate endpoint.
-    const result = await authClient.changePassword({
-      currentPassword: secrets.auth,
-      newPassword: secrets.auth,
-      revokeOtherSessions: false,
-    })
-    if (result.error?.status === 429) throw new LoginError('rate-limited')
-    confirmed = !result.error
-    if (confirmed && legacy) await markDerived(user.id)
-  }
+  // The derived value first, as when signing in. Rewriting the same value
+  // is how the server confirms it without a separate endpoint.
+  const result = await authClient.changePassword({
+    currentPassword: secrets.auth,
+    newPassword: secrets.auth,
+    revokeOtherSessions: false,
+  })
+  if (result.error?.status === 429) throw new LoginError('rate-limited')
+  let confirmed = !result.error
+  if (confirmed && legacy) await markDerived(user.id)
+  if (!confirmed && legacy)
+    confirmed = await moveToDerived(user.id, password, secrets)
   if (!confirmed) throw new Error('ログインのパスワードが違います。')
   rememberLogin(user.id, secrets)
   return secrets

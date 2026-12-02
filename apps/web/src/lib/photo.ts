@@ -1,3 +1,46 @@
+/** An icon's side, in pixels. */
+export const iconSide = 256
+
+/**
+ * A square icon from any photo: its middle, cut square and made 256 pixels
+ * on a side, as WebP (or JPEG where the browser cannot write WebP).
+ */
+export async function squareIcon(file: Blob): Promise<Blob> {
+  let bitmap: ImageBitmap
+  try {
+    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  } catch {
+    throw new Error(
+      'この画像は読み込めませんでした。JPEG・PNG・WebPの画像を選んでください。',
+    )
+  }
+  const side = Math.min(bitmap.width, bitmap.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = iconSide
+  canvas.height = iconSide
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('画像を縮小できませんでした。')
+  context.drawImage(
+    bitmap,
+    (bitmap.width - side) / 2,
+    (bitmap.height - side) / 2,
+    side,
+    side,
+    0,
+    0,
+    iconSide,
+    iconSide,
+  )
+  bitmap.close()
+  const encode = (type: string) =>
+    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85))
+  const webp = await encode('image/webp')
+  if (webp?.type === 'image/webp') return webp
+  const jpeg = await encode('image/jpeg')
+  if (!jpeg) throw new Error('画像を縮小できませんでした。')
+  return jpeg
+}
+
 /** The longest side of a photo as uploaded, in pixels. */
 export const photoMaxSide = 1600
 

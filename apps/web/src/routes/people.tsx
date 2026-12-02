@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
+import { Avatar } from '#/components/avatar'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
@@ -99,9 +100,14 @@ function OwnShelfSettings() {
           {error}
         </p>
       )}
-      <Button className="mt-3" size="sm" variant="outline" asChild>
-        <Link to="/people/me">フォロワーからの見え方を確認</Link>
-      </Button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" asChild>
+          <Link to="/people/me">フォロワーからの見え方を確認</Link>
+        </Button>
+        <Button size="sm" variant="ghost" asChild>
+          <Link to="/settings/profile">プロフィールを編集</Link>
+        </Button>
+      </div>
     </section>
   )
 }
@@ -209,13 +215,26 @@ function List() {
               data-testid="person"
               className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
             >
-              <span className="min-w-0">
-                <span className="block truncate">{person.name}</span>
-                {person.follower === 'accepted' && (
-                  <span className="text-xs text-muted-foreground">
-                    あなたをフォローしています
+              <span className="flex min-w-0 flex-1 items-start gap-3">
+                <Avatar name={person.name} url={person.iconUrl} />
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">
+                    {person.name}
                   </span>
-                )}
+                  {person.bio && (
+                    <span
+                      className="mt-0.5 line-clamp-2 text-sm whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]"
+                      data-testid="person-bio"
+                    >
+                      {person.bio}
+                    </span>
+                  )}
+                  {person.follower === 'accepted' && (
+                    <span className="block text-xs text-muted-foreground">
+                      あなたをフォローしています
+                    </span>
+                  )}
+                </span>
               </span>
               <span className="flex shrink-0 flex-wrap gap-2">
                 {person.following === 'none' && (

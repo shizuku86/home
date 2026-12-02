@@ -132,3 +132,20 @@ export const follow = sqliteTable(
     index('follow_followee_idx').on(table.followeeId),
   ],
 )
+
+/**
+ * What every signed-in user sees of a person, beside their display name
+ * (`user.name`): a short self-introduction and an icon. Not encrypted: it
+ * is shown to everyone, like the name (docs/e2ee-design.md 4.10). The icon
+ * itself is in R2 (`icon_key`); `icon_version` changes with each new one.
+ */
+export const profile = sqliteTable('profile', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  bio: text('bio').notNull().default(''),
+  iconKey: text('icon_key'),
+  iconType: text('icon_type'),
+  iconVersion: integer('icon_version').notNull().default(0),
+  updatedAt: integer('updated_at').notNull(),
+})

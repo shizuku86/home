@@ -23,6 +23,7 @@ import { Route as PeopleIdRouteImport } from './routes/people_.$id'
 import { Route as PeopleMeRouteImport } from './routes/people_.me'
 import { Route as SettingsCloudflareRouteImport } from './routes/settings.cloudflare'
 import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
+import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
 
 const IndexRoute = IndexRouteImport.update({
@@ -95,6 +96,11 @@ const SettingsInvitesRoute = SettingsInvitesRouteImport.update({
   path: '/settings/invites',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsProfileRoute = SettingsProfileRouteImport.update({
+  id: '/settings/profile',
+  path: '/settings/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsSecurityRoute = SettingsSecurityRouteImport.update({
   id: '/settings/security',
   path: '/settings/security',
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/people/me': typeof PeopleMeRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
+  '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
 }
 export interface FileRoutesByTo {
@@ -133,6 +140,7 @@ export interface FileRoutesByTo {
   '/people/me': typeof PeopleMeRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
+  '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
 }
 export interface FileRoutesById {
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/people_/me': typeof PeopleMeRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
+  '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
 }
 export interface FileRouteTypes {
@@ -170,6 +179,7 @@ export interface FileRouteTypes {
     | '/people/me'
     | '/settings/cloudflare'
     | '/settings/invites'
+    | '/settings/profile'
     | '/settings/security'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/people/me'
     | '/settings/cloudflare'
     | '/settings/invites'
+    | '/settings/profile'
     | '/settings/security'
   id:
     | '__root__'
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/people_/me'
     | '/settings/cloudflare'
     | '/settings/invites'
+    | '/settings/profile'
     | '/settings/security'
   fileRoutesById: FileRoutesById
 }
@@ -222,6 +234,7 @@ export interface RootRouteChildren {
   PeopleMeRoute: typeof PeopleMeRoute
   SettingsCloudflareRoute: typeof SettingsCloudflareRoute
   SettingsInvitesRoute: typeof SettingsInvitesRoute
+  SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
 }
 
@@ -325,6 +338,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsInvitesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/profile': {
+      id: '/settings/profile'
+      path: '/settings/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof SettingsProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/security': {
       id: '/settings/security'
       path: '/settings/security'
@@ -350,6 +370,7 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleMeRoute: PeopleMeRoute,
   SettingsCloudflareRoute: SettingsCloudflareRoute,
   SettingsInvitesRoute: SettingsInvitesRoute,
+  SettingsProfileRoute: SettingsProfileRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,
 }
 export const routeTree = rootRouteImport

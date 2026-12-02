@@ -226,6 +226,17 @@ describe('using an invite', () => {
     ).toBe(201)
   })
 
+  it('still signs the new account in if recording the invite fails', async () => {
+    const { id } = (await create()).body
+    sqlite.db.exec(`DROP TABLE login_derived`)
+    const response = await call(`/${id}/redeem`, {
+      method: 'POST',
+      body: signup(),
+    })
+    expect(response.status).toBe(201)
+    expect(response.headers.get('Set-Cookie')).toContain('session=abc')
+  })
+
   it('does not accept an old-style invite', async () => {
     sqlite.db
       .prepare(

@@ -15,7 +15,12 @@ import { trustedOrigins } from './origins'
 export const ACCOUNT_INVITE = 1
 const TTL_MS = 7 * 24 * 60 * 60 * 1000
 const MAX_OPEN = 20
-/** Unambiguous lowercase letters and digits; 10 of them are ~49 bits. */
+/**
+ * Unambiguous lowercase letters and digits; 10 of them are ~49 bits. Short
+ * on purpose (4.1.3): guessing one of at most 20 open invites, valid for 7
+ * days, through the per-address rate limit is out of reach even from many
+ * addresses (a million tries a day: about 1 in 6 million over a week).
+ */
 const ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz'
 const ID_LENGTH = 10
 
@@ -308,14 +313,21 @@ invitesApp.openapi(
       await release()
       return c.json({ error: 'The account could not be created' }, 409)
     }
-    // The invite page sends the derived login password (2.5).
-    await c.env.DB.batch([
-      c.env.DB.prepare(`UPDATE invite SET used_by = ? WHERE id = ?`).bind(
-        created,
-        id,
-      ),
-      markDerived(c.env.DB, created),
-    ])
+    // The invite page sends the derived login password (2.5). Both rows
+    // are bookkeeping: the account exists and is signed in either way (the
+    // login form tries the derived value first), so a failure here must
+    // not turn into an error that leaves the new user stranded.
+    try {
+      await c.env.DB.batch([
+        c.env.DB.prepare(`UPDATE invite SET used_by = ? WHERE id = ?`).bind(
+          created,
+          id,
+        ),
+        markDerived(c.env.DB, created),
+      ])
+    } catch (cause) {
+      console.error('Recording the used invite failed', cause)
+    }
     for (const cookie of response.headers.getSetCookie())
       c.header('Set-Cookie', cookie, { append: true })
     return c.json({ userId: created }, 201)

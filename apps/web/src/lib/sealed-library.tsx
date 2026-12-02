@@ -173,7 +173,9 @@ export function SealedLibraryProvider({
     (keyring.vault as { followersAudience?: string } | undefined)
       ?.followersAudience,
   )
-  const syncing = useRef<Promise<void>>(undefined)
+  const syncing = useRef<Promise<unknown>>(undefined)
+  // Set by the effect below: try the sync again a while later.
+  const retryLater = useRef<() => void>(undefined)
   const syncShelf = useCallback(async () => {
     if (!engine || !fullStore) return
     // One at a time; a sync asked for meanwhile runs after it.
@@ -184,7 +186,15 @@ export function SealedLibraryProvider({
         syncFollowers(fullStore, hasFollowersAudience, () => engine.all()),
       )
     syncing.current = next
-    return next
+    // Whoever asked, a sync that failed or left a follower out is tried
+    // again (the shelf itself may well be written: see `incomplete`).
+    try {
+      const { incomplete } = await next
+      if (incomplete) retryLater.current?.()
+    } catch (cause) {
+      retryLater.current?.()
+      throw cause
+    }
   }, [engine, fullStore, hasFollowersAudience])
   useEffect(() => {
     if (!engine || !fullStore) return
@@ -193,9 +203,11 @@ export function SealedLibraryProvider({
     // book made private does not stay on the shelf.
     const run = () => {
       clearTimeout(timer)
-      syncShelf().catch(() => {
-        timer = setTimeout(run, 30_000)
-      })
+      syncShelf().catch(() => undefined)
+    }
+    retryLater.current = () => {
+      clearTimeout(timer)
+      timer = setTimeout(run, 30_000)
     }
     const later = () => {
       clearTimeout(timer)
@@ -207,6 +219,7 @@ export function SealedLibraryProvider({
     run()
     return () => {
       clearTimeout(timer)
+      retryLater.current = undefined
       if (changed === later) changed = undefined
     }
   }, [engine, fullStore, syncShelf])

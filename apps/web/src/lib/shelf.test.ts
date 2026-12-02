@@ -180,6 +180,30 @@ describe('the shelf', () => {
     expect(memory.shelf()?.version).toBe(2n)
   })
 
+  it('says a sync was incomplete when a follower could not be added for now', async () => {
+    const memory = memoryStore()
+    const books = [book('本')]
+    let offline = true
+    const people = {
+      ...api([person('friend', 'accepted'), person('changed', 'accepted')]),
+      fetchKey: async (id: string) => {
+        if (offline && id === 'friend') throw new Error('Failed to fetch')
+        return api([]).fetchKey()
+      },
+    }
+    // `changed` alone would not be retried; `friend` offline is.
+    expect(
+      await syncShelfWith(memory.store, false, async () => books, people),
+    ).toEqual({ incomplete: true })
+    // The shelf is written all the same.
+    expect(memory.calls).toContain('write')
+    offline = false
+    expect(
+      await syncShelfWith(memory.store, true, async () => books, people),
+    ).toEqual({ incomplete: false })
+    expect([...memory.members]).toEqual(['friend'])
+  })
+
   it('gives the key again to a listed follower who lost it', async () => {
     const memory = memoryStore()
     const books = [book('本')]

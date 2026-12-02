@@ -112,7 +112,41 @@ profilesApp.put('/me', async (c) => {
   return c.json({ ok: true as const })
 })
 
-const iconKey = (userId: string) => `icons/${userId}`
+/**
+ * Points the profile at `next` (or at no icon), from the icon it had: the
+ * key, type and version change together, and only if no other upload
+ * changed them meanwhile. Returns the key replaced, to be removed.
+ */
+async function switchIcon(
+  db: D1Database,
+  userId: string,
+  next: { key: string; type: string } | null,
+) {
+  await db
+    .prepare(
+      `INSERT INTO profile (user_id, updated_at) VALUES (?, ?)
+      ON CONFLICT (user_id) DO NOTHING`,
+    )
+    .bind(userId, Date.now())
+    .run()
+  for (;;) {
+    const current = await db
+      .prepare(`SELECT icon_key FROM profile WHERE user_id = ?`)
+      .bind(userId)
+      .first<{ icon_key: string | null }>()
+    const previous = current?.icon_key ?? null
+    const row = await db
+      .prepare(
+        `UPDATE profile SET icon_key = ?, icon_type = ?,
+          icon_version = icon_version + 1, updated_at = ?
+        WHERE user_id = ? AND icon_key IS ?
+        RETURNING icon_type, icon_version`,
+      )
+      .bind(next?.key ?? null, next?.type ?? null, Date.now(), userId, previous)
+      .first<ProfileRow>()
+    if (row) return { previous, row }
+  }
+}
 
 profilesApp.put('/me/icon', async (c) => {
   const me = c.get('profileUserId')
@@ -126,33 +160,28 @@ profilesApp.put('/me/icon', async (c) => {
   // an HTML page through.
   const type = sniffPhotoType(bytes)
   if (!type) return c.json({ error: 'Not a JPEG, PNG or WebP image' }, 415)
-  await c.env.MEDIA.put(iconKey(me), bytes, {
-    httpMetadata: { contentType: type },
-  })
-  const row = await c.env.DB.prepare(
-    `INSERT INTO profile (user_id, icon_key, icon_type, icon_version, updated_at)
-    VALUES (?1, ?2, ?3, 1, ?4)
-    ON CONFLICT (user_id) DO UPDATE SET icon_key = excluded.icon_key,
-      icon_type = excluded.icon_type, icon_version = profile.icon_version + 1,
-      updated_at = excluded.updated_at
-    RETURNING icon_type, icon_version`,
-  )
-    .bind(me, iconKey(me), type, Date.now())
-    .first<ProfileRow>()
-  return c.json({ iconUrl: iconUrl(c.env, me, row) })
+  // Each icon under a key of its own, pointed to only once it is stored:
+  // an icon URL never shows other bytes than those of its version.
+  const key = `icons/${me}/${crypto.randomUUID()}`
+  await c.env.MEDIA.put(key, bytes, { httpMetadata: { contentType: type } })
+  let switched
+  try {
+    switched = await switchIcon(c.env.DB, me, { key, type })
+  } catch (error) {
+    await c.env.MEDIA.delete(key)
+    throw error
+  }
+  if (switched.previous)
+    await c.env.MEDIA.delete(switched.previous).catch(() => undefined)
+  return c.json({ iconUrl: iconUrl(c.env, me, switched.row) })
 })
 
 profilesApp.delete('/me/icon', async (c) => {
   const me = c.get('profileUserId')
   // The row first: should removing the image then fail, nothing points to
-  // it any more, and the next icon overwrites it.
-  await c.env.DB.prepare(
-    `UPDATE profile SET icon_key = NULL, icon_type = NULL,
-      icon_version = icon_version + 1, updated_at = ? WHERE user_id = ?`,
-  )
-    .bind(Date.now(), me)
-    .run()
-  await c.env.MEDIA.delete(iconKey(me))
+  // it any more.
+  const { previous } = await switchIcon(c.env.DB, me, null)
+  if (previous) await c.env.MEDIA.delete(previous).catch(() => undefined)
   return c.body(null, 204)
 })
 

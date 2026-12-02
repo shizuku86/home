@@ -194,6 +194,53 @@ describe('profiles', () => {
     ).toBe(404)
   })
 
+  it('keeps each icon apart, and leaves nothing behind when saving fails', async () => {
+    await call('/me/icon', { method: 'PUT', user: 'owner', body: png })
+    const [first] = [...objects.keys()]
+    expect(first).toMatch(/^icons\/owner\/[0-9a-f-]{36}$/)
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 9])
+    await call('/me/icon', { method: 'PUT', user: 'owner', body: jpeg })
+    // The new icon has a key of its own; the old one is gone.
+    expect(objects.size).toBe(1)
+    expect(objects.has(first!)).toBe(false)
+    const shown = await app.request(
+      '/api/v1/profiles/owner/icon?v=2',
+      { headers: { 'X-Test-User': 'friend' } },
+      env,
+    )
+    expect(shown.headers.get('Content-Type')).toBe('image/jpeg')
+
+    // The database fails: the icon stays as it was, and no image is left.
+    const kept = [...objects.keys()]
+    const db = env.DB as D1Database
+    env.DB = {
+      ...db,
+      prepare: (sql: string) => {
+        if (sql.startsWith('UPDATE profile')) throw new Error('D1 failed')
+        return db.prepare(sql)
+      },
+      batch: db.batch.bind(db),
+    }
+    const failed = await call('/me/icon', {
+      method: 'PUT',
+      user: 'owner',
+      body: png,
+    })
+    expect(failed.status).toBe(500)
+    expect([...objects.keys()]).toEqual(kept)
+    env.DB = db
+
+    // Two at once: one wins, and only its image is kept.
+    await Promise.all([
+      call('/me/icon', { method: 'PUT', user: 'owner', body: png }),
+      call('/me/icon', { method: 'PUT', user: 'owner', body: jpeg }),
+    ])
+    const row = sqlite.db
+      .prepare(`SELECT icon_key FROM profile WHERE user_id = 'owner'`)
+      .get() as { icon_key: string }
+    expect([...objects.keys()]).toEqual([row.icon_key])
+  })
+
   it('takes only small JPEG, PNG or WebP icons', async () => {
     const svg = new TextEncoder().encode(
       '<svg xmlns="http://www.w3.org/2000/svg"/>',

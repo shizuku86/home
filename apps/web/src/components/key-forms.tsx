@@ -1,15 +1,17 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { KeyRound, Lock, LockOpen } from 'lucide-react'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import { useKeyring } from '#/lib/keyring'
+import { authClient } from '#/lib/auth-client'
+import { SameAsMaster, useKeyring } from '#/lib/keyring'
 import type { PendingSecret } from '#/lib/keyring'
+import { loginFor } from '#/lib/login-secrets'
 
 // The forms to create and to open the account keys (docs/e2ee-design.md
-// stage 2), shared by the keys page and the invite page.
-
-export const MIN_LENGTH = 12
+// stage 2), shared by the keys page and the invite page. The keys open
+// with the login password (2.5); these forms ask for it only when this
+// tab did not just sign in with it (a passkey login on a new device).
 
 export function messageOf(cause: unknown) {
   return cause instanceof Error && cause.name !== 'TypeError'
@@ -53,7 +55,7 @@ export function RecoveryKeyCheck({
     <section className="mt-8 rounded-2xl border p-6">
       <h2 className="font-semibold">リカバリーキー</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        マスターパスワードを忘れたときに、鍵を開ける唯一の手段です。紙に書くか、パスワード管理ツールに保存してください。
+        ログインのパスワードを忘れたときに、暗号化したデータを開ける唯一の手段です。紙に書くか、パスワード管理ツールに保存してください。
         <strong className="text-foreground">
           この画面を閉じると、二度と表示できません。
         </strong>
@@ -65,8 +67,8 @@ export function RecoveryKeyCheck({
         {pending.recoveryKey}
       </p>
       <p className="mt-4 text-sm">
-        マスターパスワードとリカバリーキーの<strong>両方</strong>
-        を失うと、暗号化したデータは誰にも（運営者にも）復元できません。
+        ログインのパスワードとリカバリーキーの<strong>両方</strong>
+        を失うと、暗号化したデータは誰にも（運営者にも）復元できません。パスワードを再設定してもらっても、データは戻りません。
       </p>
       <form className="mt-6 space-y-3" onSubmit={submit}>
         <label className="block space-y-1.5 text-sm font-medium">
@@ -93,115 +95,97 @@ export function RecoveryKeyCheck({
   )
 }
 
-export function NewPasswordFields({
-  password,
-  confirmation,
-  onPassword,
-  onConfirmation,
-  label,
+function LoginPasswordField({
+  value,
+  onChange,
+  label = 'ログインのパスワード',
 }: {
-  password: string
-  confirmation: string
-  onPassword: (value: string) => void
-  onConfirmation: (value: string) => void
-  label: string
+  value: string
+  onChange: (value: string) => void
+  label?: string
 }) {
-  const hintId = useId()
   return (
-    <>
-      <div className="space-y-1.5">
-        <label className="block space-y-1.5 text-sm font-medium">
-          {label}
-          <input
-            className={inputClassName}
-            type="password"
-            value={password}
-            onChange={(e) => onPassword(e.target.value)}
-            autoComplete="new-password"
-            minLength={MIN_LENGTH}
-            aria-describedby={hintId}
-            required
-          />
-        </label>
-        <p id={hintId} className="text-xs text-muted-foreground">
-          {MIN_LENGTH}
-          文字以上。ログインのパスワードとは別のものにしてください。このパスワードはサーバーへ送られません。
-        </p>
-      </div>
-      <label className="block space-y-1.5 text-sm font-medium">
-        {label}（確認）
-        <input
-          className={inputClassName}
-          type="password"
-          value={confirmation}
-          onChange={(e) => onConfirmation(e.target.value)}
-          autoComplete="new-password"
-          required
-        />
-      </label>
-    </>
+    <label className="block space-y-1.5 text-sm font-medium">
+      {label}
+      <input
+        className={inputClassName}
+        type="password"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete="current-password"
+        required
+      />
+    </label>
   )
 }
 
-export function passwordProblem(password: string, confirmation: string) {
-  if (password.length < MIN_LENGTH)
-    return `${MIN_LENGTH}文字以上にしてください。`
-  if (password !== confirmation) return '確認用の入力が一致しません。'
-  return undefined
+function Alert({ message }: { message?: string }) {
+  return message ? (
+    <p role="alert" className="text-sm text-destructive">
+      {message}
+    </p>
+  ) : null
 }
 
 export function KeySetup() {
   const keyring = useKeyring()
+  const userId = keyring.authUserId
+  // Signed in with the password in this tab: nothing to ask.
+  const known = userId ? loginFor(userId) !== undefined : false
   const [password, setPassword] = useState('')
-  const [confirmation, setConfirmation] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(known)
   const [message, setMessage] = useState<string>()
   const [pending, setPending] = useState<PendingSecret>()
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const problem = passwordProblem(password, confirmation)
-    if (problem) return setMessage(problem)
+  const started = useRef(false)
+  const prepare = async (value?: string) => {
     setBusy(true)
     setMessage(undefined)
     try {
-      setPending(await keyring.prepareSetup(password))
+      setPending(await keyring.prepareSetup(value))
     } catch (cause) {
       setMessage(messageOf(cause))
     }
     setBusy(false)
   }
+  const prepareRef = useRef(prepare)
+  prepareRef.current = prepare
+  useEffect(() => {
+    if (!known || started.current) return
+    started.current = true
+    void prepareRef.current()
+  }, [known])
   if (pending)
     return (
       <RecoveryKeyCheck
         pending={pending}
         onDone={() => setPending(undefined)}
-        doneLabel="保存して鍵を作る"
+        doneLabel="保存して始める"
       />
+    )
+  if (known && busy)
+    return (
+      <p className="mt-8 text-sm text-muted-foreground" role="status">
+        暗号化の準備をしています…
+      </p>
     )
   return (
     <section className="mt-8 rounded-2xl border p-6">
-      <h2 className="font-semibold">鍵を作る</h2>
+      <h2 className="font-semibold">暗号化を始める</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        データを暗号化する鍵を、このブラウザの中で作ります。鍵は
-        <strong className="text-foreground">マスターパスワード</strong>
-        で守られ、サーバーには暗号化した形でだけ保存されます。
+        データを暗号化する鍵を、このブラウザの中で作ります。鍵はログインのパスワードで守られ、サーバーには暗号化した形でだけ保存されます（サーバーにも、運営者にも読めません）。
       </p>
-      <form className="mt-6 space-y-4" onSubmit={submit}>
-        <NewPasswordFields
-          label="マスターパスワード"
-          password={password}
-          confirmation={confirmation}
-          onPassword={setPassword}
-          onConfirmation={setConfirmation}
-        />
-        {message && (
-          <p role="alert" className="text-sm text-destructive">
-            {message}
-          </p>
-        )}
+      <form
+        className="mt-6 space-y-4"
+        onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          event.preventDefault()
+          void prepare(password)
+        }}
+      >
+        <LoginPasswordField value={password} onChange={setPassword} />
+        <Alert message={message} />
         <Button type="submit" disabled={busy}>
           <KeyRound />
-          {busy ? '鍵を作成中…' : '鍵を作る'}
+          {busy ? '準備中…' : '始める'}
         </Button>
       </form>
     </section>
@@ -213,21 +197,15 @@ export function KeyUnlock() {
   const [mode, setMode] = useState<'password' | 'recovery'>('password')
   const [password, setPassword] = useState('')
   const [recoveryKey, setRecoveryKey] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmation, setConfirmation] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string>()
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (mode === 'recovery') {
-      const problem = passwordProblem(newPassword, confirmation)
-      if (problem) return setMessage(problem)
-    }
     setBusy(true)
     setMessage(undefined)
     try {
       if (mode === 'password') await keyring.unlock(password)
-      else await keyring.recover(recoveryKey, newPassword)
+      else await keyring.recover(recoveryKey, password)
     } catch (cause) {
       setMessage(messageOf(cause))
       setBusy(false)
@@ -237,51 +215,38 @@ export function KeyUnlock() {
     <section className="mt-8 rounded-2xl border p-6">
       <h2 className="flex items-center gap-2 font-semibold">
         <Lock className="size-4" aria-hidden="true" />
-        鍵は閉じています
+        パスワードの確認
       </h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        {mode === 'password'
+          ? 'データはあなたのパスワードで暗号化されていて、サーバーにも読めません。この端末で開くため、ログインのパスワードを入力してください（次からは不要です）。以前に別の「マスターパスワード」を決めていた場合は、一度だけそちらを入力してください。'
+          : 'パスワードを忘れて再設定した場合は、アカウントを作ったときに控えたリカバリーキーと、いまのログインのパスワードを入力してください。'}
+      </p>
       <form className="mt-6 space-y-4" onSubmit={submit}>
-        {mode === 'password' ? (
+        {mode === 'recovery' && (
           <label className="block space-y-1.5 text-sm font-medium">
-            マスターパスワード
+            リカバリーキー
             <input
-              className={inputClassName}
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
+              className={`${inputClassName} font-mono`}
+              value={recoveryKey}
+              onChange={(e) => setRecoveryKey(e.target.value)}
+              autoComplete="off"
               required
             />
           </label>
-        ) : (
-          <>
-            <label className="block space-y-1.5 text-sm font-medium">
-              リカバリーキー
-              <input
-                className={`${inputClassName} font-mono`}
-                value={recoveryKey}
-                onChange={(e) => setRecoveryKey(e.target.value)}
-                autoComplete="off"
-                required
-              />
-            </label>
-            <NewPasswordFields
-              label="新しいマスターパスワード"
-              password={newPassword}
-              confirmation={confirmation}
-              onPassword={setNewPassword}
-              onConfirmation={setConfirmation}
-            />
-          </>
         )}
-        {message && (
-          <p role="alert" className="text-sm text-destructive">
-            {message}
-          </p>
-        )}
+        <LoginPasswordField
+          value={password}
+          onChange={setPassword}
+          label={
+            mode === 'password' ? 'パスワード' : 'いまのログインのパスワード'
+          }
+        />
+        <Alert message={message} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={busy}>
             <LockOpen />
-            {busy ? '開いています…' : '鍵を開く'}
+            {busy ? '確認しています…' : '開く'}
           </Button>
           <Button
             type="button"
@@ -291,11 +256,57 @@ export function KeyUnlock() {
               setMessage(undefined)
             }}
           >
-            {mode === 'password'
-              ? 'マスターパスワードを忘れた'
-              : 'マスターパスワードで開く'}
+            {mode === 'password' ? 'パスワードを忘れた' : 'パスワードで開く'}
           </Button>
         </div>
+      </form>
+    </section>
+  )
+}
+
+/**
+ * Shown once after the keys opened with an older master password: from
+ * then on the login password opens them, and the master password is gone.
+ */
+export function LoginLinkPrompt() {
+  const keyring = useKeyring()
+  const session = authClient.useSession()
+  const [password, setPassword] = useState('')
+  const [sameAsMaster, setSameAsMaster] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string>()
+  if (!keyring.needsLoginLink || keyring.status !== 'unlocked' || !session.data)
+    return null
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setMessage(undefined)
+    try {
+      await keyring.confirmLink(password, sameAsMaster)
+    } catch (cause) {
+      if (cause instanceof SameAsMaster) setSameAsMaster(true)
+      setMessage(messageOf(cause))
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="mx-auto mt-6 max-w-2xl rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6">
+      <h2 className="font-semibold">マスターパスワードを廃止します</h2>
+      <p className="mt-2 text-sm">
+        これからはログインのパスワードだけで使えるようにします。一度だけ、ログインのパスワード（マスターパスワードではありません）を入力してください。
+      </p>
+      <form className="mt-4 space-y-4" onSubmit={submit}>
+        <LoginPasswordField
+          value={password}
+          onChange={(value) => {
+            setPassword(value)
+            setSameAsMaster(false)
+          }}
+        />
+        <Alert message={message} />
+        <Button type="submit" disabled={busy}>
+          {busy ? '確認しています…' : '切り替える'}
+        </Button>
       </form>
     </section>
   )

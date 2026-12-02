@@ -19,7 +19,35 @@ async function mockKeys(page: Page) {
     conflict: false,
     /** Whose cookie the API sees; another tab may have signed in. */
     sessionUser: 'keys-user',
+    /**
+     * The derived login password the server checks (2.5). Unset: the next
+     * check sets it, as if the account had just signed up with it.
+     */
+    loginAuth: undefined as string | undefined,
+    /** Every login password value the server was sent. */
+    passwordsSent: [] as string[],
   }
+  // These tests start with keeping declined, to test keeping explicitly;
+  // 'keeps the keys by default' covers the default.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('e2e-init')) return
+    localStorage.setItem('e2e-init', '1')
+    localStorage.setItem('shizuku86-e2ee-nohold:keys-user', '1')
+  })
+  await page.route('**/api/auth/change-password', async (route) => {
+    const { currentPassword, newPassword } = route.request().postDataJSON() as {
+      currentPassword: string
+      newPassword: string
+    }
+    server.passwordsSent.push(currentPassword, newPassword)
+    if (server.loginAuth !== undefined && currentPassword !== server.loginAuth)
+      return route.fulfill({
+        status: 400,
+        json: { code: 'INVALID_PASSWORD', message: 'Invalid password' },
+      })
+    server.loginAuth = newPassword
+    return route.fulfill({ json: { token: null, user: { id: 'keys-user' } } })
+  })
   await page.route('**/api/auth/get-session*', (route) =>
     route.fulfill({
       json: {
@@ -79,12 +107,11 @@ async function mockKeys(page: Page) {
 
 async function createKeys(page: Page) {
   await page.goto('/settings/keys')
-  await expect(page.getByRole('heading', { name: '鍵を作る' })).toBeVisible()
-  await page
-    .getByLabel('マスターパスワード', { exact: true })
-    .fill(masterPassword)
-  await page.getByLabel('マスターパスワード（確認）').fill(masterPassword)
-  await page.getByRole('button', { name: '鍵を作る' }).click()
+  await expect(
+    page.getByRole('heading', { name: '暗号化を始める' }),
+  ).toBeVisible()
+  await page.getByLabel('ログインのパスワード').fill(masterPassword)
+  await page.getByRole('button', { name: '始める' }).click()
   const recoveryKey = (await page.getByTestId('recovery-key').textContent())!
   expect(recoveryKey).toMatch(
     /^([0-9A-HJKMNP-TV-Z]{4}-){12}[0-9A-HJKMNP-TV-Z]{4}$/,
@@ -103,43 +130,47 @@ test('creates keys only after the recovery key is confirmed', async ({
   const { group } = await createKeys(page)
   const input = page.getByLabel(/番目の4文字を入力してください/)
   await input.fill(group === 'AAAA' ? 'BBBB' : 'AAAA')
-  await page.getByRole('button', { name: '保存して鍵を作る' }).click()
+  await page.getByRole('button', { name: '保存して始める' }).click()
   await expect(page.getByRole('alert')).toContainText('入力した文字が違います')
   expect(server.posted).toHaveLength(0)
 
   await input.fill(group.toLowerCase())
-  await page.getByRole('button', { name: '保存して鍵を作る' }).click()
+  await page.getByRole('button', { name: '保存して始める' }).click()
   await expect(
-    page.getByRole('heading', { name: '鍵は開いています' }),
+    page.getByRole('heading', { name: 'この端末で開いています' }),
   ).toBeVisible()
   await expect(page.getByTestId('key-fingerprint')).toHaveText(
     /^([0-9a-f]{4} ){15}[0-9a-f]{4}$/,
   )
-  // Neither the master password nor the recovery key leaves the browser.
+  // Neither the password nor the recovery key leaves the browser: the
+  // server checked only the derived login value.
   expect(server.posted).toHaveLength(1)
   expect(server.posted[0]).not.toContain(masterPassword)
+  expect(server.passwordsSent.length).toBeGreaterThan(0)
+  for (const sent of server.passwordsSent) {
+    expect(sent).not.toBe(masterPassword)
+    expect(server.posted[0]).not.toContain(sent)
+  }
 })
 
 test('locks, refuses a wrong password and unlocks again', async ({ page }) => {
   await mockKeys(page)
   const { group } = await createKeys(page)
   await page.getByLabel(/番目の4文字を入力してください/).fill(group)
-  await page.getByRole('button', { name: '保存して鍵を作る' }).click()
-  await page.getByRole('button', { name: '鍵を閉じる' }).click()
+  await page.getByRole('button', { name: '保存して始める' }).click()
+  await page.getByRole('button', { name: '閉じる', exact: true }).click()
   await expect(
-    page.getByRole('heading', { name: '鍵は閉じています' }),
+    page.getByRole('heading', { name: 'パスワードの確認' }),
   ).toBeVisible()
 
-  await page.getByLabel('マスターパスワード').fill('not the password')
-  await page.getByRole('button', { name: '鍵を開く' }).click()
-  await expect(page.getByRole('alert')).toHaveText(
-    'マスターパスワードが違います。',
-  )
+  await page.getByLabel('パスワード', { exact: true }).fill('not the password')
+  await page.getByRole('button', { name: '開く', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('パスワードが違います。')
 
-  await page.getByLabel('マスターパスワード').fill(masterPassword)
-  await page.getByRole('button', { name: '鍵を開く' }).click()
+  await page.getByLabel('パスワード', { exact: true }).fill(masterPassword)
+  await page.getByRole('button', { name: '開く', exact: true }).click()
   await expect(
-    page.getByRole('heading', { name: '鍵は開いています' }),
+    page.getByRole('heading', { name: 'この端末で開いています' }),
   ).toBeVisible()
 })
 
@@ -149,29 +180,34 @@ test('recovers with the recovery key and sets a new password', async ({
   const server = await mockKeys(page)
   const { recoveryKey, group } = await createKeys(page)
   await page.getByLabel(/番目の4文字を入力してください/).fill(group)
-  await page.getByRole('button', { name: '保存して鍵を作る' }).click()
-  await page.getByRole('button', { name: '鍵を閉じる' }).click()
+  await page.getByRole('button', { name: '保存して始める' }).click()
+  await page.getByRole('button', { name: '閉じる', exact: true }).click()
 
-  await page.getByRole('button', { name: 'マスターパスワードを忘れた' }).click()
+  await page.getByRole('button', { name: 'パスワードを忘れた' }).click()
   await page.getByLabel('リカバリーキー').fill(recoveryKey.replaceAll('-', ' '))
-  await page
-    .getByLabel('新しいマスターパスワード', { exact: true })
-    .fill('a brand new phrase')
-  await page
-    .getByLabel('新しいマスターパスワード（確認）')
-    .fill('a brand new phrase')
-  await page.getByRole('button', { name: '鍵を開く' }).click()
+  // A password the server does not take is refused before anything changes.
+  await page.getByLabel('いまのログインのパスワード').fill('a brand new phrase')
+  await page.getByRole('button', { name: '開く', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'ログインのパスワードが違います。',
+  )
+  expect(server.bundlePuts).toBe(0)
+  // The login password was reset on the server meanwhile.
+  server.loginAuth = undefined
+  await page.getByRole('button', { name: '開く', exact: true }).click()
   await expect(
-    page.getByRole('heading', { name: '鍵は開いています' }),
+    page.getByRole('heading', { name: 'この端末で開いています' }),
   ).toBeVisible()
   expect(server.bundlePuts).toBe(1)
   expect(server.posted.join('')).not.toContain('a brand new phrase')
 
-  await page.getByRole('button', { name: '鍵を閉じる' }).click()
-  await page.getByLabel('マスターパスワード').fill('a brand new phrase')
-  await page.getByRole('button', { name: '鍵を開く' }).click()
+  await page.getByRole('button', { name: '閉じる', exact: true }).click()
+  await page
+    .getByLabel('パスワード', { exact: true })
+    .fill('a brand new phrase')
+  await page.getByRole('button', { name: '開く', exact: true }).click()
   await expect(
-    page.getByRole('heading', { name: '鍵は開いています' }),
+    page.getByRole('heading', { name: 'この端末で開いています' }),
   ).toBeVisible()
 })
 
@@ -179,12 +215,26 @@ async function setUpUnlocked(page: Page) {
   const server = await mockKeys(page)
   const { group } = await createKeys(page)
   await page.getByLabel(/番目の4文字を入力してください/).fill(group)
-  await page.getByRole('button', { name: '保存して鍵を作る' }).click()
+  await page.getByRole('button', { name: '保存して始める' }).click()
   await expect(
-    page.getByRole('heading', { name: '鍵は開いています' }),
+    page.getByRole('heading', { name: 'この端末で開いています' }),
   ).toBeVisible()
   return server
 }
+
+test('keeps the keys by default, so a reload asks nothing', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('e2e-init', '1'))
+  await setUpUnlocked(page)
+  await expect(page.getByTestId('holding-state')).toHaveText(
+    'この端末で保持しています。',
+  )
+  await page.reload()
+  await expect(
+    page.getByRole('heading', { name: 'この端末で開いています' }),
+  ).toBeVisible()
+})
 
 test('keeps the keys on this device and still checks the vault', async ({
   page,
@@ -198,7 +248,7 @@ test('keeps the keys on this device and still checks the vault', async ({
   // Kept: a reload opens the keys without the password.
   await page.reload()
   await expect(
-    page.getByRole('heading', { name: '鍵は開いています' }),
+    page.getByRole('heading', { name: 'この端末で開いています' }),
   ).toBeVisible()
 
   // The server answers with a changed vault: refuse, do not open.
@@ -211,7 +261,7 @@ test('keeps the keys on this device and still checks the vault', async ({
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('開けません')
   await expect(
-    page.getByRole('heading', { name: '鍵は開いています' }),
+    page.getByRole('heading', { name: 'この端末で開いています' }),
   ).toHaveCount(0)
 
   // This device has seen a newer vault than the server now serves.
@@ -224,28 +274,6 @@ test('keeps the keys on this device and still checks the vault', async ({
   )
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('古い鍵の状態')
-})
-
-test('does not overwrite a password another tab changed', async ({ page }) => {
-  const server = await setUpUnlocked(page)
-  server.conflict = true
-  await page
-    .getByLabel('新しいマスターパスワード', { exact: true })
-    .fill('another long phrase')
-  await page
-    .getByLabel('新しいマスターパスワード（確認）')
-    .fill('another long phrase')
-  await page.getByRole('button', { name: '変更する' }).click()
-  await expect(page.getByRole('status')).toContainText(
-    '別の画面や端末で、鍵またはログイン中の利用者が変わりました',
-  )
-  // The stored password row is still the original one.
-  await page.getByRole('button', { name: '鍵を閉じる' }).click()
-  await page.getByLabel('マスターパスワード').fill(masterPassword)
-  await page.getByRole('button', { name: '鍵を開く' }).click()
-  await expect(
-    page.getByRole('heading', { name: '鍵は開いています' }),
-  ).toBeVisible()
 })
 
 test('signing out erases kept keys even while another connection is open', async ({
@@ -339,7 +367,7 @@ test('a slow answer for the previous sign-in cannot bring its keys back', async 
   await expect(
     page.getByRole('heading', { name: 'ログインが必要です' }),
   ).toBeVisible()
-  await expect(page.getByText('鍵は開いています')).toHaveCount(0)
+  await expect(page.getByText('この端末で開いています')).toHaveCount(0)
 })
 
 test('does not save one user’s new keys after another user signed in', async ({
@@ -350,7 +378,7 @@ test('does not save one user’s new keys after another user signed in', async (
   // Another tab signs in as someone else before this one saves.
   server.sessionUser = 'someone-else'
   await page.getByLabel(/番目の4文字を入力してください/).fill(group)
-  await page.getByRole('button', { name: '保存して鍵を作る' }).click()
+  await page.getByRole('button', { name: '保存して始める' }).click()
   await expect(page.getByRole('alert')).toContainText(
     'ログイン中の利用者が変わりました',
   )
@@ -750,10 +778,10 @@ test('two tabs keeping the keys at once both use the stored wrapping key', async
     route.fulfill({ json: { account: server.account } }),
   )
   await second.goto('/settings/keys')
-  await second.getByLabel('マスターパスワード').fill(masterPassword)
-  await second.getByRole('button', { name: '鍵を開く' }).click()
+  await second.getByLabel('パスワード', { exact: true }).fill(masterPassword)
+  await second.getByRole('button', { name: '開く', exact: true }).click()
   await expect(
-    second.getByRole('heading', { name: '鍵は開いています' }),
+    second.getByRole('heading', { name: 'この端末で開いています' }),
   ).toBeVisible()
   // Hold both tabs' key creation and encryption, then interleave them so
   // that A stores its wrapping key, B stores another one, and A writes its
@@ -786,7 +814,7 @@ test('two tabs keeping the keys at once both use the stored wrapping key', async
   )
   await third.goto('/settings/keys')
   await expect(
-    third.getByRole('heading', { name: '鍵は開いています' }),
+    third.getByRole('heading', { name: 'この端末で開いています' }),
   ).toBeVisible()
 })
 
@@ -799,11 +827,11 @@ test('unlocking does not claim to keep keys another tab stopped keeping', async 
   await expect(page.getByRole('status')).toHaveText(
     'この端末で鍵を保持します。',
   )
-  await page.getByRole('button', { name: '鍵を閉じる' }).click()
+  await page.getByRole('button', { name: '閉じる', exact: true }).click()
   // Unlocking re-keeps the keys; hold that write.
   await page.evaluate(gateWebCrypto, 'encrypt')
-  await page.getByLabel('マスターパスワード').fill(masterPassword)
-  await page.getByRole('button', { name: '鍵を開く' }).click()
+  await page.getByLabel('パスワード', { exact: true }).fill(masterPassword)
+  await page.getByRole('button', { name: '開く', exact: true }).click()
   await waitAtGate(page, 'encrypt')
   // Meanwhile another tab stops keeping the keys on this device.
   const other = await context.newPage()
@@ -818,7 +846,7 @@ test('unlocking does not claim to keep keys another tab stopped keeping', async 
   )
   await release(page, 'encrypt')
   await expect(
-    page.getByRole('heading', { name: '鍵は開いています' }),
+    page.getByRole('heading', { name: 'この端末で開いています' }),
   ).toBeVisible()
   await expect(page.getByTestId('holding-state')).toHaveText(
     'この端末では保持していません。',
@@ -845,8 +873,8 @@ test('the rollback checkpoint survives signing out and back in', async ({
   await page.waitForURL('**/login')
   // Signed in again (the session mock still answers), the old state is refused.
   await page.goto('/settings/keys')
-  await page.getByLabel('マスターパスワード').fill(masterPassword)
-  await page.getByRole('button', { name: '鍵を開く' }).click()
+  await page.getByLabel('パスワード', { exact: true }).fill(masterPassword)
+  await page.getByRole('button', { name: '開く', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('古い鍵の状態')
   expect(server.account).not.toBeNull()
 })

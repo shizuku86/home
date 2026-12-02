@@ -232,6 +232,13 @@
       "when": 1796192130410,
       "tag": "0032_library_sealed",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1796197733519,
+      "tag": "0033_login_derived",
+      "breakpoints": true
     }
   ]
 }

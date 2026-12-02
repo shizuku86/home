@@ -273,8 +273,16 @@
       "s86audwr": "671fc2d91b77d2119be52c2ed5020f2546666bbcd67035c523e2064fad6767cd",
       "s86audix": "bea9b6a93294412d4e69762ea5938434be9e3f993b032c0383d78d6d714550ae",
       "s86invit": "3b50598e4ee7abe469bb621c230017385c1964718d7813349742f3111eae562d",
-      "s86exprt": "1e669ec36451dd31c6b109e7bd3c4747211407ca5ebeb74593b9ffd2612c6893"
+      "s86exprt": "1e669ec36451dd31c6b109e7bd3c4747211407ca5ebeb74593b9ffd2612c6893",
+      "s86logau": "b7f6ad0aed8cdbb8fd757e41e5c593c5206e9b7c1b1e76a44519d4d1a00d2cc6",
+      "s86logun": "9cca3f3ab539896f95989478b099d5477b0eaebc3893999ef214a380e4d802e2"
     }
+  },
+  "loginSecrets": {
+    "email": " Owner@Example.invalid ",
+    "password": "é pass phrase ",
+    "auth": "XQOqtf40JKOPQCj4DllwVoDNaf4eS8XC6WPfCNGqOyI",
+    "unlock": "_Cdr_-o3_wHfITm3OA7NmD6ZFhYl9D1ZYOt_qB46-50"
   },
   "recoveryKey": {
     "key": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",

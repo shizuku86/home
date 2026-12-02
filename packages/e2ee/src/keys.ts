@@ -64,6 +64,8 @@ export const KDF_CONTEXTS = {
   audienceIndex: 's86audix',
   invite: 's86invit',
   export: 's86exprt',
+  loginAuth: 's86logau',
+  loginUnlock: 's86logun',
 } as const
 
 export type KdfPurpose = keyof typeof KDF_CONTEXTS
@@ -75,6 +77,59 @@ export function deriveSubkey(
 ): Uint8Array {
   if (key.length !== 32) throw new CryptoFormatError('key must be 32 bytes')
   return sodium.crypto_kdf_derive_from_key(32, 1, KDF_CONTEXTS[purpose], key)
+}
+
+/** Domain of the login salt (2.5): one per normalised e-mail address. */
+const LOGIN_SALT_DOMAIN = 'shizuku86-home login v1\n'
+
+/** The e-mail address as the login salt uses it. */
+export function normalizeLoginEmail(email: string): string {
+  return email.trim().toLowerCase()
+}
+
+export interface LoginSecrets {
+  /**
+   * Sent to the server as the login password instead of the password: it
+   * proves the password without revealing it or `unlock`.
+   */
+  auth: string
+  /**
+   * Opens the account's password row in place of a separate master
+   * password. Never leaves the browser.
+   */
+  unlock: string
+}
+
+/**
+ * Splits the login password into what the server checks and what opens the
+ * keys (docs/e2ee-design.md 2.5): Argon2id over the password, salted by
+ * the e-mail address, then two independent subkeys.
+ */
+export function deriveLoginSecrets(
+  sodium: Sodium,
+  email: string,
+  password: string,
+): LoginSecrets {
+  const salt = sodium.crypto_generichash(
+    16,
+    new TextEncoder().encode(LOGIN_SALT_DOMAIN + normalizeLoginEmail(email)),
+    null,
+  )
+  const seed = derivePasswordKey(
+    sodium,
+    password,
+    salt,
+    PASSWORD_KDF.opslimit,
+    PASSWORD_KDF.memlimit,
+  )
+  const text = (purpose: KdfPurpose) =>
+    sodium.to_base64(
+      deriveSubkey(sodium, seed, purpose),
+      sodium.base64_variants.URLSAFE_NO_PADDING,
+    )
+  const secrets = { auth: text('loginAuth'), unlock: text('loginUnlock') }
+  seed.fill(0)
+  return secrets
 }
 
 export function fingerprint(

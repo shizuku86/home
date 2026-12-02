@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   KDF_CONTEXTS,
+  deriveLoginSecrets,
   PASSWORD_KDF_LIMITS,
   checkPasswordKdf,
   deriveSubkey,
@@ -78,6 +79,35 @@ describe('subkeys', () => {
       ).toString('hex'),
     )
     expect(new Set(keys).size).toBe(keys.length)
+  })
+})
+
+describe('login secrets', () => {
+  it('splits the password into two unrelated values, salted by the address', () => {
+    const a = deriveLoginSecrets(
+      sodium,
+      'Owner@Example.invalid',
+      'pass phrase 1',
+    )
+    expect(a.auth).not.toBe(a.unlock)
+    expect(a.auth).not.toContain('pass')
+    expect(a.auth).toMatch(/^[\w-]{43}$/)
+    expect(a.unlock).toMatch(/^[\w-]{43}$/)
+    // The address is normalised; a different address or password differs.
+    expect(
+      deriveLoginSecrets(sodium, ' owner@example.invalid ', 'pass phrase 1'),
+    ).toEqual(a)
+    const other = deriveLoginSecrets(
+      sodium,
+      'other@example.invalid',
+      'pass phrase 1',
+    )
+    expect(other.auth).not.toBe(a.auth)
+    expect(other.unlock).not.toBe(a.unlock)
+    expect(
+      deriveLoginSecrets(sodium, 'owner@example.invalid', 'pass phrase 2')
+        .unlock,
+    ).not.toBe(a.unlock)
   })
 })
 

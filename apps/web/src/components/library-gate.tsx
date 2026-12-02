@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from '@tanstack/react-router'
 import { LockKeyhole, ShieldCheck } from 'lucide-react'
 import { inputClassName } from '#/components/auth-card'
-import { KeyUnlock, messageOf } from '#/components/key-forms'
+import { KeySetup, KeyUnlock, messageOf } from '#/components/key-forms'
 import { Button } from '#/components/ui/button'
+import type { Store } from '@shizuku86/e2ee'
 import { apiOrigin } from '#/lib/auth-client'
 import { loadCrypto, useKeyring } from '#/lib/keyring'
 import { useLibraryCache } from '#/lib/library-cache-provider'
@@ -87,8 +87,49 @@ export function LibraryMigration() {
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
   const [step, setStep] = useState<Step>({ name: 'idle' })
-  if (library.mode !== 'plain') return null
+  // No books yet (a new account): start encrypted, with nothing to ask.
+  const [empty, setEmpty] = useState<'checking' | 'no' | 'moving'>('checking')
+  const plain = library.mode === 'plain'
+  const ready = keyring.store
+  const signedIn = keyring.authUserId
+  // Once per user and store; the callbacks below change identity often.
+  const tried = useRef<Store | undefined>(undefined)
+  const latest = useRef({ library, cache })
+  latest.current = { library, cache }
+  useEffect(() => {
+    if (!plain || !ready || !signedIn || tried.current === ready) return
+    tried.current = ready
+    const live = { current: true }
+    const { open: openLibrary, markSealed } = latest.current.library
+    void (async () => {
+      try {
+        const { revision } = await serverSealed()
+        const books = await plaintextBooks()
+        if (!live.current) return
+        if (books.length > 0) return setEmpty('no')
+        setEmpty('moving')
+        const audienceId = await ready.privateAudience()
+        if (!openLibrary(audienceId)) throw new Error('鍵が閉じました。')
+        // Refused (409) if a book was added meanwhile: then move it.
+        await markSealed({ audienceId, revision, user: signedIn })
+        latest.current.cache.invalidate()
+      } catch {
+        if (live.current) setEmpty('no')
+      }
+    })()
+    return () => {
+      live.current = false
+    }
+  }, [plain, ready, signedIn])
+  if (!plain) return null
   if (step.name === 'done') return null
+  if (keyring.status === 'not-set-up')
+    return (
+      <section className="mb-6">
+        <KeySetup />
+      </section>
+    )
+  if (ready && empty !== 'no') return null
 
   async function run(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -156,17 +197,9 @@ export function LibraryMigration() {
         蔵書を暗号化する
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        蔵書をこのブラウザで暗号化して保存し直します。移したあとは、サーバーには暗号文しか残らず、見るときに鍵を開く必要があります。
+        蔵書をこのブラウザで暗号化して保存し直します。移したあとは、サーバーには暗号文しか残らず、サーバーや運営者には読めなくなります。
       </p>
-      {keyring.status === 'not-set-up' ? (
-        <p className="mt-3 text-sm">
-          先に
-          <Link to="/settings/keys" className="underline">
-            鍵を作って
-          </Link>
-          ください。
-        </p>
-      ) : keyring.status !== 'unlocked' || !keyring.store ? (
+      {keyring.status !== 'unlocked' || !keyring.store ? (
         open ? (
           <KeyUnlock />
         ) : (
@@ -177,7 +210,7 @@ export function LibraryMigration() {
       ) : (
         <form className="mt-4 space-y-3" onSubmit={run}>
           <p className="text-sm">
-            はじめに、今の蔵書の控えをファイルとして保存します。控えは、ここで決めるパスワードで暗号化されます（マスターパスワードと同じものでも構いません）。
+            はじめに、今の蔵書の控えをファイルとして保存します。控えは、ここで決めるパスワードで暗号化されます（ログインのパスワードと同じものでも構いません）。
           </p>
           <label className="block space-y-1.5 text-sm font-medium">
             控えのパスワード

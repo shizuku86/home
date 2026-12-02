@@ -14,6 +14,7 @@ import {
 } from './envelope'
 import {
   KDF_CONTEXTS,
+  deriveLoginSecrets,
   accountKeys,
   deriveSubkey,
   derivePasswordKey,
@@ -310,6 +311,15 @@ function buildVectors() {
           KDF_CONTEXTS[purpose as KdfPurpose],
           hex(deriveSubkey(sodium, b32(0x55), purpose as KdfPurpose)),
         ]),
+      ),
+    },
+    loginSecrets: {
+      email: ' Owner@Example.invalid ',
+      password: 'é pass phrase ',
+      ...deriveLoginSecrets(
+        sodium,
+        ' Owner@Example.invalid ',
+        'é pass phrase ',
       ),
     },
     recoveryKey: {

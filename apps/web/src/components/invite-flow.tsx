@@ -19,6 +19,7 @@ import {
 import type { InviteKind } from '#/lib/invites'
 import { loadCrypto, useKeyring } from '#/lib/keyring'
 import { useSessionSettled } from '#/lib/session-check'
+import { deriveLogin, rememberLogin } from '#/lib/login-secrets'
 
 // Opening an invite (4.1) or a verification link (4.2). The fragment
 // (`s` and `f`) is read once, kept in memory only, and removed from the
@@ -109,7 +110,16 @@ function Redeem({ id, onDone }: { id: string; onDone: () => void }) {
     setBusy(true)
     setMessage(undefined)
     try {
-      await redeemInvite(id, { code, name, email, password })
+      // The password itself is not sent (login-secrets.ts): the derived
+      // value becomes the login password, the other opens the keys.
+      const secrets = await deriveLogin(email, password)
+      const { userId } = await redeemInvite(id, {
+        code,
+        name,
+        email,
+        password: secrets.auth,
+      })
+      rememberLogin(userId, secrets)
       onDone()
     } catch (cause) {
       setMessage(
@@ -316,9 +326,7 @@ function Continue({
   if (keyring.status === 'not-set-up')
     return (
       <>
-        <p className="mt-6 text-sm">
-          続けて、あなたの暗号化の鍵を作ります。招待した人との確認に使います。
-        </p>
+        <p className="mt-6 text-sm">続けて、データを暗号化する準備をします。</p>
         <KeySetup />
       </>
     )

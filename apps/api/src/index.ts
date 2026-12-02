@@ -15,6 +15,7 @@ import { audiencesApp, sealedItemsApp } from './sealed'
 import { mealsApp, cookingApp } from './meals'
 import { getCloudflareUsage } from './cloudflare-usage'
 import { trustedOrigins } from './origins'
+import { loginSchemeApp } from './login-scheme'
 import { photosApp } from './record-photos'
 import type { PhotoBindings } from './record-photos'
 
@@ -76,6 +77,7 @@ app.route('/api/v1/sleep', sleepApp)
 app.route('/api/v1/books', booksApp)
 app.route('/api/v1/items', itemsApp)
 app.route('/api/v1/keys', keysApp)
+app.route('/api/v1/login-scheme', loginSchemeApp)
 app.route('/api/v1/invites', invitesApp)
 app.route('/api/v1/audiences', audiencesApp)
 app.route('/api/v1/sealed-items', sealedItemsApp)

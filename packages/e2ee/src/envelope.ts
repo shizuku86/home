@@ -295,7 +295,9 @@ export function openVault(
     encode(vaultSchema, { ...header }),
     sealed.nonce,
   )
-  return new TextDecoder('utf-8', { fatal: true }).decode(plain)
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(
+    plain,
+  )
 }
 
 // ---- Encrypted export ----------------------------------------------------------
@@ -394,7 +396,9 @@ export function openExport(
   return {
     userId: header.userId,
     createdAt: header.createdAt,
-    json: new TextDecoder('utf-8', { fatal: true }).decode(plain),
+    json: new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(
+      plain,
+    ),
   }
 }
 

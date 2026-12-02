@@ -40,7 +40,14 @@ export function sqliteD1() {
         const result = db.prepare(sql).run(...values)
         return { meta: { changes: Number(result.changes) } }
       },
-      _run: () => db.prepare(sql).run(...values),
+      // As in a D1 batch: rows for a query, the change count otherwise.
+      _batch: () => {
+        const prepared = db.prepare(sql)
+        if (prepared.columns().length > 0)
+          return { results: prepared.all(...values), meta: { changes: 0 } }
+        const result = prepared.run(...values)
+        return { results: [], meta: { changes: Number(result.changes) } }
+      },
     }
   }
   const d1 = {
@@ -48,9 +55,7 @@ export function sqliteD1() {
     batch: async (statements: ReturnType<typeof statement>[]) => {
       db.exec('BEGIN')
       try {
-        const results = statements.map((s) => ({
-          meta: { changes: Number(s._run().changes) },
-        }))
+        const results = statements.map((s) => s._batch())
         db.exec('COMMIT')
         return results
       } catch (cause) {

@@ -39,7 +39,7 @@ export type Record = { readonly [name: string]: Value }
 export const DEFAULT_MAX_BYTES = 1024 * 1024
 const U64_MAX = (1n << 64n) - 1n
 const textEncoder = new TextEncoder()
-const textDecoder = new TextDecoder('utf-8', { fatal: true })
+const textDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false })
 
 export const idType = { kind: 'id' } as const
 export const bytes32Type = { kind: 'bytes', length: 32 } as const

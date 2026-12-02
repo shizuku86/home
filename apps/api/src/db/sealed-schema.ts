@@ -1,0 +1,110 @@
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+} from 'drizzle-orm/sqlite-core'
+import { user } from './auth-schema'
+
+// Audiences and encrypted items (docs/e2ee-design.md 4.4, 4.5, 5章). The
+// server stores ciphertext, signatures and the owner's statements without
+// being able to read or forge them. The plain columns (versions, epochs,
+// owner) only drive access control and optimistic locking (5.1, 8.5); the
+// browsers check the signed copies.
+
+/** An audience and the owner's latest signed statement (A.2 `audience`). */
+export const audience = sqliteTable(
+  'audience',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    writeEpoch: integer('write_epoch').notNull(),
+    // The readable epochs, comma separated (one, or two while rotating).
+    readableEpochs: text('readable_epochs').notNull(),
+    statement: text('statement').notNull(),
+    signature: text('signature').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [index('audience_owner_idx').on(table.ownerId)],
+)
+
+/** An audience key of one epoch, sealed for one member (A.2 `audience-key`). */
+export const audienceMember = sqliteTable(
+  'audience_member',
+  {
+    audienceId: text('audience_id')
+      .notNull()
+      .references(() => audience.id, { onDelete: 'cascade' }),
+    epoch: integer('epoch').notNull(),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    wrappedKey: text('wrapped_key').notNull(),
+    signature: text('signature').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.audienceId, table.epoch, table.memberId] }),
+    index('audience_member_member_idx').on(table.memberId),
+  ],
+)
+
+/**
+ * An encrypted item (4.5). Named `sealed_item` because `tracked_item`
+ * (日用品) already uses "items" in the API. Deletions are tombstones (A.6).
+ */
+export const sealedItem = sqliteTable(
+  'sealed_item',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    kind: integer('kind').notNull(),
+    audienceId: text('audience_id')
+      .notNull()
+      .references(() => audience.id, { onDelete: 'cascade' }),
+    epoch: integer('epoch').notNull(),
+    version: integer('version').notNull(),
+    state: integer('state').notNull(),
+    contentId: text('content_id').notNull(),
+    wrapNonce: text('wrap_nonce').notNull(),
+    wrappedDataKey: text('wrapped_data_key').notNull(),
+    contentNonce: text('content_nonce').notNull(),
+    ciphertext: text('ciphertext').notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [index('sealed_item_audience_idx').on(table.audienceId)],
+)
+
+/** The owner's signed index of one audience epoch (4.5, A.2 `index`). */
+export const ownerIndex = sqliteTable(
+  'owner_index',
+  {
+    audienceId: text('audience_id')
+      .notNull()
+      .references(() => audience.id, { onDelete: 'cascade' }),
+    epoch: integer('epoch').notNull(),
+    version: integer('version').notNull(),
+    nonce: text('nonce').notNull(),
+    body: text('body').notNull(),
+    signature: text('signature').notNull(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.audienceId, table.epoch] })],
+)
+
+/**
+ * Never holds a row. A write batch inserts NULL here when one of its
+ * conditional statements changed nothing, which fails the NOT NULL check
+ * and rolls the whole batch back: an item and its index change together
+ * or not at all.
+ */
+export const writeGuard = sqliteTable('write_guard', {
+  mustChange: integer('must_change').notNull(),
+})

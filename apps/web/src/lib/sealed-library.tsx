@@ -36,8 +36,15 @@ export type LibraryMode =
 
 interface SealedLibrary {
   mode: LibraryMode
-  /** Records that the library moved (after the move checked out). */
-  markSealed: (audienceId: string) => Promise<void>
+  /**
+   * Records that the library moved (after the move checked out), only if
+   * the plaintext books are still at `revision` and `user` is signed in.
+   */
+  markSealed: (move: {
+    audienceId: string
+    revision: number
+    user: string
+  }) => Promise<void>
   /** Builds the library the move writes to, before it is in use. */
   open: (audienceId: string) => SealedBooks | undefined
 }
@@ -47,12 +54,20 @@ const SealedLibraryContext = createContext<SealedLibrary | null>(null)
 /** The encrypted library open in this tab; read by `booksFetch`. */
 let active: SealedBooks | undefined
 
-async function serverSealed() {
+export interface SealedState {
+  sealed: boolean
+  audienceId: string | null
+  /** The plaintext library's revision, for the move. */
+  revision: number
+}
+
+export async function serverSealed() {
   const response = await fetch(`${apiOrigin}/api/v1/books/sealed`, {
     credentials: 'include',
+    cache: 'no-store',
   })
   if (!response.ok) throw new Error('Failed to read the library state')
-  return ((await response.json()) as { sealed: boolean }).sealed
+  return (await response.json()) as SealedState
 }
 
 async function catalog(isbn13: string) {
@@ -76,22 +91,34 @@ export function SealedLibraryProvider({
   const [sealedOnServer, setSealedOnServer] = useState<{
     user: string
     sealed: boolean
+    audienceId: string | null
   }>()
-  const audienceId = (keyring.vault as LibraryVault | undefined)?.library
-    ?.audienceId
+  const vault = keyring.vault as
+    (LibraryVault & { privateAudience?: string }) | undefined
+  const known = sealedOnServer?.user === userId ? sealedOnServer : undefined
+  // The vault says where the books are. Should the move have stopped after
+  // the server recorded it but before the vault did, the server's record is
+  // taken only if it names this user's own private audience.
+  const audienceId =
+    vault?.library?.audienceId ??
+    (known?.audienceId && known.audienceId === vault?.privateAudience
+      ? known.audienceId
+      : undefined)
   const store = keyring.store as LibraryStore | undefined
 
   useEffect(() => {
     if (!userId) return
     let current = true
     serverSealed()
-      .then((sealed) => {
-        if (current) setSealedOnServer({ user: userId, sealed })
+      .then(({ sealed, audienceId: recorded }) => {
+        if (current)
+          setSealedOnServer({ user: userId, sealed, audienceId: recorded })
       })
       // Unknown (offline, an older API): the plaintext API decides, and
       // answers 410 once the library has moved.
       .catch(() => {
-        if (current) setSealedOnServer({ user: userId, sealed: false })
+        if (current)
+          setSealedOnServer({ user: userId, sealed: false, audienceId: null })
       })
     return () => {
       current = false
@@ -110,36 +137,43 @@ export function SealedLibraryProvider({
   // Set while rendering, so the pages below already send to it.
   active = engine
 
-  const known = sealedOnServer?.user === userId ? sealedOnServer : undefined
-  // The vault says moved but the server was not told (the move stopped
-  // between the two): tell it now, so old pages stop writing plaintext.
-  useEffect(() => {
-    if (!audienceId || !known || known.sealed) return
-    void fetch(`${apiOrigin}/api/v1/books/sealed`, {
-      method: 'POST',
-      credentials: 'include',
-    }).then((response) => {
-      if (response.ok && userId)
-        setSealedOnServer({ user: userId, sealed: true })
-    })
-  }, [audienceId, known, userId])
-
   const markSealed = useCallback(
-    async (id: string) => {
-      await keyring.updateVault((vault) => {
-        const v = vault as typeof vault & LibraryVault
-        if (v.library?.audienceId === id) return undefined
-        v.library = { audienceId: id, sealedAt: new Date().toISOString() }
-        return v
-      })
+    async (move: { audienceId: string; revision: number; user: string }) => {
+      // The server first, and only over the books the move read; then the
+      // vault (if that fails, the server's record still opens the books).
       const response = await fetch(`${apiOrigin}/api/v1/books/sealed`, {
         method: 'POST',
         credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Expected-User': move.user,
+        },
+        body: JSON.stringify({
+          expectedRevision: move.revision,
+          audienceId: move.audienceId,
+        }),
       })
-      if (!response.ok) throw new Error('Failed to record the move')
-      if (userId) setSealedOnServer({ user: userId, sealed: true })
+      if (response.status === 409)
+        throw new Error(
+          '移しているあいだに蔵書が変わりました。もう一度「控えを保存して移す」を押してください（送り済みの本は送り直しません）。',
+        )
+      if (!response.ok) throw new Error('移行を記録できませんでした。')
+      setSealedOnServer({
+        user: move.user,
+        sealed: true,
+        audienceId: move.audienceId,
+      })
+      await keyring.updateVault((current) => {
+        const v = current as typeof current & LibraryVault
+        if (v.library?.audienceId === move.audienceId) return undefined
+        v.library = {
+          audienceId: move.audienceId,
+          sealedAt: new Date().toISOString(),
+        }
+        return v
+      })
     },
-    [keyring, userId],
+    [keyring],
   )
 
   // Signed out, or the sign-in not checked yet: the pages handle that

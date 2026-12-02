@@ -288,5 +288,7 @@ export const librarySealed = sqliteTable('library_sealed', {
   userId: text('user_id')
     .primaryKey()
     .references(() => user.id, { onDelete: 'cascade' }),
+  /** The audience the books went to, should the vault not say (yet). */
+  audienceId: text('audience_id').notNull(),
   sealedAt: integer('sealed_at').notNull(),
 })

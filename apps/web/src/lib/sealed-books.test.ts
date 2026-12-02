@@ -356,11 +356,37 @@ describe('moving the plaintext library', () => {
     readingStatus: 'finished',
     genres: ['manga'],
     rating: 3.5,
+    keptRating: 3.5,
     locationName: '棚',
     temporaryLocation: null,
     temporaryLocationAt: null,
     createdAt: '2025-01-01T00:00:00.000Z',
     updatedAt: '2025-02-01T00:00:00.000Z',
+  })
+
+  it('keeps the score a 積読 book holds', async () => {
+    const books = library()
+    const unread = {
+      ...view('00000000-0000-4000-8000-0000000000b1', ISBN),
+      readingStatus: 'unread' as const,
+      rating: null,
+      keptRating: 4.5,
+    }
+    await books.importBooks([unread])
+    const [back] = books.list()
+    expect(back).toMatchObject({ rating: null, keptRating: 4.5 })
+    expect(sameBook(unread, back)).toBe(true)
+    expect(sameBook({ ...unread, keptRating: null }, back)).toBe(false)
+  })
+
+  it('drops books deleted before the move was run again', async () => {
+    const books = library()
+    const a = view('00000000-0000-4000-8000-0000000000c1', ISBN)
+    const b = view('00000000-0000-4000-8000-0000000000c2', OTHER_ISBN)
+    await books.importBooks([a, b])
+    await books.importBooks([a])
+    expect(books.list().map((book) => book.id)).toEqual([a.id])
+    expect(memory.items.get(b.id)?.state).toBe(2)
   })
 
   it('keeps every book as it was, under the same ID, and resumes', async () => {

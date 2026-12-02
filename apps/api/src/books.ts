@@ -134,6 +134,11 @@ const bookSchema = z.object({
   /** Every genre of the book, in `bookGenres` order; empty when unset. */
   genres: z.array(genreSchema),
   rating: ratingSchema.nullable(),
+  /**
+   * The score as stored, also while the book is 積読 (when `rating` shows
+   * none), so moving the library to encrypted storage keeps it.
+   */
+  keptRating: z.number().nullable(),
   /** Where the (first) copy is kept, such as `リビングの本棚`. */
   locationName: z.string().nullable(),
   /** Where the book is for now, such as `鞄の中`; null when in its place. */
@@ -289,6 +294,16 @@ async function getUserId(headers: Headers, env: AuthBindings) {
   return userId
 }
 
+async function sealedState(db: D1Database, userId: string) {
+  const row = await db
+    .prepare(
+      'SELECT audience_id, sealed_at FROM library_sealed WHERE user_id = ?',
+    )
+    .bind(userId)
+    .first<{ audience_id: string; sealed_at: number }>()
+  return row ? { audienceId: row.audience_id } : undefined
+}
+
 async function isSealed(db: D1Database, userId: string) {
   const rows = await db
     .prepare('SELECT sealed_at FROM library_sealed WHERE user_id = ?')
@@ -359,6 +374,7 @@ function mapBook(
       canRate(row.reading_status) && row.rating_tenths != null
         ? row.rating_tenths / 10
         : null,
+    keptRating: row.rating_tenths == null ? null : row.rating_tenths / 10,
     locationName:
       copies.map((copy) => copy.location_name).find(Boolean) ?? null,
     createdAt: new Date(row.created_at).toISOString(),
@@ -750,14 +766,43 @@ booksApp.openapi(catalogRoute, async (c) => {
 const sealedRoute = createRoute({
   method: 'post',
   path: '/sealed',
+  request: {
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: z
+            .object({
+              /** The revision the move read the books at (GET /sealed). */
+              expectedRevision: z.number().int().min(0),
+              audienceId: z
+                .string()
+                .regex(
+                  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+                ),
+            })
+            .strict(),
+        },
+      },
+    },
+  },
   responses: {
     204: {
       description:
         'The library is encrypted now: the plaintext books API refuses this user from here on',
     },
+    400: {
+      content: { 'application/json': { schema: errorSchema } },
+      description: 'Invalid request',
+    },
     401: {
       content: { 'application/json': { schema: errorSchema } },
       description: 'Unauthorized',
+    },
+    409: {
+      content: { 'application/json': { schema: errorSchema } },
+      description:
+        'The books changed since the move read them, it moved to another audience, or the signed-in user changed',
     },
   },
 })
@@ -765,12 +810,25 @@ const sealedRoute = createRoute({
 booksApp.openapi(sealedRoute, async (c) => {
   const userId = await sessionUserId(c.req.raw.headers, c.env)
   if (!userId) return c.json({ error: 'Unauthorized' }, 401)
+  // As in keys.ts: the move names the user it was prepared for.
+  const expected = c.req.header('X-Expected-User')
+  if (!expected) return c.json({ error: 'Invalid request' }, 400)
+  if (expected !== userId)
+    return c.json({ error: 'The signed-in user changed' }, 409)
+  const { expectedRevision, audienceId } = c.req.valid('json')
+  // Only over the books the move read: a book added or changed meanwhile
+  // (another tab, another device) must not be left behind in plaintext.
   await c.env.DB.prepare(
-    `INSERT INTO library_sealed (user_id, sealed_at) VALUES (?, ?)
+    `INSERT INTO library_sealed (user_id, audience_id, sealed_at)
+     SELECT ?, ?, ? WHERE COALESCE(
+       (SELECT revision FROM library_revision WHERE user_id = ?), 0) = ?
      ON CONFLICT(user_id) DO NOTHING`,
   )
-    .bind(userId, Date.now())
+    .bind(userId, audienceId, Date.now(), userId, expectedRevision)
     .run()
+  const sealed = await sealedState(c.env.DB, userId)
+  if (sealed?.audienceId !== audienceId)
+    return c.json({ error: 'The library changed; move it again' }, 409)
   return c.body(null, 204)
 })
 
@@ -780,7 +838,15 @@ const sealedStatusRoute = createRoute({
   responses: {
     200: {
       content: {
-        'application/json': { schema: z.object({ sealed: z.boolean() }) },
+        'application/json': {
+          schema: z.object({
+            sealed: z.boolean(),
+            /** The audience the books went to, once sealed. */
+            audienceId: z.string().nullable(),
+            /** The library's revision now, for the move (POST). */
+            revision: z.number(),
+          }),
+        },
       },
       description: 'Whether the library is encrypted now',
     },
@@ -795,7 +861,20 @@ booksApp.openapi(sealedStatusRoute, async (c) => {
   const userId = await sessionUserId(c.req.raw.headers, c.env)
   if (!userId) return c.json({ error: 'Unauthorized' }, 401)
   c.header('Cache-Control', 'no-store')
-  return c.json({ sealed: await isSealed(c.env.DB, userId) }, 200)
+  const [sealed, revision] = await Promise.all([
+    sealedState(c.env.DB, userId),
+    c.env.DB.prepare('SELECT revision FROM library_revision WHERE user_id = ?')
+      .bind(userId)
+      .first<{ revision: number }>(),
+  ])
+  return c.json(
+    {
+      sealed: !!sealed,
+      audienceId: sealed?.audienceId ?? null,
+      revision: revision?.revision ?? 0,
+    },
+    200,
+  )
 })
 
 const listSeriesRoute = createRoute({

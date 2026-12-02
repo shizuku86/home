@@ -10,7 +10,7 @@ import { loadCrypto, useKeyring } from '#/lib/keyring'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 import { sameBook } from '#/lib/sealed-books'
 import type { BookView } from '#/lib/sealed-books'
-import { useSealedLibrary } from '#/lib/sealed-library'
+import { serverSealed, useSealedLibrary } from '#/lib/sealed-library'
 
 // The library pages show the library only where it is: the plaintext one
 // until it moves, the encrypted one once the keys are open
@@ -93,9 +93,14 @@ export function LibraryMigration() {
   async function run(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const store = keyring.store
-    if (!store || !keyring.authUserId) return
+    // The move is for the user signed in now, to the end.
+    const user = keyring.authUserId
+    if (!store || !user) return
     try {
       setStep({ name: 'running', label: '蔵書を読み込んでいます…' })
+      // Read before the books: a change after this point makes the
+      // server refuse to record the move, and nothing is left behind.
+      const { revision } = await serverSealed()
       const books = await plaintextBooks()
       setStep({ name: 'running', label: '控えを暗号化しています…' })
       const { e2ee, sodium } = await loadCrypto()
@@ -103,7 +108,7 @@ export function LibraryMigration() {
         sodium,
         password,
         {
-          userId: e2ee.accountId(sodium, keyring.authUserId),
+          userId: e2ee.accountId(sodium, user),
           createdAt: BigInt(Date.now()),
         },
         JSON.stringify({
@@ -136,7 +141,7 @@ export function LibraryMigration() {
         throw new Error(
           `${differing.length}冊が元と一致しませんでした。蔵書は切り替えていません。`,
         )
-      await library.markSealed(audienceId)
+      await library.markSealed({ audienceId, revision, user })
       cache.invalidate()
       setStep({ name: 'done' })
     } catch (cause) {

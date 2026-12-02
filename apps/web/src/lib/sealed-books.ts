@@ -126,6 +126,8 @@ export interface BookView {
   readingStatus: ReadingStatus
   genres: BookGenre[]
   rating: number | null
+  /** The score as stored, also while 積読 (when `rating` shows none). */
+  keptRating?: number | null
   locationName: string | null
   temporaryLocation: string | null
   temporaryLocationAt: string | null
@@ -241,17 +243,14 @@ export function viewOf(id: string, book: StoredBook): BookView {
       canRate(book.readingStatus) && book.ratingTenths !== null
         ? book.ratingTenths / 10
         : null,
+    keptRating: book.ratingTenths === null ? null : book.ratingTenths / 10,
     locationName: book.copies.map((c) => c.locationName).find(Boolean) ?? null,
     createdAt: isoOf(book.createdAt),
     updatedAt: isoOf(book.updatedAt),
   }
 }
 
-/**
- * A book from the plaintext books API, as it is stored once encrypted. What
- * the API did not show is lost: the score of a 積読 book (shown as none, and
- * replaced by the series' score when read).
- */
+/** A book from the plaintext books API, as it is stored once encrypted. */
 export function storedFromView(view: BookView): StoredBook {
   return {
     schema: 1,
@@ -293,7 +292,10 @@ export function storedFromView(view: BookView): StoredBook {
     })),
     readingStatus: view.readingStatus,
     genres: [...view.genres],
-    ratingTenths: toTenths(view.rating),
+    // The stored score, which `rating` hides while the book is 積読.
+    ratingTenths: toTenths(
+      view.keptRating === undefined ? view.rating : view.keptRating,
+    ),
     temporaryLocation: view.temporaryLocation,
     temporaryLocationAt:
       view.temporaryLocationAt === null
@@ -1040,10 +1042,17 @@ export function createSealedBooks(deps: SealedBooksDeps) {
     }
   }
 
-  /** Writes books under the IDs they had in the plaintext library. */
+  /**
+   * Makes the encrypted books exactly `views`, under the IDs they had in
+   * the plaintext library: a move run again after an interruption sends
+   * only what changed, and drops books deleted meanwhile.
+   */
   async function importBooks(views: BookView[]) {
     await reload()
     const planned: Change[] = []
+    const keep = new Set(views.map((view) => view.id))
+    for (const [id, entry] of books)
+      if (!keep.has(id)) planned.push({ id, expectedVersion: entry.version })
     for (const view of views) {
       const book = storedFromView(view)
       const entry = books.get(view.id)

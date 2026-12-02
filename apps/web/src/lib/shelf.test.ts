@@ -20,6 +20,7 @@ function book(title: string, extra: Partial<BookView> = {}): BookView {
     readingStatus: 'read',
     rating: 4,
     readingNote: '秘密のメモ',
+    visibility: 'public',
     copies: [{ purchasePrice: 1234, locationName: '書斎', notes: 'メモ' }],
     ...extra,
   } as unknown as BookView
@@ -115,6 +116,20 @@ describe('the shelf', () => {
     expect(text).not.toMatch(/秘密|1234|書斎|メモ/)
   })
 
+  it('leaves out the books that are not public', () => {
+    const books = [
+      book('公開'),
+      book('隠す', { visibility: 'private' }),
+      // Stored before the setting existed.
+      book('古い', { visibility: undefined }),
+    ]
+    expect(
+      (JSON.parse(shelfOf(books)) as { books: { title: string }[] }).books.map(
+        (b) => b.title,
+      ),
+    ).toEqual(['公開'])
+  })
+
   it('creates nothing while nobody follows', async () => {
     const memory = memoryStore()
     await syncShelfWith(memory.store, false, async () => [book('本')], {
@@ -163,6 +178,30 @@ describe('the shelf', () => {
     )
     expect(memory.calls).toEqual(['remove friend', 'write'])
     expect(memory.shelf()?.version).toBe(2n)
+  })
+
+  it('says a sync was incomplete when a follower could not be added for now', async () => {
+    const memory = memoryStore()
+    const books = [book('本')]
+    let offline = true
+    const people = {
+      ...api([person('friend', 'accepted'), person('changed', 'accepted')]),
+      fetchKey: async (id: string) => {
+        if (offline && id === 'friend') throw new Error('Failed to fetch')
+        return api([]).fetchKey()
+      },
+    }
+    // `changed` alone would not be retried; `friend` offline is.
+    expect(
+      await syncShelfWith(memory.store, false, async () => books, people),
+    ).toEqual({ incomplete: true })
+    // The shelf is written all the same.
+    expect(memory.calls).toContain('write')
+    offline = false
+    expect(
+      await syncShelfWith(memory.store, true, async () => books, people),
+    ).toEqual({ incomplete: false })
+    expect([...memory.members]).toEqual(['friend'])
   })
 
   it('gives the key again to a listed follower who lost it', async () => {

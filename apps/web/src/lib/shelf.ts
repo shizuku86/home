@@ -49,7 +49,9 @@ interface Shelf {
 export function shelfOf(books: BookView[]): string {
   const shelf: Shelf = {
     shelf: 1,
+    // Only the books made public (4.9): a book without the field is private.
     books: books
+      .filter((book) => book.visibility === 'public')
       .map((book) => ({
         title: book.title,
         subtitle: book.subtitle,
@@ -86,6 +88,8 @@ async function shelfItem(
 /**
  * Brings the followers audience in line with the accepted followers, and
  * the shelf in it with the books. Nothing is created while nobody follows.
+ * `incomplete` when a follower could not be added for now (offline, say):
+ * the shelf is still written, and a later sync adds them.
  */
 export async function syncShelfWith(
   store: ShelfStore,
@@ -98,7 +102,8 @@ export async function syncShelfWith(
 ) {
   const people = await api.listPeople()
   const followers = people.filter((p) => p.follower === 'accepted')
-  if (!followers.length && !hasAudience) return
+  if (!followers.length && !hasAudience) return { incomplete: false }
+  let incomplete = false
   const audienceId = await store.followersAudience()
   const members = await store.members(audienceId)
   const done = new Set(
@@ -115,8 +120,11 @@ export async function syncShelfWith(
         await api.fetchKey(person.id),
       )
       await store.addMember(audienceId, person.id)
-    } catch {
-      // Their keys changed, or they left meanwhile: try again next time.
+    } catch (cause) {
+      // Their keys changed: trying again cannot help, and the people page
+      // says so. Anything else (offline, they left meanwhile) may pass.
+      if (!(cause instanceof Error && /keys changed/.test(cause.message)))
+        incomplete = true
     }
   }
   const wanted = new Set(followers.map((p) => p.id))
@@ -125,14 +133,15 @@ export async function syncShelfWith(
       await store.removeMember(audienceId, member.id)
   const text = shelfOf(await books())
   const current = await shelfItem(store, audienceId)
-  if (current?.json === text) return
-  await store.writeItem({
-    audienceId,
-    kind: 1,
-    id: current?.id,
-    json: text,
-    expectedVersion: current?.version ?? 0n,
-  })
+  if (current?.json !== text)
+    await store.writeItem({
+      audienceId,
+      kind: 1,
+      id: current?.id,
+      json: text,
+      expectedVersion: current?.version ?? 0n,
+    })
+  return { incomplete }
 }
 
 /** `ownerId`'s shelf, if they accepted this user; undefined otherwise. */

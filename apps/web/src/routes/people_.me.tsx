@@ -1,0 +1,93 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { BackLink } from '#/components/back-link'
+import { KeyUnlock, messageOf } from '#/components/key-forms'
+import { PageLoading } from '#/components/loading'
+import { ShelfGrid } from '#/components/shelf-grid'
+import { Button } from '#/components/ui/button'
+import { useKeyring } from '#/lib/keyring'
+import { useSealedLibrary } from '#/lib/sealed-library'
+import type { ShelfBook } from '#/lib/shelf'
+
+// The owner's own shelf, exactly as followers are given it (4.9): the same
+// projection the sync writes, made from the books on this device.
+
+export const Route = createFileRoute('/people_/me')({ component: OwnShelf })
+
+function OwnShelf() {
+  const keyring = useKeyring()
+  if (keyring.status === 'loading') return <PageLoading label="確認中…" />
+  if (keyring.status === 'signed-out')
+    return (
+      <main className="mx-auto max-w-xl px-6 py-16">
+        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
+        <Button className="mt-6" asChild>
+          <Link to="/login">ログインへ</Link>
+        </Button>
+      </main>
+    )
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <BackLink to="/people">みんなへ戻る</BackLink>
+      <h1 className="text-2xl font-semibold tracking-tight">
+        フォロワーから見たあなたの本棚
+      </h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        許可したフォロワーには、この通りに見えています。公開した本だけが並び、読書メモ・価格・置き場所は見えません。
+      </p>
+      {keyring.status === 'error' && (
+        <p role="alert" className="mt-6 text-sm text-destructive">
+          {keyring.error}
+        </p>
+      )}
+      {keyring.status === 'locked' && <KeyUnlock />}
+      {keyring.status === 'unlocked' && <Books />}
+    </main>
+  )
+}
+
+function Books() {
+  const { ownShelf } = useSealedLibrary()
+  const [books, setBooks] = useState<ShelfBook[] | null>()
+  const [message, setMessage] = useState<string>()
+
+  useEffect(() => {
+    let current = true
+    ownShelf()
+      .then((shelf) => {
+        if (current) setBooks(shelf ?? null)
+      })
+      .catch((cause: unknown) => {
+        if (current) setMessage(messageOf(cause))
+      })
+    return () => {
+      current = false
+    }
+  }, [ownShelf])
+
+  if (message)
+    return (
+      <p role="alert" className="mt-6 text-sm text-destructive">
+        {message}
+      </p>
+    )
+  if (books === undefined) return <PageLoading label="本棚を開いています…" />
+  if (books === null)
+    return (
+      <p className="mt-6 text-sm text-muted-foreground">
+        蔵書を開けませんでした。
+      </p>
+    )
+  return (
+    <>
+      <p className="mt-4 text-sm text-muted-foreground">{books.length}冊</p>
+      {books.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          公開している本はまだありません。本の詳細で「公開する」を押すか、本を選んで「まとめて設定」から公開できます。
+        </p>
+      ) : (
+        <ShelfGrid books={books} />
+      )}
+    </>
+  )
+}

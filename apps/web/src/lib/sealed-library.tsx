@@ -11,8 +11,10 @@ import type { CatalogRecord } from '../../../shared/book-catalog'
 import { apiOrigin, authClient } from './auth-client'
 import { useKeyring } from './keyring'
 import { syncFollowers } from './follows'
+import { shelfOf } from './shelf'
+import type { ShelfBook } from './shelf'
 import { createSealedBooks } from './sealed-books'
-import type { LibraryStore, SealedBooks } from './sealed-books'
+import type { LibraryStore, SealedBooks, Visibility } from './sealed-books'
 
 // Where the library is (docs/e2ee-design.md stage 4): the plaintext books
 // API until the user moves it, then the encrypted store, opened with the
@@ -22,6 +24,8 @@ import type { LibraryStore, SealedBooks } from './sealed-books'
 /** What this user's vault keeps for the library. */
 interface LibraryVault {
   library?: { audienceId: string; sealedAt: string }
+  /** Who sees a newly added book (4.9); private when unset. */
+  libraryDefaults?: { visibility: Visibility }
 }
 
 export type LibraryMode =
@@ -54,6 +58,11 @@ interface SealedLibrary {
    * Runs by itself when the library opens and after it changes.
    */
   syncShelf: () => Promise<void>
+  /** Who sees a newly added book. */
+  defaultVisibility: Visibility
+  setDefaultVisibility: (visibility: Visibility) => Promise<void>
+  /** The shelf followers see now; undefined while the library is closed. */
+  ownShelf: () => Promise<ShelfBook[] | undefined>
 }
 
 const SealedLibraryContext = createContext<SealedLibrary | null>(null)
@@ -134,9 +143,20 @@ export function SealedLibraryProvider({
     }
   }, [userId])
 
+  const defaultVisibility = vault?.libraryDefaults?.visibility ?? 'private'
+  // Read when a book is added, so the library need not be built again.
+  const defaultRef = useRef(defaultVisibility)
+  defaultRef.current = defaultVisibility
   const open = useCallback(
     (id: string) =>
-      store ? createSealedBooks({ store, audienceId: id, catalog }) : undefined,
+      store
+        ? createSealedBooks({
+            store,
+            audienceId: id,
+            catalog,
+            defaultVisibility: () => defaultRef.current,
+          })
+        : undefined,
     [store],
   )
   const engine = useMemo(
@@ -153,7 +173,9 @@ export function SealedLibraryProvider({
     (keyring.vault as { followersAudience?: string } | undefined)
       ?.followersAudience,
   )
-  const syncing = useRef<Promise<void>>(undefined)
+  const syncing = useRef<Promise<unknown>>(undefined)
+  // Set by the effect below: try the sync again a while later.
+  const retryLater = useRef<() => void>(undefined)
   const syncShelf = useCallback(async () => {
     if (!engine || !fullStore) return
     // One at a time; a sync asked for meanwhile runs after it.
@@ -164,21 +186,40 @@ export function SealedLibraryProvider({
         syncFollowers(fullStore, hasFollowersAudience, () => engine.all()),
       )
     syncing.current = next
-    return next
+    // Whoever asked, a sync that failed or left a follower out is tried
+    // again (the shelf itself may well be written: see `incomplete`).
+    try {
+      const { incomplete } = await next
+      if (incomplete) retryLater.current?.()
+    } catch (cause) {
+      retryLater.current?.()
+      throw cause
+    }
   }, [engine, fullStore, hasFollowersAudience])
   useEffect(() => {
     if (!engine || !fullStore) return
     let timer: ReturnType<typeof setTimeout> | undefined
+    // A sync that failed (offline, say) is tried again a while later, so a
+    // book made private does not stay on the shelf.
+    const run = () => {
+      clearTimeout(timer)
+      syncShelf().catch(() => undefined)
+    }
+    retryLater.current = () => {
+      clearTimeout(timer)
+      timer = setTimeout(run, 30_000)
+    }
     const later = () => {
       clearTimeout(timer)
-      timer = setTimeout(() => {
-        syncShelf().catch(() => undefined)
-      }, 3000)
+      timer = setTimeout(run, 3000)
     }
     changed = later
-    later()
+    // At once on opening: a shelf written by an older version may hold
+    // books that are private now.
+    run()
     return () => {
       clearTimeout(timer)
+      retryLater.current = undefined
       if (changed === later) changed = undefined
     }
   }, [engine, fullStore, syncShelf])
@@ -236,9 +277,43 @@ export function SealedLibraryProvider({
             ? 'plain'
             : 'checking'
 
+  const setDefaultVisibility = useCallback(
+    async (visibility: Visibility) => {
+      await keyring.updateVault((current) => {
+        const v = current as typeof current & LibraryVault
+        if ((v.libraryDefaults?.visibility ?? 'private') === visibility)
+          return undefined
+        v.libraryDefaults = { visibility }
+        return v
+      })
+    },
+    [keyring],
+  )
+  const ownShelf = useCallback(async () => {
+    if (!engine) return undefined
+    return (JSON.parse(shelfOf(await engine.all())) as { books: ShelfBook[] })
+      .books
+  }, [engine])
+
   const value = useMemo(
-    () => ({ mode, markSealed, open, syncShelf }),
-    [mode, markSealed, open, syncShelf],
+    () => ({
+      mode,
+      markSealed,
+      open,
+      syncShelf,
+      defaultVisibility,
+      setDefaultVisibility,
+      ownShelf,
+    }),
+    [
+      mode,
+      markSealed,
+      open,
+      syncShelf,
+      defaultVisibility,
+      setDefaultVisibility,
+      ownShelf,
+    ],
   )
   return (
     <SealedLibraryContext.Provider value={value}>

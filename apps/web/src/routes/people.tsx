@@ -34,7 +34,7 @@ function People() {
     <main className="mx-auto max-w-2xl px-6 py-12">
       <h1 className="text-3xl font-semibold tracking-tight">みんな</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        フォローして許可されると、その人の本棚（本と評価）が見られます。読書メモ・価格・置き場所は見えません。
+        フォローして許可されると、その人が公開した本（本と評価）が見られます。読書メモ・価格・置き場所は見えません。
       </p>
       {keyring.status === 'error' && (
         <p role="alert" className="mt-6 text-sm text-destructive">
@@ -42,8 +42,66 @@ function People() {
         </p>
       )}
       {keyring.status === 'locked' && <KeyUnlock />}
-      {keyring.status === 'unlocked' && <List />}
+      {keyring.status === 'unlocked' && (
+        <>
+          <OwnShelfSettings />
+          <List />
+        </>
+      )}
     </main>
+  )
+}
+
+/** What followers see of the owner's books, and the default for new ones. */
+function OwnShelfSettings() {
+  const { defaultVisibility, setDefaultVisibility } = useSealedLibrary()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const isPublic = defaultVisibility === 'public'
+
+  async function toggle() {
+    setBusy(true)
+    setError(undefined)
+    try {
+      await setDefaultVisibility(isPublic ? 'private' : 'public')
+    } catch {
+      setError('設定を保存できませんでした。')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section
+      aria-labelledby="own-shelf-heading"
+      className="mt-8 rounded-lg border p-4"
+    >
+      <h2 id="own-shelf-heading" className="font-medium">
+        あなたの本棚
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        フォロワーに見えるのは、公開にした本だけです。本の詳細やまとめて設定で切り替えられます。
+      </p>
+      <label className="mt-3 flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          role="switch"
+          className="size-4"
+          checked={isPublic}
+          disabled={busy}
+          onChange={() => void toggle()}
+        />
+        新しく登録する本を公開にする
+      </label>
+      {error && (
+        <p role="alert" className="mt-1 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <Button className="mt-3" size="sm" variant="outline" asChild>
+        <Link to="/people/me">フォロワーからの見え方を確認</Link>
+      </Button>
+    </section>
   )
 }
 

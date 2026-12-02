@@ -20,7 +20,11 @@ import type { PriceDraft } from '#/components/price-input'
 import { bookLocations, temporaryPlaces } from '#/lib/book-list'
 import type { Book } from '#/lib/library-cache'
 import { useLibraryCache } from '#/lib/library-cache-provider'
-import { booksFetch } from '#/lib/sealed-library'
+import {
+  booksFetch,
+  libraryIsSealed,
+  useSealedLibrary,
+} from '#/lib/sealed-library'
 
 /** The settings that can be changed for many books at once. */
 const fields = {
@@ -33,6 +37,7 @@ const fields = {
   addTags: 'タグを追加',
   purchasePrice: '購入価格',
   coverApproved: '書影の判定',
+  visibility: '公開',
 } as const
 type Field = keyof typeof fields
 
@@ -50,6 +55,10 @@ function describe(
   price: PriceDraft,
   approve: boolean,
 ) {
+  if (field === 'visibility')
+    return approve
+      ? { action: '公開する', done: '公開しました' }
+      : { action: '非公開にする', done: '非公開にしました' }
   if (field === 'coverApproved')
     return approve
       ? { action: '良い書影にする', done: '良い書影にしました' }
@@ -142,6 +151,7 @@ function BulkEditForm({
   selectedIds: ReadonlySet<string>
 }) {
   const cache = useLibraryCache()
+  const { syncShelf } = useSealedLibrary()
   const [field, setField] = useState<Field>('locationName')
   const [value, setValue] = useState('')
   const [status, setStatus] = useState<ReadingStatus>('finished')
@@ -172,6 +182,7 @@ function BulkEditForm({
       case 'readingStatus':
       case 'purchasePrice':
       case 'coverApproved':
+      case 'visibility':
         return []
     }
   }, [books, field])
@@ -184,7 +195,7 @@ function BulkEditForm({
     if (needsText || count === 0) return
     // Emptying a field on many books is easy to do by mistake.
     const clearing =
-      field === 'coverApproved'
+      field === 'coverApproved' || field === 'visibility'
         ? false
         : field === 'purchasePrice'
           ? priceValue(price) === null
@@ -200,15 +211,17 @@ function BulkEditForm({
     )
       return
     const changes =
-      field === 'coverApproved'
-        ? { coverApproved: approve }
-        : field === 'purchasePrice'
-          ? { purchasePrice: priceValue(price) }
-          : field === 'readingStatus'
-            ? { readingStatus: status }
-            : field === 'addTags'
-              ? { addTags: [text] }
-              : { [field]: text || null }
+      field === 'visibility'
+        ? { visibility: approve ? 'public' : 'private' }
+        : field === 'coverApproved'
+          ? { coverApproved: approve }
+          : field === 'purchasePrice'
+            ? { purchasePrice: priceValue(price) }
+            : field === 'readingStatus'
+              ? { readingStatus: status }
+              : field === 'addTags'
+                ? { addTags: [text] }
+                : { [field]: text || null }
     setSaving(true)
     setMessage(undefined)
     try {
@@ -220,7 +233,24 @@ function BulkEditForm({
       })
       if (!response.ok) throw new Error('Bulk update failed')
       const { updated } = (await response.json()) as { updated: number }
-      setMessage({ text: `${updated}冊の${fields[field]}を${done}。` })
+      // Hidden from followers only once the shelf is written again.
+      if (field === 'visibility' && !approve)
+        try {
+          await syncShelf()
+        } catch {
+          setMessage({
+            error: true,
+            text: `${updated}冊を非公開にしましたが、フォロワーの本棚からまだ消せていません。通信できるようになると自動で消します。`,
+          })
+          void cache.refresh()
+          return
+        }
+      setMessage({
+        text:
+          field === 'visibility'
+            ? `${updated}冊を${done}。`
+            : `${updated}冊の${fields[field]}を${done}。`,
+      })
       setValue('')
       setPrice(emptyPrice)
       void cache.refresh()
@@ -251,14 +281,29 @@ function BulkEditForm({
             setMessage(undefined)
           }}
         >
-          {Object.entries(fields).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
+          {Object.entries(fields)
+            // Only the encrypted library has followers who see a shelf.
+            .filter(([key]) => key !== 'visibility' || libraryIsSealed())
+            .map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
         </select>
       </label>
-      {field === 'coverApproved' ? (
+      {field === 'visibility' ? (
+        <label className="grid gap-1 text-xs font-medium">
+          新しい公開設定
+          <select
+            className={inputClassName}
+            value={approve ? 'public' : 'private'}
+            onChange={(event) => setApprove(event.target.value === 'public')}
+          >
+            <option value="public">公開（フォロワーの本棚に表示）</option>
+            <option value="private">非公開（自分だけ）</option>
+          </select>
+        </label>
+      ) : field === 'coverApproved' ? (
         <label className="grid gap-1 text-xs font-medium">
           新しい判定
           <select

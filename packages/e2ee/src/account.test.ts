@@ -7,9 +7,11 @@ import {
   fromBase64,
   reissueRecoveryKey,
   rewrapWithPassword,
+  sealForPasskey,
   sealNextVault,
   toBase64,
   unlockAccount,
+  unlockWithPasskey,
 } from './account'
 import type { WireAccount } from './account'
 import { BundleKind } from './schemas'
@@ -236,5 +238,63 @@ describe('base64url', () => {
     expect(toBase64(sodium, new Uint8Array([251, 255]))).toBe('-_8')
     expect(() => fromBase64(sodium, '-_8', 3)).toThrow(/expected 3 bytes/)
     expect(() => fromBase64(sodium, '+/8=')).toThrow(/base64url/)
+  })
+})
+
+describe('keys wrapped by a passkey', () => {
+  const credential = 'AbCdEfGhIjKlMnOpQrStUv'
+  it('opens with the same passkey and PRF output only', () => {
+    const prf = new Uint8Array(32).fill(7)
+    const row = sealForPasskey(sodium, created.secrets, credential, prf)
+    const opened = unlockWithPasskey(
+      sodium,
+      user,
+      created.wire,
+      row,
+      credential,
+      prf,
+      start,
+    )
+    expect(opened.secrets).toEqual(created.secrets)
+    expect(opened.vault).toEqual({ schema: 1 })
+    // Another PRF output, another passkey's ID, another user: refused.
+    expect(() =>
+      unlockWithPasskey(
+        sodium,
+        user,
+        created.wire,
+        row,
+        credential,
+        new Uint8Array(32).fill(8),
+        start,
+      ),
+    ).toThrow(/decryption failed/)
+    expect(() =>
+      unlockWithPasskey(
+        sodium,
+        user,
+        created.wire,
+        row,
+        'AnotherCredentialId0',
+        prf,
+        start,
+      ),
+    ).toThrow(/decryption failed/)
+    expect(() =>
+      unlockWithPasskey(
+        sodium,
+        'someone-else',
+        created.wire,
+        row,
+        credential,
+        prf,
+        start,
+      ),
+    ).toThrow(/decryption failed/)
+    // A row for keys the account no longer has.
+    const other = createAccount(sodium, user, 'x'.repeat(12), new Date(0))
+    expect(() =>
+      unlockWithPasskey(sodium, user, other.wire, row, credential, prf, start),
+    ).toThrow(/no longer match/)
   })
 })

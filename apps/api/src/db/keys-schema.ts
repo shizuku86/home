@@ -104,3 +104,23 @@ export const loginDerived = sqliteTable('login_derived', {
     .references(() => user.id, { onDelete: 'cascade' }),
   derivedAt: integer('derived_at').notNull(),
 })
+
+/**
+ * The account keys wrapped by a passkey's PRF output (docs/e2ee-design.md
+ * 2.6), one row per passkey. Opaque to the server: only the authenticator
+ * can give the key to open it.
+ */
+export const passkeyUnlock = sqliteTable(
+  'passkey_unlock',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    credentialId: text('credential_id').notNull(),
+    keyVersion: integer('key_version').notNull(),
+    nonce: text('nonce').notNull(),
+    ciphertext: text('ciphertext').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.credentialId] })],
+)

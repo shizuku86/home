@@ -4,8 +4,7 @@ import type { FormEvent } from 'react'
 import { KeyRound } from 'lucide-react'
 import { AuthCard, inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import { authClient } from '#/lib/auth-client'
-import { signInWithPassword } from '#/lib/login-secrets'
+import { signInWithPasskey, signInWithPassword } from '#/lib/login-secrets'
 
 export const Route = createFileRoute('/login')({ component: Login })
 
@@ -37,7 +36,8 @@ function Login() {
   async function passkeyLogin() {
     setBusy(true)
     setMessage(undefined)
-    const result = await authClient.signIn.passkey()
+    // Also asks the passkey for what opens the keys (login-secrets.ts).
+    const result = await signInWithPasskey()
     setBusy(false)
     if (result.error) return setMessage('Passkey でログインできませんでした。')
     await navigate({ to: '/' })

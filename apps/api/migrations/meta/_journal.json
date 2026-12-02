@@ -239,6 +239,13 @@
       "when": 1796197733519,
       "tag": "0033_login_derived",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1796215169486,
+      "tag": "0034_passkey_unlock",
+      "breakpoints": true
     }
   ]
 }

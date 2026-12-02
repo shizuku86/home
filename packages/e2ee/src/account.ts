@@ -9,6 +9,7 @@ import {
 import type { BundleRow, BundleSecrets } from './envelope'
 import {
   accountKeys,
+  deriveSubkey,
   fingerprint,
   formatRecoveryKey,
   isWeakerThanCurrent,
@@ -470,4 +471,98 @@ export function ownFingerprint(sodium: Sodium, wire: WireAccount): Uint8Array {
     KeyKind.signing,
     fromBase64(sodium, wire.signingPublicKey, 32),
   )
+}
+
+// Passkey unlock (docs/e2ee-design.md 2.6): the account secrets wrapped by
+// a key derived from a passkey's PRF output, one row per passkey.
+
+/** The PRF input: the same for every passkey of this app. */
+export function passkeyPrfSalt(sodium: Sodium): Uint8Array {
+  return sodium.crypto_generichash(
+    32,
+    new TextEncoder().encode('shizuku86-home passkey prf v1'),
+    null,
+  )
+}
+
+export interface WirePasskeyUnlock {
+  keyVersion: string
+  nonce: string
+  ciphertext: string
+}
+
+/** Binds a row to its user, passkey and key version. */
+function passkeyAd(
+  sodium: Sodium,
+  userId: Uint8Array,
+  credentialId: string,
+  keyVersion: bigint,
+) {
+  return new TextEncoder().encode(
+    `shizuku86/passkey-unlock/v1
+${toBase64(sodium, userId)}
+${credentialId}
+${keyVersion}`,
+  )
+}
+
+function passkeyKey(sodium: Sodium, prf: Uint8Array) {
+  if (prf.length !== 32)
+    throw new CryptoFormatError('PRF output must be 32 bytes')
+  return deriveSubkey(sodium, prf, 'passkey')
+}
+
+/** Wraps the open account secrets with a passkey's PRF output. */
+export function sealForPasskey(
+  sodium: Sodium,
+  secrets: BundleSecrets,
+  credentialId: string,
+  prf: Uint8Array,
+): WirePasskeyUnlock {
+  const nonce = sodium.randombytes_buf(24)
+  const ciphertext = sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(
+    encodeSecrets(secrets),
+    passkeyAd(sodium, secrets.userId, credentialId, secrets.keyVersion),
+    null,
+    nonce,
+    passkeyKey(sodium, prf),
+  )
+  return {
+    keyVersion: secrets.keyVersion.toString(),
+    nonce: toBase64(sodium, nonce),
+    ciphertext: toBase64(sodium, ciphertext),
+  }
+}
+
+/**
+ * Opens the account with a passkey's row: the secrets must still be this
+ * user's current, certified keys, and the vault is checked as always.
+ */
+export function unlockWithPasskey(
+  sodium: Sodium,
+  authUserId: string,
+  wire: WireAccount,
+  row: WirePasskeyUnlock,
+  credentialId: string,
+  prf: Uint8Array,
+  checkpoint: Checkpoint,
+): UnlockedAccount {
+  let bytes: Uint8Array
+  try {
+    bytes = sodium.crypto_aead_xchacha20poly1305_ietf_decrypt(
+      null,
+      fromBase64(sodium, row.ciphertext),
+      passkeyAd(
+        sodium,
+        accountId(sodium, authUserId),
+        credentialId,
+        BigInt(row.keyVersion),
+      ),
+      fromBase64(sodium, row.nonce, 24),
+      passkeyKey(sodium, prf),
+    )
+  } catch {
+    throw new CryptoFormatError('decryption failed')
+  }
+  return unlockWithHeldSecrets(sodium, authUserId, wire, bytes, checkpoint)
 }

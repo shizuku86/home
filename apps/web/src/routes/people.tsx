@@ -6,7 +6,8 @@ import { Button } from '#/components/ui/button'
 import {
   accept,
   follow,
-  listPeople,
+  loadPeople,
+  loadShelves,
   removeFollower,
   unfollow,
 } from '#/lib/follows'
@@ -116,11 +117,18 @@ function List() {
 
   const load = useCallback(async () => {
     try {
-      setPeople(await listPeople())
+      const list = await loadPeople(user ?? '')
+      setPeople(list)
+      // Read the shelves of those followed now, so opening one is instant.
+      const followed = list
+        .filter((p) => p.following === 'accepted')
+        .map((p) => p.id)
+      if (store && user)
+        loadShelves(store, user, followed).catch(() => undefined)
     } catch (cause) {
       setMessage(messageOf(cause))
     }
-  }, [])
+  }, [user, store])
   useEffect(() => {
     void load()
   }, [load])

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { BookView } from './sealed-books'
-import { readShelf, shelfOf, syncShelfWith } from './shelf'
+import {
+  createShelfCache,
+  readShelf,
+  readShelves,
+  shelfBooks,
+  shelfOf,
+  syncShelfWith,
+} from './shelf'
 import type { Person, ShelfStore } from './shelf'
 
 // The shelf's rules over a store in memory: who is a member, and when the
@@ -20,6 +27,15 @@ function book(title: string, extra: Partial<BookView> = {}): BookView {
     readingStatus: 'read',
     rating: 4,
     readingNote: '秘密のメモ',
+    isbn13: '9784088820453',
+    label: null,
+    labelNumber: null,
+    genres: ['manga'],
+    language: 'ja',
+    publishedDate: '2026-01-02',
+    createdAt: '2026-11-30T12:34:56.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    temporaryLocation: '鞄の中',
     visibility: 'public',
     copies: [{ purchasePrice: 1234, locationName: '書斎', notes: 'メモ' }],
     ...extra,
@@ -110,10 +126,17 @@ describe('the shelf', () => {
           tags: [],
           readingStatus: 'read',
           rating: 4,
+          isbn13: '9784088820453',
+          label: null,
+          labelNumber: null,
+          genres: ['manga'],
+          language: 'ja',
+          publishedDate: '2026-01-02',
+          addedOn: '2026-11-30',
         },
       ],
     })
-    expect(text).not.toMatch(/秘密|1234|書斎|メモ/)
+    expect(text).not.toMatch(/秘密|1234|書斎|メモ|鞄|2026-12-01|T12/)
   })
 
   it('leaves out the books that are not public', () => {
@@ -213,6 +236,100 @@ describe('the shelf', () => {
     memory.calls.length = 0
     await syncShelfWith(memory.store, true, async () => books, people)
     expect(memory.calls).toEqual(['pin friend', 'add friend'])
+  })
+
+  it('becomes books for the list, with nothing but the shelf in them', () => {
+    const shelf = JSON.parse(
+      shelfOf([book('公開'), book('隠す', { visibility: 'private' })]),
+    ) as { books: Parameters<typeof shelfBooks>[0] }
+    const [only, ...rest] = shelfBooks(shelf.books)
+    expect(rest).toEqual([])
+    expect(only).toMatchObject({
+      title: '公開',
+      authors: [{ name: '公開の著者' }],
+      genres: ['manga'],
+      rating: 4,
+      createdAt: '2026-11-30',
+      copies: [],
+    })
+    expect(only).not.toHaveProperty('locationName')
+    expect(only).not.toHaveProperty('temporaryLocation')
+    expect(only).not.toHaveProperty('updatedAt')
+    // An older shelf, without the later fields, still reads.
+    expect(
+      shelfBooks([
+        {
+          title: '古い',
+          subtitle: null,
+          authors: ['著者'],
+          seriesName: null,
+          volumeNumber: null,
+          publisher: null,
+          coverImageUrl: null,
+          tags: [],
+          readingStatus: 'unread',
+          rating: null,
+        },
+      ])[0],
+    ).toMatchObject({ title: '古い', genres: [], isbn13: null })
+  })
+
+  it('keeps no shelf of someone unfollowed while it was being read', async () => {
+    const cache = createShelfCache()
+    const shelf = [{ title: '本' }] as never
+    let finish: (value: Map<string, never>) => void = () => undefined
+    const reading = cache.load(
+      'me',
+      ['friend', 'other'],
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    )
+    cache.forget('me', 'friend')
+    finish(
+      new Map([
+        ['friend', shelf],
+        ['other', shelf],
+      ]),
+    )
+    expect([...(await reading).keys()]).toEqual(['other'])
+    expect(cache.get('me', 'friend')).toBeUndefined()
+    expect(cache.get('me', 'other')).toBe(shelf)
+    // Another login in the tab sees none of it.
+    expect(cache.get('someone', 'other')).toBeUndefined()
+    // Read again later, it is kept.
+    await cache.load('me', ['friend'], async () => new Map([['friend', shelf]]))
+    expect(cache.get('me', 'friend')).toBe(shelf)
+  })
+
+  it('reads several shelves with one list of audiences', async () => {
+    const text = shelfOf([book('本')])
+    let lists = 0
+    const read: unknown[] = []
+    const store = {
+      listAudiences: async () => {
+        lists++
+        return [
+          { id: 'mine', ownerId: 'me', owned: true },
+          { id: 'a', ownerId: 'alice', owned: false },
+          { id: 'b', ownerId: 'bob', owned: false },
+        ] as never
+      },
+      readAudience: async (_id: string, verified?: unknown) => {
+        read.push(verified)
+        return {
+          items: [{ id: 'x', kind: 1, version: 1n, state: 1, json: text }],
+          problems: { missing: [], mismatched: [], unlisted: [] },
+        }
+      },
+    }
+    const shelves = await readShelves(store, ['alice', 'bob', 'carol'])
+    expect([...shelves.keys()].sort()).toEqual(['alice', 'bob'])
+    expect(lists).toBe(1)
+    // Each read is given the audience already checked.
+    expect(read).toHaveLength(2)
+    expect(read.every((a) => a !== undefined)).toBe(true)
   })
 
   it('reads the shelf of someone who shares one, and nobody else’s', async () => {

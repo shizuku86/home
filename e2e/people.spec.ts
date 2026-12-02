@@ -204,3 +204,32 @@ test('sets whether new books are public, and shows the own shelf', async ({
     page.getByRole('heading', { name: 'フォロワーから見たあなたの本棚' }),
   ).toBeVisible()
 })
+
+test('another person’s page shows nothing of the last one', async ({
+  page,
+}) => {
+  await mockServer(page, [
+    { id: 'alice', name: 'Alice', following: 'asked', follower: 'none' },
+    { id: 'bob', name: 'Bob', following: 'asked', follower: 'none' },
+  ])
+  await page.route('**/api/v1/audiences', (route) =>
+    route.fulfill({ json: { audiences: [] } }),
+  )
+  await page.goto('/people/alice')
+  await page.getByLabel('パスワード', { exact: true }).fill(password)
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Aliceさんの本棚' }),
+  ).toBeVisible()
+  // Bob's shelf never answers: the page must not keep Alice's.
+  await page.route('**/api/v1/audiences', () => undefined)
+  await page.evaluate(() => {
+    history.pushState({}, '', '/people/bob')
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(
+    page.getByRole('heading', { name: 'Bobさんの本棚' }),
+  ).toBeVisible()
+  await expect(page.getByText('本棚を開いています…')).toBeVisible()
+  await expect(page.getByText('Alice')).toHaveCount(0)
+})

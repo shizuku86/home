@@ -1,20 +1,43 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { useEffect, useMemo, useState } from 'react'
 import { BackLink } from '#/components/back-link'
+import { BookList } from '#/components/book-list'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
-import { ShelfGrid } from '#/components/shelf-grid'
 import { Button } from '#/components/ui/button'
-import { listPeople, readShelf } from '#/lib/follows'
+import { parseBookListView, sharedView } from '#/lib/book-list'
+import type { BookListView } from '#/lib/book-list'
+import {
+  cachedPeople,
+  cachedShelf,
+  loadPeople,
+  loadShelves,
+  shelfBooks,
+} from '#/lib/follows'
 import type { ShelfBook } from '#/lib/follows'
 import { useKeyring } from '#/lib/keyring'
+import {
+  bookGenres,
+  readingStatuses,
+} from '../../../shared/book-classification'
 
-// Someone's shelf, as their followers see it (docs/e2ee-design.md 4.9).
+// Someone's shelf, as their followers see it (docs/e2ee-design.md 4.9),
+// with the library's search, filters and sorts.
 
-export const Route = createFileRoute('/people_/$id')({ component: Shelf })
+export const Route = createFileRoute('/people_/$id')({
+  component: Shelf,
+  validateSearch: (search: Record<string, unknown>): BookListView =>
+    sharedView(
+      parseBookListView(search, {
+        statuses: readingStatuses,
+        genres: bookGenres,
+      }),
+    ),
+})
 
 function Shelf() {
   const keyring = useKeyring()
+  const { id } = Route.useParams()
   if (keyring.status === 'loading') return <PageLoading label="確認中…" />
   if (keyring.status === 'signed-out')
     return (
@@ -34,27 +57,44 @@ function Shelf() {
         </p>
       )}
       {keyring.status === 'locked' && <KeyUnlock />}
-      {keyring.status === 'unlocked' && <Books />}
+      {/* A new person (or login) starts afresh: nothing of the last shows. */}
+      {keyring.status === 'unlocked' && (
+        <Books
+          key={`${keyring.authUserId ?? ''}
+${id}`}
+        />
+      )}
     </main>
   )
 }
 
 function Books() {
   const { id } = Route.useParams()
+  const view = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
   const keyring = useKeyring()
   const store = keyring.store
-  const [name, setName] = useState<string>()
-  const [books, setBooks] = useState<ShelfBook[] | null>()
+  const viewer = keyring.authUserId ?? ''
+  // What this tab read before shows at once; a fresh copy follows.
+  const [name, setName] = useState(
+    () => cachedPeople(viewer)?.find((p) => p.id === id)?.name,
+  )
+  const [shelf, setShelf] = useState<ShelfBook[] | null | undefined>(() =>
+    cachedShelf(viewer, id),
+  )
   const [message, setMessage] = useState<string>()
 
   useEffect(() => {
-    if (!store) return
+    if (!store || !viewer) return
     let current = true
-    Promise.all([listPeople(), readShelf(store, id)])
-      .then(([people, shelf]) => {
-        if (!current) return
-        setName(people.find((p) => p.id === id)?.name ?? '')
-        setBooks(shelf ?? null)
+    loadPeople(viewer)
+      .then((people) => {
+        if (current) setName(people.find((p) => p.id === id)?.name ?? '')
+      })
+      .catch(() => undefined)
+    loadShelves(store, viewer, [id])
+      .then((shelves) => {
+        if (current) setShelf(shelves.get(id) ?? null)
       })
       .catch((cause: unknown) => {
         if (current) setMessage(messageOf(cause))
@@ -62,29 +102,38 @@ function Books() {
     return () => {
       current = false
     }
-  }, [store, id])
+  }, [store, viewer, id])
 
-  if (message)
-    return (
-      <p role="alert" className="mt-6 text-sm text-destructive">
-        {message}
-      </p>
-    )
-  if (books === undefined) return <PageLoading label="本棚を開いています…" />
+  const books = useMemo(() => shelf && shelfBooks(shelf), [shelf])
+
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight">
         {name ? `${name}さんの本棚` : '本棚'}
       </h1>
-      {books === null ? (
+      {message ? (
+        <p role="alert" className="mt-6 text-sm text-destructive">
+          {message}
+        </p>
+      ) : books === undefined ? (
+        <PageLoading label="本棚を開いています…" />
+      ) : books === null ? (
         <p className="mt-4 text-sm text-muted-foreground">
           フォローが許可されると、ここに本棚が表示されます。
         </p>
+      ) : books.length === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          公開されている本はまだありません。
+        </p>
       ) : (
-        <>
-          <p className="mt-1 text-sm text-muted-foreground">{books.length}冊</p>
-          <ShelfGrid books={books} />
-        </>
+        <BookList
+          books={books}
+          shared
+          view={view}
+          onViewChange={(next: BookListView) =>
+            void navigate({ search: next, replace: true, resetScroll: false })
+          }
+        />
       )}
     </>
   )

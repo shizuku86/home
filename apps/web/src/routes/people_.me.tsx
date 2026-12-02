@@ -1,18 +1,34 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { useEffect, useMemo, useState } from 'react'
 import { BackLink } from '#/components/back-link'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
-import { ShelfGrid } from '#/components/shelf-grid'
+import { BookList } from '#/components/book-list'
 import { Button } from '#/components/ui/button'
 import { useKeyring } from '#/lib/keyring'
 import { useSealedLibrary } from '#/lib/sealed-library'
+import { parseBookListView, sharedView } from '#/lib/book-list'
+import type { BookListView } from '#/lib/book-list'
+import { shelfBooks } from '#/lib/shelf'
 import type { ShelfBook } from '#/lib/shelf'
+import {
+  bookGenres,
+  readingStatuses,
+} from '../../../shared/book-classification'
 
 // The owner's own shelf, exactly as followers are given it (4.9): the same
 // projection the sync writes, made from the books on this device.
 
-export const Route = createFileRoute('/people_/me')({ component: OwnShelf })
+export const Route = createFileRoute('/people_/me')({
+  component: OwnShelf,
+  validateSearch: (search: Record<string, unknown>): BookListView =>
+    sharedView(
+      parseBookListView(search, {
+        statuses: readingStatuses,
+        genres: bookGenres,
+      }),
+    ),
+})
 
 function OwnShelf() {
   const keyring = useKeyring()
@@ -48,7 +64,10 @@ function OwnShelf() {
 
 function Books() {
   const { ownShelf } = useSealedLibrary()
-  const [books, setBooks] = useState<ShelfBook[] | null>()
+  const view = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const [shelf, setBooks] = useState<ShelfBook[] | null>()
+  const books = useMemo(() => shelf && shelfBooks(shelf), [shelf])
   const [message, setMessage] = useState<string>()
 
   useEffect(() => {
@@ -80,13 +99,19 @@ function Books() {
     )
   return (
     <>
-      <p className="mt-4 text-sm text-muted-foreground">{books.length}冊</p>
       {books.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">
           公開している本はまだありません。本の詳細で「公開する」を押すか、本を選んで「まとめて設定」から公開できます。
         </p>
       ) : (
-        <ShelfGrid books={books} />
+        <BookList
+          books={books}
+          shared
+          view={view}
+          onViewChange={(next: BookListView) =>
+            void navigate({ search: next, replace: true, resetScroll: false })
+          }
+        />
       )}
     </>
   )

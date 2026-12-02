@@ -140,6 +140,11 @@ export async function confirmLoginPassword(
     revokeOtherSessions: false,
   })
   if (result.error?.status === 429) throw new LoginError('rate-limited')
+  // Only a refused password falls back; any other failure stops here, so
+  // the password itself is not sent because of an outage.
+  const refused = result.error?.code === 'INVALID_PASSWORD'
+  if (result.error && !refused)
+    throw new Error('ログインのパスワードを確認できませんでした。')
   let confirmed = !result.error
   if (confirmed && legacy) await markDerived(user.id)
   if (!confirmed && legacy)

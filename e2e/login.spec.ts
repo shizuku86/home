@@ -31,6 +31,8 @@ async function mockServer(
     marked: 0,
     /** Answer the record of a finished move with a server error. */
     failMark: false,
+    /** Answer the next password check with a server error. */
+    failCheck: false,
     bundlePuts: 0,
   }
   await page.route('**/api/auth/get-session*', (route) =>
@@ -79,6 +81,10 @@ async function mockServer(
       newPassword: string
     }
     server.sent.push(body.currentPassword, body.newPassword)
+    if (server.failCheck) {
+      server.failCheck = false
+      return route.fulfill({ status: 500, json: { message: 'down' } })
+    }
     if (body.currentPassword !== server.loginPassword)
       return route.fulfill({
         status: 400,
@@ -266,4 +272,45 @@ test('a lost record of the move never makes the password itself be sent', async 
   server.sent = []
   await signIn(page)
   expect(server.sent).toEqual([secrets.auth])
+})
+
+test('an outage while checking the password does not send the password itself', async ({
+  page,
+}) => {
+  const master = 'an older master phrase'
+  const secrets = await derived()
+  // An older account, signed in with a passkey, keys under a master password.
+  const server = await mockServer(page, {
+    legacy: true,
+    signedIn: true,
+    account: await keysFor(master),
+  })
+  server.loginPassword = password
+  await page.goto('/settings/keys')
+  await page.getByLabel('パスワード', { exact: true }).fill(master)
+  await page.getByRole('button', { name: '開く', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'マスターパスワードを廃止します' }),
+  ).toBeVisible()
+  server.failCheck = true
+  await page.getByLabel('ログインのパスワード').fill(password)
+  await page.getByRole('button', { name: '切り替える' }).click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'ログインのパスワードを確認できませんでした。',
+  )
+  expect(server.sent).toEqual([secrets.auth, secrets.auth])
+
+  // Once it answers: refused as derived, then moved with the password.
+  server.sent = []
+  await page.getByRole('button', { name: '切り替える' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'マスターパスワードを廃止します' }),
+  ).toHaveCount(0)
+  expect(server.sent).toEqual([
+    secrets.auth,
+    secrets.auth,
+    password,
+    secrets.auth,
+  ])
+  expect(server.loginPassword).toBe(secrets.auth)
 })

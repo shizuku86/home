@@ -218,6 +218,13 @@
       "when": 1796156470191,
       "tag": "0030_flowery_rafael_vega",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1796188643929,
+      "tag": "0031_drop_release_tables",
+      "breakpoints": true
     }
   ]
 }

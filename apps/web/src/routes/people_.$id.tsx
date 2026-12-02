@@ -37,6 +37,7 @@ export const Route = createFileRoute('/people_/$id')({
 
 function Shelf() {
   const keyring = useKeyring()
+  const { id } = Route.useParams()
   if (keyring.status === 'loading') return <PageLoading label="確認中…" />
   if (keyring.status === 'signed-out')
     return (
@@ -56,7 +57,13 @@ function Shelf() {
         </p>
       )}
       {keyring.status === 'locked' && <KeyUnlock />}
-      {keyring.status === 'unlocked' && <Books />}
+      {/* A new person (or login) starts afresh: nothing of the last shows. */}
+      {keyring.status === 'unlocked' && (
+        <Books
+          key={`${keyring.authUserId ?? ''}
+${id}`}
+        />
+      )}
     </main>
   )
 }

@@ -25,7 +25,12 @@ const b64Max = (chars: number) =>
     .max(chars)
     .regex(/^[A-Za-z0-9_-]*$/)
     .refine((v) => v.length % 4 !== 1)
-const decimal = z.string().regex(/^(0|[1-9][0-9]{0,15})$/)
+// Versions and epochs are stored as D1 integers and read back as JavaScript
+// numbers: keep them exact.
+export const decimal = z
+  .string()
+  .regex(/^(0|[1-9][0-9]{0,15})$/)
+  .refine((v) => Number(v) <= Number.MAX_SAFE_INTEGER)
 const id = z
   .string()
   .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)

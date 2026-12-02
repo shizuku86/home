@@ -9,6 +9,7 @@ import type { Sodium, Store } from '@shizuku86/e2ee'
 
 import type * as AuthModule from './auth'
 import app from './index'
+import { decimal } from './sealed'
 import { sqliteD1 } from './testing/sqlite-d1'
 
 // The encrypted store of packages/e2ee against this API and a real SQLite
@@ -320,5 +321,14 @@ describe('a server that alters or holds back data (8.5)', () => {
     const { audience } = await written()
     sqlite.db.prepare(`UPDATE audience SET write_epoch = 2`).run()
     await expect(owner.store.listAudiences()).rejects.toThrow(/does not match/)
+  })
+})
+
+describe('versions and epochs', () => {
+  it('stay within what a D1 integer reads back exactly', () => {
+    expect(decimal.safeParse('9007199254740991').success).toBe(true)
+    expect(decimal.safeParse('9007199254740992').success).toBe(false)
+    expect(decimal.safeParse('9999999999999999').success).toBe(false)
+    expect(decimal.safeParse('01').success).toBe(false)
   })
 })

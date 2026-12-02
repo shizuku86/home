@@ -34,7 +34,7 @@ export function SiteFooter() {
           href={`${sourceRepositoryUrl}/blob/main/docs/e2ee-design.md`}
           className="underline underline-offset-2 hover:text-foreground"
         >
-          エンドツーエンド暗号化: 設計段階（未実装）
+          蔵書は運営者にも読めないよう暗号化しています
         </a>
       </p>
     </footer>

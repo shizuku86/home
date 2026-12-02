@@ -130,7 +130,7 @@ async function passkeyLogin(page: Page) {
   await page.waitForURL((url) => url.pathname === '/')
   // Inside the app (no reload): the tab keeps what the passkey gave.
   await page.evaluate(() => {
-    history.pushState({}, '', '/settings/keys')
+    history.pushState({}, '', '/settings/security')
     dispatchEvent(new PopStateEvent('popstate'))
   })
 }
@@ -146,13 +146,11 @@ test('after one password entry, a passkey login alone opens the keys', async ({
   // is asked for once, and then the passkey wraps the keys.
   await passkeyLogin(page)
   await expect(
-    page.getByRole('heading', { name: 'パスワードの確認' }),
+    page.getByRole('heading', { name: 'パスワードを入力してください' }),
   ).toBeVisible()
   await page.getByLabel('パスワード', { exact: true }).fill(password)
-  await page.getByRole('button', { name: '開く', exact: true }).click()
-  await expect(
-    page.getByRole('heading', { name: 'この端末で開いています' }),
-  ).toBeVisible()
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'キーを作る' })).toBeVisible()
   await expect.poll(() => server.wrapped.has(credentialId)).toBe(true)
   // Neither the password nor the PRF output is in what was stored.
   const stored = JSON.stringify(server.wrapped.get(credentialId))
@@ -165,9 +163,7 @@ test('after one password entry, a passkey login alone opens the keys', async ({
   await page.getByRole('button', { name: 'ログアウト' }).click()
   await page.waitForURL('**/login')
   await passkeyLogin(page)
-  await expect(
-    page.getByRole('heading', { name: 'この端末で開いています' }),
-  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'キーを作る' })).toBeVisible()
   expect(server.passwordChecks).toBe(0)
 })
 
@@ -184,13 +180,11 @@ test('a passkey row for keys the account no longer has asks for the password', a
   })
   await passkeyLogin(page)
   await expect(
-    page.getByRole('heading', { name: 'パスワードの確認' }),
+    page.getByRole('heading', { name: 'パスワードを入力してください' }),
   ).toBeVisible()
   await page.getByLabel('パスワード', { exact: true }).fill(password)
-  await page.getByRole('button', { name: '開く', exact: true }).click()
-  await expect(
-    page.getByRole('heading', { name: 'この端末で開いています' }),
-  ).toBeVisible()
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'キーを作る' })).toBeVisible()
   // Wrapped again, correctly this time.
   await expect
     .poll(() => JSON.stringify(server.wrapped.get(credentialId)))

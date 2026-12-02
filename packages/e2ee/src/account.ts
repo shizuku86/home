@@ -11,7 +11,8 @@ import {
   accountKeys,
   deriveSubkey,
   fingerprint,
-  formatRecoveryKey,
+  expandRecoverySeed,
+  formatShortRecoveryKey,
   isWeakerThanCurrent,
   parseRecoveryKey,
   signCanonical,
@@ -149,7 +150,8 @@ export function createAccount(
     receivingSecretKey: sodium.randombytes_buf(32),
     vaultKey: sodium.randombytes_buf(32),
   }
-  const recoveryKey = sodium.randombytes_buf(32)
+  const recoverySeed = sodium.randombytes_buf(16)
+  const recoveryKey = expandRecoverySeed(sodium, recoverySeed)
   const keys = accountKeys(
     sodium,
     secrets.signingSeed,
@@ -170,7 +172,7 @@ export function createAccount(
     JSON.stringify(EMPTY_VAULT),
   )
   return {
-    recoveryKey: formatRecoveryKey(recoveryKey),
+    recoveryKey: formatShortRecoveryKey(recoverySeed),
     secrets,
     wire: {
       keyVersion: secrets.keyVersion.toString(),
@@ -305,7 +307,7 @@ export function unlockAccount(
     bundle,
     'password' in credential
       ? { password: credential.password }
-      : { recoveryKey: parseRecoveryKey(credential.recoveryKey) },
+      : { recoveryKey: recoveryRoot(sodium, credential.recoveryKey) },
     {
       userId,
       minKeyVersion: checkpoint.keyVersion,
@@ -335,6 +337,12 @@ export function unlockAccount(
   }
 }
 
+/** The recovery root of a typed key, long (32 bytes) or short (a seed). */
+function recoveryRoot(sodium: Sodium, text: string) {
+  const parsed = parseRecoveryKey(text)
+  return parsed.length === 16 ? expandRecoverySeed(sodium, parsed) : parsed
+}
+
 /** A new password row for the same secrets (8.1; not a revocation, 4.8). */
 export function rewrapWithPassword(
   sodium: Sodium,
@@ -352,9 +360,10 @@ export function reissueRecoveryKey(
   sodium: Sodium,
   secrets: BundleSecrets,
 ): { recoveryKey: string; bundle: WireBundle } {
-  const key = sodium.randombytes_buf(32)
+  const seed = sodium.randombytes_buf(16)
+  const key = expandRecoverySeed(sodium, seed)
   return {
-    recoveryKey: formatRecoveryKey(key),
+    recoveryKey: formatShortRecoveryKey(seed),
     bundle: bundleToWire(sodium, sealBundleWithRecovery(sodium, secrets, key)),
   }
 }

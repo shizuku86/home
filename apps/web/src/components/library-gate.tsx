@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { LockKeyhole, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { inputClassName } from '#/components/auth-card'
 import { KeySetup, KeyUnlock, messageOf } from '#/components/key-forms'
 import { Button } from '#/components/ui/button'
@@ -28,13 +28,6 @@ export function LibraryGate({ children }: { children: React.ReactNode }) {
   if (mode === 'sealed-locked')
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-8">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <LockKeyhole className="size-5" aria-hidden="true" />
-          蔵書は暗号化されています
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          見るには、この画面で鍵を開いてください。
-        </p>
         {keyring.status === 'error' ? (
           <p role="alert" className="mt-6 text-sm text-destructive">
             {keyring.error}

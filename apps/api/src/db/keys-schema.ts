@@ -92,3 +92,15 @@ export const invite = sqliteTable(
   },
   (table) => [index('invite_inviter_idx').on(table.inviterId)],
 )
+
+/**
+ * Users whose login password is sent as the derived value (2.5), not as
+ * the password itself. Only a hint for the login form, which otherwise
+ * would have to send the password too, to find out.
+ */
+export const loginDerived = sqliteTable('login_derived', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  derivedAt: integer('derived_at').notNull(),
+})

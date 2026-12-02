@@ -176,6 +176,12 @@ describe('redeeming an account invite', () => {
     expect(response.headers.get('Set-Cookie')).toContain('session=abc')
     expect(auth.allowed).toEqual(['friend@example.invalid'])
     expect(row().used_by).toBe('new')
+    // The invite page sends the derived login password (2.5).
+    expect(
+      sqlite.db
+        .prepare(`SELECT user_id FROM login_derived WHERE user_id = 'new'`)
+        .get(),
+    ).toBeDefined()
     // Used once only.
     expect(
       (await call(`/${ID}/redeem`, { method: 'POST', body: signup(code) }))

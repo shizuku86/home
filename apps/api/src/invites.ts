@@ -4,6 +4,7 @@ import type { Context } from 'hono'
 import { createAuth, isOwner } from './auth'
 import type { AuthBindings } from './auth'
 import { currentKey } from './keys'
+import { markDerived } from './login-scheme'
 import { trustedOrigins } from './origins'
 
 // Invites (docs/e2ee-design.md 4.1) and verification links (4.2).
@@ -439,9 +440,14 @@ invitesApp.openapi(
       await release()
       return c.json({ error: 'The account could not be created' }, 409)
     }
-    await c.env.DB.prepare(`UPDATE invite SET used_by = ? WHERE id = ?`)
-      .bind(created, id)
-      .run()
+    // The invite page sends the derived login password (2.5).
+    await c.env.DB.batch([
+      c.env.DB.prepare(`UPDATE invite SET used_by = ? WHERE id = ?`).bind(
+        created,
+        id,
+      ),
+      markDerived(c.env.DB, created),
+    ])
     for (const cookie of response.headers.getSetCookie())
       c.header('Set-Cookie', cookie, { append: true })
     return c.json({ userId: created }, 201)

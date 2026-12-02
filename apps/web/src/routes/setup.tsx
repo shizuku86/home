@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { AuthCard, inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
+import { deriveLogin, markDerived, rememberLogin } from '#/lib/login-secrets'
 
 export const Route = createFileRoute('/setup')({ component: Setup })
 
@@ -22,12 +23,19 @@ function Setup() {
       return setMessage('パスワードは12文字以上にしてください。')
     setBusy(true)
     setMessage(undefined)
+    const email = 'home@shizuku86.com'
+    // Sent as the derived value, as every login does (login-secrets.ts).
+    const secrets = await deriveLogin(email, password)
     const result = await authClient.signUp.email({
       name,
-      email: 'home@shizuku86.com',
-      password,
+      email,
+      password: secrets.auth,
     })
     setBusy(false)
+    if (result.data) {
+      rememberLogin(result.data.user.id, secrets)
+      await markDerived(result.data.user.id)
+    }
     if (result.error)
       return setMessage(
         '現在は初回登録できません。登録機能を一時的に有効にする必要があります。',

@@ -5,6 +5,7 @@ import { KeyRound } from 'lucide-react'
 import { AuthCard, inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
+import { signInWithPassword } from '#/lib/login-secrets'
 
 export const Route = createFileRoute('/login')({ component: Login })
 
@@ -19,14 +20,18 @@ function Login() {
     event.preventDefault()
     setBusy(true)
     setMessage(undefined)
-    const result = await authClient.signIn.email({ email, password })
-    setBusy(false)
-    if (result.error)
+    try {
+      // The password itself is not sent: see login-secrets.ts.
+      await signInWithPassword(email, password)
+    } catch (cause) {
+      setBusy(false)
       return setMessage(
-        result.error.message === 'PASSKEY_REQUIRED'
-          ? 'Passkey が登録されているため、Passkey でログインしてください。'
-          : 'メールアドレスまたはパスワードを確認してください。',
+        cause instanceof Error && cause.name !== 'TypeError'
+          ? cause.message
+          : 'ログインできませんでした。通信を確かめて、もう一度お試しください。',
       )
+    }
+    setBusy(false)
     await navigate({ to: '/' })
   }
   async function passkeyLogin() {
@@ -87,7 +92,7 @@ function Login() {
           </p>
         )}
         <Button className="w-full" type="submit" disabled={busy}>
-          ログイン
+          {busy ? '確認しています…' : 'ログイン'}
         </Button>
       </form>
       <p className="mt-6 text-center text-xs text-muted-foreground">

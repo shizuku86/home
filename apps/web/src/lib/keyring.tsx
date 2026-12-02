@@ -11,13 +11,14 @@ import type * as E2eeModule from '@shizuku86/e2ee'
 import type {
   BundleSecrets,
   Checkpoint,
-  Sodium,
+  LoginSecrets,
   Store,
   UnlockedAccount,
   WireAccount,
   WireBundle,
 } from '@shizuku86/e2ee'
 import { apiOrigin, authClient } from './auth-client'
+import { loadCrypto } from './crypto'
 import {
   forgetDeviceKeys,
   holdKeys,
@@ -25,24 +26,21 @@ import {
   loadHeldKeys,
   releaseHeldKeys,
 } from './device-keys'
+import {
+  confirmLoginPassword,
+  deriveLogin,
+  forgetLogin,
+  loginFor,
+} from './login-secrets'
 import { useSessionSettled } from './session-check'
 
-// The account keys in this tab (docs/e2ee-design.md stage 2). libsodium is
-// loaded only when a page asks for the keys, so other pages stay light.
-// Secrets live in memory while unlocked and are dropped on lock, after a
-// quiet period, and on sign-out.
+// The account keys in this tab (docs/e2ee-design.md stage 2). They open
+// with the login password (2.5): right after a password login without
+// asking, otherwise (a passkey login on a new device) by asking for it
+// once. They are then kept on this device until sign-out, unless the user
+// chose not to.
 
-export const AUTO_LOCK_MINUTES = 15
-
-type E2ee = typeof E2eeModule
-let loading: Promise<{ e2ee: E2ee; sodium: Sodium }> | undefined
-export function loadCrypto() {
-  loading ??= import('@shizuku86/e2ee').then(async (e2ee) => ({
-    e2ee,
-    sodium: await e2ee.loadSodium(),
-  }))
-  return loading
-}
+export { loadCrypto }
 
 export type KeyringStatus =
   'signed-out' | 'loading' | 'not-set-up' | 'locked' | 'unlocked' | 'error'
@@ -80,11 +78,24 @@ interface Keyring {
     change: (vault: VaultContents) => VaultContents | undefined,
   ) => Promise<VaultContents>
   refresh: () => Promise<void>
-  prepareSetup: (masterPassword: string) => Promise<PendingSecret>
-  unlock: (masterPassword: string) => Promise<void>
-  recover: (recoveryKey: string, newPassword: string) => Promise<void>
+  /**
+   * Creates the keys, guarded by the login password: the one this tab
+   * signed in with, or `password`, checked with the server first.
+   */
+  prepareSetup: (password?: string) => Promise<PendingSecret>
+  /** Opens the keys with the login password (or an older master password). */
+  unlock: (password: string) => Promise<void>
+  /** Opens them with the recovery key, then guards them with `password`. */
+  recover: (recoveryKey: string, password: string) => Promise<void>
   lock: () => void
-  changePassword: (newPassword: string) => Promise<void>
+  /** Opened with an older master password: the login password does not yet. */
+  needsLoginLink: boolean
+  /**
+   * Lets the login password (checked with the server) open the keys.
+   * Throws `SameAsMaster` if it is the older master password, unless
+   * `sameAsMaster` says the user means it.
+   */
+  confirmLink: (password: string, sameAsMaster?: boolean) => Promise<void>
   prepareNewRecoveryKey: () => Promise<PendingSecret>
   setHolding: (hold: boolean) => Promise<void>
   /**
@@ -95,6 +106,15 @@ interface Keyring {
 }
 
 const KeyringContext = createContext<Keyring | null>(null)
+
+/** The password typed as the login password opens the older master row. */
+export class SameAsMaster extends Error {
+  constructor() {
+    super(
+      '以前のマスターパスワードと同じです。ログインのパスワードも同じ場合だけ、もう一度押してください。',
+    )
+  }
+}
 
 class KeyringError extends Error {
   constructor(
@@ -179,22 +199,49 @@ function writeCheckpoint(
   }
 }
 
+/**
+ * Set when the user chose not to keep the keys on this device: they then
+ * ask for the login password on every visit. Kept across sign-out, like
+ * the checkpoint.
+ */
+const NO_HOLD_PREFIX = 'shizuku86-e2ee-nohold:'
+
+function holdingDeclined(authUserId: string) {
+  try {
+    return window.localStorage.getItem(NO_HOLD_PREFIX + authUserId) !== null
+  } catch {
+    return false
+  }
+}
+
+function declineHolding(authUserId: string, decline: boolean) {
+  try {
+    if (decline) window.localStorage.setItem(NO_HOLD_PREFIX + authUserId, '1')
+    else window.localStorage.removeItem(NO_HOLD_PREFIX + authUserId)
+  } catch {
+    // Storage blocked: nothing is kept on this device anyway.
+  }
+}
+
 export function KeyringProvider({ children }: { children: React.ReactNode }) {
   const session = authClient.useSession()
   const settled = useSessionSettled(session)
   const authUserId = session.data?.user.id
+  const email = session.data?.user.email
   const [status, setStatus] = useState<KeyringStatus>('loading')
   const [error, setError] = useState<string>()
   const [account, setAccount] = useState<WireAccount>()
   const [fingerprint, setFingerprint] = useState<string>()
   const [holding, setHoldingState] = useState(false)
   const [vault, setVault] = useState<VaultContents>()
+  // Opened with an older, separate master password: the login password
+  // does not open the keys yet.
+  const [needsLoginLink, setNeedsLoginLink] = useState(false)
   // The newest vault, for the store, which reads it right after a change.
   const latestVault = useRef<VaultContents | undefined>(undefined)
   const [store, setStore] = useState<Store>()
   const secrets = useRef<BundleSecrets | undefined>(undefined)
   const vaultVersion = useRef(0n)
-  const lockTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   // Raised whenever the signed-in user changes. Work started for an earlier
   // user (a slow read, an unlock) checks it after each await and drops its
   // result, so it can never bring back keys or state after a sign-out.
@@ -228,7 +275,6 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     secrets.current = undefined
     latestVault.current = undefined
     setVault(undefined)
-    clearTimeout(lockTimer.current)
     setStatus((current) => (current === 'unlocked' ? 'locked' : current))
   }, [])
 
@@ -243,6 +289,29 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       setStatus('unlocked')
     },
     [remember],
+  )
+
+  /** Keeps the open keys on this device, unless the user declined (4.7). */
+  const keepOnDevice = useCallback(
+    async (op: { user: string; started: number }, open: BundleSecrets) => {
+      if (holdingDeclined(op.user)) {
+        // Another tab may have stopped keeping meanwhile: show the truth.
+        if (op.started === generation.current) setHoldingState(false)
+        return
+      }
+      try {
+        const { e2ee } = await loadCrypto()
+        const kept = await holdKeys(
+          op.user,
+          e2ee.encodeSecrets(open),
+          () => op.started === generation.current,
+        )
+        if (op.started === generation.current) setHoldingState(kept)
+      } catch {
+        // Storage blocked: the login password is asked for next time.
+      }
+    },
+    [],
   )
 
   const refresh = useCallback(async () => {
@@ -306,6 +375,25 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
           setHoldingState(false)
         }
       }
+      // Right after a password login in this tab: open without asking.
+      const login = loginFor(authUserId)
+      if (login) {
+        try {
+          const result = e2ee.unlockAccount(
+            sodium,
+            authUserId,
+            wire,
+            { password: login.unlock },
+            checkpoint(),
+          )
+          if (stale()) return
+          opened(result.secrets, result.vaultVersion, result.vault)
+          void keepOnDevice({ user: authUserId, started }, result.secrets)
+          return
+        } catch {
+          // An older master password guards the keys: ask for it once.
+        }
+      }
       setStatus('locked')
     } catch (cause) {
       if (stale()) return
@@ -316,7 +404,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       )
       setStatus('error')
     }
-  }, [authUserId, opened, checkpoint])
+  }, [authUserId, opened, checkpoint, keepOnDevice])
 
   // Follow the sign-in: load on sign-in, drop everything on sign-out.
   useEffect(() => {
@@ -328,27 +416,15 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       secrets.current = undefined
       setAccount(undefined)
       setStatus('signed-out')
-      if (!session.error) void forgetDeviceKeys()
+      setNeedsLoginLink(false)
+      if (!session.error) {
+        forgetLogin()
+        void forgetDeviceKeys()
+      }
       return
     }
     void refresh()
   }, [settled, authUserId, session.error, refresh])
-
-  // Lock after a quiet period (4.7).
-  useEffect(() => {
-    if (status !== 'unlocked') return
-    const restart = () => {
-      clearTimeout(lockTimer.current)
-      lockTimer.current = setTimeout(lock, AUTO_LOCK_MINUTES * 60_000)
-    }
-    restart()
-    const events = ['pointerdown', 'keydown', 'scroll'] as const
-    for (const name of events) window.addEventListener(name, restart)
-    return () => {
-      clearTimeout(lockTimer.current)
-      for (const name of events) window.removeEventListener(name, restart)
-    }
-  }, [status, lock])
 
   /**
    * Fixes who an operation is for when it starts. Every write checks it
@@ -395,53 +471,103 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     [write],
   )
 
-  const unlock = useCallback(
-    async (masterPassword: string) => {
-      const op = begin()
+  /** Wraps the keys with the login password's unlock value from now on. */
+  const linkLogin = useCallback(
+    async (op: Operation & { wire: WireAccount }, login: LoginSecrets) => {
+      const held = secrets.current
+      if (!held) throw new KeyringError('先に鍵を開いてください。')
       const { e2ee, sodium } = await loadCrypto()
-      let result
-      try {
-        result = e2ee.unlockAccount(
+      await putBundle(
+        op,
+        op.wire,
+        e2ee.rewrapWithPassword(sodium, held, login.unlock),
+      )
+      ensureCurrent(op)
+      setNeedsLoginLink(false)
+      await refresh()
+    },
+    [putBundle, ensureCurrent, refresh],
+  )
+
+  const unlock = useCallback(
+    async (password: string) => {
+      const op = begin()
+      if (!email) throw new KeyringError('ログインが必要です。')
+      const { e2ee, sodium } = await loadCrypto()
+      const open = (value: string) =>
+        e2ee.unlockAccount(
           sodium,
           op.user,
           op.wire,
-          { password: masterPassword },
+          { password: value },
           checkpoint(),
         )
+      const derived = await deriveLogin(email, password)
+      let result
+      let legacy = false
+      try {
+        result = open(derived.unlock)
       } catch (cause) {
-        throw new KeyringError(unlockMessage(cause))
+        if (!/decryption failed/.test(String(cause)))
+          throw new KeyringError(unlockMessage(cause))
+        // Keys made before 2.5 are guarded by a separate master password.
+        try {
+          result = open(password)
+          legacy = true
+        } catch (second) {
+          throw new KeyringError(unlockMessage(second))
+        }
       }
       ensureCurrent(op)
       opened(result.secrets, result.vaultVersion, result.vault)
-      if (holding) {
-        const kept = await holdKeys(
-          op.user,
-          e2ee.encodeSecrets(result.secrets),
-          () => op.started === generation.current,
-        )
-        // Another tab stopped keeping (or erased) meanwhile: show the truth.
-        if (!kept && op.started === generation.current) setHoldingState(false)
-      }
-      if (result.needsRewrap) {
-        // Older, weaker Argon2id settings: rewrap with today's (A.3). If
-        // another tab changed the bundle meanwhile, its change wins.
-        try {
-          await putBundle(
-            op,
-            op.wire,
-            e2ee.rewrapWithPassword(sodium, result.secrets, masterPassword),
-          )
-        } catch {
+      void keepOnDevice(op, result.secrets)
+      // From now on the login password opens them: the one this tab signed
+      // in with. An older master password is never sent to the server to
+      // check it, so without that login, ask for the login password.
+      const login = loginFor(op.user) ?? (legacy ? undefined : derived)
+      if (!login) return setNeedsLoginLink(true)
+      if (login.unlock !== derived.unlock || legacy || result.needsRewrap)
+        await linkLogin(op, login).catch(() => {
           // Retried on the next unlock.
-        }
-      }
+          if (legacy) setNeedsLoginLink(true)
+        })
     },
-    [begin, checkpoint, ensureCurrent, opened, holding, putBundle],
+    [begin, email, checkpoint, ensureCurrent, opened, keepOnDevice, linkLogin],
+  )
+
+  const confirmLink = useCallback(
+    async (password: string, sameAsMaster = false) => {
+      const op = begin()
+      if (!email) throw new KeyringError('ログインが必要です。')
+      if (!sameAsMaster) {
+        // Checking it sends it to the server: refuse the master password.
+        const { e2ee, sodium } = await loadCrypto()
+        let isMaster = false
+        try {
+          e2ee.unlockAccount(
+            sodium,
+            op.user,
+            op.wire,
+            { password },
+            checkpoint(),
+          )
+          isMaster = true
+        } catch {
+          // Not the master password: go on.
+        }
+        if (isMaster) throw new SameAsMaster()
+      }
+      const login = await confirmLoginPassword({ id: op.user, email }, password)
+      ensureCurrent(op)
+      await linkLogin(op, login)
+    },
+    [begin, email, checkpoint, ensureCurrent, linkLogin],
   )
 
   const recover = useCallback(
-    async (recoveryKey: string, newPassword: string) => {
+    async (recoveryKey: string, password: string) => {
       const op = begin()
+      if (!email) throw new KeyringError('ログインが必要です。')
       const { e2ee, sodium } = await loadCrypto()
       let result
       try {
@@ -455,26 +581,30 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       } catch (cause) {
         throw new KeyringError(unlockMessage(cause, 'リカバリーキー'))
       }
-      await putBundle(
-        op,
-        op.wire,
-        e2ee.rewrapWithPassword(sodium, result.secrets, newPassword),
-      )
+      // The password typed here, checked with the server (it may have been
+      // reset since this tab signed in).
+      const login = await confirmLoginPassword({ id: op.user, email }, password)
+      ensureCurrent(op)
       opened(result.secrets, result.vaultVersion, result.vault)
-      await refresh()
+      void keepOnDevice(op, result.secrets)
+      await linkLogin(op, login)
     },
-    [begin, checkpoint, putBundle, opened, refresh],
+    [begin, email, checkpoint, ensureCurrent, opened, keepOnDevice, linkLogin],
   )
 
   const prepareSetup = useCallback(
-    async (masterPassword: string): Promise<PendingSecret> => {
-      if (!authUserId) throw new KeyringError('ログインが必要です。')
+    async (password?: string): Promise<PendingSecret> => {
+      if (!authUserId || !email) throw new KeyringError('ログインが必要です。')
       const op = { user: authUserId, started: generation.current }
+      const login =
+        loginFor(op.user) ??
+        (await confirmLoginPassword({ id: op.user, email }, password ?? ''))
+      ensureCurrent(op)
       const { e2ee, sodium } = await loadCrypto()
       const created = e2ee.createAccount(
         sodium,
         op.user,
-        masterPassword,
+        login.unlock,
         new Date(),
       )
       return {
@@ -483,26 +613,12 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
           await write(op, '/me', 'POST', created.wire)
           setAccount(created.wire)
           opened(created.secrets, 1n, { ...e2ee.EMPTY_VAULT })
+          void keepOnDevice(op, created.secrets)
           await refresh()
         },
       }
     },
-    [authUserId, write, opened, refresh],
-  )
-
-  const changePassword = useCallback(
-    async (newPassword: string) => {
-      const op = begin()
-      if (!secrets.current) throw new KeyringError('先に鍵を開いてください。')
-      const { e2ee, sodium } = await loadCrypto()
-      await putBundle(
-        op,
-        op.wire,
-        e2ee.rewrapWithPassword(sodium, secrets.current, newPassword),
-      )
-      await refresh()
-    },
-    [begin, putBundle, refresh],
+    [authUserId, email, ensureCurrent, write, opened, keepOnDevice, refresh],
   )
 
   const prepareNewRecoveryKey =
@@ -591,6 +707,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     async (hold: boolean) => {
       if (!authUserId) return
       const op = { user: authUserId, started: generation.current }
+      declineHolding(op.user, !hold)
       if (!hold) {
         try {
           await releaseHeldKeys(op.user)
@@ -691,7 +808,8 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       unlock,
       recover,
       lock,
-      changePassword,
+      needsLoginLink,
+      confirmLink,
       prepareNewRecoveryKey,
       setHolding,
       store,
@@ -710,7 +828,8 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       unlock,
       recover,
       lock,
-      changePassword,
+      needsLoginLink,
+      confirmLink,
       prepareNewRecoveryKey,
       setHolding,
       store,
@@ -721,7 +840,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
-function unlockMessage(cause: unknown, what = 'マスターパスワード') {
+function unlockMessage(cause: unknown, what = 'パスワード') {
   const message = cause instanceof Error ? cause.message : ''
   if (/decryption failed/.test(message)) return `${what}が違います。`
   if (/rolled back/.test(message))

@@ -120,6 +120,8 @@ export function createAuth(env: AuthBindings, options: AuthOptions = {}) {
         '/sign-in/email': { max: 5, window: 60 },
         '/sign-up/email': { max: 3, window: 60 },
         '/sign-in/passkey': { max: 10, window: 60 },
+        // Also how the keys confirm the login password (2.5).
+        '/change-password': { max: 5, window: 60 },
       },
     },
     secret: env.BETTER_AUTH_SECRET,

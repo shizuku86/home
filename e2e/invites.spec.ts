@@ -79,6 +79,10 @@ async function connect(
     }),
   )
   await context.route('**/api/v1/**', (route) => route.fulfill({ json: [] }))
+  // How the keys check the login password (2.5): this server takes any.
+  await context.route('**/api/auth/change-password', (route) =>
+    route.fulfill({ json: { token: null, user: { id: session.user } } }),
+  )
   await context.route('**/api/v1/keys/me', async (route) => {
     const user = session.user!
     if (route.request().method() === 'POST') {
@@ -206,13 +210,17 @@ async function connect(
   })
 }
 
-/** Fills the key creation form and confirms the recovery key. */
+/**
+ * Creates the keys and confirms the recovery key. Right after signing up
+ * the page asks for nothing; otherwise for the login password.
+ */
 async function createKeysHere(page: Page) {
-  await page
-    .getByLabel('マスターパスワード', { exact: true })
-    .fill(masterPassword)
-  await page.getByLabel('マスターパスワード（確認）').fill(masterPassword)
-  await page.getByRole('button', { name: '鍵を作る' }).click()
+  const field = page.getByLabel('ログインのパスワード', { exact: true })
+  await expect(page.getByTestId('recovery-key').or(field)).toBeVisible()
+  if (await field.isVisible()) {
+    await field.fill(masterPassword)
+    await page.getByRole('button', { name: '始める' }).click()
+  }
   const recoveryKey = (await page.getByTestId('recovery-key').textContent())!
   const label = await page
     .getByText(/番目の4文字を入力してください/)
@@ -221,7 +229,7 @@ async function createKeysHere(page: Page) {
   await page
     .getByLabel(/番目の4文字を入力してください/)
     .fill(recoveryKey.split('-')[position - 1])
-  await page.getByRole('button', { name: '保存して鍵を作る' }).click()
+  await page.getByRole('button', { name: '保存して始める' }).click()
 }
 
 async function signedInWithKeys(
@@ -260,6 +268,13 @@ test('an invite creates an account and verifies both people to each other', asyn
   const friendSession: { user?: string } = {}
   await connect(friendContext, server, friendSession)
   const friend = await friendContext.newPage()
+  const signupPasswords: string[] = []
+  friend.on('request', (request) => {
+    if (request.url().endsWith('/redeem') && request.method() === 'POST')
+      signupPasswords.push(
+        (request.postDataJSON() as { password: string }).password,
+      )
+  })
   await friend.goto(invite.path)
   // The secret is taken out of the address bar and history at once.
   await expect(friend).toHaveURL(/\/invite\/[0-9a-f-]+$/)
@@ -277,19 +292,22 @@ test('an invite creates an account and verifies both people to each other', asyn
   await friend.getByLabel('本人確認コード').fill(invite.code)
   await friend.getByRole('button', { name: 'アカウントを作る' }).click()
   await expect(
-    friend.getByText('続けて、あなたの暗号化の鍵を作ります。'),
+    friend.getByText('続けて、データを暗号化する準備をします。'),
   ).toBeVisible()
   await createKeysHere(friend)
   await expect(
     friend.getByRole('heading', { name: 'Ownerさんを確認しました' }),
   ).toBeVisible()
+  // Signing up asked for no second password: the login password's derived
+  // value was sent, never the password itself.
+  expect(signupPasswords).toHaveLength(2)
+  for (const sent of signupPasswords) expect(sent).toMatch(/^[\w-]{43}$/)
   const number = (await friend.getByTestId('safety-number').textContent())!
   expect(number).toMatch(/^(\d{5} ){11}\d{5}$/)
 
   // The owner's browser checks the proof the next time it looks.
+  // Kept on this device: it opens without asking.
   await owner.page.reload()
-  await owner.page.getByLabel('マスターパスワード').fill(masterPassword)
-  await owner.page.getByRole('button', { name: '鍵を開く' }).click()
   const contacts = owner.page.getByTestId('contacts')
   await expect(contacts).toContainText('Friend')
   await expect(contacts).toContainText('あなたが招待')
@@ -350,8 +368,6 @@ test('a verification link between two accounts, and a swapped key caught by the 
   await expect(owner.page).toHaveURL(/\/verify\/[0-9a-f-]+$/)
   await owner.page.getByLabel('本人確認コード').fill(link.code)
   await owner.page.getByRole('button', { name: '確認する' }).click()
-  await owner.page.getByLabel('マスターパスワード').fill(masterPassword)
-  await owner.page.getByRole('button', { name: '鍵を開く' }).click()
   await expect(
     owner.page.getByRole('heading', { name: 'Memberさんを確認しました' }),
   ).toBeVisible()
@@ -359,8 +375,6 @@ test('a verification link between two accounts, and a swapped key caught by the 
   // The server swaps in another receiving key for the owner.
   server.swapInviteeReceivingWith = 'friend'
   await member.page.reload()
-  await member.page.getByLabel('マスターパスワード').fill(masterPassword)
-  await member.page.getByRole('button', { name: '鍵を開く' }).click()
   await expect(member.page.getByRole('alert')).toContainText(
     '「Owner」さんの確認に失敗しました',
   )

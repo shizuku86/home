@@ -42,7 +42,11 @@ function Security() {
   async function addPasskey() {
     setBusy(true)
     setMessage(undefined)
-    const result = await authClient.passkey.addPasskey()
+    // PRF enabled from the start, so this passkey can open the keys too
+    // (docs/e2ee-design.md 2.6).
+    const result = await authClient.passkey.addPasskey({
+      extensions: { prf: {} },
+    } as Parameters<typeof authClient.passkey.addPasskey>[0])
     setBusy(false)
     if (result.error) {
       setMessage('Passkey を追加できませんでした。')

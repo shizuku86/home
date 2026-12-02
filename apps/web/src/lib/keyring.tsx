@@ -16,6 +16,7 @@ import type {
   UnlockedAccount,
   WireAccount,
   WireBundle,
+  WirePasskeyUnlock,
 } from '@shizuku86/e2ee'
 import { apiOrigin, authClient } from './auth-client'
 import { loadCrypto } from './crypto'
@@ -30,7 +31,9 @@ import {
   confirmLoginPassword,
   deriveLogin,
   forgetLogin,
+  forgetPasskey,
   loginFor,
+  passkeyFor,
 } from './login-secrets'
 import { useSessionSettled } from './session-check'
 
@@ -241,6 +244,8 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
   const latestVault = useRef<VaultContents | undefined>(undefined)
   const [store, setStore] = useState<Store>()
   const secrets = useRef<BundleSecrets | undefined>(undefined)
+  // The passkey (signed in with in this tab) known to wrap the open keys.
+  const passkeyWraps = useRef<string | undefined>(undefined)
   const vaultVersion = useRef(0n)
   // Raised whenever the signed-in user changes. Work started for an earlier
   // user (a slow read, an unlock) checks it after each await and drops its
@@ -375,6 +380,38 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
           setHoldingState(false)
         }
       }
+      // Right after a passkey login in this tab: open with the keys this
+      // passkey wraps (2.6), if it does yet.
+      const proof = passkeyFor(authUserId)
+      if (proof) {
+        try {
+          const row = (await api(
+            `/me/passkey/${encodeURIComponent(proof.credentialId)}`,
+          )) as WirePasskeyUnlock
+          if (stale()) return
+          const result = e2ee.unlockWithPasskey(
+            sodium,
+            authUserId,
+            wire,
+            row,
+            proof.credentialId,
+            proof.prf,
+            checkpoint(),
+          )
+          passkeyWraps.current = proof.credentialId
+          opened(result.secrets, result.vaultVersion, result.vault)
+          void keepOnDevice({ user: authUserId, started }, result.secrets)
+          return
+        } catch (cause) {
+          if (stale()) return
+          if (/rolled back/.test(String(cause))) {
+            setError(unlockMessage(cause))
+            return setStatus('error')
+          }
+          // Not wrapped by this passkey yet, or for older keys: the
+          // password once, and the passkey wraps them from then on.
+        }
+      }
       // Right after a password login in this tab: open without asking.
       const login = loginFor(authUserId)
       if (login) {
@@ -419,6 +456,8 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       setNeedsLoginLink(false)
       if (!session.error) {
         forgetLogin()
+        forgetPasskey()
+        passkeyWraps.current = undefined
         void forgetDeviceKeys()
       }
       return
@@ -736,6 +775,32 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     },
     [authUserId, ensureCurrent],
   )
+
+  // Signed in with a passkey that does not wrap the keys yet: once they
+  // are open (by the password, or kept on this device), let it wrap them,
+  // so the next passkey login opens them anywhere (2.6).
+  useEffect(() => {
+    if (status !== 'unlocked' || !authUserId || !account) return
+    const proof = passkeyFor(authUserId)
+    const held = secrets.current
+    if (!proof || !held || passkeyWraps.current === proof.credentialId) return
+    passkeyWraps.current = proof.credentialId
+    const op = { user: authUserId, started: generation.current }
+    void loadCrypto()
+      .then(({ e2ee, sodium }) =>
+        write(
+          op,
+          `/me/passkey/${encodeURIComponent(proof.credentialId)}`,
+          'PUT',
+          e2ee.sealForPasskey(sodium, held, proof.credentialId, proof.prf),
+        ),
+      )
+      .catch(() => {
+        // Tried again on the next passkey login.
+        if (passkeyWraps.current === proof.credentialId)
+          passkeyWraps.current = undefined
+      })
+  }, [status, authUserId, account, write])
 
   // One store per unlock; dropped with the keys.
   const unlocked = status === 'unlocked'

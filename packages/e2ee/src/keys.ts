@@ -66,6 +66,7 @@ export const KDF_CONTEXTS = {
   export: 's86exprt',
   loginAuth: 's86logau',
   loginUnlock: 's86logun',
+  passkey: 's86pkprf',
 } as const
 
 export type KdfPurpose = keyof typeof KDF_CONTEXTS

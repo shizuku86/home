@@ -189,14 +189,22 @@ export function SealedLibraryProvider({
   useEffect(() => {
     if (!engine || !fullStore) return
     let timer: ReturnType<typeof setTimeout> | undefined
+    // A sync that failed (offline, say) is tried again a while later, so a
+    // book made private does not stay on the shelf.
+    const run = () => {
+      clearTimeout(timer)
+      syncShelf().catch(() => {
+        timer = setTimeout(run, 30_000)
+      })
+    }
     const later = () => {
       clearTimeout(timer)
-      timer = setTimeout(() => {
-        syncShelf().catch(() => undefined)
-      }, 3000)
+      timer = setTimeout(run, 3000)
     }
     changed = later
-    later()
+    // At once on opening: a shelf written by an older version may hold
+    // books that are private now.
+    run()
     return () => {
       clearTimeout(timer)
       if (changed === later) changed = undefined

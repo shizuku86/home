@@ -20,7 +20,11 @@ import type { PriceDraft } from '#/components/price-input'
 import { bookLocations, temporaryPlaces } from '#/lib/book-list'
 import type { Book } from '#/lib/library-cache'
 import { useLibraryCache } from '#/lib/library-cache-provider'
-import { booksFetch, libraryIsSealed } from '#/lib/sealed-library'
+import {
+  booksFetch,
+  libraryIsSealed,
+  useSealedLibrary,
+} from '#/lib/sealed-library'
 
 /** The settings that can be changed for many books at once. */
 const fields = {
@@ -147,6 +151,7 @@ function BulkEditForm({
   selectedIds: ReadonlySet<string>
 }) {
   const cache = useLibraryCache()
+  const { syncShelf } = useSealedLibrary()
   const [field, setField] = useState<Field>('locationName')
   const [value, setValue] = useState('')
   const [status, setStatus] = useState<ReadingStatus>('finished')
@@ -228,6 +233,18 @@ function BulkEditForm({
       })
       if (!response.ok) throw new Error('Bulk update failed')
       const { updated } = (await response.json()) as { updated: number }
+      // Hidden from followers only once the shelf is written again.
+      if (field === 'visibility' && !approve)
+        try {
+          await syncShelf()
+        } catch {
+          setMessage({
+            error: true,
+            text: `${updated}冊を非公開にしましたが、フォロワーの本棚からまだ消せていません。通信できるようになると自動で消します。`,
+          })
+          void cache.refresh()
+          return
+        }
       setMessage({
         text:
           field === 'visibility'

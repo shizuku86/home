@@ -61,7 +61,11 @@ import {
 } from '#/lib/book-list'
 import { useSessionSettled } from '#/lib/session-check'
 import { forgetBook, readStored, rememberBook, writeStored } from '#/lib/stored'
-import { booksFetch, libraryIsSealed } from '#/lib/sealed-library'
+import {
+  booksFetch,
+  libraryIsSealed,
+  useSealedLibrary,
+} from '#/lib/sealed-library'
 import { LibraryGate } from '#/components/library-gate'
 
 interface BookCopy {
@@ -1271,6 +1275,7 @@ function VisibilitySection({
   book: Book
   onChanged: (book: Book) => void
 }) {
+  const { syncShelf } = useSealedLibrary()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
   const isPublic = book.visibility === 'public'
@@ -1289,9 +1294,19 @@ function VisibilitySection({
       onChanged((await response.json()) as Book)
     } catch {
       setError('公開の設定を保存できませんでした。')
-    } finally {
       setSaving(false)
+      return
     }
+    // Hidden from followers only once the shelf is written again.
+    if (isPublic)
+      try {
+        await syncShelf()
+      } catch {
+        setError(
+          '非公開にしましたが、フォロワーの本棚からまだ消せていません。通信できるようになると自動で消します。',
+        )
+      }
+    setSaving(false)
   }
 
   return (
@@ -1304,9 +1319,11 @@ function VisibilitySection({
       </h2>
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <p className="text-sm" data-testid="visibility">
-          {isPublic
-            ? '公開中（フォロワーの本棚に表示されます）'
-            : '非公開（自分だけ）'}
+          {saving && isPublic
+            ? '保存しています…'
+            : isPublic
+              ? '公開中（フォロワーの本棚に表示されます）'
+              : '非公開（自分だけ）'}
         </p>
         <Button
           type="button"

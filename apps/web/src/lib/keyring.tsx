@@ -136,11 +136,10 @@ async function api(path: string, init?: RequestInit) {
   })
   if (response.status === 409)
     throw new KeyringError(
-      '別の画面や端末で、鍵またはログイン中の利用者が変わりました。ページを開き直してください。',
+      '別の画面や端末で状態が変わりました。ページを開き直してください。',
       409,
     )
-  if (!response.ok)
-    throw new KeyringError('鍵の保存または読み込みに失敗しました。')
+  if (!response.ok) throw new KeyringError('保存または読み込みに失敗しました。')
   return response.json() as Promise<unknown>
 }
 
@@ -437,7 +436,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       setError(
         cause instanceof KeyringError
           ? cause.message
-          : '鍵の状態を確認できませんでした。',
+          : '状態を確認できませんでした。',
       )
       setStatus('error')
     }
@@ -514,7 +513,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
   const linkLogin = useCallback(
     async (op: Operation & { wire: WireAccount }, login: LoginSecrets) => {
       const held = secrets.current
-      if (!held) throw new KeyringError('先に鍵を開いてください。')
+      if (!held) throw new KeyringError('先にパスワードを入力してください。')
       const { e2ee, sodium } = await loadCrypto()
       await putBundle(
         op,
@@ -618,7 +617,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
           checkpoint(),
         )
       } catch (cause) {
-        throw new KeyringError(unlockMessage(cause, 'リカバリーキー'))
+        throw new KeyringError(unlockMessage(cause, 'キー'))
       }
       // The password typed here, checked with the server (it may have been
       // reset since this tab signed in).
@@ -663,7 +662,8 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
   const prepareNewRecoveryKey =
     useCallback(async (): Promise<PendingSecret> => {
       const op = begin()
-      if (!secrets.current) throw new KeyringError('先に鍵を開いてください。')
+      if (!secrets.current)
+        throw new KeyringError('先にパスワードを入力してください。')
       const { e2ee, sodium } = await loadCrypto()
       const { recoveryKey, bundle } = e2ee.reissueRecoveryKey(
         sodium,
@@ -684,7 +684,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       const { e2ee, sodium } = await loadCrypto()
       for (let attempt = 1; ; attempt++) {
         const held = secrets.current
-        if (!held) throw new KeyringError('先に鍵を開いてください。')
+        if (!held) throw new KeyringError('先にパスワードを入力してください。')
         const body = (await api('/me')) as { account: WireAccount | null }
         ensureCurrent(op)
         if (!body.account) throw new KeyringError('鍵が見つかりません。')
@@ -752,13 +752,14 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
           await releaseHeldKeys(op.user)
         } catch {
           throw new KeyringError(
-            'この端末に保持した鍵を消せませんでした。ブラウザのサイトデータを削除してください。',
+            'この端末のデータを消せませんでした。ブラウザのサイトデータを削除してください。',
           )
         }
         setHoldingState(false)
         return
       }
-      if (!secrets.current) throw new KeyringError('先に鍵を開いてください。')
+      if (!secrets.current)
+        throw new KeyringError('先にパスワードを入力してください。')
       const { e2ee } = await loadCrypto()
       ensureCurrent(op)
       const kept = await holdKeys(
@@ -769,7 +770,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       ensureCurrent(op)
       if (!kept)
         throw new KeyringError(
-          '別の画面で鍵の保持がやめられたため、保持しませんでした。もう一度お試しください。',
+          '別の画面で設定が変わったため、記憶しませんでした。もう一度お試しください。',
         )
       setHoldingState(true)
     },
@@ -822,7 +823,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
           signingPublicKey: account.signingPublicKey,
           readVault: () => {
             if (secrets.current !== held || !latestVault.current)
-              throw new KeyringError('先に鍵を開いてください。')
+              throw new KeyringError('先にパスワードを入力してください。')
             return latestVault.current
           },
           updateVault,
@@ -830,7 +831,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
           transport: {
             request: async (path, init = {}) => {
               if (secrets.current !== held)
-                throw new KeyringError('先に鍵を開いてください。')
+                throw new KeyringError('先にパスワードを入力してください。')
               const method = init.method ?? 'GET'
               const response = await fetch(`${apiOrigin}/api/v1${path}`, {
                 method,
@@ -914,7 +915,7 @@ function unlockMessage(cause: unknown, what = 'パスワード') {
     return '鍵の証明が正しくありません。安全のため開けません。'
   if (/out of range|recovery key/.test(message))
     return `${what}の形式が正しくありません。`
-  return '鍵を開けませんでした。'
+  return '開けませんでした。'
 }
 
 export function useKeyring() {

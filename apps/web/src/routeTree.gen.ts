@@ -16,13 +16,11 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MealsRouteImport } from './routes/meals'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SleepRouteImport } from './routes/sleep'
-import { Route as InviteIdRouteImport } from './routes/invite.$id'
+import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
 import { Route as SettingsCloudflareRouteImport } from './routes/settings.cloudflare'
-import { Route as SettingsContactsRouteImport } from './routes/settings.contacts'
-import { Route as SettingsKeysRouteImport } from './routes/settings.keys'
+import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
-import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,9 +57,9 @@ const SleepRoute = SleepRouteImport.update({
   path: '/sleep',
   getParentRoute: () => rootRouteImport,
 } as any)
-const InviteIdRoute = InviteIdRouteImport.update({
-  id: '/invite/$id',
-  path: '/invite/$id',
+const IIdRoute = IIdRouteImport.update({
+  id: '/i/$id',
+  path: '/i/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LibraryBookIdRoute = LibraryBookIdRouteImport.update({
@@ -74,24 +72,14 @@ const SettingsCloudflareRoute = SettingsCloudflareRouteImport.update({
   path: '/settings/cloudflare',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsContactsRoute = SettingsContactsRouteImport.update({
-  id: '/settings/contacts',
-  path: '/settings/contacts',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsKeysRoute = SettingsKeysRouteImport.update({
-  id: '/settings/keys',
-  path: '/settings/keys',
+const SettingsInvitesRoute = SettingsInvitesRouteImport.update({
+  id: '/settings/invites',
+  path: '/settings/invites',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsSecurityRoute = SettingsSecurityRouteImport.update({
   id: '/settings/security',
   path: '/settings/security',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VerifyIdRoute = VerifyIdRouteImport.update({
-  id: '/verify/$id',
-  path: '/verify/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -103,13 +91,11 @@ export interface FileRoutesByFullPath {
   '/meals': typeof MealsRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
-  '/invite/$id': typeof InviteIdRoute
+  '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
-  '/settings/contacts': typeof SettingsContactsRoute
-  '/settings/keys': typeof SettingsKeysRoute
+  '/settings/invites': typeof SettingsInvitesRoute
   '/settings/security': typeof SettingsSecurityRoute
-  '/verify/$id': typeof VerifyIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -119,13 +105,11 @@ export interface FileRoutesByTo {
   '/meals': typeof MealsRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
-  '/invite/$id': typeof InviteIdRoute
+  '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
-  '/settings/contacts': typeof SettingsContactsRoute
-  '/settings/keys': typeof SettingsKeysRoute
+  '/settings/invites': typeof SettingsInvitesRoute
   '/settings/security': typeof SettingsSecurityRoute
-  '/verify/$id': typeof VerifyIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -136,13 +120,11 @@ export interface FileRoutesById {
   '/meals': typeof MealsRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
-  '/invite/$id': typeof InviteIdRoute
+  '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
-  '/settings/contacts': typeof SettingsContactsRoute
-  '/settings/keys': typeof SettingsKeysRoute
+  '/settings/invites': typeof SettingsInvitesRoute
   '/settings/security': typeof SettingsSecurityRoute
-  '/verify/$id': typeof VerifyIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -154,13 +136,11 @@ export interface FileRouteTypes {
     | '/meals'
     | '/setup'
     | '/sleep'
-    | '/invite/$id'
+    | '/i/$id'
     | '/library/$bookId'
     | '/settings/cloudflare'
-    | '/settings/contacts'
-    | '/settings/keys'
+    | '/settings/invites'
     | '/settings/security'
-    | '/verify/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -170,13 +150,11 @@ export interface FileRouteTypes {
     | '/meals'
     | '/setup'
     | '/sleep'
-    | '/invite/$id'
+    | '/i/$id'
     | '/library/$bookId'
     | '/settings/cloudflare'
-    | '/settings/contacts'
-    | '/settings/keys'
+    | '/settings/invites'
     | '/settings/security'
-    | '/verify/$id'
   id:
     | '__root__'
     | '/'
@@ -186,13 +164,11 @@ export interface FileRouteTypes {
     | '/meals'
     | '/setup'
     | '/sleep'
-    | '/invite/$id'
+    | '/i/$id'
     | '/library_/$bookId'
     | '/settings/cloudflare'
-    | '/settings/contacts'
-    | '/settings/keys'
+    | '/settings/invites'
     | '/settings/security'
-    | '/verify/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -203,13 +179,11 @@ export interface RootRouteChildren {
   MealsRoute: typeof MealsRoute
   SetupRoute: typeof SetupRoute
   SleepRoute: typeof SleepRoute
-  InviteIdRoute: typeof InviteIdRoute
+  IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
   SettingsCloudflareRoute: typeof SettingsCloudflareRoute
-  SettingsContactsRoute: typeof SettingsContactsRoute
-  SettingsKeysRoute: typeof SettingsKeysRoute
+  SettingsInvitesRoute: typeof SettingsInvitesRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
-  VerifyIdRoute: typeof VerifyIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -263,11 +237,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SleepRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/invite/$id': {
-      id: '/invite/$id'
-      path: '/invite/$id'
-      fullPath: '/invite/$id'
-      preLoaderRoute: typeof InviteIdRouteImport
+    '/i/$id': {
+      id: '/i/$id'
+      path: '/i/$id'
+      fullPath: '/i/$id'
+      preLoaderRoute: typeof IIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/library_/$bookId': {
@@ -284,18 +258,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsCloudflareRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/contacts': {
-      id: '/settings/contacts'
-      path: '/settings/contacts'
-      fullPath: '/settings/contacts'
-      preLoaderRoute: typeof SettingsContactsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings/keys': {
-      id: '/settings/keys'
-      path: '/settings/keys'
-      fullPath: '/settings/keys'
-      preLoaderRoute: typeof SettingsKeysRouteImport
+    '/settings/invites': {
+      id: '/settings/invites'
+      path: '/settings/invites'
+      fullPath: '/settings/invites'
+      preLoaderRoute: typeof SettingsInvitesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings/security': {
@@ -303,13 +270,6 @@ declare module '@tanstack/react-router' {
       path: '/settings/security'
       fullPath: '/settings/security'
       preLoaderRoute: typeof SettingsSecurityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/verify/$id': {
-      id: '/verify/$id'
-      path: '/verify/$id'
-      fullPath: '/verify/$id'
-      preLoaderRoute: typeof VerifyIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -323,13 +283,11 @@ const rootRouteChildren: RootRouteChildren = {
   MealsRoute: MealsRoute,
   SetupRoute: SetupRoute,
   SleepRoute: SleepRoute,
-  InviteIdRoute: InviteIdRoute,
+  IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
   SettingsCloudflareRoute: SettingsCloudflareRoute,
-  SettingsContactsRoute: SettingsContactsRoute,
-  SettingsKeysRoute: SettingsKeysRoute,
+  SettingsInvitesRoute: SettingsInvitesRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,
-  VerifyIdRoute: VerifyIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

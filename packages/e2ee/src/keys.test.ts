@@ -7,7 +7,9 @@ import {
   deriveSubkey,
   derivePasswordKey,
   fingerprint,
+  expandRecoverySeed,
   formatRecoveryKey,
+  formatShortRecoveryKey,
   inviteProof,
   parseRecoveryKey,
   passwordBytes,
@@ -163,6 +165,23 @@ describe('recovery key', () => {
       CryptoFormatError,
     )
     expect(() => parseRecoveryKey(text.slice(0, 51) + '1')).toThrow(/padding/)
+  })
+
+  it('has a short form of 26 characters for a 16-byte seed', () => {
+    const seed = sodium.randombytes_buf(16)
+    const text = formatShortRecoveryKey(seed)
+    expect(text).toMatch(/^([0-9A-HJKMNP-TV-Z]{4}-){6}[0-9A-HJKMNP-TV-Z]{2}$/)
+    expect(parseRecoveryKey(text.toLowerCase())).toEqual(seed)
+    const root = expandRecoverySeed(sodium, seed)
+    expect(root).toHaveLength(32)
+    expect(expandRecoverySeed(sodium, seed)).toEqual(root)
+    expect(root).not.toEqual(
+      expandRecoverySeed(sodium, sodium.randombytes_buf(16)),
+    )
+    const compact = text.replaceAll('-', '')
+    expect(() => parseRecoveryKey(compact.slice(0, 25) + '1')).toThrow(
+      /padding/,
+    )
   })
 })
 

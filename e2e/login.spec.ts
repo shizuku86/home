@@ -152,17 +152,13 @@ test('a password login sends only the derived value and opens the keys', async (
   expect(server.sent).toEqual([secrets.auth])
   // Inside the app (no reload): the keys open without asking.
   await page.evaluate(() => {
-    history.pushState({}, '', '/settings/keys')
+    history.pushState({}, '', '/settings/security')
     dispatchEvent(new PopStateEvent('popstate'))
   })
-  await expect(
-    page.getByRole('heading', { name: 'この端末で開いています' }),
-  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'キーを作る' })).toBeVisible()
   // Kept on this device: a reload asks nothing either.
   await page.reload()
-  await expect(
-    page.getByRole('heading', { name: 'この端末で開いています' }),
-  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'キーを作る' })).toBeVisible()
 })
 
 test('a wrong password is refused, and the password itself is never sent', async ({
@@ -215,46 +211,46 @@ test('keys guarded by an older master password move to the login password', asyn
     account: await keysFor(master),
   })
   server.loginPassword = secrets.auth
-  await page.goto('/settings/keys')
+  await page.goto('/settings/security')
   await expect(
-    page.getByRole('heading', { name: 'パスワードの確認' }),
+    page.getByRole('heading', { name: 'パスワードを入力してください' }),
   ).toBeVisible()
   await page.getByLabel('パスワード', { exact: true }).fill(master)
-  await page.getByRole('button', { name: '開く', exact: true }).click()
-  await expect(
-    page.getByRole('heading', { name: 'この端末で開いています' }),
-  ).toBeVisible()
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'キーを作る' })).toBeVisible()
   // The master password is never sent to the server.
   expect(server.sent).toEqual([])
 
   const prompt = page.getByRole('heading', {
-    name: 'マスターパスワードを廃止します',
+    name: 'ログインのパスワードを入力してください',
   })
   await expect(prompt).toBeVisible()
   // Typing the master password here is caught before it is sent.
   await page.getByLabel('ログインのパスワード').fill(master)
-  await page.getByRole('button', { name: '切り替える' }).click()
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText(
     '以前のマスターパスワードと同じです',
   )
   expect(server.sent).toEqual([])
 
   await page.getByLabel('ログインのパスワード').fill(password)
-  await page.getByRole('button', { name: '切り替える' }).click()
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(prompt).toHaveCount(0)
   expect(server.sent).toEqual([secrets.auth, secrets.auth])
   expect(server.bundlePuts).toBe(1)
 
   // From now on the login password opens the keys, the master no longer.
-  await page.getByRole('button', { name: '閉じる', exact: true }).click()
+  await page.getByRole('button', { name: '毎回聞く' }).click()
+  await expect(page.getByTestId('holding-state')).toHaveText(
+    '開くたびにパスワードを聞きます。',
+  )
+  await page.reload()
   await page.getByLabel('パスワード', { exact: true }).fill(master)
-  await page.getByRole('button', { name: '開く', exact: true }).click()
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('パスワードが違います。')
   await page.getByLabel('パスワード', { exact: true }).fill(password)
-  await page.getByRole('button', { name: '開く', exact: true }).click()
-  await expect(
-    page.getByRole('heading', { name: 'この端末で開いています' }),
-  ).toBeVisible()
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'キーを作る' })).toBeVisible()
 })
 
 test('a lost record of the move never makes the password itself be sent', async ({
@@ -286,15 +282,17 @@ test('an outage while checking the password does not send the password itself', 
     account: await keysFor(master),
   })
   server.loginPassword = password
-  await page.goto('/settings/keys')
+  await page.goto('/settings/security')
   await page.getByLabel('パスワード', { exact: true }).fill(master)
-  await page.getByRole('button', { name: '開く', exact: true }).click()
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(
-    page.getByRole('heading', { name: 'マスターパスワードを廃止します' }),
+    page.getByRole('heading', {
+      name: 'ログインのパスワードを入力してください',
+    }),
   ).toBeVisible()
   server.failCheck = true
   await page.getByLabel('ログインのパスワード').fill(password)
-  await page.getByRole('button', { name: '切り替える' }).click()
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText(
     'ログインのパスワードを確認できませんでした。',
   )
@@ -302,9 +300,11 @@ test('an outage while checking the password does not send the password itself', 
 
   // Once it answers: refused as derived, then moved with the password.
   server.sent = []
-  await page.getByRole('button', { name: '切り替える' }).click()
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(
-    page.getByRole('heading', { name: 'マスターパスワードを廃止します' }),
+    page.getByRole('heading', {
+      name: 'ログインのパスワードを入力してください',
+    }),
   ).toHaveCount(0)
   expect(server.sent).toEqual([
     secrets.auth,

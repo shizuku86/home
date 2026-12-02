@@ -4,6 +4,7 @@ import { KeyRound, LogOut, Pencil, Trash2 } from 'lucide-react'
 import { PageLoading } from '#/components/loading'
 import { BackLink } from '#/components/back-link'
 import { inputClassName } from '#/components/auth-card'
+import { EncryptionSettings } from '#/components/key-forms'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { forgetDeviceKeys } from '#/lib/device-keys'
@@ -102,7 +103,7 @@ function Security() {
     clearStored()
     if (!(await forgetDeviceKeys()))
       window.alert(
-        'この端末に保持した暗号化の鍵を消せませんでした。ブラウザのサイトデータを削除してください。',
+        'この端末のデータを消せませんでした。ブラウザのサイトデータを削除してください。',
       )
     await navigate({ to: '/login' })
   }
@@ -138,29 +139,17 @@ function Security() {
           {session.data.user.email}
         </p>
       </section>
+      <EncryptionSettings />
       <section className="mt-4 rounded-2xl border p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="font-semibold">暗号化の鍵</h2>
+            <h2 className="font-semibold">招待</h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              マスターパスワードとリカバリーキーで守る、データ暗号化用の鍵（準備中）。
+              リンクを送って、新しい人にアカウントを作ってもらいます。
             </p>
           </div>
           <Button className="shrink-0" variant="outline" asChild>
-            <Link to="/settings/keys">開く</Link>
-          </Button>
-        </div>
-      </section>
-      <section className="mt-4 rounded-2xl border p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="font-semibold">相手の確認と招待</h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              招待や確認リンクで、共有する相手の鍵を確かめます（準備中）。
-            </p>
-          </div>
-          <Button className="shrink-0" variant="outline" asChild>
-            <Link to="/settings/contacts">開く</Link>
+            <Link to="/settings/invites">開く</Link>
           </Button>
         </div>
       </section>

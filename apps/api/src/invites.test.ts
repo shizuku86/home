@@ -35,25 +35,14 @@ vi.mock('./auth', async (importOriginal) => {
 })
 
 const WEB = 'http://localhost:3000'
-const b64 = (bytes: number) => 'A'.repeat(Math.ceil((bytes * 4) / 3))
-const ID = '0b9e6a52-8f0e-4f7a-9a43-3f1c2d4e5f60'
-const ID2 = '0b9e6a52-8f0e-4f7a-9a43-3f1c2d4e5f61'
 
 let sqlite: ReturnType<typeof sqliteD1>
 let env: Record<string, unknown>
 
-function addUser(id: string, keys = true) {
+function addUser(id: string) {
   sqlite.db
     .prepare(`INSERT INTO user (id, name, email) VALUES (?, ?, ?)`)
     .run(id, `name of ${id}`, `${id}@example.invalid`)
-  if (keys)
-    sqlite.db
-      .prepare(
-        `INSERT INTO user_key (user_id, key_version, signing_public,
-          receiving_public, certificate_created_at, signature, created_at)
-        VALUES (?, 1, ?, ?, 1, ?, 1)`,
-      )
-      .run(id, `sign-${id}`, `recv-${id}`, `sig-${id}`)
 }
 
 function call(
@@ -85,29 +74,23 @@ function call(
   )
 }
 
-async function create(id = ID, kind = 1, user = 'owner') {
-  const response = await call('', { method: 'POST', user, body: { id, kind } })
+async function create(user = 'owner') {
+  const response = await call('', { method: 'POST', user })
   return {
     status: response.status,
-    body: await response.json<{ code: string; expiresAt: number }>(),
+    body: await response.json<{ id: string; expiresAt: number }>(),
   }
 }
 
-const signup = (code: string, email = 'friend@example.invalid') => ({
-  code,
+const signup = (email = 'friend@example.invalid') => ({
   name: 'Friend',
   email,
   password: 'a long enough password',
 })
 
-function row(id = ID) {
-  return sqlite.db.prepare(`SELECT * FROM invite WHERE id = ?`).get(id) as {
-    failed_attempts: number
-    used_at: number | null
-    used_by: string | null
-    proof: string | null
-    code_hmac: string
-  }
+function row(id: string) {
+  return sqlite.db.prepare(`SELECT * FROM invite WHERE id = ?`).get(id) as
+    { used_at: number | null; used_by: string | null } | undefined
 }
 
 beforeEach(() => {
@@ -132,19 +115,11 @@ beforeEach(() => {
 })
 
 describe('creating invites', () => {
-  it('lets only the operator invite new accounts, with a one-time code', async () => {
+  it('gives the operator a short link id, and nobody else', async () => {
     const created = await create()
     expect(created.status).toBe(201)
-    expect(created.body.code).toMatch(/^[0-9]{8}$/)
-    // Only an HMAC of the code is stored.
-    expect(row().code_hmac).not.toContain(created.body.code)
-    expect((await create(ID2, 1, 'member')).status).toBe(403)
-  })
-
-  it('lets any user with keys make a verification link', async () => {
-    expect((await create(ID, 2, 'member')).status).toBe(201)
-    addUser('keyless', false)
-    expect((await create(ID2, 2, 'keyless')).status).toBe(409)
+    expect(created.body.id).toMatch(/^[23456789a-hjkmnp-z]{10}$/)
+    expect((await create('member')).status).toBe(403)
   })
 
   it('refuses a write prepared for another user', async () => {
@@ -157,205 +132,115 @@ describe('creating invites', () => {
           'X-Test-User': 'owner',
           'X-Expected-User': 'member',
         },
-        body: JSON.stringify({ id: ID, kind: 1 }),
       },
       env,
     )
     expect(response.status).toBe(409)
   })
+
+  it('lists and cancels only the inviter’s own links', async () => {
+    const { id } = (await create()).body
+    const list = await call('', { user: 'owner' })
+    expect(
+      (await list.json<{ invites: { id: string }[] }>()).invites.map(
+        (i) => i.id,
+      ),
+    ).toEqual([id])
+    await call(`/${id}`, { method: 'DELETE', user: 'member' })
+    expect(row(id)).toBeDefined()
+    await call(`/${id}`, { method: 'DELETE', user: 'owner' })
+    expect(row(id)).toBeUndefined()
+  })
 })
 
-describe('redeeming an account invite', () => {
+describe('using an invite', () => {
+  it('tells who sent a usable link, and nothing for others', async () => {
+    const { id } = (await create()).body
+    const response = await call(`/${id}`)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ inviter: 'name of owner' })
+    expect((await call('/2222222222')).status).toBe(410)
+    expect((await call('/not-an-id')).status).toBe(400)
+  })
+
   it('creates exactly the invited account and signs it in', async () => {
-    const { code } = (await create()).body
-    const response = await call(`/${ID}/redeem`, {
+    const { id } = (await create()).body
+    const response = await call(`/${id}/redeem`, {
       method: 'POST',
-      body: signup(code.replace(/(\d{4})/, '$1-')),
+      body: signup(),
     })
     expect(response.status).toBe(201)
     expect(response.headers.get('Set-Cookie')).toContain('session=abc')
     expect(auth.allowed).toEqual(['friend@example.invalid'])
-    expect(row().used_by).toBe('new')
+    expect(row(id)?.used_by).toBe('new')
     // The invite page sends the derived login password (2.5).
     expect(
       sqlite.db
         .prepare(`SELECT user_id FROM login_derived WHERE user_id = 'new'`)
         .get(),
     ).toBeDefined()
-    // Used once only.
+    // Used once only, even by parallel requests.
     expect(
-      (await call(`/${ID}/redeem`, { method: 'POST', body: signup(code) }))
-        .status,
+      (await call(`/${id}/redeem`, { method: 'POST', body: signup() })).status,
     ).toBe(410)
+    expect((await call(`/${id}`)).status).toBe(410)
   })
 
-  it('locks the invite after 5 wrong codes, even for the right one', async () => {
-    const { code } = (await create()).body
-    const wrong = code === '00000000' ? '11111111' : '00000000'
-    const attempts = await Promise.all(
-      Array.from({ length: 8 }, () =>
-        call(`/${ID}/redeem`, { method: 'POST', body: signup(wrong) }),
+  it('lets only one of parallel sign-ups take the invite', async () => {
+    const { id } = (await create()).body
+    const results = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        call(`/${id}/redeem`, { method: 'POST', body: signup() }),
       ),
     )
-    expect(attempts.map((r) => r.status).sort()).toEqual([
-      403, 403, 403, 403, 403, 410, 410, 410,
-    ])
-    expect(row().failed_attempts).toBe(5)
-    const right = await call(`/${ID}/redeem`, {
-      method: 'POST',
-      body: signup(code),
-    })
-    expect(right.status).toBe(410)
-    expect(auth.signUp).not.toHaveBeenCalled()
-  })
-
-  it('does not count the right code as a failed attempt', async () => {
-    const { code } = (await create()).body
-    await call(`/${ID}/redeem`, { method: 'POST', body: signup(code) })
-    expect(row().failed_attempts).toBe(0)
+    expect(results.map((r) => r.status).sort()).toEqual([201, 410, 410, 410])
+    expect(auth.signUp).toHaveBeenCalledTimes(1)
   })
 
   it('refuses expired invites and calls from other origins', async () => {
-    const { code } = (await create()).body
+    const { id } = (await create()).body
     expect(
       (
-        await call(`/${ID}/redeem`, {
+        await call(`/${id}/redeem`, {
           method: 'POST',
-          body: signup(code),
+          body: signup(),
           origin: null,
         })
       ).status,
     ).toBe(403)
     sqlite.db.prepare(`UPDATE invite SET expires_at = 1`).run()
     expect(
-      (await call(`/${ID}/redeem`, { method: 'POST', body: signup(code) }))
-        .status,
+      (await call(`/${id}/redeem`, { method: 'POST', body: signup() })).status,
     ).toBe(410)
   })
 
   it('frees the invite again when the account could not be created', async () => {
-    const { code } = (await create()).body
+    const { id } = (await create()).body
     auth.signUp.mockResolvedValueOnce(new Response('{}', { status: 422 }))
     expect(
-      (await call(`/${ID}/redeem`, { method: 'POST', body: signup(code) }))
-        .status,
+      (await call(`/${id}/redeem`, { method: 'POST', body: signup() })).status,
     ).toBe(409)
-    expect(row().used_at).toBeNull()
+    expect(row(id)?.used_at).toBeNull()
     expect(
-      (await call(`/${ID}/redeem`, { method: 'POST', body: signup(code) }))
-        .status,
+      (await call(`/${id}/redeem`, { method: 'POST', body: signup() })).status,
     ).toBe(201)
   })
 
-  it('cannot redeem a verification link', async () => {
-    const { code } = (await create(ID, 2)).body
-    expect(
-      (await call(`/${ID}/redeem`, { method: 'POST', body: signup(code) }))
-        .status,
-    ).toBe(410)
-  })
-})
-
-describe('verification links, keys and proofs', () => {
-  it('relays the inviter’s keys and one proof to the person who used it', async () => {
-    const { code } = (await create(ID, 2, 'member')).body
-    // Not by the person who made it.
+  it('does not accept an old-style invite', async () => {
+    sqlite.db
+      .prepare(
+        `INSERT INTO invite (id, inviter_id, kind, code_hmac, created_at,
+          expires_at) VALUES (?, 'owner', 1, 'x', 1, ?)`,
+      )
+      .run('0b9e6a52-8f0e-4f7a-9a43-3f1c2d4e5f60', Date.now() + 1e9)
     expect(
       (
-        await call(`/${ID}/claim`, {
+        await call('/0b9e6a52-8f0e-4f7a-9a43-3f1c2d4e5f60/redeem', {
           method: 'POST',
-          user: 'member',
-          body: { code },
+          body: signup(),
         })
       ).status,
-    ).toBe(410)
-    expect(
-      (
-        await call(`/${ID}/claim`, {
-          method: 'POST',
-          user: 'owner',
-          body: { code },
-        })
-      ).status,
-    ).toBe(200)
-
-    const inviter = await call(`/${ID}/inviter`, { user: 'owner' })
-    expect(await inviter.json()).toEqual({
-      kind: 2,
-      inviter: { id: 'member', name: 'name of member' },
-      key: {
-        keyVersion: '1',
-        signingPublicKey: 'sign-member',
-        receivingPublicKey: 'recv-member',
-        createdAt: '1',
-        signature: 'sig-member',
-      },
-      proofSent: false,
-    })
-    addUser('other')
-    expect((await call(`/${ID}/inviter`, { user: 'other' })).status).toBe(410)
-
-    const proof = { keyVersion: '1', proof: b64(32) }
-    expect(
-      (
-        await call(`/${ID}/proof`, {
-          method: 'POST',
-          user: 'other',
-          body: proof,
-        })
-      ).status,
-    ).toBe(409)
-    expect(
-      (
-        await call(`/${ID}/proof`, {
-          method: 'POST',
-          user: 'owner',
-          body: { ...proof, keyVersion: '2' },
-        })
-      ).status,
-    ).toBe(409)
-    expect(
-      (
-        await call(`/${ID}/proof`, {
-          method: 'POST',
-          user: 'owner',
-          body: proof,
-        })
-      ).status,
-    ).toBe(200)
-    // Only once: a later proof cannot replace it.
-    expect(
-      (
-        await call(`/${ID}/proof`, {
-          method: 'POST',
-          user: 'owner',
-          body: proof,
-        })
-      ).status,
-    ).toBe(409)
-
-    const list = await (
-      await call('', { user: 'member' })
-    ).json<{ invites: unknown[] }>()
-    expect(list.invites).toEqual([
-      expect.objectContaining({
-        id: ID,
-        invitee: { id: 'owner', name: 'name of owner' },
-        proof: {
-          proof: b64(32),
-          key: expect.objectContaining({ signingPublicKey: 'sign-owner' }),
-        },
-      }),
-    ])
-    // Nobody else sees it, and only its maker can delete it.
-    expect(
-      (await (await call('', { user: 'owner' })).json<{ invites: [] }>())
-        .invites,
-    ).toEqual([])
-    await call(`/${ID}`, { method: 'DELETE', user: 'owner' })
-    expect(row()).toBeDefined()
-    await call(`/${ID}`, { method: 'DELETE', user: 'member' })
-    expect(row()).toBeUndefined()
+    ).toBe(400)
   })
 })
 

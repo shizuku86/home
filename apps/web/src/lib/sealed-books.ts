@@ -31,6 +31,11 @@ import { parsePriceCode } from '../../../shared/price-code'
 
 export const BOOK_KIND = 1
 
+/** Who sees a book: its owner only, or also the followers (4.9). */
+export type Visibility = 'public' | 'private'
+const visibilityOf = (value: unknown): Visibility | undefined =>
+  value === 'public' || value === 'private' ? value : undefined
+
 type Language = 'ja' | 'ko' | 'en' | 'other'
 type Format = 'paper' | 'ebook' | 'audiobook'
 type CopyStatus = 'owned' | 'loaned' | 'removed'
@@ -87,6 +92,11 @@ export interface StoredBook {
   ratingTenths: number | null
   temporaryLocation: string | null
   temporaryLocationAt: number | null
+  /**
+   * Whether followers see the book on the shelf (4.9). Books stored before
+   * this existed have none, and are private.
+   */
+  visibility?: Visibility
   createdAt: number
   updatedAt: number
 }
@@ -131,6 +141,7 @@ export interface BookView {
   locationName: string | null
   temporaryLocation: string | null
   temporaryLocationAt: string | null
+  visibility: Visibility
   createdAt: string
   updatedAt: string
 }
@@ -215,6 +226,7 @@ export function viewOf(id: string, book: StoredBook): BookView {
       book.temporaryLocationAt === null
         ? null
         : isoOf(book.temporaryLocationAt),
+    visibility: book.visibility ?? 'private',
     language: book.language,
     tags: [...book.tags].sort(),
     edition: book.edition,
@@ -301,6 +313,8 @@ export function storedFromView(view: BookView): StoredBook {
       view.temporaryLocationAt === null
         ? null
         : Date.parse(view.temporaryLocationAt),
+    // Books from the plaintext API have none: they start private.
+    visibility: (view as Partial<BookView>).visibility ?? 'private',
     createdAt: Date.parse(view.createdAt),
     updatedAt: Date.parse(view.updatedAt),
   }
@@ -420,6 +434,8 @@ export interface SealedBooksDeps {
   catalog: (isbn13: string) => Promise<CatalogRecord | null>
   now?: () => number
   newId?: () => string
+  /** Who sees a new book when the request does not say (private if unset). */
+  defaultVisibility?: () => Visibility
 }
 
 export function createSealedBooks(deps: SealedBooksDeps) {
@@ -664,6 +680,10 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         ratingTenths,
         temporaryLocation: null,
         temporaryLocationAt: null,
+        visibility:
+          visibilityOf(body.visibility) ??
+          deps.defaultVisibility?.() ??
+          'private',
         createdAt: at,
         updatedAt: at,
       }
@@ -730,6 +750,11 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         const place = normalizeBookText(str(body, 'temporaryLocation'))
         book.temporaryLocation = place
         book.temporaryLocationAt = place ? at : null
+      }
+      if (has(body, 'visibility')) {
+        const visibility = visibilityOf(body.visibility)
+        if (!visibility) return refuse(400, 'Invalid visibility')
+        book.visibility = visibility
       }
       if (has(body, 'seriesName'))
         book.seriesName = normalizeBookText(str(body, 'seriesName'))
@@ -844,6 +869,9 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         ? tagsOf(changes.addTags)
         : undefined
       const readingStatus = statusOf(changes.readingStatus)
+      const visibility = visibilityOf(changes.visibility)
+      if (has(changes, 'visibility') && !visibility)
+        return refuse(400, 'Invalid visibility')
       const paid =
         changes.purchasePrice === undefined
           ? undefined
@@ -862,6 +890,7 @@ export function createSealedBooks(deps: SealedBooksDeps) {
           book.temporaryLocation = place
           book.temporaryLocationAt = place ? at : null
         }
+        if (visibility) book.visibility = visibility
         if (has(changes, 'publisher'))
           book.publisher = normalizePublisher(str(changes, 'publisher'))
         if (has(changes, 'label'))

@@ -20,6 +20,7 @@ function book(title: string, extra: Partial<BookView> = {}): BookView {
     readingStatus: 'read',
     rating: 4,
     readingNote: '秘密のメモ',
+    visibility: 'public',
     copies: [{ purchasePrice: 1234, locationName: '書斎', notes: 'メモ' }],
     ...extra,
   } as unknown as BookView
@@ -113,6 +114,20 @@ describe('the shelf', () => {
       ],
     })
     expect(text).not.toMatch(/秘密|1234|書斎|メモ/)
+  })
+
+  it('leaves out the books that are not public', () => {
+    const books = [
+      book('公開'),
+      book('隠す', { visibility: 'private' }),
+      // Stored before the setting existed.
+      book('古い', { visibility: undefined }),
+    ]
+    expect(
+      (JSON.parse(shelfOf(books)) as { books: { title: string }[] }).books.map(
+        (b) => b.title,
+      ),
+    ).toEqual(['公開'])
   })
 
   it('creates nothing while nobody follows', async () => {

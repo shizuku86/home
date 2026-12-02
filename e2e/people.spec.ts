@@ -175,3 +175,32 @@ test('a shelf not shared yet says so', async ({ page }) => {
     page.getByText('フォローが許可されると、ここに本棚が表示されます。'),
   ).toBeVisible()
 })
+
+test('sets whether new books are public, and shows the own shelf', async ({
+  page,
+}) => {
+  const server = await mockServer(page, [])
+  await open(page)
+  const toggle = page.getByRole('switch', {
+    name: '新しく登録する本を公開にする',
+  })
+  // Private unless chosen.
+  await expect(toggle).not.toBeChecked()
+  await toggle.click()
+  await expect(toggle).toBeChecked()
+  expect(server.calls).toEqual(['vault'])
+  expect(JSON.stringify(server.account.vault)).not.toContain('public')
+
+  await page.reload()
+  await page.getByLabel('パスワード', { exact: true }).fill(password)
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
+  await expect(
+    page.getByRole('switch', { name: '新しく登録する本を公開にする' }),
+  ).toBeChecked()
+
+  await page.getByRole('link', { name: 'フォロワーからの見え方を確認' }).click()
+  await expect(page).toHaveURL(/\/people\/me$/)
+  await expect(
+    page.getByRole('heading', { name: 'フォロワーから見たあなたの本棚' }),
+  ).toBeVisible()
+})

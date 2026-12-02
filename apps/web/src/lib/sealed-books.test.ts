@@ -241,6 +241,70 @@ describe('the encrypted library', () => {
     ])
   })
 
+  it('keeps a book private unless it is made public (4.9)', async () => {
+    const books = library()
+    const { json: a } = await json<BookView>(books, 'POST', '', {
+      isbn: ISBN,
+      title: 'A',
+    })
+    expect(a.visibility).toBe('private')
+    const patched = await json<BookView>(books, 'PATCH', `/${a.id}`, {
+      visibility: 'public',
+    })
+    expect(patched.json.visibility).toBe('public')
+    expect(
+      (await books.request('PATCH', `/${a.id}`, { visibility: 'all' })).status,
+    ).toBe(400)
+
+    // The default the owner chose applies to new books only.
+    const withDefault = createSealedBooks({
+      store: memory.store,
+      audienceId: 'audience',
+      catalog: async () => catalog,
+      now: () => clock,
+      newId: () => `id-${++ids}`,
+      defaultVisibility: () => 'public',
+    })
+    const { json: b } = await json<BookView>(withDefault, 'POST', '', {
+      isbn: OTHER_ISBN,
+      title: 'B',
+    })
+    expect(b.visibility).toBe('public')
+    expect(
+      await withDefault.request('POST', '/bulk', {
+        ids: [a.id, b.id],
+        changes: { visibility: 'private' },
+      }),
+    ).toEqual({ status: 200, json: { updated: 2 } })
+    const { json: listed } = await json<BookView[]>(withDefault, 'GET', '')
+    expect(listed.map((book) => book.visibility)).toEqual([
+      'private',
+      'private',
+    ])
+    expect(
+      (
+        await withDefault.request('POST', '/bulk', {
+          ids: [a.id],
+          changes: { visibility: 'everyone' },
+        })
+      ).status,
+    ).toBe(400)
+  })
+
+  it('reads a book stored before visibility existed as private', async () => {
+    const books = library()
+    const { json: a } = await json<BookView>(books, 'POST', '', {
+      isbn: ISBN,
+      title: 'A',
+    })
+    const item = memory.items.get(a.id)!
+    const stored = JSON.parse(item.json) as Record<string, unknown>
+    delete stored.visibility
+    item.json = JSON.stringify(stored)
+    const { json: again } = await json<BookView>(library(), 'GET', `/${a.id}`)
+    expect(again.visibility).toBe('private')
+  })
+
   it('deletes as a tombstone and frees the ISBN', async () => {
     const books = library()
     const { json: book } = await json<BookView>(books, 'POST', '', {
@@ -311,58 +375,60 @@ describe('the encrypted library', () => {
 })
 
 describe('moving the plaintext library', () => {
-  const view = (id: string, isbn: string): BookView => ({
-    id,
-    isbn13: isbn,
-    priceCode: null,
-    cCode: null,
-    listPriceExTax: null,
-    seriesId: 'series-uuid',
-    seriesName: 'シリーズ',
-    volumeNumber: '1',
-    label: null,
-    labelNumber: null,
-    language: 'ja',
-    tags: ['b', 'a'],
-    edition: null,
-    title: '本',
-    subtitle: null,
-    publisher: null,
-    publishedDate: null,
-    description: null,
-    readingNote: '# メモ',
-    coverImageUrl: 'https://example.invalid/c.jpg',
-    coverApproved: true,
-    metadataSource: 'manual',
-    metadataSourceId: null,
-    amazonUrl: null,
-    amazonProductUrl: null,
-    authors: [{ name: '著者', role: null }],
-    copies: [
-      {
-        id: 'copy-1',
-        format: 'paper',
-        quantity: 1,
-        status: 'owned',
-        acquisitionCondition: 'new',
-        purchasePrice: 500,
-        priceStatus: null,
-        locationId: 'location-uuid',
-        locationName: '棚',
-        acquiredDate: null,
-        notes: null,
-      },
-    ],
-    readingStatus: 'finished',
-    genres: ['manga'],
-    rating: 3.5,
-    keptRating: 3.5,
-    locationName: '棚',
-    temporaryLocation: null,
-    temporaryLocationAt: null,
-    createdAt: '2025-01-01T00:00:00.000Z',
-    updatedAt: '2025-02-01T00:00:00.000Z',
-  })
+  // From the plaintext API, which has no visibility.
+  const view = (id: string, isbn: string): BookView =>
+    ({
+      id,
+      isbn13: isbn,
+      priceCode: null,
+      cCode: null,
+      listPriceExTax: null,
+      seriesId: 'series-uuid',
+      seriesName: 'シリーズ',
+      volumeNumber: '1',
+      label: null,
+      labelNumber: null,
+      language: 'ja',
+      tags: ['b', 'a'],
+      edition: null,
+      title: '本',
+      subtitle: null,
+      publisher: null,
+      publishedDate: null,
+      description: null,
+      readingNote: '# メモ',
+      coverImageUrl: 'https://example.invalid/c.jpg',
+      coverApproved: true,
+      metadataSource: 'manual',
+      metadataSourceId: null,
+      amazonUrl: null,
+      amazonProductUrl: null,
+      authors: [{ name: '著者', role: null }],
+      copies: [
+        {
+          id: 'copy-1',
+          format: 'paper',
+          quantity: 1,
+          status: 'owned',
+          acquisitionCondition: 'new',
+          purchasePrice: 500,
+          priceStatus: null,
+          locationId: 'location-uuid',
+          locationName: '棚',
+          acquiredDate: null,
+          notes: null,
+        },
+      ],
+      readingStatus: 'finished',
+      genres: ['manga'],
+      rating: 3.5,
+      keptRating: 3.5,
+      locationName: '棚',
+      temporaryLocation: null,
+      temporaryLocationAt: null,
+      createdAt: '2025-01-01T00:00:00.000Z',
+      updatedAt: '2025-02-01T00:00:00.000Z',
+    }) as BookView
 
   it('keeps the score a 積読 book holds', async () => {
     const books = library()

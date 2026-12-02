@@ -20,6 +20,7 @@ import { Route as SleepRouteImport } from './routes/sleep'
 import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
 import { Route as PeopleIdRouteImport } from './routes/people_.$id'
+import { Route as PeopleMeRouteImport } from './routes/people_.me'
 import { Route as SettingsCloudflareRouteImport } from './routes/settings.cloudflare'
 import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
@@ -79,6 +80,11 @@ const PeopleIdRoute = PeopleIdRouteImport.update({
   path: '/people/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PeopleMeRoute = PeopleMeRouteImport.update({
+  id: '/people_/me',
+  path: '/people/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsCloudflareRoute = SettingsCloudflareRouteImport.update({
   id: '/settings/cloudflare',
   path: '/settings/cloudflare',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/people/$id': typeof PeopleIdRoute
+  '/people/me': typeof PeopleMeRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/people/$id': typeof PeopleIdRoute
+  '/people/me': typeof PeopleMeRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
   '/people_/$id': typeof PeopleIdRoute
+  '/people_/me': typeof PeopleMeRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library/$bookId'
     | '/people/$id'
+    | '/people/me'
     | '/settings/cloudflare'
     | '/settings/invites'
     | '/settings/security'
@@ -174,6 +184,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library/$bookId'
     | '/people/$id'
+    | '/people/me'
     | '/settings/cloudflare'
     | '/settings/invites'
     | '/settings/security'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library_/$bookId'
     | '/people_/$id'
+    | '/people_/me'
     | '/settings/cloudflare'
     | '/settings/invites'
     | '/settings/security'
@@ -207,6 +219,7 @@ export interface RootRouteChildren {
   IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
   PeopleIdRoute: typeof PeopleIdRoute
+  PeopleMeRoute: typeof PeopleMeRoute
   SettingsCloudflareRoute: typeof SettingsCloudflareRoute
   SettingsInvitesRoute: typeof SettingsInvitesRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
@@ -291,6 +304,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PeopleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/people_/me': {
+      id: '/people_/me'
+      path: '/people/me'
+      fullPath: '/people/me'
+      preLoaderRoute: typeof PeopleMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/cloudflare': {
       id: '/settings/cloudflare'
       path: '/settings/cloudflare'
@@ -327,6 +347,7 @@ const rootRouteChildren: RootRouteChildren = {
   IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
   PeopleIdRoute: PeopleIdRoute,
+  PeopleMeRoute: PeopleMeRoute,
   SettingsCloudflareRoute: SettingsCloudflareRoute,
   SettingsInvitesRoute: SettingsInvitesRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,

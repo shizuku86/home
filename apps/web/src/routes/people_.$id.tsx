@@ -3,16 +3,13 @@ import { useEffect, useState } from 'react'
 import { BackLink } from '#/components/back-link'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
+import { ShelfGrid } from '#/components/shelf-grid'
 import { Button } from '#/components/ui/button'
 import { listPeople, readShelf } from '#/lib/follows'
 import type { ShelfBook } from '#/lib/follows'
 import { useKeyring } from '#/lib/keyring'
-import { readingStatusLabels } from '../../../shared/book-classification'
 
 // Someone's shelf, as their followers see it (docs/e2ee-design.md 4.9).
-
-// The shelf may come from a newer app: an unknown status shows nothing.
-const statusLabels: Partial<Record<string, string>> = readingStatusLabels
 
 export const Route = createFileRoute('/people_/$id')({ component: Shelf })
 
@@ -86,36 +83,7 @@ function Books() {
       ) : (
         <>
           <p className="mt-1 text-sm text-muted-foreground">{books.length}冊</p>
-          <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {books.map((book, index) => (
-              <li key={index} data-testid="shelf-book" className="min-w-0">
-                <div className="aspect-[2/3] overflow-hidden rounded-lg border bg-muted">
-                  {book.coverImageUrl && (
-                    <img
-                      src={book.coverImageUrl}
-                      alt=""
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="size-full object-cover"
-                    />
-                  )}
-                </div>
-                <p className="mt-2 line-clamp-2 text-sm font-medium">
-                  {book.title}
-                  {book.volumeNumber && !book.title.includes(book.volumeNumber)
-                    ? ` ${book.volumeNumber}`
-                    : ''}
-                </p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {book.authors.join('、')}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {statusLabels[book.readingStatus] ?? ''}
-                  {book.rating !== null && ` ・ ★${book.rating}`}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <ShelfGrid books={books} />
         </>
       )}
     </>

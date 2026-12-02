@@ -91,6 +91,8 @@ interface Book {
   /** Where the book is for now, such as `鞄の中`. */
   temporaryLocation?: string | null
   temporaryLocationAt?: string | null
+  /** Only in the encrypted library (4.9). */
+  visibility?: 'public' | 'private'
   language: 'ja' | 'ko' | 'en' | 'other'
   tags: string[]
   edition: string | null
@@ -852,6 +854,16 @@ function BookDetail() {
                   setDraft(toDraft(updated))
                 }}
               />
+              {book.visibility && (
+                <VisibilitySection
+                  book={book}
+                  onChanged={(updated) => {
+                    cache.invalidate()
+                    setBook(updated)
+                    setDraft(toDraft(updated))
+                  }}
+                />
+              )}
               <dl className="mt-6 grid grid-cols-[6rem_1fr] gap-y-2 text-sm">
                 <dt className="text-muted-foreground">ジャンル</dt>
                 <dd>{formatGenres(book.genres) || '未設定'}</dd>
@@ -1248,6 +1260,70 @@ function AmazonLinkNote({
         </p>
       )}
     </div>
+  )
+}
+
+/** Whether followers see this book on the shelf (4.9). */
+function VisibilitySection({
+  book,
+  onChanged,
+}: {
+  book: Book
+  onChanged: (book: Book) => void
+}) {
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string>()
+  const isPublic = book.visibility === 'public'
+
+  async function toggle() {
+    setSaving(true)
+    setError(undefined)
+    try {
+      const response = await booksFetch(`/${book.id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visibility: isPublic ? 'private' : 'public' }),
+      })
+      if (!response.ok) throw new Error()
+      onChanged((await response.json()) as Book)
+    } catch {
+      setError('公開の設定を保存できませんでした。')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section aria-labelledby="visibility-heading" className="mt-5">
+      <h2
+        className="text-sm font-medium text-muted-foreground"
+        id="visibility-heading"
+      >
+        公開
+      </h2>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <p className="text-sm" data-testid="visibility">
+          {isPublic
+            ? '公開中（フォロワーの本棚に表示されます）'
+            : '非公開（自分だけ）'}
+        </p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={saving}
+          onClick={() => void toggle()}
+        >
+          {isPublic ? '非公開にする' : '公開する'}
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-1 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </section>
   )
 }
 

@@ -49,7 +49,9 @@ interface Shelf {
 export function shelfOf(books: BookView[]): string {
   const shelf: Shelf = {
     shelf: 1,
+    // Only the books made public (4.9): a book without the field is private.
     books: books
+      .filter((book) => book.visibility === 'public')
       .map((book) => ({
         title: book.title,
         subtitle: book.subtitle,

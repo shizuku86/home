@@ -202,7 +202,7 @@ describe('profiles', () => {
     await call('/me/icon', { method: 'PUT', user: 'owner', body: jpeg })
     // The new icon has a key of its own; the old one is gone.
     expect(objects.size).toBe(1)
-    expect(objects.has(first!)).toBe(false)
+    expect(objects.has(first)).toBe(false)
     const shown = await app.request(
       '/api/v1/profiles/owner/icon?v=2',
       { headers: { 'X-Test-User': 'friend' } },

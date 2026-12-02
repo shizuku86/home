@@ -356,14 +356,37 @@ describe('following (4.9)', () => {
       json: '{"shelf":1}',
     })
     await owner.store.addMember(audience, 'friend')
-    expect(await owner.store.memberIds(audience)).toEqual(['friend'])
+    expect(await owner.store.members(audience)).toEqual([
+      { id: 'friend', listed: true, granted: true },
+    ])
+    expect((await friend.store.readAudience(audience)).items).toHaveLength(1)
+
+    // The friend leaves and comes back before the owner's browser synced:
+    // still listed, but the server took the grant back. Adding again
+    // sends the grant without a new statement.
+    sqlite.db.prepare(`DELETE FROM audience_member`).run()
+    expect(await owner.store.members(audience)).toEqual([
+      { id: 'friend', listed: true, granted: false },
+    ])
+    const version = () =>
+      (
+        sqlite.db
+          .prepare(`SELECT version FROM audience WHERE id = ?`)
+          .get(audience) as { version: number }
+      ).version
+    const before = version()
+    await owner.store.addMember(audience, 'friend')
+    expect(version()).toBe(before)
+    expect(await owner.store.members(audience)).toEqual([
+      { id: 'friend', listed: true, granted: true },
+    ])
     expect((await friend.store.readAudience(audience)).items).toHaveLength(1)
 
     // The follow ends: the server takes the grant back, the owner the seat.
     sqlite.db.prepare(`DELETE FROM follow`).run()
     sqlite.db.prepare(`DELETE FROM audience_member`).run()
     await owner.store.removeMember(audience, 'friend')
-    expect(await owner.store.memberIds(audience)).toEqual([])
+    expect(await owner.store.members(audience)).toEqual([])
     expect(await friend.store.listAudiences()).toEqual([])
   })
 })

@@ -29,6 +29,8 @@ function memoryStore() {
   const calls: string[] = []
   let audience: string | undefined
   const members = new Set<string>()
+  /** Listed in the statement, but the server holds no key for them. */
+  const ungranted = new Set<string>()
   let shelf: { id: string; version: bigint; json: string } | undefined
   const store: ShelfStore = {
     followersAudience: async () => {
@@ -36,7 +38,12 @@ function memoryStore() {
       audience ??= 'followers'
       return audience
     },
-    memberIds: async () => [...members],
+    members: async () =>
+      [...members].map((id) => ({
+        id,
+        listed: true,
+        granted: !ungranted.has(id),
+      })),
     pinContact: async (id) => {
       calls.push(`pin ${id}`)
       if (id === 'changed') throw new Error('keys changed')
@@ -44,6 +51,7 @@ function memoryStore() {
     addMember: async (_a, id) => {
       calls.push(`add ${id}`)
       members.add(id)
+      ungranted.delete(id)
     },
     removeMember: async (_a, id) => {
       calls.push(`remove ${id}`)
@@ -64,7 +72,7 @@ function memoryStore() {
       return shelf.id
     },
   }
-  return { store, calls, members, shelf: () => shelf }
+  return { store, calls, members, ungranted, shelf: () => shelf }
 }
 
 const person = (
@@ -155,6 +163,17 @@ describe('the shelf', () => {
     )
     expect(memory.calls).toEqual(['remove friend', 'write'])
     expect(memory.shelf()?.version).toBe(2n)
+  })
+
+  it('gives the key again to a listed follower who lost it', async () => {
+    const memory = memoryStore()
+    const books = [book('本')]
+    const people = api([person('friend', 'accepted')])
+    await syncShelfWith(memory.store, false, async () => books, people)
+    memory.ungranted.add('friend')
+    memory.calls.length = 0
+    await syncShelfWith(memory.store, true, async () => books, people)
+    expect(memory.calls).toEqual(['pin friend', 'add friend'])
   })
 
   it('reads the shelf of someone who shares one, and nobody else’s', async () => {

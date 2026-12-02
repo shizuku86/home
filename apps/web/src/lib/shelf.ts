@@ -19,7 +19,7 @@ export interface Person {
 export type ShelfStore = Pick<
   Store,
   | 'followersAudience'
-  | 'memberIds'
+  | 'members'
   | 'pinContact'
   | 'addMember'
   | 'removeMember'
@@ -100,9 +100,14 @@ export async function syncShelfWith(
   const followers = people.filter((p) => p.follower === 'accepted')
   if (!followers.length && !hasAudience) return
   const audienceId = await store.followersAudience()
-  const members = new Set(await store.memberIds(audienceId))
+  const members = await store.members(audienceId)
+  const done = new Set(
+    members.filter((m) => m.listed && m.granted).map((m) => m.id),
+  )
   for (const person of followers) {
-    if (members.has(person.id)) continue
+    // Listed and holding the key: nothing to do. Otherwise (new, or a
+    // grant lost or taken back) add them again, which is idempotent.
+    if (done.has(person.id)) continue
     try {
       await store.pinContact(
         person.id,
@@ -115,8 +120,9 @@ export async function syncShelfWith(
     }
   }
   const wanted = new Set(followers.map((p) => p.id))
-  for (const id of members)
-    if (!wanted.has(id)) await store.removeMember(audienceId, id)
+  for (const member of members)
+    if (member.listed && !wanted.has(member.id))
+      await store.removeMember(audienceId, member.id)
   const text = shelfOf(await books())
   const current = await shelfItem(store, audienceId)
   if (current?.json === text) return

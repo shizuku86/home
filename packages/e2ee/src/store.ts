@@ -428,14 +428,36 @@ export function createStore(deps: StoreDeps) {
       throw new StoreError('this person’s keys changed', 409)
   }
 
-  /** The auth user IDs among an owned audience's members (pinned ones). */
-  async function memberIds(audienceId: string): Promise<string[]> {
-    const target = await trustedAudience(audienceId)
+  /**
+   * The pinned people of an owned audience: `listed` in the signed
+   * statement, and `granted` when the server holds their key for every
+   * readable epoch. Either can be missing after a failed or interrupted
+   * write, or after the server took grants back (4.9).
+   */
+  async function members(audienceId: string) {
+    const wire = (await fetchAudiences()).find((item) => item.id === audienceId)
+    const target = wire && verify(wire)
+    if (!wire || !target)
+      throw new StoreError('audience not found or not trusted', 404)
     if (!target.owned) throw new StoreError('only the owner lists members', 403)
-    return Object.keys(vault().contacts ?? {}).filter((id) => {
-      const memberId = accountId(sodium, id)
-      return target.statement.members.some((m) => sameBytes(m.userId, memberId))
-    })
+    const epochs = target.statement.readableEpochs.map(String)
+    return Object.keys(vault().contacts ?? {})
+      .map((personId) => {
+        const memberId = accountId(sodium, personId)
+        const held = new Set(
+          wire.members
+            .filter((m) => m.memberId === personId)
+            .map((m) => m.epoch),
+        )
+        return {
+          id: personId,
+          listed: target.statement.members.some((m) =>
+            sameBytes(m.userId, memberId),
+          ),
+          granted: epochs.every((epoch) => held.has(epoch)),
+        }
+      })
+      .filter((m) => m.listed || m.granted)
   }
 
   /**
@@ -748,22 +770,34 @@ export function createStore(deps: StoreDeps) {
     const others = target.statement.members.filter(
       (m) => !sameBytes(m.userId, memberId),
     )
-    const statement: AudienceStatement = {
-      ...target.statement,
-      version: target.statement.version + 1n,
-      members: [...others, member],
-    }
-    await call(`/audiences/${audienceId}`, {
-      method: 'PUT',
-      body: {
-        expectedVersion: target.statement.version.toString(),
-        ...wireStatement(statement),
-      },
-    })
-    deps.checkpoints.raise(
-      checkpointKey('audience', audienceId),
-      statement.version,
+    // Already listed with these keys (a grant is being sent again): the
+    // signed statement stays as it is.
+    const listed = target.statement.members.some(
+      (m) =>
+        sameBytes(m.userId, memberId) &&
+        sameBytes(m.signingFingerprint, member.signingFingerprint) &&
+        sameBytes(m.receivingFingerprint, member.receivingFingerprint),
     )
+    const statement: AudienceStatement = listed
+      ? target.statement
+      : {
+          ...target.statement,
+          version: target.statement.version + 1n,
+          members: [...others, member],
+        }
+    if (!listed) {
+      await call(`/audiences/${audienceId}`, {
+        method: 'PUT',
+        body: {
+          expectedVersion: target.statement.version.toString(),
+          ...wireStatement(statement),
+        },
+      })
+      deps.checkpoints.raise(
+        checkpointKey('audience', audienceId),
+        statement.version,
+      )
+    }
     for (const epoch of statement.readableEpochs) {
       const key = target.keys.get(epoch)
       if (!key) throw new StoreError('the audience key is missing')
@@ -803,7 +837,7 @@ export function createStore(deps: StoreDeps) {
     writeItems,
     addMember,
     removeMember,
-    memberIds,
+    members,
     pinContact,
   }
 }

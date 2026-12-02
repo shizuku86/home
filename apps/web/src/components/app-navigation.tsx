@@ -8,6 +8,7 @@ import {
   Package,
   Plus,
   ShieldCheck,
+  UserRound,
   Users,
   Utensils,
 } from 'lucide-react'
@@ -22,6 +23,7 @@ const destinations = [
   { to: '/sleep', label: '睡眠DB', icon: Moon },
   { to: '/meals', label: '食事・自炊', icon: Utensils },
   { to: '/items', label: '日用品・食品', icon: Package },
+  { to: '/settings/profile', label: 'プロフィール', icon: UserRound },
   { to: '/settings/cloudflare', label: 'Cloudflare利用状況', icon: Cloud },
   { to: '/settings/security', label: 'セキュリティ設定', icon: ShieldCheck },
 ] as const

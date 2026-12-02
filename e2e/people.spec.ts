@@ -14,7 +14,13 @@ const email = 'me@example.invalid'
 const password = 'correct horse battery staple'
 const me = 'me'
 
-type Person = { id: string; name: string; following: string; follower: string }
+type Person = {
+  id: string
+  name: string
+  following: string
+  follower: string
+  bio?: string
+}
 
 async function account(id: string, unlock: string) {
   const sodium = await loadSodium()
@@ -99,9 +105,18 @@ async function open(page: Page) {
 
 test('follows someone, keeping their keys as first seen', async ({ page }) => {
   const server = await mockServer(page, [
-    { id: 'friend', name: 'Friend', following: 'none', follower: 'none' },
+    {
+      id: 'friend',
+      name: 'Friend',
+      following: 'none',
+      follower: 'none',
+      bio: 'ミステリーをよく読みます',
+    },
   ])
   await open(page)
+  await expect(page.getByTestId('person-bio')).toHaveText(
+    'ミステリーをよく読みます',
+  )
   const row = page.getByTestId('person').filter({ hasText: 'Friend' })
   await row.getByRole('button', { name: 'フォローする' }).click()
   await expect(

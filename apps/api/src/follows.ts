@@ -4,6 +4,7 @@ import type { Context } from 'hono'
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
 import { currentKey } from './keys'
+import { iconUrl } from './profiles'
 
 // Follows (docs/e2ee-design.md 4.9). Someone asks to follow; the person
 // followed accepts or refuses. Only accepted followers may be given the
@@ -80,6 +81,9 @@ followsApp.openapi(
             z.object({
               id: z.string(),
               name: z.string(),
+              /** Their self-introduction; empty if none (profiles.ts). */
+              bio: z.string(),
+              iconUrl: z.string().nullable(),
               /** Whether I follow them. */
               following: relation,
               /** Whether they follow me. */
@@ -95,8 +99,10 @@ followsApp.openapi(
   async (c) => {
     const me = c.get('followUserId')
     const { results } = await c.env.DB.prepare(
-      `SELECT u.id, u.name, mine.status AS following, theirs.status AS follower
+      `SELECT u.id, u.name, mine.status AS following, theirs.status AS follower,
+        p.bio, p.icon_type, p.icon_version
       FROM user u
+      LEFT JOIN profile p ON p.user_id = u.id
       LEFT JOIN follow mine ON mine.follower_id = ?1 AND mine.followee_id = u.id
       LEFT JOIN follow theirs
         ON theirs.follower_id = u.id AND theirs.followee_id = ?1
@@ -108,12 +114,17 @@ followsApp.openapi(
         name: string
         following: number | null
         follower: number | null
+        bio: string | null
+        icon_type: string | null
+        icon_version: number | null
       }>()
     return c.json(
       {
         people: results.map((row) => ({
           id: row.id,
           name: row.name,
+          bio: row.bio ?? '',
+          iconUrl: iconUrl(c.env, row.id, row),
           following: statusName(row.following),
           follower: statusName(row.follower),
         })),

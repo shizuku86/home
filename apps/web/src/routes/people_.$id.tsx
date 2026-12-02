@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
+import { Avatar } from '#/components/avatar'
 import { BackLink } from '#/components/back-link'
 import { BookList } from '#/components/book-list'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
@@ -76,9 +77,10 @@ function Books() {
   const store = keyring.store
   const viewer = keyring.authUserId ?? ''
   // What this tab read before shows at once; a fresh copy follows.
-  const [name, setName] = useState(
-    () => cachedPeople(viewer)?.find((p) => p.id === id)?.name,
+  const [person, setPerson] = useState(() =>
+    cachedPeople(viewer)?.find((p) => p.id === id),
   )
+  const name = person?.name
   const [shelf, setShelf] = useState<ShelfBook[] | null | undefined>(() =>
     cachedShelf(viewer, id),
   )
@@ -89,7 +91,7 @@ function Books() {
     let current = true
     loadPeople(viewer)
       .then((people) => {
-        if (current) setName(people.find((p) => p.id === id)?.name ?? '')
+        if (current) setPerson(people.find((p) => p.id === id))
       })
       .catch(() => undefined)
     loadShelves(store, viewer, [id])
@@ -108,9 +110,28 @@ function Books() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {name ? `${name}さんの本棚` : '本棚'}
-      </h1>
+      <div className="flex items-start gap-4">
+        {person && (
+          <Avatar
+            className="size-14 text-xl"
+            name={person.name}
+            url={person.iconUrl}
+          />
+        )}
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {name ? `${name}さんの本棚` : '本棚'}
+          </h1>
+          {person?.bio && (
+            <p
+              className="mt-1 text-sm whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]"
+              data-testid="shelf-owner-bio"
+            >
+              {person.bio}
+            </p>
+          )}
+        </div>
+      </div>
       {message ? (
         <p role="alert" className="mt-6 text-sm text-destructive">
           {message}

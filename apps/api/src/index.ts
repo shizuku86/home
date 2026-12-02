@@ -18,6 +18,7 @@ import { getCloudflareUsage } from './cloudflare-usage'
 import { trustedOrigins } from './origins'
 import { loginSchemeApp } from './login-scheme'
 import { photosApp } from './record-photos'
+import { profilesApp } from './profiles'
 import type { PhotoBindings } from './record-photos'
 
 type Bindings = PhotoBindings
@@ -86,6 +87,7 @@ app.route('/api/v1/sealed-items', sealedItemsApp)
 app.route('/api/v1/meals', mealsApp)
 app.route('/api/v1/cooking', cookingApp)
 app.route('/api/v1/photos', photosApp)
+app.route('/api/v1/profiles', profilesApp)
 
 const healthRoute = createRoute({
   method: 'get',

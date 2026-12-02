@@ -3,11 +3,10 @@ import {
   dropTrailingSeparator,
   normalizeBookText,
   normalizeLabelNumber,
-} from '../../shared/book-metadata'
+} from './book-metadata'
 
-import type { SeriesHint } from './book-lookup'
+import type { SeriesHint, SeriesSuggestion } from './book-series'
 import { kanjiNumber } from './book-series'
-import type { SeriesSuggestion } from './book-series'
 
 /**
  * Free, rule-based series inference from openBD and NDL Search clues.

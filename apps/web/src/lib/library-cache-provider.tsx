@@ -1,8 +1,16 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { apiOrigin, authClient } from './auth-client'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { authClient } from './auth-client'
 import { createLibraryCache } from './library-cache'
+import { booksFetch, useSealedLibrary } from './sealed-library'
 import { useSessionSettled } from './session-check'
-import { clearStored, readStored, writeStored } from './stored'
+import { clearStored, readStored, removeStored, writeStored } from './stored'
 import type { Book } from './library-cache'
 
 const LibraryCacheContext = createContext<ReturnType<
@@ -40,16 +48,26 @@ export function LibraryCacheProvider({
     if (settled && !session.data && !session.error) clearStored()
   }, [settled, session.data, session.error])
   const owner = userId ?? lastUser
+  const { mode } = useSealedLibrary()
+  // An encrypted library is never kept in the browser's storage in
+  // plaintext (docs/e2ee-design.md 7.5): it is read again on each visit.
+  const plain = mode === 'plain' || mode === 'checking'
+  const locked = useRef(mode === 'sealed-locked')
+  locked.current = mode === 'sealed-locked'
+  useEffect(() => {
+    if (plain || !owner) return
+    removeStored('local', `books:${owner}`)
+    removeStored('local', `book-suggestions:${owner}`)
+  }, [plain, owner])
   const cache = useMemo(() => {
     // The list from the last visit shows at once on coming back; the
     // fresh one replaces it when it arrives.
-    const key = mounted && owner ? `books:${owner}` : undefined
+    const key = mounted && owner && plain ? `books:${owner}` : undefined
     return createLibraryCache<Book[]>(
       async () => {
         if (!userId || !sessionId) throw new Error('Unauthorized')
-        const response = await fetch(`${apiOrigin}/api/v1/books`, {
-          credentials: 'include',
-        })
+        if (locked.current) throw new Error('The keys are locked')
+        const response = await booksFetch('')
         if (!response.ok) throw new Error('Failed to load books')
         return response.json() as Promise<Book[]>
       },
@@ -60,7 +78,7 @@ export function LibraryCacheProvider({
         },
       },
     )
-  }, [mounted, owner, userId, sessionId])
+  }, [mounted, owner, userId, sessionId, plain, mode === 'sealed'])
   return (
     <LibraryCacheContext.Provider value={cache}>
       {children}

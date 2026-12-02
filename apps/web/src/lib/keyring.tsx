@@ -12,6 +12,7 @@ import type {
   BundleSecrets,
   Checkpoint,
   Sodium,
+  Store,
   UnlockedAccount,
   WireAccount,
   WireBundle,
@@ -86,6 +87,11 @@ interface Keyring {
   changePassword: (newPassword: string) => Promise<void>
   prepareNewRecoveryKey: () => Promise<PendingSecret>
   setHolding: (hold: boolean) => Promise<void>
+  /**
+   * The encrypted store (docs/e2ee-design.md stage 3) while unlocked: the
+   * audiences and items this user owns or shares in.
+   */
+  store?: Store
 }
 
 const KeyringContext = createContext<Keyring | null>(null)
@@ -134,6 +140,31 @@ function readCheckpoint(authUserId: string) {
   }
 }
 
+/** The store's checkpoints (8.5), kept like the keyring's own. */
+const storeCheckpoints: E2eeModule.CheckpointStore = {
+  get: (key) => {
+    try {
+      return BigInt(
+        window.localStorage.getItem(STORE_CHECKPOINT_PREFIX + key) ?? '0',
+      )
+    } catch {
+      return 0n
+    }
+  },
+  raise: (key, value) => {
+    try {
+      if (value > storeCheckpoints.get(key))
+        window.localStorage.setItem(
+          STORE_CHECKPOINT_PREFIX + key,
+          value.toString(),
+        )
+    } catch {
+      // Storage blocked: this device simply cannot detect rollbacks.
+    }
+  },
+}
+const STORE_CHECKPOINT_PREFIX = 'shizuku86-e2ee-store:'
+
 function writeCheckpoint(
   authUserId: string,
   value: { keyVersion: string; vaultVersion: string },
@@ -158,6 +189,9 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
   const [fingerprint, setFingerprint] = useState<string>()
   const [holding, setHoldingState] = useState(false)
   const [vault, setVault] = useState<VaultContents>()
+  // The newest vault, for the store, which reads it right after a change.
+  const latestVault = useRef<VaultContents | undefined>(undefined)
+  const [store, setStore] = useState<Store>()
   const secrets = useRef<BundleSecrets | undefined>(undefined)
   const vaultVersion = useRef(0n)
   const lockTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -192,6 +226,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
 
   const lock = useCallback(() => {
     secrets.current = undefined
+    latestVault.current = undefined
     setVault(undefined)
     clearTimeout(lockTimer.current)
     setStatus((current) => (current === 'unlocked' ? 'locked' : current))
@@ -201,6 +236,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     (next: BundleSecrets, version: bigint, contents: VaultContents) => {
       secrets.current = next
       vaultVersion.current = version
+      latestVault.current = contents
       setVault(contents)
       remember(next.keyVersion, version)
       setError(undefined)
@@ -512,6 +548,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         remember(held.keyVersion, current.vaultVersion)
         const next = change(structuredClone(current.vault))
         if (!next) {
+          if (secrets.current === held) latestVault.current = current.vault
           setVault(current.vault)
           return current.vault
         }
@@ -540,6 +577,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         const version = BigInt(sealed.version)
         if (secrets.current === held) {
           vaultVersion.current = version
+          latestVault.current = next
           setVault(next)
         }
         remember(held.keyVersion, version)
@@ -582,6 +620,61 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     [authUserId, ensureCurrent],
   )
 
+  // One store per unlock; dropped with the keys.
+  const unlocked = status === 'unlocked'
+  useEffect(() => {
+    const held = secrets.current
+    if (!unlocked || !held || !authUserId || !account) {
+      setStore(undefined)
+      return
+    }
+    let current = true
+    const user = authUserId
+    void loadCrypto().then(({ e2ee, sodium }) => {
+      if (!current || secrets.current !== held) return
+      setStore(
+        e2ee.createStore({
+          sodium,
+          authUserId: user,
+          secrets: held,
+          signingPublicKey: account.signingPublicKey,
+          readVault: () => {
+            if (secrets.current !== held || !latestVault.current)
+              throw new KeyringError('先に鍵を開いてください。')
+            return latestVault.current
+          },
+          updateVault,
+          checkpoints: storeCheckpoints,
+          transport: {
+            request: async (path, init = {}) => {
+              if (secrets.current !== held)
+                throw new KeyringError('先に鍵を開いてください。')
+              const method = init.method ?? 'GET'
+              const response = await fetch(`${apiOrigin}/api/v1${path}`, {
+                method,
+                credentials: 'include',
+                headers: {
+                  'Content-Type': 'application/json',
+                  ...(method === 'GET' ? {} : { 'X-Expected-User': user }),
+                },
+                ...(init.body === undefined
+                  ? {}
+                  : { body: JSON.stringify(init.body) }),
+              })
+              return {
+                status: response.status,
+                json: await response.json().catch(() => null),
+              }
+            },
+          },
+        }),
+      )
+    })
+    return () => {
+      current = false
+    }
+  }, [unlocked, authUserId, account, updateVault])
+
   const value = useMemo<Keyring>(
     () => ({
       status,
@@ -601,6 +694,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       changePassword,
       prepareNewRecoveryKey,
       setHolding,
+      store,
     }),
     [
       status,
@@ -619,6 +713,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       changePassword,
       prepareNewRecoveryKey,
       setHolding,
+      store,
     ],
   )
   return (

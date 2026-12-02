@@ -140,6 +140,23 @@ export interface StoredItem {
   json: string
 }
 
+/** One item to write (see `writeItems`). */
+export interface ItemWrite {
+  kind: ItemRow['kind']
+  /** Omitted for a new item. */
+  id?: string
+  /** The content; undefined writes the item's tombstone. */
+  json?: string
+  /**
+   * The version this write replaces (0 for an item that must not exist
+   * yet); StoreConflict when it is not the stored one.
+   */
+  expectedVersion?: bigint
+}
+
+/** The most items one request writes (`MAX_BATCH` of the API). */
+export const MAX_WRITE_BATCH = 20
+
 export interface AudienceContent {
   items: StoredItem[]
   /**
@@ -456,61 +473,113 @@ export function createStore(deps: StoreDeps) {
    * item and the audience's index change together. Throws StoreConflict
    * when either changed since it was read.
    */
-  async function writeItem(input: {
-    audienceId: string
-    kind: ItemRow['kind']
-    id?: string
-    json?: string
-  }): Promise<string> {
-    const target = await trustedAudience(input.audienceId)
+  async function writeItem(input: ItemWrite & { audienceId: string }) {
+    const [id] = await writeItems(input.audienceId, [input])
+    return id as string
+  }
+
+  /**
+   * Writes items of one audience this user owns, `MAX_WRITE_BATCH` at a
+   * time: each group and the audience's index change together, or not at
+   * all. Returns the item IDs in order. Throws StoreConflict when the index
+   * or an item changed since it was read, or an item is not at its
+   * `expectedVersion`; groups written before that stay written.
+   */
+  async function writeItems(
+    audienceId: string,
+    writes: ItemWrite[],
+  ): Promise<string[]> {
+    const ids = writes.map((w) => w.id ?? uuidString(newId(sodium)))
+    if (new Set(ids).size !== ids.length)
+      throw new StoreError('an item is written twice', 400)
+    const target = await trustedAudience(audienceId)
     if (!target.owned) throw new StoreError('only the owner writes', 403)
+    for (let start = 0; start < writes.length; start += MAX_WRITE_BATCH) {
+      await writeGroup(
+        target,
+        writes.slice(start, start + MAX_WRITE_BATCH),
+        ids.slice(start, start + MAX_WRITE_BATCH),
+      )
+    }
+    return ids
+  }
+
+  async function writeGroup(
+    target: Audience,
+    writes: ItemWrite[],
+    ids: string[],
+  ) {
     const epoch = target.statement.writeEpoch
     const content = await call<{ indexes: WireIndex[]; items: WireItem[] }>(
-      `/audiences/${input.audienceId}/content`,
+      `/audiences/${target.id}/content?only=${ids.join(',')}`,
     )
     const read = readEpoch(target, epoch, content)
     if (!read) throw new StoreError('the audience key is missing')
-    const itemId = input.id ?? uuidString(newId(sodium))
-    const idBytes = uuidBytes(itemId)
-    const entry = read.entries.find((e) => sameBytes(e.itemId, idBytes))
-    const current = read.rows.find((row) => sameBytes(row.itemId, idBytes))
-    // Write from the version the owner's own index lists, never from an
-    // unlisted or altered row.
-    if (
-      entry &&
-      (!current ||
-        current.version !== entry.itemVersion ||
-        !sameBytes(itemRowHash(sodium, current), entry.rowHash))
-    )
-      throw new CryptoFormatError('stored item does not match the index')
-    if (!entry && input.id) throw new StoreError('item not found', 404)
-    if (entry?.state === ItemState.deleted)
-      throw new StoreError('a deleted item stays deleted', 409)
-    const version = (entry?.itemVersion ?? 0n) + 1n
-    const deleting = input.json === undefined
-    const row = sealItem(
-      sodium,
-      read.key,
-      {
-        itemId: idBytes,
-        ownerId: me,
-        kind: input.kind,
-        state: deleting ? ItemState.deleted : ItemState.live,
-        audienceId: target.statement.audienceId,
-        epoch,
-        version,
-      },
-      input.json ?? '',
-    )
-    const entries = [
-      ...read.entries.filter((e) => !sameBytes(e.itemId, idBytes)),
-      {
-        itemId: idBytes,
-        itemVersion: version,
-        state: row.state,
-        rowHash: itemRowHash(sodium, row),
-      },
-    ]
+    let entries = read.entries
+    const items = writes.map((input, i) => {
+      const itemId = ids[i] as string
+      const idBytes = uuidBytes(itemId)
+      const entry = read.entries.find((e) => sameBytes(e.itemId, idBytes))
+      const current = read.rows.find((row) => sameBytes(row.itemId, idBytes))
+      // Write from the version the owner's own index lists, never from an
+      // unlisted or altered row.
+      if (
+        entry &&
+        (!current ||
+          current.version !== entry.itemVersion ||
+          !sameBytes(itemRowHash(sodium, current), entry.rowHash))
+      )
+        throw new CryptoFormatError('stored item does not match the index')
+      if (!entry && input.id && input.expectedVersion === undefined)
+        throw new StoreError('item not found', 404)
+      if (
+        input.expectedVersion !== undefined &&
+        input.expectedVersion !== (entry?.itemVersion ?? 0n)
+      )
+        throw new StoreConflict('the item changed since it was read', 409)
+      if (entry?.state === ItemState.deleted)
+        throw new StoreError('a deleted item stays deleted', 409)
+      const version = (entry?.itemVersion ?? 0n) + 1n
+      const row = sealItem(
+        sodium,
+        read.key,
+        {
+          itemId: idBytes,
+          ownerId: me,
+          kind: input.kind,
+          state: input.json === undefined ? ItemState.deleted : ItemState.live,
+          audienceId: target.statement.audienceId,
+          epoch,
+          version,
+        },
+        input.json ?? '',
+      )
+      entries = [
+        ...entries.filter((e) => !sameBytes(e.itemId, idBytes)),
+        {
+          itemId: idBytes,
+          itemVersion: version,
+          state: row.state,
+          rowHash: itemRowHash(sodium, row),
+        },
+      ]
+      return {
+        id: itemId,
+        expectedVersion: (version - 1n).toString(),
+        item: {
+          kind: row.kind,
+          audienceId: target.id,
+          epoch: epoch.toString(),
+          version: version.toString(),
+          state: row.state,
+          contentId: toBase64(sodium, row.contentId),
+          wrapNonce: toBase64(sodium, row.wrapNonce),
+          wrappedDataKey: toBase64(sodium, row.wrappedDataKey),
+          contentNonce: toBase64(sodium, row.contentNonce),
+          ciphertext: toBase64(sodium, row.ciphertext),
+        },
+      }
+    })
     const indexVersion = read.indexVersion + 1n
     const index = sealIndex(
       sodium,
@@ -524,22 +593,10 @@ export function createStore(deps: StoreDeps) {
       },
       entries,
     )
-    await call(`/sealed-items/${itemId}`, {
+    await call('/sealed-items', {
       method: 'PUT',
       body: {
-        expectedVersion: (version - 1n).toString(),
-        item: {
-          kind: row.kind,
-          audienceId: input.audienceId,
-          epoch: epoch.toString(),
-          version: version.toString(),
-          state: row.state,
-          contentId: toBase64(sodium, row.contentId),
-          wrapNonce: toBase64(sodium, row.wrapNonce),
-          wrappedDataKey: toBase64(sodium, row.wrappedDataKey),
-          contentNonce: toBase64(sodium, row.contentNonce),
-          ciphertext: toBase64(sodium, row.ciphertext),
-        },
+        items,
         index: {
           epoch: epoch.toString(),
           expectedVersion: read.indexVersion.toString(),
@@ -551,10 +608,9 @@ export function createStore(deps: StoreDeps) {
       },
     })
     deps.checkpoints.raise(
-      checkpointKey('index', input.audienceId, String(epoch)),
+      checkpointKey('index', target.id, String(epoch)),
       indexVersion,
     )
-    return itemId
   }
 
   /**
@@ -642,6 +698,7 @@ export function createStore(deps: StoreDeps) {
     privateAudience,
     readAudience,
     writeItem,
+    writeItems,
     addMember,
   }
 }

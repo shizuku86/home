@@ -6,6 +6,7 @@ import { SiteFooter } from '../components/site-footer'
 import { apiOrigin } from '../lib/auth-client'
 import { KeyringProvider } from '../lib/keyring'
 import { LibraryCacheProvider } from '../lib/library-cache-provider'
+import { SealedLibraryProvider } from '../lib/sealed-library'
 
 import appCss from '../styles.css?url'
 
@@ -47,11 +48,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <LibraryCacheProvider>
-          <KeyringProvider>
-            <AppNavigation>{children}</AppNavigation>
-          </KeyringProvider>
-        </LibraryCacheProvider>
+        <KeyringProvider>
+          <SealedLibraryProvider>
+            <LibraryCacheProvider>
+              <AppNavigation>{children}</AppNavigation>
+            </LibraryCacheProvider>
+          </SealedLibraryProvider>
+        </KeyringProvider>
         <SiteFooter />
         <Scripts />
       </body>

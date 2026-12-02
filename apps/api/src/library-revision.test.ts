@@ -90,8 +90,10 @@ describe('library ETag', () => {
     )
     expect(response.status).toBe(304)
     expect(await response.text()).toBe('')
-    // Only the revision was read, none of the books.
+    // Only whether the library moved and the revision were read, none of
+    // the books.
     expect(db.ran.map((item) => item.sql)).toEqual([
+      expect.stringContaining('FROM library_sealed'),
       expect.stringContaining('FROM library_revision'),
     ])
   })

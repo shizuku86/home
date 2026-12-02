@@ -1,4 +1,5 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import type { Context } from 'hono'
 
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
@@ -37,6 +38,8 @@ const id = z
 // D1 stores at most about 2 MB per value.
 const MAX_CIPHERTEXT = 1_000_000
 const MAX_INDEX = 1_900_000
+/** The most items one request writes: D1 runs each as two statements. */
+export const MAX_BATCH = 20
 
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
   content: { 'application/json': { schema } },
@@ -400,7 +403,20 @@ audiencesApp.openapi(
   createRoute({
     method: 'get',
     path: '/{id}/content',
-    request: { params: z.object({ id }) },
+    request: {
+      params: z.object({ id }),
+      query: z.object({
+        /**
+         * Only these items (comma-separated), with every index: what a
+         * write needs, without the whole audience.
+         */
+        only: z
+          .string()
+          .optional()
+          .transform((v) => (v === undefined ? undefined : v.split(',')))
+          .pipe(z.array(id).min(1).max(MAX_BATCH).optional()),
+      }),
+    },
     responses: {
       200: json(
         z.object({
@@ -438,6 +454,7 @@ audiencesApp.openapi(
   async (c) => {
     const me = c.get('sealedUserId')
     const audienceId = c.req.valid('param').id
+    const { only } = c.req.valid('query')
     const audience = await c.env.DB.prepare(
       `SELECT owner_id, readable_epochs FROM audience WHERE id = ?`,
     )
@@ -464,8 +481,14 @@ audiencesApp.openapi(
       c.env.DB.prepare(
         `SELECT id, owner_id, kind, audience_id, epoch, version, state,
           content_id, wrap_nonce, wrapped_data_key, content_nonce, ciphertext
-        FROM sealed_item WHERE audience_id = ? AND epoch IN (${marks})`,
-      ).bind(audienceId, ...epochs),
+        FROM sealed_item WHERE audience_id = ? AND epoch IN (${marks})
+          AND (? IS NULL OR id IN (SELECT value FROM json_each(?)))`,
+      ).bind(
+        audienceId,
+        ...epochs,
+        only ? 1 : null,
+        JSON.stringify(only ?? []),
+      ),
     ])
     return c.json(
       {
@@ -502,6 +525,131 @@ const guard = (db: D1Database) =>
     `INSERT INTO write_guard (must_change) SELECT NULL WHERE changes() = 0`,
   )
 
+type ItemWrite = {
+  id: string
+  expectedVersion: string
+  item: z.infer<typeof sealedRow>
+}
+
+/**
+ * Writes items of one audience and that audience's index in one batch: every
+ * item and the index change from the versions the browser read, or nothing
+ * changes (5.1.1).
+ */
+async function writeSealed(
+  db: D1Database,
+  me: string,
+  writes: ItemWrite[],
+  index: z.infer<typeof sealedIndex>,
+) {
+  const [first] = writes
+  // Versions only go up by one, from the version the browser read; the
+  // index is the one of the audience and epoch the items are written in.
+  if (
+    writes.length === 0 ||
+    new Set(writes.map((w) => w.id)).size !== writes.length ||
+    BigInt(index.version) !== BigInt(index.expectedVersion) + 1n ||
+    writes.some(
+      ({ expectedVersion, item }) =>
+        BigInt(item.version) !== BigInt(expectedVersion) + 1n ||
+        item.epoch !== index.epoch ||
+        item.audienceId !== first.item.audienceId,
+    )
+  )
+    return 'invalid' as const
+  const audienceId = first.item.audienceId
+  const now = Date.now()
+  // The owner writes only in the audience's current write epoch (8.5).
+  const writable = `EXISTS (SELECT 1 FROM audience WHERE id = ? AND owner_id = ?
+    AND write_epoch = ?)`
+  const placement = [audienceId, me, Number(index.epoch)]
+  const statements = writes.flatMap(({ id: itemId, expectedVersion, item }) => {
+    const columns = [
+      Number(item.epoch),
+      Number(item.version),
+      item.state,
+      item.contentId,
+      item.wrapNonce,
+      item.wrappedDataKey,
+      item.contentNonce,
+      item.ciphertext,
+      now,
+    ]
+    const statement =
+      expectedVersion === '0'
+        ? db
+            .prepare(
+              `INSERT INTO sealed_item (id, owner_id, kind, audience_id, epoch,
+                version, state, content_id, wrap_nonce, wrapped_data_key,
+                content_nonce, ciphertext, updated_at)
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${writable}`,
+            )
+            .bind(itemId, me, item.kind, audienceId, ...columns, ...placement)
+        : db
+            .prepare(
+              // A tombstone stays deleted (A.6): only live items change.
+              `UPDATE sealed_item SET epoch = ?, version = ?, state = ?,
+                content_id = ?, wrap_nonce = ?, wrapped_data_key = ?,
+                content_nonce = ?, ciphertext = ?, updated_at = ?
+              WHERE id = ? AND owner_id = ? AND kind = ? AND audience_id = ?
+                AND version = ? AND state = 1 AND ${writable}`,
+            )
+            .bind(
+              ...columns,
+              itemId,
+              me,
+              item.kind,
+              audienceId,
+              Number(expectedVersion),
+              ...placement,
+            )
+    return [statement, guard(db)]
+  })
+  const indexColumns = [
+    Number(index.version),
+    index.nonce,
+    index.body,
+    index.signature,
+    now,
+  ]
+  const writeIndex =
+    index.expectedVersion === '0'
+      ? db
+          .prepare(
+            `INSERT INTO owner_index (version, nonce, body, signature,
+              updated_at, audience_id, epoch)
+            SELECT ?, ?, ?, ?, ?, ?, ? WHERE ${writable}`,
+          )
+          .bind(...indexColumns, audienceId, Number(index.epoch), ...placement)
+      : db
+          .prepare(
+            `UPDATE owner_index SET version = ?, nonce = ?, body = ?,
+              signature = ?, updated_at = ?
+            WHERE audience_id = ? AND epoch = ? AND version = ?
+              AND ${writable}`,
+          )
+          .bind(
+            ...indexColumns,
+            audienceId,
+            Number(index.epoch),
+            Number(index.expectedVersion),
+            ...placement,
+          )
+  try {
+    await db.batch([...statements, writeIndex, guard(db)])
+  } catch {
+    return 'conflict' as const
+  }
+  return 'ok' as const
+}
+
+function answer(c: Context<Env>, result: 'ok' | 'invalid' | 'conflict') {
+  if (result === 'invalid') return c.json({ error: 'Invalid request' }, 400)
+  if (result === 'conflict')
+    return c.json({ error: 'An item or the index changed; read it again' }, 409)
+  return c.json({ ok: true as const }, 200)
+}
+
 sealedItemsApp.openapi(
   createRoute({
     method: 'put',
@@ -521,109 +669,47 @@ sealedItemsApp.openapi(
     responses: { 200: ok, ...errors },
   }),
   async (c) => {
-    const me = c.get('sealedUserId')
-    const itemId = c.req.valid('param').id
     const { expectedVersion, item, index } = c.req.valid('json')
-    const db = c.env.DB
-    // Versions only go up by one, from the version the browser read; the
-    // index is the one of the epoch the item is written in.
-    if (
-      BigInt(item.version) !== BigInt(expectedVersion) + 1n ||
-      BigInt(index.version) !== BigInt(index.expectedVersion) + 1n ||
-      index.epoch !== item.epoch
+    return answer(
+      c,
+      await writeSealed(
+        c.env.DB,
+        c.get('sealedUserId'),
+        [{ id: c.req.valid('param').id, expectedVersion, item }],
+        index,
+      ),
     )
-      return c.json({ error: 'Invalid request' }, 400)
-    const now = Date.now()
-    // The owner writes only in the audience's current write epoch (8.5).
-    const writable = `EXISTS (SELECT 1 FROM audience WHERE id = ? AND owner_id = ?
-      AND write_epoch = ?)`
-    const placement = [item.audienceId, me, Number(item.epoch)]
-    const columns = [
-      Number(item.epoch),
-      Number(item.version),
-      item.state,
-      item.contentId,
-      item.wrapNonce,
-      item.wrappedDataKey,
-      item.contentNonce,
-      item.ciphertext,
-      now,
-    ]
-    const writeItem =
-      expectedVersion === '0'
-        ? db
-            .prepare(
-              `INSERT INTO sealed_item (id, owner_id, kind, audience_id, epoch,
-                version, state, content_id, wrap_nonce, wrapped_data_key,
-                content_nonce, ciphertext, updated_at)
-              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE ${writable}`,
-            )
-            .bind(
-              itemId,
-              me,
-              item.kind,
-              item.audienceId,
-              ...columns,
-              ...placement,
-            )
-        : db
-            .prepare(
-              // A tombstone stays deleted (A.6): only live items change.
-              `UPDATE sealed_item SET epoch = ?, version = ?, state = ?,
-                content_id = ?, wrap_nonce = ?, wrapped_data_key = ?,
-                content_nonce = ?, ciphertext = ?, updated_at = ?
-              WHERE id = ? AND owner_id = ? AND kind = ? AND audience_id = ?
-                AND version = ? AND state = 1 AND ${writable}`,
-            )
-            .bind(
-              ...columns,
-              itemId,
-              me,
-              item.kind,
-              item.audienceId,
-              Number(expectedVersion),
-              ...placement,
-            )
-    const indexColumns = [
-      Number(index.version),
-      index.nonce,
-      index.body,
-      index.signature,
-      now,
-    ]
-    const writeIndex =
-      index.expectedVersion === '0'
-        ? db
-            .prepare(
-              `INSERT INTO owner_index (version, nonce, body, signature,
-                updated_at, audience_id, epoch)
-              SELECT ?, ?, ?, ?, ?, ?, ? WHERE ${writable}`,
-            )
-            .bind(
-              ...indexColumns,
-              item.audienceId,
-              Number(index.epoch),
-              ...placement,
-            )
-        : db
-            .prepare(
-              `UPDATE owner_index SET version = ?, nonce = ?, body = ?,
-                signature = ?, updated_at = ?
-              WHERE audience_id = ? AND epoch = ? AND version = ?
-                AND ${writable}`,
-            )
-            .bind(
-              ...indexColumns,
-              item.audienceId,
-              Number(index.epoch),
-              Number(index.expectedVersion),
-              ...placement,
-            )
-    try {
-      await db.batch([writeItem, guard(db), writeIndex, guard(db)])
-    } catch {
-      return c.json({ error: 'The item or index changed; read it again' }, 409)
-    }
-    return c.json({ ok: true as const }, 200)
+  },
+)
+
+sealedItemsApp.openapi(
+  createRoute({
+    method: 'put',
+    path: '/',
+    request: {
+      ...body(
+        z
+          .object({
+            items: z
+              .array(
+                z
+                  .object({ id, expectedVersion: decimal, item: sealedRow })
+                  .strict(),
+              )
+              .min(1)
+              .max(MAX_BATCH),
+            index: sealedIndex,
+          })
+          .strict(),
+      ),
+    },
+    responses: { 200: ok, ...errors },
+  }),
+  async (c) => {
+    const { items, index } = c.req.valid('json')
+    return answer(
+      c,
+      await writeSealed(c.env.DB, c.get('sealedUserId'), items, index),
+    )
   },
 )

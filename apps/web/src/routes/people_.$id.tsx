@@ -5,7 +5,7 @@ import { BookList } from '#/components/book-list'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
-import { parseBookListView } from '#/lib/book-list'
+import { parseBookListView, sharedView } from '#/lib/book-list'
 import type { BookListView } from '#/lib/book-list'
 import {
   cachedPeople,
@@ -27,10 +27,12 @@ import {
 export const Route = createFileRoute('/people_/$id')({
   component: Shelf,
   validateSearch: (search: Record<string, unknown>): BookListView =>
-    parseBookListView(search, {
-      statuses: readingStatuses,
-      genres: bookGenres,
-    }),
+    sharedView(
+      parseBookListView(search, {
+        statuses: readingStatuses,
+        genres: bookGenres,
+      }),
+    ),
 })
 
 function Shelf() {

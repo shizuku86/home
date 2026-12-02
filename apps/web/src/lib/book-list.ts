@@ -490,6 +490,24 @@ export function parseBookListView(
   }
 }
 
+/**
+ * The view of someone else's shelf: the filters and sorts about the owner's
+ * copies (places, prices, covers, Amazon, 更新順) are dropped, as a shelf
+ * has none of that, even when an old or edited URL carries them.
+ */
+export function sharedView(view: BookListView): BookListView {
+  const {
+    location: _location,
+    unplaced: _unplaced,
+    condition: _condition,
+    price: _price,
+    cover: _cover,
+    amazon: _amazon,
+    ...kept
+  } = view
+  return kept.sort === 'updated' ? { ...kept, sort: undefined } : kept
+}
+
 /** Scores of a set of books: one shared value, or the spread of several. */
 export type RatingSummary =
   | { kind: 'same'; value: number; rated: number }

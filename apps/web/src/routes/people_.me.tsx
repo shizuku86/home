@@ -7,7 +7,7 @@ import { BookList } from '#/components/book-list'
 import { Button } from '#/components/ui/button'
 import { useKeyring } from '#/lib/keyring'
 import { useSealedLibrary } from '#/lib/sealed-library'
-import { parseBookListView } from '#/lib/book-list'
+import { parseBookListView, sharedView } from '#/lib/book-list'
 import type { BookListView } from '#/lib/book-list'
 import { shelfBooks } from '#/lib/shelf'
 import type { ShelfBook } from '#/lib/shelf'
@@ -22,10 +22,12 @@ import {
 export const Route = createFileRoute('/people_/me')({
   component: OwnShelf,
   validateSearch: (search: Record<string, unknown>): BookListView =>
-    parseBookListView(search, {
-      statuses: readingStatuses,
-      genres: bookGenres,
-    }),
+    sharedView(
+      parseBookListView(search, {
+        statuses: readingStatuses,
+        genres: bookGenres,
+      }),
+    ),
 })
 
 function OwnShelf() {

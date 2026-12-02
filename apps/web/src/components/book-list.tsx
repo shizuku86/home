@@ -58,6 +58,7 @@ import {
   filterAndSortBooks,
   filterBooks,
   newPurchaseTotal,
+  sharedView,
   groupBySeries,
   priceStates,
   coverStates,
@@ -126,7 +127,7 @@ const yen = new Intl.NumberFormat('ja-JP')
 
 export function BookList({
   books,
-  view,
+  view: given,
   onViewChange,
   shared = false,
 }: {
@@ -136,6 +137,10 @@ export function BookList({
   /** Someone else's shelf: see `SharedShelf`. */
   shared?: boolean
 }) {
+  const view = useMemo(
+    () => (shared ? sharedView(given) : given),
+    [shared, given],
+  )
   // The search box keeps its own text. Writing every keystroke to the URL
   // re-rendered the field with a stale value mid-composition, so Japanese
   // input doubled. The URL follows once typing pauses and conversion ends.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BookView } from './sealed-books'
 import {
+  createShelfCache,
   readShelf,
   readShelves,
   shelfBooks,
@@ -271,6 +272,35 @@ describe('the shelf', () => {
         },
       ])[0],
     ).toMatchObject({ title: '古い', genres: [], isbn13: null })
+  })
+
+  it('keeps no shelf of someone unfollowed while it was being read', async () => {
+    const cache = createShelfCache()
+    const shelf = [{ title: '本' }] as never
+    let finish: (value: Map<string, never>) => void = () => undefined
+    const reading = cache.load(
+      'me',
+      ['friend', 'other'],
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    )
+    cache.forget('me', 'friend')
+    finish(
+      new Map([
+        ['friend', shelf],
+        ['other', shelf],
+      ]),
+    )
+    expect([...(await reading).keys()]).toEqual(['other'])
+    expect(cache.get('me', 'friend')).toBeUndefined()
+    expect(cache.get('me', 'other')).toBe(shelf)
+    // Another login in the tab sees none of it.
+    expect(cache.get('someone', 'other')).toBeUndefined()
+    // Read again later, it is kept.
+    await cache.load('me', ['friend'], async () => new Map([['friend', shelf]]))
+    expect(cache.get('me', 'friend')).toBe(shelf)
   })
 
   it('reads several shelves with one list of audiences', async () => {

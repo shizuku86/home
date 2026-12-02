@@ -9,6 +9,7 @@ import {
   pickRandom,
   pickSeveral,
   readingCandidates,
+  sharedView,
 } from './book-list'
 import type { Book } from './library-cache'
 
@@ -351,5 +352,25 @@ describe('bookSuggestions', () => {
       locations: ['机', '本棚'],
       authors: ['著者B', '著者A'],
     })
+  })
+})
+
+describe('a shared shelf’s view', () => {
+  it('drops what only the owner’s copies have', () => {
+    expect(
+      sharedView({
+        q: '本',
+        status: ['finished'],
+        location: ['書斎'],
+        unplaced: true,
+        condition: ['new'],
+        price: ['priced'],
+        cover: ['check'],
+        amazon: ['other'],
+        sort: 'updated',
+        layout: 'table',
+      }),
+    ).toEqual({ q: '本', status: ['finished'], layout: 'table' })
+    expect(sharedView({ sort: 'added' })).toEqual({ sort: 'added' })
   })
 })

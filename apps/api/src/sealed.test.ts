@@ -115,8 +115,17 @@ function person(id: string): Person {
   return self
 }
 
-/** `a` pins `b`'s keys, as a finished invite or verification link would. */
+/**
+ * `a` pins `b`'s keys (as following does, 4.9), and `b` is an accepted
+ * follower of `a`, so `a` may share with `b`.
+ */
 function pin(a: Person, b: Person) {
+  sqlite.db
+    .prepare(
+      `INSERT OR IGNORE INTO follow (follower_id, followee_id, status,
+        created_at) VALUES (?, ?, 2, 0)`,
+    )
+    .run(b.id, a.id)
   a.vault = {
     ...a.vault,
     contacts: {
@@ -294,12 +303,80 @@ describe('sharing with a verified member (4.6 event 1)', () => {
   it('needs a verified contact, and a member who trusts the owner', async () => {
     const audience = await owner.store.createAudience()
     await expect(owner.store.addMember(audience, 'friend')).rejects.toThrow(
-      /verify/,
+      /pin this person/,
     )
     pin(owner, friend)
     await owner.store.addMember(audience, 'friend')
     // The friend has not verified the owner: the audience is not trusted.
     expect(await friend.store.listAudiences()).toEqual([])
+  })
+})
+
+describe('following (4.9)', () => {
+  function key(p: Person) {
+    const { signingPublicKey, receivingPublicKey, signature, keyVersion } =
+      p.account.wire
+    return {
+      keyVersion,
+      signingPublicKey,
+      receivingPublicKey,
+      signature,
+      createdAt: String(p.account.wire.createdAt),
+    }
+  }
+
+  it('pins a person on first sight and refuses changed keys', async () => {
+    await friend.store.pinContact('owner', 'Owner', key(owner))
+    await friend.store.pinContact('owner', 'Owner', key(owner))
+    await expect(
+      friend.store.pinContact('owner', 'Owner', {
+        ...key(owner),
+        signingPublicKey: friend.account.wire.signingPublicKey,
+      }),
+    ).rejects.toThrow()
+    await expect(
+      friend.store.pinContact('member', 'Member', key(owner)),
+    ).rejects.toThrow(/certificate/)
+  })
+
+  it('shares the followers audience, then takes a member out', async () => {
+    sqlite.db
+      .prepare(
+        `INSERT INTO follow (follower_id, followee_id, status, created_at)
+        VALUES ('friend', 'owner', 2, 0)`,
+      )
+      .run()
+    await owner.store.pinContact('friend', 'Friend', key(friend))
+    await friend.store.pinContact('owner', 'Owner', key(owner))
+    const audience = await owner.store.followersAudience()
+    expect(await owner.store.followersAudience()).toBe(audience)
+    await owner.store.writeItem({
+      audienceId: audience,
+      kind: BOOK,
+      json: '{"shelf":1}',
+    })
+    await owner.store.addMember(audience, 'friend')
+    expect(await owner.store.memberIds(audience)).toEqual(['friend'])
+    expect((await friend.store.readAudience(audience)).items).toHaveLength(1)
+
+    // The follow ends: the server takes the grant back, the owner the seat.
+    sqlite.db.prepare(`DELETE FROM follow`).run()
+    sqlite.db.prepare(`DELETE FROM audience_member`).run()
+    await owner.store.removeMember(audience, 'friend')
+    expect(await owner.store.memberIds(audience)).toEqual([])
+    expect(await friend.store.listAudiences()).toEqual([])
+  })
+})
+
+describe('only accepted followers get a key (4.9)', () => {
+  it('refuses a grant to someone who does not follow the owner', async () => {
+    pin(owner, friend)
+    sqlite.db.prepare(`DELETE FROM follow`).run()
+    const audience = await owner.store.createAudience()
+    await expect(owner.store.addMember(audience, 'friend')).rejects.toThrow()
+    expect(
+      sqlite.db.prepare(`SELECT COUNT(*) AS n FROM audience_member`).get(),
+    ).toEqual({ n: 0 })
   })
 })
 

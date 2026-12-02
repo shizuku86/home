@@ -108,3 +108,27 @@ export const ownerIndex = sqliteTable(
 export const writeGuard = sqliteTable('write_guard', {
   mustChange: integer('must_change').notNull(),
 })
+
+/**
+ * Follows (docs/e2ee-design.md 4.9): `follower_id` asks to see
+ * `followee_id`'s shelf; once the followee accepts, the followee's browser
+ * adds the follower to its followers audience. 1 = asked, 2 = accepted.
+ */
+export const follow = sqliteTable(
+  'follow',
+  {
+    followerId: text('follower_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    followeeId: text('followee_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    status: integer('status').notNull(),
+    createdAt: integer('created_at').notNull(),
+    acceptedAt: integer('accepted_at'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.followerId, table.followeeId] }),
+    index('follow_followee_idx').on(table.followeeId),
+  ],
+)

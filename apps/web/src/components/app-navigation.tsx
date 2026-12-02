@@ -8,6 +8,7 @@ import {
   Package,
   Plus,
   ShieldCheck,
+  Users,
   Utensils,
 } from 'lucide-react'
 
@@ -17,6 +18,7 @@ import { forgetListView } from '#/lib/library-view-memory'
 const destinations = [
   { to: '/', label: 'ホーム', icon: Home },
   { to: '/library', label: '蔵書', icon: BookOpen },
+  { to: '/people', label: 'みんな', icon: Users },
   { to: '/sleep', label: '睡眠DB', icon: Moon },
   { to: '/meals', label: '食事・自炊', icon: Utensils },
   { to: '/items', label: '日用品・食品', icon: Package },

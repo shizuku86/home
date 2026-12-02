@@ -1,0 +1,146 @@
+import type { Store, WirePublicKey } from '@shizuku86/e2ee'
+import type { BookView } from './sealed-books'
+
+// The shelf (docs/e2ee-design.md 4.9): what accepted followers see of the
+// books, kept as one encrypted item in the followers audience. No network
+// here, so the rules can be tested over a store in memory.
+
+export type Relation = 'none' | 'asked' | 'accepted'
+
+export interface Person {
+  id: string
+  name: string
+  /** Whether I follow them. */
+  following: Relation
+  /** Whether they follow me. */
+  follower: Relation
+}
+
+export type ShelfStore = Pick<
+  Store,
+  | 'followersAudience'
+  | 'memberIds'
+  | 'pinContact'
+  | 'addMember'
+  | 'removeMember'
+  | 'readAudience'
+  | 'writeItem'
+>
+
+/** One book as followers see it. */
+export interface ShelfBook {
+  title: string
+  subtitle: string | null
+  authors: string[]
+  seriesName: string | null
+  volumeNumber: string | null
+  publisher: string | null
+  coverImageUrl: string | null
+  tags: string[]
+  readingStatus: string
+  rating: number | null
+}
+
+interface Shelf {
+  shelf: 1
+  books: ShelfBook[]
+}
+
+export function shelfOf(books: BookView[]): string {
+  const shelf: Shelf = {
+    shelf: 1,
+    books: books
+      .map((book) => ({
+        title: book.title,
+        subtitle: book.subtitle,
+        authors: book.authors.map((a) => a.name),
+        seriesName: book.seriesName,
+        volumeNumber: book.volumeNumber,
+        publisher: book.publisher,
+        coverImageUrl: book.coverImageUrl,
+        tags: book.tags,
+        readingStatus: book.readingStatus,
+        rating: book.rating,
+      }))
+      .sort(
+        (a, b) =>
+          (a.seriesName ?? a.title).localeCompare(b.seriesName ?? b.title) ||
+          (a.volumeNumber ?? '').localeCompare(b.volumeNumber ?? '', 'ja', {
+            numeric: true,
+          }) ||
+          a.title.localeCompare(b.title),
+      ),
+  }
+  return JSON.stringify(shelf)
+}
+
+/** The shelf item: the one live item of the followers audience. */
+async function shelfItem(
+  store: Pick<Store, 'readAudience'>,
+  audienceId: string,
+) {
+  const content = await store.readAudience(audienceId)
+  return content.items.find((item) => item.state === 1)
+}
+
+/**
+ * Brings the followers audience in line with the accepted followers, and
+ * the shelf in it with the books. Nothing is created while nobody follows.
+ */
+export async function syncShelfWith(
+  store: ShelfStore,
+  hasAudience: boolean,
+  books: () => Promise<BookView[]>,
+  api: {
+    listPeople: () => Promise<Person[]>
+    fetchKey: (id: string) => Promise<WirePublicKey>
+  },
+) {
+  const people = await api.listPeople()
+  const followers = people.filter((p) => p.follower === 'accepted')
+  if (!followers.length && !hasAudience) return
+  const audienceId = await store.followersAudience()
+  const members = new Set(await store.memberIds(audienceId))
+  for (const person of followers) {
+    if (members.has(person.id)) continue
+    try {
+      await store.pinContact(
+        person.id,
+        person.name,
+        await api.fetchKey(person.id),
+      )
+      await store.addMember(audienceId, person.id)
+    } catch {
+      // Their keys changed, or they left meanwhile: try again next time.
+    }
+  }
+  const wanted = new Set(followers.map((p) => p.id))
+  for (const id of members)
+    if (!wanted.has(id)) await store.removeMember(audienceId, id)
+  const text = shelfOf(await books())
+  const current = await shelfItem(store, audienceId)
+  if (current?.json === text) return
+  await store.writeItem({
+    audienceId,
+    kind: 1,
+    id: current?.id,
+    json: text,
+    expectedVersion: current?.version ?? 0n,
+  })
+}
+
+/** `ownerId`'s shelf, if they accepted this user; undefined otherwise. */
+export async function readShelf(
+  store: Pick<Store, 'readAudience' | 'listAudiences'>,
+  ownerId: string,
+) {
+  const audiences = await store.listAudiences()
+  for (const audience of audiences) {
+    if (audience.ownerId !== ownerId || audience.owned) continue
+    const item = await shelfItem(store, audience.id)
+    if (!item) continue
+    const parsed = JSON.parse(item.json) as Partial<Shelf>
+    if (parsed.shelf === 1 && Array.isArray(parsed.books)) return parsed.books
+  }
+  return undefined
+}

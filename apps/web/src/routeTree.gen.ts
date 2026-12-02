@@ -14,10 +14,12 @@ import { Route as ItemsRouteImport } from './routes/items'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MealsRouteImport } from './routes/meals'
+import { Route as PeopleRouteImport } from './routes/people'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SleepRouteImport } from './routes/sleep'
 import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
+import { Route as PeopleIdRouteImport } from './routes/people_.$id'
 import { Route as SettingsCloudflareRouteImport } from './routes/settings.cloudflare'
 import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
@@ -47,6 +49,11 @@ const MealsRoute = MealsRouteImport.update({
   path: '/meals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PeopleRoute = PeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
@@ -65,6 +72,11 @@ const IIdRoute = IIdRouteImport.update({
 const LibraryBookIdRoute = LibraryBookIdRouteImport.update({
   id: '/library_/$bookId',
   path: '/library/$bookId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PeopleIdRoute = PeopleIdRouteImport.update({
+  id: '/people_/$id',
+  path: '/people/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsCloudflareRoute = SettingsCloudflareRouteImport.update({
@@ -89,10 +101,12 @@ export interface FileRoutesByFullPath {
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/meals': typeof MealsRoute
+  '/people': typeof PeopleRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
+  '/people/$id': typeof PeopleIdRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -103,10 +117,12 @@ export interface FileRoutesByTo {
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/meals': typeof MealsRoute
+  '/people': typeof PeopleRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
+  '/people/$id': typeof PeopleIdRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -118,10 +134,12 @@ export interface FileRoutesById {
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/meals': typeof MealsRoute
+  '/people': typeof PeopleRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
   '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
+  '/people_/$id': typeof PeopleIdRoute
   '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -134,10 +152,12 @@ export interface FileRouteTypes {
     | '/library'
     | '/login'
     | '/meals'
+    | '/people'
     | '/setup'
     | '/sleep'
     | '/i/$id'
     | '/library/$bookId'
+    | '/people/$id'
     | '/settings/cloudflare'
     | '/settings/invites'
     | '/settings/security'
@@ -148,10 +168,12 @@ export interface FileRouteTypes {
     | '/library'
     | '/login'
     | '/meals'
+    | '/people'
     | '/setup'
     | '/sleep'
     | '/i/$id'
     | '/library/$bookId'
+    | '/people/$id'
     | '/settings/cloudflare'
     | '/settings/invites'
     | '/settings/security'
@@ -162,10 +184,12 @@ export interface FileRouteTypes {
     | '/library'
     | '/login'
     | '/meals'
+    | '/people'
     | '/setup'
     | '/sleep'
     | '/i/$id'
     | '/library_/$bookId'
+    | '/people_/$id'
     | '/settings/cloudflare'
     | '/settings/invites'
     | '/settings/security'
@@ -177,10 +201,12 @@ export interface RootRouteChildren {
   LibraryRoute: typeof LibraryRoute
   LoginRoute: typeof LoginRoute
   MealsRoute: typeof MealsRoute
+  PeopleRoute: typeof PeopleRoute
   SetupRoute: typeof SetupRoute
   SleepRoute: typeof SleepRoute
   IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
+  PeopleIdRoute: typeof PeopleIdRoute
   SettingsCloudflareRoute: typeof SettingsCloudflareRoute
   SettingsInvitesRoute: typeof SettingsInvitesRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
@@ -223,6 +249,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MealsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/people': {
+      id: '/people'
+      path: '/people'
+      fullPath: '/people'
+      preLoaderRoute: typeof PeopleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/setup': {
       id: '/setup'
       path: '/setup'
@@ -249,6 +282,13 @@ declare module '@tanstack/react-router' {
       path: '/library/$bookId'
       fullPath: '/library/$bookId'
       preLoaderRoute: typeof LibraryBookIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/people_/$id': {
+      id: '/people_/$id'
+      path: '/people/$id'
+      fullPath: '/people/$id'
+      preLoaderRoute: typeof PeopleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings/cloudflare': {
@@ -281,10 +321,12 @@ const rootRouteChildren: RootRouteChildren = {
   LibraryRoute: LibraryRoute,
   LoginRoute: LoginRoute,
   MealsRoute: MealsRoute,
+  PeopleRoute: PeopleRoute,
   SetupRoute: SetupRoute,
   SleepRoute: SleepRoute,
   IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
+  PeopleIdRoute: PeopleIdRoute,
   SettingsCloudflareRoute: SettingsCloudflareRoute,
   SettingsInvitesRoute: SettingsInvitesRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,

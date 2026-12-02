@@ -1064,7 +1064,13 @@ export function createSealedBooks(deps: SealedBooksDeps) {
     await change(() => ({ changes: planned, result: () => undefined }))
   }
 
-  return { request, reload, list, importBooks }
+  /** Every book, once the library is loaded (for the shelf, 4.9). */
+  async function all() {
+    await ensureLoaded()
+    return list()
+  }
+
+  return { request, reload, list, all, importBooks }
 }
 
 export type SealedBooks = ReturnType<typeof createSealedBooks>

@@ -1,0 +1,210 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useCallback, useEffect, useState } from 'react'
+import { KeyUnlock, messageOf } from '#/components/key-forms'
+import { PageLoading } from '#/components/loading'
+import { Button } from '#/components/ui/button'
+import {
+  accept,
+  follow,
+  listPeople,
+  removeFollower,
+  unfollow,
+} from '#/lib/follows'
+import type { Person } from '#/lib/follows'
+import { useKeyring } from '#/lib/keyring'
+import { useSealedLibrary } from '#/lib/sealed-library'
+
+// Everyone, and who follows whom (docs/e2ee-design.md 4.9).
+
+export const Route = createFileRoute('/people')({ component: People })
+
+function People() {
+  const keyring = useKeyring()
+  if (keyring.status === 'loading') return <PageLoading label="確認中…" />
+  if (keyring.status === 'signed-out')
+    return (
+      <main className="mx-auto max-w-xl px-6 py-16">
+        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
+        <Button className="mt-6" asChild>
+          <Link to="/login">ログインへ</Link>
+        </Button>
+      </main>
+    )
+  return (
+    <main className="mx-auto max-w-2xl px-6 py-12">
+      <h1 className="text-3xl font-semibold tracking-tight">みんな</h1>
+      <p className="mt-3 text-sm text-muted-foreground">
+        フォローして許可されると、その人の本棚（本と評価）が見られます。読書メモ・価格・置き場所は見えません。
+      </p>
+      {keyring.status === 'error' && (
+        <p role="alert" className="mt-6 text-sm text-destructive">
+          {keyring.error}
+        </p>
+      )}
+      {keyring.status === 'locked' && <KeyUnlock />}
+      {keyring.status === 'unlocked' && <List />}
+    </main>
+  )
+}
+
+function List() {
+  const keyring = useKeyring()
+  const { syncShelf } = useSealedLibrary()
+  const user = keyring.authUserId
+  const store = keyring.store
+  const [people, setPeople] = useState<Person[]>()
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string>()
+
+  const load = useCallback(async () => {
+    try {
+      setPeople(await listPeople())
+    } catch (cause) {
+      setMessage(messageOf(cause))
+    }
+  }, [])
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  async function run(action: () => Promise<unknown>, shelf = false) {
+    setBusy(true)
+    setMessage(undefined)
+    try {
+      await action()
+      await load()
+      if (shelf) await syncShelf()
+    } catch (cause) {
+      setMessage(
+        cause instanceof Error && /keys changed/.test(cause.message)
+          ? 'この人の登録情報が変わっています。安全のため、いまは続けられません。'
+          : messageOf(cause),
+      )
+    }
+    setBusy(false)
+  }
+
+  if (!people || !user || !store) return <PageLoading label="読み込み中…" />
+  const asking = people.filter((p) => p.follower === 'asked')
+
+  return (
+    <>
+      {message && (
+        <p role="alert" className="mt-6 text-sm text-destructive">
+          {message}
+        </p>
+      )}
+      {asking.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-semibold">フォローのお願い</h2>
+          <ul className="mt-3 divide-y rounded-2xl border">
+            {asking.map((person) => (
+              <li
+                key={person.id}
+                className="flex items-center justify-between gap-3 px-4 py-3"
+              >
+                <span className="min-w-0 truncate">{person.name}</span>
+                <span className="flex shrink-0 gap-2">
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(() => accept(store, user, person), true)
+                    }
+                  >
+                    許可する
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(() => removeFollower(user, person.id))
+                    }
+                  >
+                    断る
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="mt-8">
+        <ul className="divide-y rounded-2xl border">
+          {people.length === 0 && (
+            <li className="px-4 py-3 text-sm text-muted-foreground">
+              まだ誰もいません。
+            </li>
+          )}
+          {people.map((person) => (
+            <li
+              key={person.id}
+              data-testid="person"
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+            >
+              <span className="min-w-0">
+                <span className="block truncate">{person.name}</span>
+                {person.follower === 'accepted' && (
+                  <span className="text-xs text-muted-foreground">
+                    あなたをフォローしています
+                  </span>
+                )}
+              </span>
+              <span className="flex shrink-0 flex-wrap gap-2">
+                {person.following === 'none' && (
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void run(() => follow(store, user, person))}
+                  >
+                    フォローする
+                  </Button>
+                )}
+                {person.following === 'asked' && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => void run(() => unfollow(user, person.id))}
+                  >
+                    申請中（取り消す）
+                  </Button>
+                )}
+                {person.following === 'accepted' && (
+                  <>
+                    <Button size="sm" asChild>
+                      <Link to="/people/$id" params={{ id: person.id }}>
+                        本棚を見る
+                      </Link>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => void run(() => unfollow(user, person.id))}
+                    >
+                      フォローをやめる
+                    </Button>
+                  </>
+                )}
+                {person.follower === 'accepted' && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(() => removeFollower(user, person.id), true)
+                    }
+                  >
+                    フォロワーから外す
+                  </Button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  )
+}

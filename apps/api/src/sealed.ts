@@ -351,6 +351,14 @@ audiencesApp.openapi(
       .bind(params.id, me)
       .first<{ readable_epochs: string }>()
     if (!audience) return c.json({ error: 'Not the owner' }, 403)
+    // Only to someone who follows the owner, accepted (follows.ts 4.9).
+    const follows = await c.env.DB.prepare(
+      `SELECT 1 AS ok FROM follow
+      WHERE follower_id = ? AND followee_id = ? AND status = 2`,
+    )
+      .bind(params.memberId, me)
+      .first()
+    if (!follows) return c.json({ error: 'Not an accepted follower' }, 403)
     if (!epochsOf(audience.readable_epochs).includes(Number(params.epoch)))
       return c.json({ error: 'The epoch is not readable' }, 409)
     try {

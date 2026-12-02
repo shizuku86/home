@@ -4,11 +4,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import type { CatalogRecord } from '../../../shared/book-catalog'
 import { apiOrigin, authClient } from './auth-client'
 import { useKeyring } from './keyring'
+import { syncFollowers } from './follows'
 import { createSealedBooks } from './sealed-books'
 import type { LibraryStore, SealedBooks } from './sealed-books'
 
@@ -47,12 +49,19 @@ interface SealedLibrary {
   }) => Promise<void>
   /** Builds the library the move writes to, before it is in use. */
   open: (audienceId: string) => SealedBooks | undefined
+  /**
+   * Brings the followers and the shelf they see up to date now (4.9).
+   * Runs by itself when the library opens and after it changes.
+   */
+  syncShelf: () => Promise<void>
 }
 
 const SealedLibraryContext = createContext<SealedLibrary | null>(null)
 
 /** The encrypted library open in this tab; read by `booksFetch`. */
 let active: SealedBooks | undefined
+/** Called after `booksFetch` changed the encrypted library. */
+let changed: (() => void) | undefined
 
 export interface SealedState {
   sealed: boolean
@@ -137,6 +146,43 @@ export function SealedLibraryProvider({
   // Set while rendering, so the pages below already send to it.
   active = engine
 
+  // The shelf followers see (4.9): synced when the library opens, and a
+  // moment after it changes (one write for a burst of edits).
+  const fullStore = keyring.store
+  const hasFollowersAudience = Boolean(
+    (keyring.vault as { followersAudience?: string } | undefined)
+      ?.followersAudience,
+  )
+  const syncing = useRef<Promise<void>>(undefined)
+  const syncShelf = useCallback(async () => {
+    if (!engine || !fullStore) return
+    // One at a time; a sync asked for meanwhile runs after it.
+    const previous = syncing.current ?? Promise.resolve()
+    const next = previous
+      .catch(() => undefined)
+      .then(() =>
+        syncFollowers(fullStore, hasFollowersAudience, () => engine.all()),
+      )
+    syncing.current = next
+    return next
+  }, [engine, fullStore, hasFollowersAudience])
+  useEffect(() => {
+    if (!engine || !fullStore) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const later = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        syncShelf().catch(() => undefined)
+      }, 3000)
+    }
+    changed = later
+    later()
+    return () => {
+      clearTimeout(timer)
+      if (changed === later) changed = undefined
+    }
+  }, [engine, fullStore, syncShelf])
+
   const markSealed = useCallback(
     async (move: { audienceId: string; revision: number; user: string }) => {
       // The server first, and only over the books the move read; then the
@@ -191,8 +237,8 @@ export function SealedLibraryProvider({
             : 'checking'
 
   const value = useMemo(
-    () => ({ mode, markSealed, open }),
-    [mode, markSealed, open],
+    () => ({ mode, markSealed, open, syncShelf }),
+    [mode, markSealed, open, syncShelf],
   )
   return (
     <SealedLibraryContext.Provider value={value}>
@@ -221,11 +267,13 @@ export async function booksFetch(
       credentials: 'include',
       ...init,
     })
+  const method = init.method ?? 'GET'
   const result = await library.request(
-    init.method ?? 'GET',
+    method,
     path,
     typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
   )
+  if (method !== 'GET' && result.status < 300) changed?.()
   return new Response(
     result.json === undefined ? null : JSON.stringify(result.json),
     {

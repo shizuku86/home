@@ -89,10 +89,9 @@ test('staging keeps public sign-up closed and serves invites', async ({
   )
   expect(signUp.ok()).toBeFalsy()
   const redeem = await page.request.post(
-    `${apiOrigin}/api/v1/invites/00000000-0000-4000-8000-000000000000/redeem`,
+    `${apiOrigin}/api/v1/invites/2222222222/redeem`,
     {
       data: {
-        code: '00000000',
         name: 'Not invited',
         email: 'not-invited@example.invalid',
         password: 'a long enough password',
@@ -110,4 +109,8 @@ test('staging keeps public sign-up closed and serves invites', async ({
   const invites = await page.request.get(`${apiOrigin}/api/v1/invites`)
   expect(invites.ok()).toBeTruthy()
   expect(await invites.json()).toEqual({ invites: expect.any(Array) })
+  // The follow API answers the signed-in user (4.9).
+  const people = await page.request.get(`${apiOrigin}/api/v1/follows/people`)
+  expect(people.ok()).toBeTruthy()
+  expect(await people.json()).toEqual({ people: expect.any(Array) })
 })

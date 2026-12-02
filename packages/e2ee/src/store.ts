@@ -1,6 +1,6 @@
 import { uuidBytes, uuidString } from './canonical'
-import { accountId, fromBase64, toBase64 } from './account'
-import type { UnlockedAccount } from './account'
+import { accountId, checkPublicKeys, fromBase64, toBase64 } from './account'
+import type { UnlockedAccount, WirePublicKey } from './account'
 import {
   acceptAudienceKey,
   grantAudienceKey,
@@ -33,8 +33,9 @@ import type { Sodium } from './sodium'
 // the same rules, and tests can run it against the real API.
 //
 // Trust: an audience statement is accepted only with the owner's signing
-// key from this user's own keys or from a contact pinned in the vault
-// (4.2); everything else the server returns is checked against it.
+// key from this user's own keys or from a contact pinned in the vault;
+// everything else the server returns is checked against it. Contacts are
+// pinned the first time they are seen (`pinContact`, 4.0, 4.9).
 
 type Vault = UnlockedAccount['vault']
 
@@ -44,6 +45,8 @@ interface StoreVault extends Vault {
   audiences?: Record<string, { keys: Record<string, string> }>
   /** The audience only this user can read. */
   privateAudience?: string
+  /** The audience of this user's accepted followers (4.9). */
+  followersAudience?: string
   contacts?: Record<string, PinnedKey & { name: string }>
 }
 
@@ -369,6 +372,126 @@ export function createStore(deps: StoreDeps) {
     return vault().privateAudience ?? id
   }
 
+  /** The audience of this user's followers, created on first use (4.9). */
+  async function followersAudience(): Promise<string> {
+    const known = vault().followersAudience
+    if (known) return known
+    const id = await createAudience()
+    await deps.updateVault((current) => {
+      const v = current as StoreVault
+      if (v.followersAudience) return undefined
+      v.followersAudience = id
+      return v
+    })
+    return vault().followersAudience ?? id
+  }
+
+  /**
+   * Keeps `authUserId`'s public keys as they are first seen (4.0: trust on
+   * first use), after checking their self-signed certificate. A key that
+   * differs from the kept one is refused (4.3): nothing is shared with, or
+   * read from, that person until the keys are sorted out.
+   */
+  async function pinContact(
+    personId: string,
+    name: string,
+    key: WirePublicKey,
+  ) {
+    if (personId === deps.authUserId)
+      throw new StoreError('that is this user', 400)
+    checkPublicKeys(sodium, accountId(sodium, personId), key)
+    const kept = vault().contacts?.[personId]
+    if (kept) {
+      if (
+        kept.signingPublicKey !== key.signingPublicKey ||
+        kept.receivingPublicKey !== key.receivingPublicKey
+      )
+        throw new StoreError('this person’s keys changed', 409)
+      return
+    }
+    await deps.updateVault((current) => {
+      const v = current as StoreVault
+      if (v.contacts?.[personId]) return undefined
+      v.contacts = {
+        ...v.contacts,
+        [personId]: {
+          name,
+          keyVersion: key.keyVersion,
+          signingPublicKey: key.signingPublicKey,
+          receivingPublicKey: key.receivingPublicKey,
+        },
+      }
+      return v
+    })
+    const now = vault().contacts?.[personId]
+    if (now?.signingPublicKey !== key.signingPublicKey)
+      throw new StoreError('this person’s keys changed', 409)
+  }
+
+  /**
+   * The pinned people of an owned audience: `listed` in the signed
+   * statement, and `granted` when the server holds their key for every
+   * readable epoch. Either can be missing after a failed or interrupted
+   * write, or after the server took grants back (4.9).
+   */
+  async function members(audienceId: string) {
+    const wire = (await fetchAudiences()).find((item) => item.id === audienceId)
+    const target = wire && verify(wire)
+    if (!wire || !target)
+      throw new StoreError('audience not found or not trusted', 404)
+    if (!target.owned) throw new StoreError('only the owner lists members', 403)
+    const epochs = target.statement.readableEpochs.map(String)
+    return Object.keys(vault().contacts ?? {})
+      .map((personId) => {
+        const memberId = accountId(sodium, personId)
+        const held = new Set(
+          wire.members
+            .filter((m) => m.memberId === personId)
+            .map((m) => m.epoch),
+        )
+        return {
+          id: personId,
+          listed: target.statement.members.some((m) =>
+            sameBytes(m.userId, memberId),
+          ),
+          granted: epochs.every((epoch) => held.has(epoch)),
+        }
+      })
+      .filter((m) => m.listed || m.granted)
+  }
+
+  /**
+   * Drops a member from the signed statement. The server has already
+   * taken back their grants when the follow ended (4.9); the audience key
+   * is not replaced (4.6 event 2 is not done here, see 4.9).
+   */
+  async function removeMember(audienceId: string, personId: string) {
+    const target = await trustedAudience(audienceId)
+    if (!target.owned)
+      throw new StoreError('only the owner removes members', 403)
+    const memberId = accountId(sodium, personId)
+    const others = target.statement.members.filter(
+      (m) => !sameBytes(m.userId, memberId),
+    )
+    if (others.length === target.statement.members.length) return
+    const statement: AudienceStatement = {
+      ...target.statement,
+      version: target.statement.version + 1n,
+      members: others,
+    }
+    await call(`/audiences/${audienceId}`, {
+      method: 'PUT',
+      body: {
+        expectedVersion: target.statement.version.toString(),
+        ...wireStatement(statement),
+      },
+    })
+    deps.checkpoints.raise(
+      checkpointKey('audience', audienceId),
+      statement.version,
+    )
+  }
+
   function rowFromWire(row: WireItem): ItemRow {
     return {
       itemId: uuidBytes(row.id),
@@ -623,7 +746,7 @@ export function createStore(deps: StoreDeps) {
     const target = await trustedAudience(audienceId)
     if (!target.owned) throw new StoreError('only the owner adds members', 403)
     const contact = vault().contacts?.[contactAuthUserId]
-    if (!contact) throw new StoreError('verify this person first', 400)
+    if (!contact) throw new StoreError('pin this person first', 400)
     const memberId = accountId(sodium, contactAuthUserId)
     const signingPublicKey = fromBase64(sodium, contact.signingPublicKey, 32)
     const receivingPublicKey = fromBase64(
@@ -647,22 +770,34 @@ export function createStore(deps: StoreDeps) {
     const others = target.statement.members.filter(
       (m) => !sameBytes(m.userId, memberId),
     )
-    const statement: AudienceStatement = {
-      ...target.statement,
-      version: target.statement.version + 1n,
-      members: [...others, member],
-    }
-    await call(`/audiences/${audienceId}`, {
-      method: 'PUT',
-      body: {
-        expectedVersion: target.statement.version.toString(),
-        ...wireStatement(statement),
-      },
-    })
-    deps.checkpoints.raise(
-      checkpointKey('audience', audienceId),
-      statement.version,
+    // Already listed with these keys (a grant is being sent again): the
+    // signed statement stays as it is.
+    const listed = target.statement.members.some(
+      (m) =>
+        sameBytes(m.userId, memberId) &&
+        sameBytes(m.signingFingerprint, member.signingFingerprint) &&
+        sameBytes(m.receivingFingerprint, member.receivingFingerprint),
     )
+    const statement: AudienceStatement = listed
+      ? target.statement
+      : {
+          ...target.statement,
+          version: target.statement.version + 1n,
+          members: [...others, member],
+        }
+    if (!listed) {
+      await call(`/audiences/${audienceId}`, {
+        method: 'PUT',
+        body: {
+          expectedVersion: target.statement.version.toString(),
+          ...wireStatement(statement),
+        },
+      })
+      deps.checkpoints.raise(
+        checkpointKey('audience', audienceId),
+        statement.version,
+      )
+    }
     for (const epoch of statement.readableEpochs) {
       const key = target.keys.get(epoch)
       if (!key) throw new StoreError('the audience key is missing')
@@ -696,10 +831,14 @@ export function createStore(deps: StoreDeps) {
     listAudiences,
     createAudience,
     privateAudience,
+    followersAudience,
     readAudience,
     writeItem,
     writeItems,
     addMember,
+    removeMember,
+    members,
+    pinContact,
   }
 }
 

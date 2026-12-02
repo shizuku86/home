@@ -9,6 +9,7 @@ import type { AuthBindings } from './auth'
 import { sleepApp } from './sleep'
 import { booksApp } from './books'
 import { itemsApp } from './items'
+import { followsApp } from './follows'
 import { invitesApp } from './invites'
 import { keysApp } from './keys'
 import { audiencesApp, sealedItemsApp } from './sealed'
@@ -79,6 +80,7 @@ app.route('/api/v1/items', itemsApp)
 app.route('/api/v1/keys', keysApp)
 app.route('/api/v1/login-scheme', loginSchemeApp)
 app.route('/api/v1/invites', invitesApp)
+app.route('/api/v1/follows', followsApp)
 app.route('/api/v1/audiences', audiencesApp)
 app.route('/api/v1/sealed-items', sealedItemsApp)
 app.route('/api/v1/meals', mealsApp)

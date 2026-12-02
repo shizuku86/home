@@ -353,10 +353,16 @@ audiencesApp.openapi(
     if (!audience) return c.json({ error: 'Not the owner' }, 403)
     if (!epochsOf(audience.readable_epochs).includes(Number(params.epoch)))
       return c.json({ error: 'The epoch is not readable' }, 409)
+    // Only to someone who follows the owner, accepted (follows.ts, 4.9).
+    // Checked in the same statement that writes, so a follow ending at the
+    // same moment (which deletes the grants) cannot leave one behind.
+    let written
     try {
-      await c.env.DB.prepare(
+      written = await c.env.DB.prepare(
         `INSERT INTO audience_member (audience_id, epoch, member_id,
-          wrapped_key, signature, created_at) VALUES (?, ?, ?, ?, ?, ?)
+          wrapped_key, signature, created_at)
+        SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM follow
+          WHERE follower_id = ? AND followee_id = ? AND status = 2)
         ON CONFLICT (audience_id, epoch, member_id) DO UPDATE SET
           wrapped_key = excluded.wrapped_key, signature = excluded.signature`,
       )
@@ -367,12 +373,16 @@ audiencesApp.openapi(
           input.wrappedKey,
           input.signature,
           Date.now(),
+          params.memberId,
+          me,
         )
         .run()
     } catch {
       // No such user.
       return c.json({ error: 'Not found' }, 404)
     }
+    if (written.meta.changes !== 1)
+      return c.json({ error: 'Not an accepted follower' }, 403)
     return c.json({ ok: true as const }, 200)
   },
 )

@@ -1,4 +1,6 @@
 import type { Store, WirePublicKey } from '@shizuku86/e2ee'
+import { bookGenres } from '../../../shared/book-classification'
+import type { Book } from './library-cache'
 import type { BookView } from './sealed-books'
 
 // The shelf (docs/e2ee-design.md 4.9): what accepted followers see of the
@@ -27,7 +29,11 @@ export type ShelfStore = Pick<
   | 'writeItem'
 >
 
-/** One book as followers see it. */
+/**
+ * One book as followers see it: the book's own details and the owner's
+ * status and score, nothing else (no notes, prices, places or copies).
+ * The fields after `rating` came later: older shelves lack them.
+ */
 export interface ShelfBook {
   title: string
   subtitle: string | null
@@ -39,6 +45,14 @@ export interface ShelfBook {
   tags: string[]
   readingStatus: string
   rating: number | null
+  isbn13?: string | null
+  label?: string | null
+  labelNumber?: string | null
+  genres?: string[]
+  language?: string
+  publishedDate?: string | null
+  /** The day it was added (`2026-12-03`), for 登録が新しい順. */
+  addedOn?: string
 }
 
 interface Shelf {
@@ -63,6 +77,13 @@ export function shelfOf(books: BookView[]): string {
         tags: book.tags,
         readingStatus: book.readingStatus,
         rating: book.rating,
+        isbn13: book.isbn13,
+        label: book.label,
+        labelNumber: book.labelNumber,
+        genres: book.genres,
+        language: book.language,
+        publishedDate: book.publishedDate,
+        addedOn: book.createdAt.slice(0, 10),
       }))
       .sort(
         (a, b) =>
@@ -144,18 +165,84 @@ export async function syncShelfWith(
   return { incomplete }
 }
 
-/** `ownerId`'s shelf, if they accepted this user; undefined otherwise. */
-export async function readShelf(
-  store: Pick<Store, 'readAudience' | 'listAudiences'>,
-  ownerId: string,
+type ShelfReader = Pick<Store, 'readAudience' | 'listAudiences'>
+
+async function shelfIn(
+  store: ShelfReader,
+  audience: Awaited<ReturnType<Store['listAudiences']>>[number],
 ) {
-  const audiences = await store.listAudiences()
-  for (const audience of audiences) {
-    if (audience.ownerId !== ownerId || audience.owned) continue
-    const item = await shelfItem(store, audience.id)
-    if (!item) continue
-    const parsed = JSON.parse(item.json) as Partial<Shelf>
-    if (parsed.shelf === 1 && Array.isArray(parsed.books)) return parsed.books
-  }
-  return undefined
+  const content = await store.readAudience(audience.id, audience)
+  const item = content.items.find((i) => i.state === 1)
+  if (!item) return undefined
+  const parsed = JSON.parse(item.json) as Partial<Shelf>
+  return parsed.shelf === 1 && Array.isArray(parsed.books)
+    ? parsed.books
+    : undefined
+}
+
+/**
+ * The shelves of everyone who shares one with this user (of `ownerIds`
+ * only, if given), read together: the audiences are listed once and the
+ * shelves fetched side by side.
+ */
+export async function readShelves(store: ShelfReader, ownerIds?: string[]) {
+  const wanted = ownerIds && new Set(ownerIds)
+  const audiences = (await store.listAudiences()).filter(
+    (a) => !a.owned && (!wanted || wanted.has(a.ownerId)),
+  )
+  const shelves = new Map<string, ShelfBook[]>()
+  await Promise.all(
+    audiences.map(async (audience) => {
+      const books = await shelfIn(store, audience)
+      if (books && !shelves.has(audience.ownerId))
+        shelves.set(audience.ownerId, books)
+    }),
+  )
+  return shelves
+}
+
+/** `ownerId`'s shelf, if they accepted this user; undefined otherwise. */
+export async function readShelf(store: ShelfReader, ownerId: string) {
+  return (await readShelves(store, [ownerId])).get(ownerId)
+}
+
+const genreSet = new Set<string>(bookGenres)
+const languages = new Set(['ja', 'ko', 'en', 'other'])
+
+/**
+ * A shelf as books for the library's list (search, filters, sorts). Built
+ * from the shelf alone, so nothing the owner kept private can be in it.
+ */
+export function shelfBooks(shelf: ShelfBook[]): Book[] {
+  const text = (value: unknown) =>
+    typeof value === 'string' && value ? value : null
+  return shelf.map((book, index) => ({
+    id: `shelf-${index}`,
+    isbn13: text(book.isbn13),
+    title: String(book.title),
+    publisher: text(book.publisher),
+    coverImageUrl: text(book.coverImageUrl),
+    amazonUrl: null,
+    amazonProductUrl: null,
+    seriesName: text(book.seriesName),
+    volumeNumber: text(book.volumeNumber),
+    label: text(book.label),
+    labelNumber: text(book.labelNumber),
+    language: (languages.has(String(book.language))
+      ? book.language
+      : 'ja') as Book['language'],
+    tags: Array.isArray(book.tags) ? book.tags.map(String) : [],
+    edition: null,
+    authors: Array.isArray(book.authors)
+      ? book.authors.map((name) => ({ name: String(name) }))
+      : [],
+    copies: [],
+    readingStatus: book.readingStatus as Book['readingStatus'],
+    genres: (Array.isArray(book.genres) ? book.genres : []).filter((g) =>
+      genreSet.has(g),
+    ) as Book['genres'],
+    rating: typeof book.rating === 'number' ? book.rating : null,
+    publishedDate: text(book.publishedDate),
+    createdAt: text(book.addedOn) ?? undefined,
+  }))
 }

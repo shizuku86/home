@@ -1,8 +1,8 @@
 import type { Store, WirePublicKey } from '@shizuku86/e2ee'
 import { apiOrigin } from './auth-client'
 import type { BookView } from './sealed-books'
-import { syncShelfWith } from './shelf'
-import type { Person } from './shelf'
+import { readShelves, syncShelfWith } from './shelf'
+import type { Person, ShelfBook } from './shelf'
 
 // Follows and shelves (docs/e2ee-design.md 4.9). Following asks; the
 // person followed accepts. Accepted followers can read the followee's
@@ -11,7 +11,7 @@ import type { Person } from './shelf'
 // places and notes stay in the private library.
 
 export type { Person, Relation, ShelfBook } from './shelf'
-export { readShelf, shelfOf } from './shelf'
+export { readShelf, shelfBooks, shelfOf } from './shelf'
 
 export class FollowError extends Error {}
 
@@ -52,6 +52,7 @@ export async function follow(store: Store, user: string, person: Person) {
 }
 
 export function unfollow(user: string, id: string) {
+  shelves.delete(shelfKey(user, id))
   return api(`/following/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     user,
@@ -80,4 +81,48 @@ export function syncFollowers(
   books: () => Promise<BookView[]>,
 ) {
   return syncShelfWith(store, hasAudience, books, { listPeople, fetchKey })
+}
+
+// Shelves already opened in this tab, kept in memory only (never stored):
+// a shelf shows at once while a fresh copy is read. Keyed by the viewer
+// too, so another login in the tab sees none of them.
+const shelves = new Map<string, ShelfBook[] | null>()
+let people: { viewer: string; list: Person[] } | undefined
+const shelfKey = (viewer: string, owner: string) => `${viewer}
+${owner}`
+
+/** The shelf last read for `owner`: null if none was shared, undefined if not read. */
+export function cachedShelf(viewer: string, owner: string) {
+  return shelves.get(shelfKey(viewer, owner))
+}
+
+export function cachedPeople(viewer: string) {
+  return people?.viewer === viewer ? people.list : undefined
+}
+
+/** `listPeople`, remembered for the shelf pages. */
+export async function loadPeople(viewer: string) {
+  const list = await listPeople()
+  people = { viewer, list }
+  return list
+}
+
+/**
+ * Reads the shelves of `owners` (one list of audiences, the shelves side by
+ * side) and remembers them; null for an owner who shares none.
+ */
+export async function loadShelves(
+  store: Store,
+  viewer: string,
+  owners: string[],
+) {
+  if (!owners.length) return new Map<string, ShelfBook[] | null>()
+  const read = await readShelves(store, owners)
+  const result = new Map<string, ShelfBook[] | null>()
+  for (const owner of owners) {
+    const books = read.get(owner) ?? null
+    shelves.set(shelfKey(viewer, owner), books)
+    result.set(owner, books)
+  }
+  return result
 }

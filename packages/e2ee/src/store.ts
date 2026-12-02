@@ -555,9 +555,17 @@ export function createStore(deps: StoreDeps) {
     return { key, rows, entries, indexVersion }
   }
 
-  /** The items of an audience, checked against the owner's signed index. */
-  async function readAudience(audienceId: string): Promise<AudienceContent> {
-    const target = await trustedAudience(audienceId)
+  /**
+   * The items of an audience, checked against the owner's signed index.
+   * `verified`, an audience `listAudiences` just gave, saves fetching and
+   * checking the list again.
+   */
+  async function readAudience(
+    audienceId: string,
+    verified?: Audience,
+  ): Promise<AudienceContent> {
+    const target =
+      verified?.id === audienceId ? verified : await trustedAudience(audienceId)
     const content = await call<{ indexes: WireIndex[]; items: WireItem[] }>(
       `/audiences/${audienceId}/content`,
     )

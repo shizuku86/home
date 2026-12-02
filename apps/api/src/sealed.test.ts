@@ -14,6 +14,7 @@ import { sqliteD1 } from './testing/sqlite-d1'
 // The browser's encrypted library, run here against the real API.
 import { createSealedBooks, sameBook } from '../../web/src/lib/sealed-books'
 import type { BookView } from '../../web/src/lib/sealed-books'
+import { readShelves, shelfBooks, syncShelfWith } from '../../web/src/lib/shelf'
 
 // The encrypted store of packages/e2ee against this API and a real SQLite
 // database, with real libsodium: what one user writes, a member they added
@@ -578,6 +579,71 @@ describe('the library in encrypted storage (stage 4)', () => {
     expect((tagged.json as BookView).tags).toEqual(['タグ', '追加'])
     // A member it is not shared with sees nothing of it.
     expect(await friend.store.listAudiences()).toEqual([])
+  })
+
+  it('shows followers the public books only, and nothing private of them', async () => {
+    const audience = await owner.store.privateAudience()
+    const books = createSealedBooks({
+      store: owner.store,
+      audienceId: audience,
+      catalog: async () => null,
+    })
+    const shown = await books.request('POST', '', {
+      isbn: '9784088820453',
+      title: '見せる本',
+      visibility: 'public',
+      readingStatus: 'finished',
+      rating: 4,
+      tags: ['漫画'],
+      copies: [
+        { purchasePrice: 4321, locationName: '秘密の棚', notes: '内緒' },
+      ],
+    })
+    await books.request('PATCH', `/${(shown.json as BookView).id}`, {
+      readingNote: '誰にも見せないメモ',
+      temporaryLocation: '鞄の中',
+    })
+    await books.request('POST', '', {
+      isbn: '9784004319849',
+      title: '隠す本',
+      tags: ['隠すタグ'],
+    })
+    pin(owner, friend)
+    pin(friend, owner)
+    const people = {
+      listPeople: async () => [
+        {
+          id: 'friend',
+          name: 'Friend',
+          following: 'none' as const,
+          follower: 'accepted' as const,
+        },
+      ],
+      fetchKey: async () => {
+        const w = friend.account.wire
+        return {
+          keyVersion: w.keyVersion,
+          signingPublicKey: w.signingPublicKey,
+          receivingPublicKey: w.receivingPublicKey,
+          signature: w.signature,
+          createdAt: String(w.createdAt),
+        }
+      },
+    }
+    expect(
+      await syncShelfWith(owner.store, false, () => books.all(), people),
+    ).toEqual({ incomplete: false })
+
+    const shelves = await readShelves(friend.store, ['owner'])
+    const shelf = shelves.get('owner')
+    expect(shelf?.map((b) => b.title)).toEqual(['見せる本'])
+    const text = JSON.stringify(shelfBooks(shelf ?? []))
+    expect(text).not.toMatch(/隠す|4321|秘密|内緒|誰にも|鞄/)
+    expect(shelfBooks(shelf ?? [])[0]).toMatchObject({
+      rating: 4,
+      tags: ['漫画'],
+      readingStatus: 'finished',
+    })
   })
 
   it('refuses a library the server held a book of back', async () => {

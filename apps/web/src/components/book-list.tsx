@@ -1,5 +1,13 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   Dices,
   ExternalLink,
@@ -73,6 +81,44 @@ import type {
 } from '#/lib/book-list'
 import type { Book } from '#/lib/library-cache'
 
+/**
+ * Someone else's shelf (docs/e2ee-design.md 4.9): the same list to search,
+ * filter and sort, but nothing to choose, edit or open, and none of the
+ * owner-only parts (places, prices, copies). The books come from the
+ * shelf, so they hold nothing private to begin with.
+ */
+const SharedShelf = createContext(false)
+const useShared = () => useContext(SharedShelf)
+
+/** Owner-only columns, sorts and filters, left out of a shared shelf. */
+const ownerColumns = new Set<TableColumn>(['location', 'copies', 'updated'])
+const ownerSorts = new Set<BookSort>(['updated'])
+
+/** The book's title, opening it in the owner's library; plain text on a shelf. */
+function BookLink({
+  book,
+  className,
+  children,
+  onClick,
+}: {
+  book: Book
+  className?: string
+  children: React.ReactNode
+  onClick?: (event: React.MouseEvent) => void
+}) {
+  if (useShared()) return <span className={className}>{children}</span>
+  return (
+    <Link
+      className={className}
+      to="/library/$bookId"
+      params={{ bookId: encodeBookId(book.id) }}
+      onClick={onClick}
+    >
+      {children}
+    </Link>
+  )
+}
+
 /** Cards rendered per step; more appear as the end of the list comes into view. */
 export const pageSize = 30
 
@@ -82,10 +128,13 @@ export function BookList({
   books,
   view,
   onViewChange,
+  shared = false,
 }: {
   books: Book[]
   view: BookListView
   onViewChange: (view: BookListView) => void
+  /** Someone else's shelf: see `SharedShelf`. */
+  shared?: boolean
 }) {
   // The search box keeps its own text. Writing every keystroke to the URL
   // re-rendered the field with a stale value mid-composition, so Japanese
@@ -176,18 +225,19 @@ export function BookList({
   // The choice survives a trip to another page in the same tab.
   const selectionRestored = useRef(false)
   useEffect(() => {
+    if (shared) return
     const saved = readStored<string[]>('session', 'selection')
     if (saved?.length) setSelected(new Set(saved))
     selectionRestored.current = true
-  }, [])
+  }, [shared])
   useEffect(() => {
-    if (selectionRestored.current)
+    if (selectionRestored.current && !shared)
       writeStored(
         'session',
         'selection',
         selected.size ? [...selected] : undefined,
       )
-  }, [selected])
+  }, [selected, shared])
   const selection: Selection = {
     any: selected.size > 0,
     state: (ids) => {
@@ -242,7 +292,7 @@ export function BookList({
   }
 
   return (
-    <>
+    <SharedShelf.Provider value={shared}>
       <div className="mt-4 flex flex-wrap gap-2" role="search">
         <label className="relative block min-w-0 flex-[1_1_16rem]">
           <span className="sr-only">蔵書を検索</span>
@@ -304,11 +354,13 @@ export function BookList({
               })
             }
           >
-            {Object.entries(bookSorts).map(([sort, label]) => (
-              <option key={sort} value={sort}>
-                {label}
-              </option>
-            ))}
+            {Object.entries(bookSorts)
+              .filter(([sort]) => !shared || !ownerSorts.has(sort as BookSort))
+              .map(([sort, label]) => (
+                <option key={sort} value={sort}>
+                  {label}
+                </option>
+              ))}
           </select>
         </div>
         <SegmentedControl
@@ -371,70 +423,74 @@ export function BookList({
             絞り込み中：{conditions.join('　')}
           </p>
         )}
-        <p
-          className="mt-1 text-xs text-muted-foreground"
-          data-testid="purchase-total"
-        >
-          新品で買った本の合計{' '}
-          <span className="font-semibold text-foreground tabular-nums">
-            {yen.format(total.total)}円
-          </span>
-          （{total.copies}冊）
-          {shownTotal && (
-            <>
-              ・該当分{' '}
-              <span className="font-semibold text-foreground tabular-nums">
-                {yen.format(shownTotal.total)}円
-              </span>
-              （{shownTotal.copies}冊）
-            </>
-          )}
-          {total.unknown > 0 && `・価格不明の${total.unknown}冊は含みません`}
-          {total.unpriced > 0 && (
-            <button
-              className="ml-2 underline underline-offset-4"
-              type="button"
-              onClick={showUnpriced}
-            >
-              価格が未入力の新品{total.unpriced}冊を表示
-            </button>
-          )}
-        </p>
+        {!shared && (
+          <p
+            className="mt-1 text-xs text-muted-foreground"
+            data-testid="purchase-total"
+          >
+            新品で買った本の合計{' '}
+            <span className="font-semibold text-foreground tabular-nums">
+              {yen.format(total.total)}円
+            </span>
+            （{total.copies}冊）
+            {shownTotal && (
+              <>
+                ・該当分{' '}
+                <span className="font-semibold text-foreground tabular-nums">
+                  {yen.format(shownTotal.total)}円
+                </span>
+                （{shownTotal.copies}冊）
+              </>
+            )}
+            {total.unknown > 0 && `・価格不明の${total.unknown}冊は含みません`}
+            {total.unpriced > 0 && (
+              <button
+                className="ml-2 underline underline-offset-4"
+                type="button"
+                onClick={showUnpriced}
+              >
+                価格が未入力の新品{total.unpriced}冊を表示
+              </button>
+            )}
+          </p>
+        )}
       </section>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <label className="inline-flex min-h-9 items-center gap-2 text-sm">
-            <input
-              checked={shownState === 'all'}
-              className="size-4 accent-primary"
-              disabled={shownIds.length === 0}
-              ref={(input) => {
-                if (input) input.indeterminate = shownState === 'some'
-              }}
-              type="checkbox"
-              onChange={() => selection.toggle(shownIds)}
-            />
-            表示中の{shownIds.length}冊をすべて選択
-          </label>
+      {!shared && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <label className="inline-flex min-h-9 items-center gap-2 text-sm">
+              <input
+                checked={shownState === 'all'}
+                className="size-4 accent-primary"
+                disabled={shownIds.length === 0}
+                ref={(input) => {
+                  if (input) input.indeterminate = shownState === 'some'
+                }}
+                type="checkbox"
+                onChange={() => selection.toggle(shownIds)}
+              />
+              表示中の{shownIds.length}冊をすべて選択
+            </label>
+            <Button
+              disabled={!selection.any}
+              size="sm"
+              variant="ghost"
+              onClick={() => setSelected(new Set())}
+            >
+              選択を解除
+            </Button>
+          </div>
           <Button
-            disabled={!selection.any}
+            aria-haspopup="dialog"
             size="sm"
-            variant="ghost"
-            onClick={() => setSelected(new Set())}
+            variant="outline"
+            onClick={() => setDialog('pick')}
           >
-            選択を解除
+            <Dices /> 読む本を選ぶ
           </Button>
         </div>
-        <Button
-          aria-haspopup="dialog"
-          size="sm"
-          variant="outline"
-          onClick={() => setDialog('pick')}
-        >
-          <Dices /> 読む本を選ぶ
-        </Button>
-      </div>
+      )}
 
       {shown.length === 0 ? (
         <div className="mt-4 rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">
@@ -488,7 +544,7 @@ export function BookList({
           </Button>
         </div>
       )}
-      {selection.any && (
+      {selection.any && !shared && (
         <>
           {/* Room for the bar, so it never hides the last books. */}
           <div aria-hidden="true" className="h-24" />
@@ -529,7 +585,12 @@ export function BookList({
         title="絞り込み"
         onClose={closeDialog}
       >
-        <FilterFields books={books} view={view} onChange={set} />
+        <FilterFields
+          books={books}
+          shared={shared}
+          view={view}
+          onChange={set}
+        />
       </Dialog>
       <Dialog
         description="絞り込みの条件（読書状況を除く）に合う本から選びます。"
@@ -545,13 +606,15 @@ export function BookList({
           )}
         />
       </Dialog>
-      <BookBulkEditDialog
-        books={books}
-        open={dialog === 'bulk'}
-        selectedIds={selected}
-        onClose={closeDialog}
-      />
-    </>
+      {!shared && (
+        <BookBulkEditDialog
+          books={books}
+          open={dialog === 'bulk'}
+          selectedIds={selected}
+          onClose={closeDialog}
+        />
+      )}
+    </SharedShelf.Provider>
   )
 }
 
@@ -633,6 +696,7 @@ function SelectBox({
   label: string
 }) {
   const state = selection.state(ids)
+  if (useShared()) return null
   return (
     <label
       className={cn(
@@ -705,10 +769,12 @@ const noLocation = '\u0000none'
 function FilterFields({
   books,
   view,
+  shared,
   onChange,
 }: {
   books: Book[]
   view: BookListView
+  shared: boolean
   onChange: (patch: Partial<BookListView>) => void
 }) {
   const seriesFilterId = useId()
@@ -781,23 +847,25 @@ function FilterFields({
             onChange({ genre: empty(values as (typeof bookGenres)[number][]) })
           }
         />
-        <CheckGroup
-          legend="置き場所"
-          options={[
-            ...locations.map((value) => ({ value, label: value })),
-            { value: noLocation, label: '場所が未設定' },
-          ]}
-          selected={[
-            ...(view.location ?? []),
-            ...(view.unplaced ? [noLocation] : []),
-          ]}
-          onChange={(values) =>
-            onChange({
-              location: empty(values.filter((value) => value !== noLocation)),
-              unplaced: values.includes(noLocation) || undefined,
-            })
-          }
-        />
+        {!shared && (
+          <CheckGroup
+            legend="置き場所"
+            options={[
+              ...locations.map((value) => ({ value, label: value })),
+              { value: noLocation, label: '場所が未設定' },
+            ]}
+            selected={[
+              ...(view.location ?? []),
+              ...(view.unplaced ? [noLocation] : []),
+            ]}
+            onChange={(values) =>
+              onChange({
+                location: empty(values.filter((value) => value !== noLocation)),
+                unplaced: values.includes(noLocation) || undefined,
+              })
+            }
+          />
+        )}
         <CheckGroup
           legend="シリーズ"
           options={listedSeries.map(([value, count]) => ({
@@ -838,55 +906,63 @@ function FilterFields({
           onChange={(values) => onChange({ author: empty(values) })}
         />
         <RatingFilter view={view} onChange={onChange} />
-        <CheckGroup
-          legend="購入時の状態"
-          options={acquisitionConditions.map((value) => ({
-            value,
-            label: acquisitionConditionLabels[value],
-          }))}
-          selected={view.condition ?? []}
-          onChange={(values) =>
-            onChange({ condition: empty(values as AcquisitionCondition[]) })
-          }
-        />
-        <CheckGroup
-          legend="購入価格"
-          options={Object.entries(priceStates).map(([value, label]) => ({
-            value,
-            label,
-          }))}
-          selected={view.price ?? []}
-          onChange={(values) =>
-            onChange({ price: empty(values as PriceState[]) })
-          }
-        />
-        <CheckGroup
-          legend="Amazon販売ページ"
-          options={Object.entries(amazonLinkStates).map(([value, label]) => ({
-            value,
-            label,
-          }))}
-          selected={view.amazon ?? []}
-          onChange={(values) =>
-            onChange({ amazon: empty(values as AmazonLinkState[]) })
-          }
-        />
-        <CheckGroup
-          legend="書影"
-          options={Object.entries(coverStates).map(([value, label]) => ({
-            value,
-            label,
-          }))}
-          selected={view.cover ?? []}
-          onChange={(values) =>
-            onChange({ cover: empty(values as CoverState[]) })
-          }
-        />
+        {!shared && (
+          <>
+            <CheckGroup
+              legend="購入時の状態"
+              options={acquisitionConditions.map((value) => ({
+                value,
+                label: acquisitionConditionLabels[value],
+              }))}
+              selected={view.condition ?? []}
+              onChange={(values) =>
+                onChange({ condition: empty(values as AcquisitionCondition[]) })
+              }
+            />
+            <CheckGroup
+              legend="購入価格"
+              options={Object.entries(priceStates).map(([value, label]) => ({
+                value,
+                label,
+              }))}
+              selected={view.price ?? []}
+              onChange={(values) =>
+                onChange({ price: empty(values as PriceState[]) })
+              }
+            />
+            <CheckGroup
+              legend="Amazon販売ページ"
+              options={Object.entries(amazonLinkStates).map(
+                ([value, label]) => ({
+                  value,
+                  label,
+                }),
+              )}
+              selected={view.amazon ?? []}
+              onChange={(values) =>
+                onChange({ amazon: empty(values as AmazonLinkState[]) })
+              }
+            />
+            <CheckGroup
+              legend="書影"
+              options={Object.entries(coverStates).map(([value, label]) => ({
+                value,
+                label,
+              }))}
+              selected={view.cover ?? []}
+              onChange={(values) =>
+                onChange({ cover: empty(values as CoverState[]) })
+              }
+            />
+          </>
+        )}
       </div>
-      <p className="mt-4 text-xs text-muted-foreground">
-        「購入時の状態」と「購入価格」は1冊ずつ見ます。「新品」と「未入力」を選ぶと、新品で価格が未入力の本が出ます。
-        「書影」で「要確認」と「なし」を選ぶと、表紙画像を見直したい本が出ます。「Amazon販売ページ」の「別の商品」は、ISBNとは別の商品（Kindle版など）のページにつながっている本です。Amazonの書影と、本の詳細で「良い書影」にしたものが「良い書影」です。
-      </p>
+      {!shared && (
+        <p className="mt-4 text-xs text-muted-foreground">
+          「購入時の状態」と「購入価格」は1冊ずつ見ます。「新品」と「未入力」を選ぶと、新品で価格が未入力の本が出ます。
+          「書影」で「要確認」と「なし」を選ぶと、表紙画像を見直したい本が出ます。「Amazon販売ページ」の「別の商品」は、ISBNとは別の商品（Kindle版など）のページにつながっている本です。Amazonの書影と、本の詳細で「良い書影」にしたものが「良い書影」です。
+        </p>
+      )}
     </>
   )
 }
@@ -1140,10 +1216,9 @@ function CoverGrid({
               label={`${entry.book.title}を選択`}
               selection={selection}
             />
-            <Link
+            <BookLink
+              book={entry.book}
               className="group block focus-visible:outline-none"
-              to="/library/$bookId"
-              params={{ bookId: encodeBookId(entry.book.id) }}
             >
               <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-muted shadow-sm ring-1 ring-black/5 transition group-hover:-translate-y-0.5 group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-ring">
                 <BookCover book={entry.book} />
@@ -1159,7 +1234,7 @@ function CoverGrid({
               <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
                 {formatAuthors(entry.book.authors) || '著者未登録'}
               </span>
-            </Link>
+            </BookLink>
             <RatingStars className="mt-1" rating={entry.book.rating} />
           </li>
         ),
@@ -1169,6 +1244,7 @@ function CoverGrid({
 }
 
 function BookCard({ book, selection }: { book: Book; selection: Selection }) {
+  const shared = useShared()
   const amazon = book.amazonProductUrl || book.amazonUrl
   return (
     <article
@@ -1188,13 +1264,12 @@ function BookCard({ book, selection }: { book: Book; selection: Selection }) {
       </div>
       <div className="min-w-0 flex-1">
         <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">
-          <Link
+          <BookLink
+            book={book}
             className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
-            to="/library/$bookId"
-            params={{ bookId: encodeBookId(book.id) }}
           >
             {book.title}
-          </Link>
+          </BookLink>
         </h3>
         {(book.seriesName || book.label) && (
           <p className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
@@ -1210,8 +1285,10 @@ function BookCard({ book, selection }: { book: Book; selection: Selection }) {
           {formatAuthors(book.authors) || '著者未登録'}
         </p>
         <p className="mt-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">
-          所持 {book.copies.reduce((total, copy) => total + copy.quantity, 0)}冊
-          {book.publisher ? ` · ${book.publisher}` : ''}
+          {shared
+            ? book.publisher
+            : `所持 ${book.copies.reduce((total, copy) => total + copy.quantity, 0)}冊`}
+          {!shared && book.publisher ? ` · ${book.publisher}` : ''}
           {book.locationName ? ` · ${book.locationName}` : ''}
         </p>
         {book.temporaryLocation && (
@@ -1508,8 +1585,10 @@ function BookTable({
   onExpand: (seriesName: string) => void
 }) {
   // The first cell holds the row's check box; the rest of the row opens it.
+  const shared = useShared()
   const checkCell = (ids: string[], label: string) => {
     const state = selection.state(ids)
+    if (shared) return null
     return (
       <td
         className="w-10 cursor-default px-3 py-2"
@@ -1531,12 +1610,16 @@ function BookTable({
   }
   const navigate = useNavigate()
   const frame = useRef<HTMLDivElement>(null)
-  const columns = tableColumns(sort)
-  const open = (book: Book) =>
+  const columns = tableColumns(sort).filter(
+    (column) => !shared || !ownerColumns.has(column),
+  )
+  const open = (book: Book) => {
+    if (shared) return
     void navigate({
       to: '/library/$bookId',
       params: { bookId: encodeBookId(book.id) },
     })
+  }
   const titleClass = 'max-w-48 truncate px-3 py-2 font-medium sm:max-w-72'
   return (
     <div className="mt-4">
@@ -1551,9 +1634,11 @@ function BookTable({
         >
           <thead className="bg-muted text-xs text-muted-foreground sm:sticky sm:top-0 sm:z-10">
             <tr>
-              <th className="w-10 px-3 py-2" scope="col">
-                <span className="sr-only">選択</span>
-              </th>
+              {!shared && (
+                <th className="w-10 px-3 py-2" scope="col">
+                  <span className="sr-only">選択</span>
+                </th>
+              )}
               {columns.map((column) => (
                 <th
                   className="px-3 py-2 font-medium whitespace-nowrap"
@@ -1610,7 +1695,8 @@ function BookTable({
                 <tr
                   key={book.id}
                   className={cn(
-                    'cursor-pointer border-t hover:bg-muted/40',
+                    'border-t hover:bg-muted/40',
+                    !shared && 'cursor-pointer',
                     selection.state([book.id]) === 'all' && 'bg-primary/5',
                   )}
                   onClick={() => open(book)}
@@ -1619,14 +1705,13 @@ function BookTable({
                   {columns.map((column) =>
                     column === 'title' ? (
                       <td className={titleClass} key={column}>
-                        <Link
-                          className="hover:underline"
-                          to="/library/$bookId"
-                          params={{ bookId: encodeBookId(book.id) }}
+                        <BookLink
+                          book={book}
+                          className={shared ? undefined : 'hover:underline'}
                           onClick={(event) => event.stopPropagation()}
                         >
                           {book.title}
-                        </Link>
+                        </BookLink>
                       </td>
                     ) : (
                       <td
@@ -1658,6 +1743,7 @@ function SeriesCard({
   selection: Selection
   onExpand: (seriesName: string) => void
 }) {
+  const shared = useShared()
   const [first] = group.books
   const range = volumeRange(group.books)
   const ids = group.books.map((book) => book.id)
@@ -1710,14 +1796,16 @@ function SeriesCard({
           >
             {group.books.length}冊を表示
           </span>
-          <Link
-            className="relative z-10 inline-flex min-h-9 items-center px-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-            to="/library/$bookId"
-            params={{ bookId: encodeBookId(first.id) }}
-          >
-            {first.volumeNumber ? `${first.volumeNumber}巻` : '最初の巻'}
-            の詳細
-          </Link>
+          {!shared && (
+            <Link
+              className="relative z-10 inline-flex min-h-9 items-center px-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              to="/library/$bookId"
+              params={{ bookId: encodeBookId(first.id) }}
+            >
+              {first.volumeNumber ? `${first.volumeNumber}巻` : '最初の巻'}
+              の詳細
+            </Link>
+          )}
         </div>
       </div>
     </article>

@@ -1,0 +1,386 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { CatalogRecord } from '../../../shared/book-catalog'
+import { createSealedBooks, sameBook } from './sealed-books'
+import type { BookView, LibraryStore } from './sealed-books'
+
+// The library's rules over an in-memory store with the encrypted store's
+// versioning: each write names the version it replaces.
+
+class Conflict extends Error {
+  status = 409
+}
+
+function memoryStore() {
+  const items = new Map<
+    string,
+    { version: bigint; state: number; json: string }
+  >()
+  let problems = {
+    missing: [] as string[],
+    mismatched: [] as string[],
+    unlisted: [] as string[],
+  }
+  let writes = 0
+  const store: LibraryStore = {
+    readAudience: async () => ({
+      items: [...items.entries()].map(([id, item]) => ({
+        id,
+        kind: 1,
+        ...item,
+      })),
+      problems,
+    }),
+    writeItems: async (_audience, list) => {
+      for (const w of list) {
+        const current = items.get(w.id as string)
+        if ((current?.version ?? 0n) !== w.expectedVersion)
+          throw new Conflict('changed')
+        if (current?.state === 2) throw new Conflict('deleted')
+      }
+      for (const w of list) {
+        const version = (items.get(w.id as string)?.version ?? 0n) + 1n
+        items.set(w.id as string, {
+          version,
+          state: w.json === undefined ? 2 : 1,
+          json: w.json ?? '',
+        })
+      }
+      writes++
+      return list.map((w) => w.id as string)
+    },
+  }
+  return {
+    store,
+    items,
+    writes: () => writes,
+    tamper: (next: typeof problems) => {
+      problems = next
+    },
+  }
+}
+
+const ISBN = '9784088820453'
+const OTHER_ISBN = '9784088820460'
+
+let memory: ReturnType<typeof memoryStore>
+let clock: number
+let ids: number
+let catalog: CatalogRecord | null
+
+function library() {
+  return createSealedBooks({
+    store: memory.store,
+    audienceId: 'audience',
+    catalog: async () => catalog,
+    now: () => clock,
+    newId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
+  })
+}
+
+async function json<T>(
+  books: ReturnType<typeof library>,
+  method: string,
+  path: string,
+  body?: unknown,
+) {
+  const result = await books.request(method, path, body)
+  return result as { status: number; json: T }
+}
+
+beforeEach(() => {
+  memory = memoryStore()
+  clock = Date.UTC(2026, 0, 1)
+  ids = 0
+  catalog = null
+})
+
+describe('the encrypted library', () => {
+  it('creates books with the API’s defaults and refuses a second ISBN', async () => {
+    const books = library()
+    const created = await json<BookView>(books, 'POST', '', {
+      isbn: '978-4-08-882045-3',
+      title: '  ワンピース 1  ',
+      priceCode: '1920179004601',
+      locationName: '本棚',
+      tags: ['漫画', '漫画', ' 少年 '],
+    })
+    expect(created.status).toBe(201)
+    expect(created.json).toMatchObject({
+      isbn13: ISBN,
+      title: 'ワンピース 1',
+      listPriceExTax: 460,
+      locationName: '本棚',
+      tags: ['少年', '漫画'],
+      readingStatus: 'unread',
+      language: 'ja',
+    })
+    // A new copy costs what the price code says.
+    expect(created.json.copies[0]).toMatchObject({
+      purchasePrice: 460,
+      acquisitionCondition: 'new',
+      locationId: '本棚',
+    })
+    expect(
+      (await books.request('POST', '', { isbn: ISBN, title: 'x' })).status,
+    ).toBe(409)
+    expect(
+      (await books.request('POST', '', { isbn: '123', title: 'x' })).status,
+    ).toBe(400)
+    // Only ciphertext would leave: here, the stored JSON is the item.
+    expect(memory.items.size).toBe(1)
+  })
+
+  it('patches only what is sent, as the API did', async () => {
+    const books = library()
+    const { json: book } = await json<BookView>(books, 'POST', '', {
+      isbn: ISBN,
+      title: '本',
+      priceCode: '1920179004601',
+      authors: [{ name: '尾田 栄一郎', role: '著' }],
+      tags: ['a'],
+    })
+    clock += 1000
+    const { json: updated } = await json<BookView>(
+      books,
+      'PATCH',
+      `/${book.id}`,
+      { priceCode: '1920179005004', locationName: '箱' },
+    )
+    // The copy kept the old code's price, so it follows the new one.
+    expect(updated.copies[0]?.purchasePrice).toBe(500)
+    expect(updated.authors).toEqual(book.authors)
+    expect(updated.tags).toEqual(['a'])
+    expect(updated.locationName).toBe('箱')
+    expect(updated.updatedAt).not.toBe(book.updatedAt)
+    expect(
+      (await books.request('PATCH', `/${book.id}`, { rating: 4 })).status,
+    ).toBe(400)
+    expect(
+      (await books.request('PATCH', '/missing', { title: 'x' })).status,
+    ).toBe(404)
+  })
+
+  it('saves a reading note only over the note it was written on', async () => {
+    const books = library()
+    const { json: book } = await json<BookView>(books, 'POST', '', {
+      isbn: ISBN,
+      title: '本',
+    })
+    await books.request('PATCH', `/${book.id}`, {
+      readingNote: 'first',
+      readingNoteBase: null,
+    })
+    const stale = await books.request('PATCH', `/${book.id}`, {
+      readingNote: 'second',
+      readingNoteBase: null,
+    })
+    expect(stale).toEqual({
+      status: 409,
+      json: {
+        error: 'The reading note was changed elsewhere',
+        readingNote: 'first',
+      },
+    })
+  })
+
+  it('rates a series, and a new read manga volume takes its score', async () => {
+    const books = library()
+    const volume = (isbn: string, status: string) =>
+      json<BookView>(books, 'POST', '', {
+        isbn,
+        title: '巻',
+        seriesName: 'ワンピース',
+        genres: ['manga'],
+        readingStatus: status,
+      })
+    const { json: one } = await volume(ISBN, 'finished')
+    const { json: two } = await volume(OTHER_ISBN, 'unread')
+    const rated = await books.request(
+      'PUT',
+      `/series/${encodeURIComponent(one.seriesId as string)}/rating`,
+      { rating: 4.2 },
+    )
+    expect(rated).toEqual({ status: 200, json: { updated: 1 } })
+    const { json: read } = await json<BookView>(books, 'PATCH', `/${two.id}`, {
+      readingStatus: 'finished',
+    })
+    expect(read.rating).toBe(4.2)
+    expect((await json<unknown>(books, 'GET', '/series')).json).toEqual([
+      { id: 'ワンピース', name: 'ワンピース' },
+    ])
+  })
+
+  it('edits many books at once and lists names newest first', async () => {
+    const books = library()
+    const { json: a } = await json<BookView>(books, 'POST', '', {
+      isbn: ISBN,
+      title: 'A',
+      tags: ['old'],
+    })
+    clock += 1
+    const { json: b } = await json<BookView>(books, 'POST', '', {
+      isbn: OTHER_ISBN,
+      title: 'B',
+    })
+    const result = await books.request('POST', '/bulk', {
+      ids: [a.id, b.id, 'gone'],
+      changes: { addTags: ['new'], locationName: '棚', purchasePrice: 'none' },
+    })
+    expect(result).toEqual({ status: 200, json: { updated: 2 } })
+    const { json: listed } = await json<BookView[]>(books, 'GET', '')
+    // Both changed at once: the API's order then goes by ID.
+    expect(listed.map((book) => book.tags)).toEqual([['new', 'old'], ['new']])
+    expect(listed[0]?.copies[0]).toMatchObject({
+      purchasePrice: null,
+      priceStatus: 'none',
+      locationName: '棚',
+    })
+    expect((await json<string[]>(books, 'GET', '/tags')).json).toEqual([
+      'new',
+      'old',
+    ])
+  })
+
+  it('deletes as a tombstone and frees the ISBN', async () => {
+    const books = library()
+    const { json: book } = await json<BookView>(books, 'POST', '', {
+      isbn: ISBN,
+      title: '本',
+    })
+    expect((await books.request('DELETE', `/${book.id}`)).status).toBe(204)
+    expect(memory.items.get(book.id)?.state).toBe(2)
+    expect((await books.request('GET', `/${book.id}`)).status).toBe(404)
+    expect(
+      (await books.request('POST', '', { isbn: ISBN, title: '本' })).status,
+    ).toBe(201)
+  })
+
+  it('reads again and retries when another device wrote first', async () => {
+    const books = library()
+    const { json: book } = await json<BookView>(books, 'POST', '', {
+      isbn: ISBN,
+      title: '本',
+    })
+    // Another device adds a tag behind this tab's back.
+    const elsewhere = library()
+    await elsewhere.request('POST', `/${book.id}/tags`, { tags: ['other'] })
+    const { json: updated } = await json<BookView>(
+      books,
+      'POST',
+      `/${book.id}/tags`,
+      { tags: ['mine'] },
+    )
+    expect(updated.tags).toEqual(['mine', 'other'])
+  })
+
+  it('refuses a library the server altered', async () => {
+    memory.tamper({ missing: ['x'], mismatched: [], unlisted: [] })
+    await expect(library().request('GET', '')).rejects.toThrow(/signed index/)
+  })
+
+  it('suggests a series from the user’s own library on lookup', async () => {
+    const books = library()
+    await books.request('POST', '', {
+      isbn: ISBN,
+      title: '作品名 第一巻',
+      seriesName: '作品名',
+      authors: [{ name: '尾田 栄一郎', role: '著' }],
+    })
+    catalog = {
+      isbn13: OTHER_ISBN,
+      title: '作品名 第二巻',
+      subtitle: null,
+      publisher: '集英社',
+      publishedDate: null,
+      description: null,
+      coverImageUrl: null,
+      metadataSource: 'openbd',
+      metadataSourceId: OTHER_ISBN,
+      amazonUrl: 'https://www.amazon.co.jp/dp/4088720024',
+      amazonProductUrl: null,
+      authors: [{ name: '尾田栄一郎', role: null }],
+      seriesHints: [{ label: 'Cコード', value: '0979' }],
+    }
+    const { json: found } = await json<{
+      seriesName: string | null
+      authorsFromSeries: boolean
+    }>(books, 'GET', `/lookup?isbn=${OTHER_ISBN}`)
+    expect(found.seriesName).toBe('作品名')
+    expect(found.authorsFromSeries).toBe(true)
+  })
+})
+
+describe('moving the plaintext library', () => {
+  const view = (id: string, isbn: string): BookView => ({
+    id,
+    isbn13: isbn,
+    priceCode: null,
+    cCode: null,
+    listPriceExTax: null,
+    seriesId: 'series-uuid',
+    seriesName: 'シリーズ',
+    volumeNumber: '1',
+    label: null,
+    labelNumber: null,
+    language: 'ja',
+    tags: ['b', 'a'],
+    edition: null,
+    title: '本',
+    subtitle: null,
+    publisher: null,
+    publishedDate: null,
+    description: null,
+    readingNote: '# メモ',
+    coverImageUrl: 'https://example.invalid/c.jpg',
+    coverApproved: true,
+    metadataSource: 'manual',
+    metadataSourceId: null,
+    amazonUrl: null,
+    amazonProductUrl: null,
+    authors: [{ name: '著者', role: null }],
+    copies: [
+      {
+        id: 'copy-1',
+        format: 'paper',
+        quantity: 1,
+        status: 'owned',
+        acquisitionCondition: 'new',
+        purchasePrice: 500,
+        priceStatus: null,
+        locationId: 'location-uuid',
+        locationName: '棚',
+        acquiredDate: null,
+        notes: null,
+      },
+    ],
+    readingStatus: 'finished',
+    genres: ['manga'],
+    rating: 3.5,
+    locationName: '棚',
+    temporaryLocation: null,
+    temporaryLocationAt: null,
+    createdAt: '2025-01-01T00:00:00.000Z',
+    updatedAt: '2025-02-01T00:00:00.000Z',
+  })
+
+  it('keeps every book as it was, under the same ID, and resumes', async () => {
+    const plain = [
+      view('00000000-0000-4000-8000-0000000000a1', ISBN),
+      view('00000000-0000-4000-8000-0000000000a2', OTHER_ISBN),
+    ]
+    const books = library()
+    await books.importBooks(plain.slice(0, 1))
+    const before = memory.writes()
+    await books.importBooks(plain)
+    // The first book was already there: only the second is written.
+    expect(memory.writes()).toBe(before + 1)
+    await books.reload()
+    const back = books.list()
+    expect(back).toHaveLength(2)
+    for (const book of plain)
+      expect(
+        sameBook(book, back.find((b) => b.id === book.id) as BookView),
+      ).toBe(true)
+    expect(sameBook(plain[0], { ...back[0], title: 'x' })).toBe(false)
+  })
+})

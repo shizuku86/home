@@ -80,3 +80,7 @@ export function forgetBook(owner: string, id: string) {
     (readStored<string[]>('session', list) ?? []).filter((item) => item !== id),
   )
 }
+
+export function removeStored(kind: Kind, key: string) {
+  writeStored(kind, key, undefined)
+}

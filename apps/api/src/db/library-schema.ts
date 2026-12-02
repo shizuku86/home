@@ -278,3 +278,15 @@ export const libraryRevision = sqliteTable('library_revision', {
     .references(() => user.id, { onDelete: 'cascade' }),
   revision: integer('revision').notNull(),
 })
+
+/**
+ * Users whose library moved to encrypted storage (docs/e2ee-design.md
+ * stage 4). The plaintext books API refuses them, so a page left open from
+ * before the move cannot write books the user no longer sees.
+ */
+export const librarySealed = sqliteTable('library_sealed', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  sealedAt: integer('sealed_at').notNull(),
+})

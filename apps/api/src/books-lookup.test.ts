@@ -60,6 +60,7 @@ describe('authors of an existing series', () => {
     db.statement.first.mockResolvedValueOnce({ id: 'previous' })
     db.statement.all.mockImplementation(() => Promise.resolve({ results: [] }))
     db.statement.all
+      .mockResolvedValueOnce({ results: [] }) // not moved to encrypted storage
       .mockResolvedValueOnce({ results: [] }) // existing series names
       .mockResolvedValueOnce({
         results: [

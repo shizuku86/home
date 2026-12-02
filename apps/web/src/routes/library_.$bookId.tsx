@@ -53,7 +53,7 @@ import type {
 import { Button } from '#/components/ui/button'
 import { Dialog } from '#/components/ui/dialog'
 import { TagInput } from '#/components/tag-input'
-import { apiOrigin, authClient } from '#/lib/auth-client'
+import { authClient } from '#/lib/auth-client'
 import {
   bookSuggestions,
   isAmazonCover,
@@ -61,6 +61,8 @@ import {
 } from '#/lib/book-list'
 import { useSessionSettled } from '#/lib/session-check'
 import { forgetBook, readStored, rememberBook, writeStored } from '#/lib/stored'
+import { booksFetch, libraryIsSealed } from '#/lib/sealed-library'
+import { LibraryGate } from '#/components/library-gate'
 
 interface BookCopy {
   id: string
@@ -153,7 +155,7 @@ function sharedPrice(book: Book): PriceValue | undefined {
 
 // The trailing underscore keeps this page outside the library list layout.
 export const Route = createFileRoute('/library_/$bookId')({
-  component: BookDetail,
+  component: GatedBookDetail,
 })
 
 function toDraft(book: Book): Draft {
@@ -205,6 +207,14 @@ function statusLabel(status: BookCopy['status']) {
 
 function languageLabel(language: Book['language']) {
   return { ja: '日本語', ko: '韓国語', en: '英語', other: 'その他' }[language]
+}
+
+function GatedBookDetail() {
+  return (
+    <LibraryGate>
+      <BookDetail />
+    </LibraryGate>
+  )
 }
 
 function BookDetail() {
@@ -342,11 +352,9 @@ function BookDetail() {
           locationsResponse,
           authorsResponse,
         ] = await Promise.all([
-          fetch(`${apiOrigin}/api/v1/books/${bookId}`, options),
+          booksFetch(`/${bookId}`, options),
           ...['series', 'tags', 'locations', 'authors'].map((path) =>
-            listed
-              ? undefined
-              : fetch(`${apiOrigin}/api/v1/books/${path}`, options),
+            listed ? undefined : booksFetch(`/${path}`, options),
           ),
         ])
         const [found, series, tags, locations, authors] = await Promise.all([
@@ -375,7 +383,7 @@ function BookDetail() {
         if (tags) setTagSuggestions(tags)
         if (locations) setLocationNames(locations)
         if (authors) setAuthorNames(authors)
-        if (names && tags && locations && authors)
+        if (names && tags && locations && authors && !libraryIsSealed())
           writeStored('local', `book-suggestions:${userId}`, {
             series: names,
             tags,
@@ -424,7 +432,7 @@ function BookDetail() {
     const priceChanged =
       draft.priceTouched && (shared === undefined || price !== shared)
     try {
-      const response = await fetch(`${apiOrigin}/api/v1/books/${bookId}`, {
+      const response = await booksFetch(`/${bookId}`, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -477,7 +485,7 @@ function BookDetail() {
     setSaving(true)
     setError(undefined)
     try {
-      const response = await fetch(`${apiOrigin}/api/v1/books/${bookId}`, {
+      const response = await booksFetch(`/${bookId}`, {
         method: 'DELETE',
         credentials: 'include',
       })
@@ -1044,7 +1052,7 @@ function ReadingStatusSection({
     setSaving(true)
     setMessage(undefined)
     try {
-      const response = await fetch(`${apiOrigin}/api/v1/books/${book.id}`, {
+      const response = await booksFetch(`/${book.id}`, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -1127,7 +1135,7 @@ function CoverQualitySection({
     setSaving(true)
     setError(undefined)
     try {
-      const response = await fetch(`${apiOrigin}/api/v1/books/${book.id}`, {
+      const response = await booksFetch(`/${book.id}`, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -1187,7 +1195,7 @@ function AmazonLinkNote({
     setSaving(true)
     setError(undefined)
     try {
-      const response = await fetch(`${apiOrigin}/api/v1/books/${book.id}`, {
+      const response = await booksFetch(`/${book.id}`, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -1258,7 +1266,7 @@ function TemporaryPlaceSection({
     setSaving(true)
     setError(undefined)
     try {
-      const response = await fetch(`${apiOrigin}/api/v1/books/${book.id}`, {
+      const response = await booksFetch(`/${book.id}`, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -1372,15 +1380,12 @@ function TagSection({
     try {
       // Only the new tags go out, so tags added elsewhere since this page
       // loaded are kept.
-      const response = await fetch(
-        `${apiOrigin}/api/v1/books/${book.id}/tags`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tags: additions }),
-        },
-      )
+      const response = await booksFetch(`/${book.id}/tags`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tags: additions }),
+      })
       if (!response.ok) throw new Error()
       const updated = (await response.json()) as Book
       onChanged(updated)
@@ -1451,20 +1456,23 @@ function RatingSection({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rating }),
       }
-      const bookUrl = `${apiOrigin}/api/v1/books/${book.id}`
+      const bookUrl = `/${book.id}`
       let updatedCount: number | undefined
       if (scope === 'series' && book.seriesId) {
-        const response = await fetch(
-          `${apiOrigin}/api/v1/books/series/${encodeURIComponent(book.seriesId)}/rating`,
+        const response = await booksFetch(
+          `/series/${encodeURIComponent(book.seriesId)}/rating`,
           { ...options, method: 'PUT' },
         )
         if (!response.ok) throw new Error()
         updatedCount = ((await response.json()) as { updated: number }).updated
       } else {
-        const response = await fetch(bookUrl, { ...options, method: 'PATCH' })
+        const response = await booksFetch(bookUrl, {
+          ...options,
+          method: 'PATCH',
+        })
         if (!response.ok) throw new Error()
       }
-      const reloaded = await fetch(bookUrl, { credentials: 'include' })
+      const reloaded = await booksFetch(bookUrl, { credentials: 'include' })
       if (!reloaded.ok) throw new Error()
       onRated((await reloaded.json()) as Book)
       setMessage(

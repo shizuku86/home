@@ -111,20 +111,21 @@ describe('book list', () => {
       copies: [],
       tags: ['名作'],
     })
-    // The revision (for the ETag), one query for the books, and one per
-    // related table, never per book.
-    expect(db.calls).toHaveLength(5)
-    expect(db.calls[0].sql).toContain('FROM library_revision')
+    // Whether the library moved, the revision (for the ETag), one query
+    // for the books, and one per related table, never per book.
+    expect(db.calls).toHaveLength(6)
+    expect(db.calls[0].sql).toContain('FROM library_sealed')
+    expect(db.calls[1].sql).toContain('FROM library_revision')
     for (const call of db.calls) expect(call.binds[0]).toBe('owner')
     // No limit unless one is asked for (-1 is SQLite's "no limit").
-    expect(db.calls[1].binds.at(-1)).toBe(-1)
+    expect(db.calls[2].binds.at(-1)).toBe(-1)
   })
 
   it('skips the related queries for an empty library', async () => {
     const db = database([])
     const response = await booksApp.request('/', {}, { DB: db })
     expect(await response.json()).toEqual([])
-    expect(db.calls).toHaveLength(2)
+    expect(db.calls).toHaveLength(3)
   })
 
   it('rejects anonymous requests', async () => {

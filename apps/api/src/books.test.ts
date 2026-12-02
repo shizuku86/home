@@ -342,9 +342,10 @@ describe('reading status, genre, and location', () => {
 
   it('lists the user’s locations', async () => {
     const db = database()
-    db.statement.all.mockResolvedValueOnce({
-      results: [{ name: 'リビングの本棚' }],
-    })
+    db.statement.all
+      // Not moved to encrypted storage.
+      .mockResolvedValueOnce({ results: [] })
+      .mockResolvedValueOnce({ results: [{ name: 'リビングの本棚' }] })
     const response = await booksApp.request('/locations', {}, { DB: db })
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual(['リビングの本棚'])

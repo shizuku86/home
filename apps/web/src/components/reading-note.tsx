@@ -3,8 +3,8 @@ import { Download } from 'lucide-react'
 
 import { Loading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
-import { apiOrigin } from '#/lib/auth-client'
 import { readStored, writeStored } from '#/lib/stored'
+import { booksFetch } from '#/lib/sealed-library'
 
 const MarkdownEditor = lazy(() => import('#/components/markdown-editor'))
 
@@ -91,7 +91,7 @@ export function ReadingNote<TBook>({
   onSavedRef.current = onSaved
 
   const send = (markdown: string, over: string, keepalive = false) =>
-    fetch(`${apiOrigin}/api/v1/books/${bookId}`, {
+    booksFetch(`/${bookId}`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },

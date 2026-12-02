@@ -1,7 +1,11 @@
-import { normalizeBookText } from '../../shared/book-metadata'
-import type { Contributor } from '../../shared/book-metadata'
+import { normalizeBookText } from './book-metadata'
+import type { Contributor } from './book-metadata'
 
-import type { SeriesHint } from './book-lookup'
+/** A raw catalog clue (label, volume, classification) for series inference. */
+export interface SeriesHint {
+  label: string
+  value: string
+}
 
 export interface SeriesInput {
   title: string

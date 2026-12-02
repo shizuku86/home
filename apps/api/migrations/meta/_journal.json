@@ -225,6 +225,13 @@
       "when": 1796188643929,
       "tag": "0031_drop_release_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1796189996518,
+      "tag": "0032_library_sealed",
+      "breakpoints": true
     }
   ]
 }

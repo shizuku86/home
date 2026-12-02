@@ -17,10 +17,10 @@ import {
   priceValue,
 } from '#/components/price-input'
 import type { PriceDraft } from '#/components/price-input'
-import { apiOrigin } from '#/lib/auth-client'
 import { bookLocations, temporaryPlaces } from '#/lib/book-list'
 import type { Book } from '#/lib/library-cache'
 import { useLibraryCache } from '#/lib/library-cache-provider'
+import { booksFetch } from '#/lib/sealed-library'
 
 /** The settings that can be changed for many books at once. */
 const fields = {
@@ -212,7 +212,7 @@ function BulkEditForm({
     setSaving(true)
     setMessage(undefined)
     try {
-      const response = await fetch(`${apiOrigin}/api/v1/books/bulk`, {
+      const response = await booksFetch(`/bulk`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

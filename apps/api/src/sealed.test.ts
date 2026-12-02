@@ -11,6 +11,9 @@ import type * as AuthModule from './auth'
 import app from './index'
 import { decimal } from './sealed'
 import { sqliteD1 } from './testing/sqlite-d1'
+// The browser's encrypted library, run here against the real API.
+import { createSealedBooks, sameBook } from '../../web/src/lib/sealed-books'
+import type { BookView } from '../../web/src/lib/sealed-books'
 
 // The encrypted store of packages/e2ee against this API and a real SQLite
 // database, with real libsodium: what one user writes, a member they added
@@ -219,6 +222,53 @@ describe('the owner’s own items', () => {
   })
 })
 
+describe('many items at once', () => {
+  it('writes them in groups, each with the index', async () => {
+    const audience = await owner.store.privateAudience()
+    const ids = await owner.store.writeItems(
+      audience,
+      Array.from({ length: 25 }, (_, i) => ({
+        kind: BOOK,
+        json: JSON.stringify({ n: i }),
+      })),
+    )
+    expect(new Set(ids).size).toBe(25)
+    expect(sqlite.db.prepare(`SELECT version FROM owner_index`).get()).toEqual({
+      version: 2,
+    })
+    const read = await owner.store.readAudience(audience)
+    expect(read.items).toHaveLength(25)
+    expect(read.problems).toEqual({ missing: [], mismatched: [], unlisted: [] })
+  })
+
+  it('writes nothing of a group when one item is not where it was read', async () => {
+    const audience = await owner.store.privateAudience()
+    const [first] = await owner.store.writeItems(audience, [
+      { kind: BOOK, json: '"one"' },
+    ])
+    await expect(
+      owner.store.writeItems(audience, [
+        { kind: BOOK, json: '"two"' },
+        // Another device wrote version 2 meanwhile.
+        { kind: BOOK, id: first, json: '"stale"', expectedVersion: 0n },
+      ]),
+    ).rejects.toBeInstanceOf(StoreConflict)
+    const read = await owner.store.readAudience(audience)
+    expect(read.items.map((item) => item.json)).toEqual(['"one"'])
+  })
+
+  it('refuses the same item twice in one request', async () => {
+    const audience = await owner.store.privateAudience()
+    const id = '00000000-0000-4000-8000-000000000001'
+    await expect(
+      owner.store.writeItems(audience, [
+        { kind: BOOK, id, json: '1', expectedVersion: 0n },
+        { kind: BOOK, id, json: '2', expectedVersion: 0n },
+      ]),
+    ).rejects.toThrow(/twice/)
+  })
+})
+
 describe('sharing with a verified member (4.6 event 1)', () => {
   it('lets the member read, but not write', async () => {
     pin(owner, friend)
@@ -330,5 +380,115 @@ describe('versions and epochs', () => {
     expect(decimal.safeParse('9007199254740992').success).toBe(false)
     expect(decimal.safeParse('9999999999999999').success).toBe(false)
     expect(decimal.safeParse('01').success).toBe(false)
+  })
+})
+
+describe('the library in encrypted storage (stage 4)', () => {
+  const book = (id: string, isbn: string, title: string): BookView => ({
+    id,
+    isbn13: isbn,
+    priceCode: null,
+    cCode: null,
+    listPriceExTax: null,
+    seriesId: 'series-uuid',
+    seriesName: 'シリーズ',
+    volumeNumber: '1',
+    label: null,
+    labelNumber: null,
+    language: 'ja',
+    tags: ['タグ'],
+    edition: null,
+    title,
+    subtitle: null,
+    publisher: '出版社',
+    publishedDate: '2024-01',
+    description: null,
+    readingNote: '# 読書メモ',
+    coverImageUrl: null,
+    coverApproved: false,
+    metadataSource: 'manual',
+    metadataSourceId: null,
+    amazonUrl: null,
+    amazonProductUrl: null,
+    authors: [{ name: '著者', role: null }],
+    copies: [
+      {
+        id: `${id}-copy`,
+        format: 'paper',
+        quantity: 1,
+        status: 'owned',
+        acquisitionCondition: 'new',
+        purchasePrice: 700,
+        priceStatus: null,
+        locationId: 'location-uuid',
+        locationName: '本棚',
+        acquiredDate: null,
+        notes: null,
+      },
+    ],
+    readingStatus: 'finished',
+    genres: ['manga'],
+    rating: 4,
+    locationName: '本棚',
+    temporaryLocation: null,
+    temporaryLocationAt: null,
+    createdAt: '2025-01-01T00:00:00.000Z',
+    updatedAt: '2025-01-02T00:00:00.000Z',
+  })
+
+  it('moves the plaintext books, keeps them exact, and edits them', async () => {
+    const plain = Array.from({ length: 23 }, (_, i) =>
+      book(
+        `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+        `97840000000${String(i).padStart(2, '0')}`,
+        `本 ${i}`,
+      ),
+    )
+    const audience = await owner.store.privateAudience()
+    const library = () =>
+      createSealedBooks({
+        store: owner.store,
+        audienceId: audience,
+        catalog: async () => null,
+      })
+    const books = library()
+    await books.importBooks(plain)
+    // Another tab of the same user reads it from the server.
+    const other = library()
+    await other.reload()
+    const back = new Map(other.list().map((b) => [b.id, b]))
+    for (const original of plain)
+      expect(sameBook(original, back.get(original.id) as BookView)).toBe(true)
+    // Only ciphertext on the server.
+    expect(
+      JSON.stringify(sqlite.db.prepare(`SELECT * FROM sealed_item`).all()),
+    ).not.toContain('読書メモ')
+
+    const first = plain[0]
+    const edited = await books.request('PATCH', `/${first.id}`, {
+      title: '新しい題',
+    })
+    expect(edited.status).toBe(200)
+    // The other tab's copy is stale: its edit is replayed on the new one.
+    const tagged = await other.request('POST', `/${first.id}/tags`, {
+      tags: ['追加'],
+    })
+    expect(tagged.json).toMatchObject({ title: '新しい題' })
+    expect((tagged.json as BookView).tags).toEqual(['タグ', '追加'])
+    // A member it is not shared with sees nothing of it.
+    expect(await friend.store.listAudiences()).toEqual([])
+  })
+
+  it('refuses a library the server held a book of back', async () => {
+    const audience = await owner.store.privateAudience()
+    const books = createSealedBooks({
+      store: owner.store,
+      audienceId: audience,
+      catalog: async () => null,
+    })
+    await books.request('POST', '', { isbn: '9784088820453', title: '一' })
+    await books.request('POST', '', { isbn: '9784004319849', title: '二' })
+    sqlite.db.prepare(`DELETE FROM sealed_item WHERE rowid = 1`).run()
+    await expect(books.request('GET', '')).rejects.toThrow(/signed index/)
   })
 })

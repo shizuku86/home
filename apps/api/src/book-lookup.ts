@@ -14,6 +14,7 @@ import {
 import type { Contributor } from '../../shared/book-metadata'
 
 import type { AuthBindings } from './auth'
+import type { SeriesHint } from '../../shared/book-series'
 
 export type MetadataProvider = 'openbd' | 'ndl' | 'google_books'
 
@@ -32,10 +33,7 @@ export interface ProviderRecord {
   seriesHints: SeriesHint[]
 }
 
-export interface SeriesHint {
-  label: string
-  value: string
-}
+export type { SeriesHint } from '../../shared/book-series'
 
 export interface BookLookupResult {
   isbn13: string

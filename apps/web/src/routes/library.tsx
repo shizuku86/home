@@ -49,7 +49,7 @@ import { IsbnScanner } from '#/components/isbn-scanner'
 import { TagInput } from '#/components/tag-input'
 import { Button } from '#/components/ui/button'
 import { SegmentedControl } from '#/components/ui/segmented-control'
-import { apiOrigin, authClient } from '#/lib/auth-client'
+import { authClient } from '#/lib/auth-client'
 import { BookList } from '#/components/book-list'
 import { useSessionSettled } from '#/lib/session-check'
 import { readStored, writeStored } from '#/lib/stored'
@@ -61,6 +61,8 @@ import {
 } from '#/lib/library-view-memory'
 import type { BookListView } from '#/lib/book-list'
 import { useLibraryCache } from '#/lib/library-cache-provider'
+import { booksFetch } from '#/lib/sealed-library'
+import { LibraryGate, LibraryMigration } from '#/components/library-gate'
 
 interface BookDraft {
   isbn: string
@@ -122,7 +124,7 @@ const emptyDraft: BookDraft = {
 type Classification = Omit<GenreClues, 'cCode'> & { cCode: string | null }
 
 export const Route = createFileRoute('/library')({
-  component: Library,
+  component: GatedLibrary,
   validateSearch: (search: Record<string, unknown>): BookListView =>
     parseBookListView(search, {
       statuses: readingStatuses,
@@ -150,6 +152,14 @@ function missingFields(draft: BookDraft) {
     !draft.publishedDate && '出版日',
     !draft.coverImageUrl && '表紙',
   ].filter((field): field is string => !!field)
+}
+
+function GatedLibrary() {
+  return (
+    <LibraryGate>
+      <Library />
+    </LibraryGate>
+  )
 }
 
 function Library() {
@@ -273,10 +283,9 @@ function Library() {
     const isbn = draft.isbn
     try {
       const params = new URLSearchParams({ name: series })
-      const response = await fetch(
-        `${apiOrigin}/api/v1/books/series/authors?${params}`,
-        { credentials: 'include' },
-      )
+      const response = await booksFetch(`/series/authors?${params}`, {
+        credentials: 'include',
+      })
       if (!response.ok) throw new Error()
       const authors = (await response.json()) as Contributor[]
       // The form may have moved on while this was loading.
@@ -371,10 +380,9 @@ function Library() {
       const params = new URLSearchParams({ isbn: value })
       // The C-code in the price barcode tells comics, bunko, and shinsho apart.
       if (priceCode) params.set('priceCode', priceCode)
-      const response = await fetch(
-        `${apiOrigin}/api/v1/books/lookup?${params}`,
-        { credentials: 'include' },
-      )
+      const response = await booksFetch(`/lookup?${params}`, {
+        credentials: 'include',
+      })
       if (response.status === 404) {
         const isbn13 = value.replace(/[-\s]/g, '')
         setSeriesSource(null)
@@ -488,7 +496,7 @@ function Library() {
     setError(undefined)
     setNotice(undefined)
     try {
-      const response = await fetch(`${apiOrigin}/api/v1/books`, {
+      const response = await booksFetch('', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -584,6 +592,10 @@ function Library() {
           </Button>
         </div>
       </header>
+
+      <div className="mt-8">
+        <LibraryMigration />
+      </div>
 
       <section
         id="book-registration"

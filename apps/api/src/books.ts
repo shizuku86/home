@@ -1,5 +1,6 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
+import { HTTPException } from 'hono/http-exception'
 
 import { normalizeAmazonProductUrl } from '../../shared/amazon-product-url'
 import { parsePriceCode } from '../../shared/price-code'
@@ -22,12 +23,7 @@ import {
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
 import { lookupBook } from './book-lookup'
-import { groundSuggestion } from './book-series'
-import {
-  inferLabel,
-  inferLabelNumber,
-  inferSeriesFromCatalog,
-} from './book-series-rules'
+import { catalogSuggestion } from '../../shared/book-catalog'
 
 import {
   libraryEtag,
@@ -271,9 +267,34 @@ export function parseJapaneseBookPriceCode(value?: string | null) {
   }
 }
 
-async function getUserId(headers: Headers, env: AuthBindings) {
+async function sessionUserId(headers: Headers, env: AuthBindings) {
   const session = await createAuth(env).api.getSession({ headers })
   return session?.user.id
+}
+
+/**
+ * The signed-in user of a request about the plaintext library. Once their
+ * library is encrypted, the plaintext books are no longer their library: a
+ * page left open from before must not read or change them (410).
+ */
+async function getUserId(headers: Headers, env: AuthBindings) {
+  const userId = await sessionUserId(headers, env)
+  if (userId && (await isSealed(env.DB, userId)))
+    throw new HTTPException(410, {
+      res: Response.json(
+        { error: 'The library is encrypted now' },
+        { status: 410 },
+      ),
+    })
+  return userId
+}
+
+async function isSealed(db: D1Database, userId: string) {
+  const rows = await db
+    .prepare('SELECT sealed_at FROM library_sealed WHERE user_id = ?')
+    .bind(userId)
+    .all<{ sealed_at: number }>()
+  return rows.results.some((row) => typeof row.sealed_at === 'number')
 }
 
 function mapBook(
@@ -533,7 +554,7 @@ export const booksApp = new OpenAPIHono<{ Bindings: AuthBindings }>({
 // same transaction as the change itself.
 booksApp.use(
   '*',
-  libraryRevisionOnChanges((env, headers) => getUserId(headers, env)),
+  libraryRevisionOnChanges((env, headers) => sessionUserId(headers, env)),
 )
 
 const notModified = {
@@ -647,58 +668,134 @@ booksApp.openapi(lookupRoute, async (c) => {
       .all<{ name: string }>(),
   ])
   if (!result) return c.json({ error: 'Book metadata not found' }, 404)
-  const { seriesHints, ...metadata } = result
-  const hintsFor = (pattern: RegExp) =>
-    seriesHints
-      .filter((hint) => pattern.test(hint.label))
-      .map((hint) => hint.value)
-  const classification = {
-    cCode: hintsFor(/Cコード/)[0] ?? null,
-    ndc: hintsFor(/分類\(NDC\)/),
-    labels: hintsFor(/シリーズ・レーベル/),
-  }
-  const cCode =
-    parseJapaneseBookPriceCode(query.priceCode)?.cCode ?? classification.cCode
-  const input = {
-    title: metadata.title,
-    subtitle: metadata.subtitle,
-    publisher: metadata.publisher,
-    authors: metadata.authors,
-    seriesHints,
-    cCode,
-    existingSeries: series.results.map((row) => row.name),
-  }
-  // From the catalog data only; nothing is guessed.
-  const fromCatalog = inferSeriesFromCatalog(input)
-  const catalog = fromCatalog && groundSuggestion(input, fromCatalog)
-  const labelName = inferLabel(input)
-  const suggestion = catalog?.seriesName
-    ? { ...catalog, by: 'catalog' as const }
-    : null
-  // A volume of a series the user already has: reuse the curated authors
-  // and their roles (原作, 漫画, …) from the latest volume.
+  // The series the user has, and the authors of the latest volume of the
+  // suggested one, decide its spelling and its contributors.
+  const existingSeries = series.results.map((row) => row.name)
+  const suggestion = catalogSuggestion(result, {
+    priceCode: query.priceCode,
+    existingSeries,
+    seriesAuthors: () => [],
+  })
   const previousAuthors = await seriesAuthors(
     c.env.DB,
     userId,
-    suggestion?.seriesName,
+    suggestion.seriesName,
   )
   return c.json(
-    {
-      ...metadata,
-      authors: previousAuthors.length > 0 ? previousAuthors : metadata.authors,
-      authorsFromSeries: previousAuthors.length > 0,
-      // The catalog's own authors, to restore if the user changes the series.
-      catalogAuthors: metadata.authors,
-      seriesName: suggestion?.seriesName ?? null,
-      volumeNumber: suggestion?.volumeNumber ?? null,
-      seriesSuggestedBy: suggestion?.by ?? null,
-      labelName,
-      labelNumber: inferLabelNumber(input),
-      genre: inferGenre({ ...classification, cCode }),
-      classification,
-    },
+    previousAuthors.length > 0
+      ? { ...suggestion, authors: previousAuthors, authorsFromSeries: true }
+      : suggestion,
     200,
   )
+})
+
+const catalogRoute = createRoute({
+  method: 'get',
+  path: '/catalog',
+  request: { query: z.object({ isbn: z.string() }) },
+  responses: {
+    200: {
+      content: {
+        'application/json': {
+          schema: lookupResultSchema
+            .pick({
+              isbn13: true,
+              title: true,
+              subtitle: true,
+              publisher: true,
+              publishedDate: true,
+              description: true,
+              coverImageUrl: true,
+              metadataSource: true,
+              metadataSourceId: true,
+              amazonUrl: true,
+              amazonProductUrl: true,
+              authors: true,
+            })
+            .extend({
+              seriesHints: z.array(
+                z.object({ label: z.string(), value: z.string() }),
+              ),
+            }),
+        },
+      },
+      description:
+        'What the catalogs say about the ISBN, without anything of the user’s library: the browser matches it against the encrypted library itself (`catalogSuggestion`)',
+    },
+    400: {
+      content: { 'application/json': { schema: errorSchema } },
+      description: 'Invalid ISBN',
+    },
+    401: {
+      content: { 'application/json': { schema: errorSchema } },
+      description: 'Unauthorized',
+    },
+    404: {
+      content: { 'application/json': { schema: errorSchema } },
+      description: 'Metadata not found',
+    },
+  },
+})
+
+booksApp.openapi(catalogRoute, async (c) => {
+  const userId = await sessionUserId(c.req.raw.headers, c.env)
+  if (!userId) return c.json({ error: 'Unauthorized' }, 401)
+  const isbn13 = normalizeIsbn(c.req.valid('query').isbn)
+  if (!isbn13) return c.json({ error: 'Invalid ISBN-13' }, 400)
+  const result = await lookupBook(isbn13, c.env)
+  if (!result) return c.json({ error: 'Book metadata not found' }, 404)
+  return c.json(result, 200)
+})
+
+const sealedRoute = createRoute({
+  method: 'post',
+  path: '/sealed',
+  responses: {
+    204: {
+      description:
+        'The library is encrypted now: the plaintext books API refuses this user from here on',
+    },
+    401: {
+      content: { 'application/json': { schema: errorSchema } },
+      description: 'Unauthorized',
+    },
+  },
+})
+
+booksApp.openapi(sealedRoute, async (c) => {
+  const userId = await sessionUserId(c.req.raw.headers, c.env)
+  if (!userId) return c.json({ error: 'Unauthorized' }, 401)
+  await c.env.DB.prepare(
+    `INSERT INTO library_sealed (user_id, sealed_at) VALUES (?, ?)
+     ON CONFLICT(user_id) DO NOTHING`,
+  )
+    .bind(userId, Date.now())
+    .run()
+  return c.body(null, 204)
+})
+
+const sealedStatusRoute = createRoute({
+  method: 'get',
+  path: '/sealed',
+  responses: {
+    200: {
+      content: {
+        'application/json': { schema: z.object({ sealed: z.boolean() }) },
+      },
+      description: 'Whether the library is encrypted now',
+    },
+    401: {
+      content: { 'application/json': { schema: errorSchema } },
+      description: 'Unauthorized',
+    },
+  },
+})
+
+booksApp.openapi(sealedStatusRoute, async (c) => {
+  const userId = await sessionUserId(c.req.raw.headers, c.env)
+  if (!userId) return c.json({ error: 'Unauthorized' }, 401)
+  c.header('Cache-Control', 'no-store')
+  return c.json({ sealed: await isSealed(c.env.DB, userId) }, 200)
 })
 
 const listSeriesRoute = createRoute({

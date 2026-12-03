@@ -87,7 +87,12 @@ function Sleep() {
         editor?.record ? `/${encodeURIComponent(editor.record.id)}` : '',
         {
           method: editor?.record ? 'PATCH' : 'POST',
-          body: JSON.stringify(input),
+          // An edit made elsewhere since the list was read is not lost.
+          body: JSON.stringify(
+            editor?.record
+              ? { ...input, expectedUpdatedAt: editor.record.updatedAt }
+              : input,
+          ),
         },
       )
       setEditor(null)

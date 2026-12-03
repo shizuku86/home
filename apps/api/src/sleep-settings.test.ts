@@ -97,7 +97,8 @@ describe('taking back a record', () => {
       await call('', 'owner', 'POST', { sleptAt: '2026-12-02T23:00:00+09:00' })
     ).json<{ id: string; updatedAt: string; sleptAt: string }>()
     const seen = created.updatedAt
-    await new Promise((resolve) => setTimeout(resolve, 5))
+    // Even in the same millisecond, the change is told apart.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse(seen))
     const edited = await call(`/${created.id}`, 'owner', 'PATCH', {
       sleptAt: created.sleptAt,
       wokeAt: '2026-12-03T07:00:00+09:00',
@@ -122,5 +123,6 @@ describe('taking back a record', () => {
       wokeAt: string | null
     }>()
     expect(kept.wokeAt).not.toBeNull()
+    vi.restoreAllMocks()
   })
 })

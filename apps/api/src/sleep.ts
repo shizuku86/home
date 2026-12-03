@@ -238,7 +238,9 @@ sleepApp.openapi(
       ? Date.parse(data.expectedUpdatedAt)
       : null
     const result = await c.env.DB.prepare(
-      'UPDATE sleep_record SET slept_at = ?, woke_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND (? IS NULL OR updated_at = ?)',
+      // Always later than before, so a change in the same millisecond
+      // still tells an older view apart.
+      'UPDATE sleep_record SET slept_at = ?, woke_at = ?, updated_at = MAX(?, updated_at + 1) WHERE id = ? AND user_id = ? AND (? IS NULL OR updated_at = ?)',
     )
       .bind(
         data.sleptAt,

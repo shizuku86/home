@@ -4,7 +4,12 @@ import type { Page } from '@playwright/test'
 // おはよう／おやすみ and the prompt that opens every page until the day's
 // sleep is recorded, against a mocked API.
 
-type Record = { id: string; sleptAt: string | null; wokeAt: string | null }
+type Record = {
+  id: string
+  sleptAt: string | null
+  wokeAt: string | null
+  updatedAt?: string
+}
 
 async function mockServer(
   page: Page,
@@ -133,4 +138,25 @@ test('the day boundary and the prompt are set in the settings', async ({
     })
   await expect(prompt(page)).toHaveCount(0)
   await expect(page.getByTestId('app-body')).toHaveCSS('opacity', '1')
+})
+
+test('an edit is not saved over a change made since', async ({ page }) => {
+  const at = new Date(Date.now() - 2 * 86_400_000).toISOString()
+  const seen = '2026-12-01T00:00:00.000Z'
+  await mockServer(page, {
+    records: [{ id: 'old', sleptAt: at, wokeAt: null, updatedAt: seen }],
+    prompt: false,
+  })
+  let sent: unknown
+  await page.route('**/api/v1/sleep/old', (route) => {
+    sent = route.request().postDataJSON()
+    return route.fulfill({ status: 409, json: { error: 'Changed' } })
+  })
+  await page.goto('/sleep')
+  await page.getByRole('button', { name: /睡眠記録を編集/ }).click()
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText(
+    '別の画面で記録が変わりました。一覧を更新してください。',
+  )
+  expect(sent).toMatchObject({ expectedUpdatedAt: seen })
 })

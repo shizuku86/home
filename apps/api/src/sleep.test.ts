@@ -142,11 +142,13 @@ it('assigns ownership on creation and scopes updates to the owner', async () => 
   expect(db.prepare).toHaveBeenCalledWith(
     expect.stringContaining('WHERE id = ? AND user_id = ?'),
   )
-  expect(db.statement.bind.mock.calls.at(-2)?.slice(3, 5)).toEqual([
+  expect(db.prepare).toHaveBeenCalledWith(expect.stringContaining('RETURNING'))
+  expect(db.statement.bind.mock.calls.at(-1)?.slice(3, 5)).toEqual([
     'record',
     'owner',
   ])
-  db.statement.run.mockResolvedValue({ meta: { changes: 0 } })
+  // Nothing written; the record is still there.
+  db.statement.first.mockResolvedValueOnce(null)
   // Changed since it was read: refused, not written over.
   expect(
     (

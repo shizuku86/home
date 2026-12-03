@@ -237,10 +237,11 @@ sleepApp.openapi(
     const expected = data.expectedUpdatedAt
       ? Date.parse(data.expectedUpdatedAt)
       : null
-    const result = await c.env.DB.prepare(
-      // Always later than before, so a change in the same millisecond
-      // still tells an older view apart.
-      'UPDATE sleep_record SET slept_at = ?, woke_at = ?, updated_at = MAX(?, updated_at + 1) WHERE id = ? AND user_id = ? AND (? IS NULL OR updated_at = ?)',
+    // Always later than before, so a change in the same millisecond still
+    // tells an older view apart. The answer is the row this write left,
+    // not one a later write made.
+    const row = await c.env.DB.prepare(
+      'UPDATE sleep_record SET slept_at = ?, woke_at = ?, updated_at = MAX(?, updated_at + 1) WHERE id = ? AND user_id = ? AND (? IS NULL OR updated_at = ?) RETURNING *',
     )
       .bind(
         data.sleptAt,
@@ -251,17 +252,11 @@ sleepApp.openapi(
         expected,
         expected,
       )
-      .run()
-    if (!result.meta.changes)
-      return (await exists(c.env.DB, id, userId))
-        ? c.json({ error: 'Changed' }, 409)
-        : c.json({ error: 'Not found' }, 404)
-    const row = await c.env.DB.prepare(
-      'SELECT * FROM sleep_record WHERE id = ? AND user_id = ?',
-    )
-      .bind(id, userId)
       .first<Row>()
-    return row ? c.json(mapRow(row), 200) : c.json({ error: 'Not found' }, 404)
+    if (row) return c.json(mapRow(row), 200)
+    return (await exists(c.env.DB, id, userId))
+      ? c.json({ error: 'Changed' }, 409)
+      : c.json({ error: 'Not found' }, 404)
   },
 )
 sleepApp.openapi(

@@ -248,45 +248,38 @@ sleepApp.openapi(
       userId = c.get('userId'),
       now = Date.now(),
       since = new Date(Date.parse(wokeAt) - day).toISOString()
-    const night = await c.env.DB.prepare(
-      `UPDATE sleep_record SET woke_at = ?, updated_at = MAX(?, updated_at + 1)
-       WHERE woke_at IS NULL AND id = (
-         SELECT s.id FROM sleep_record s
-         WHERE s.user_id = ? AND s.woke_at IS NULL AND s.slept_at IS NOT NULL
-           AND s.slept_at < ? AND s.slept_at > ?
-           AND NOT EXISTS (
-             SELECT 1 FROM sleep_record r
-             WHERE r.user_id = s.user_id AND r.id <> s.id
-               AND COALESCE(r.woke_at, r.slept_at) > s.slept_at
-               AND COALESCE(r.woke_at, r.slept_at) <= ?
-           )
-         ORDER BY s.slept_at DESC LIMIT 1
-       )
-       RETURNING *`,
-    )
-      .bind(wokeAt, now, userId, wokeAt, since, wokeAt)
-      .first<Row>()
+    const id = crypto.randomUUID()
+    // One transaction: the night is ended, or else (`changes() = 0`) the
+    // waking time is recorded alone; an おやすみ cannot come in between.
+    const [ended, alone] = await c.env.DB.batch([
+      c.env.DB.prepare(
+        `UPDATE sleep_record SET woke_at = ?, updated_at = MAX(?, updated_at + 1)
+         WHERE woke_at IS NULL AND id = (
+           SELECT s.id FROM sleep_record s
+           WHERE s.user_id = ? AND s.woke_at IS NULL AND s.slept_at IS NOT NULL
+             AND s.slept_at < ? AND s.slept_at > ?
+             -- Nothing recorded after the night began, at any time.
+             AND NOT EXISTS (
+               SELECT 1 FROM sleep_record r
+               WHERE r.user_id = s.user_id AND r.id <> s.id
+                 AND COALESCE(r.woke_at, r.slept_at) > s.slept_at
+             )
+           ORDER BY s.slept_at DESC LIMIT 1
+         )
+         RETURNING *`,
+      ).bind(wokeAt, now, userId, wokeAt, since),
+      c.env.DB.prepare(
+        `INSERT INTO sleep_record (id, user_id, slept_at, woke_at, created_at, updated_at)
+         SELECT ?, ?, NULL, ?, ?, ? WHERE changes() = 0
+         RETURNING *`,
+      ).bind(id, userId, wokeAt, now, now),
+    ])
+    const night = (ended.results as Row[])[0] as Row | undefined
     if (night)
       return c.json({ kind: 'completed' as const, record: mapRow(night) }, 200)
-    const id = crypto.randomUUID()
-    await c.env.DB.prepare(
-      'INSERT INTO sleep_record (id, user_id, slept_at, woke_at, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, ?)',
-    )
-      .bind(id, userId, wokeAt, now, now)
-      .run()
-    return c.json(
-      {
-        kind: 'created' as const,
-        record: mapRow({
-          id,
-          slept_at: null,
-          woke_at: wokeAt,
-          created_at: now,
-          updated_at: now,
-        }),
-      },
-      201,
-    )
+    const created = (alone.results as Row[])[0] as Row | undefined
+    if (!created) return c.json({ error: 'Changed' }, 409)
+    return c.json({ kind: 'created' as const, record: mapRow(created) }, 201)
   },
 )
 /**
@@ -342,6 +335,13 @@ sleepApp.openapi(
              WHERE id = ? AND user_id = ? AND updated_at = ?
                AND slept_at IS NULL AND woke_at = ?
            )
+           -- One night: nothing else recorded between the two times.
+           AND NOT EXISTS (
+             SELECT 1 FROM sleep_record r
+             WHERE r.user_id = ? AND r.id NOT IN (?, ?)
+               AND ((r.slept_at > ? AND r.slept_at < ?)
+                 OR (r.woke_at > ? AND r.woke_at < ?))
+           )
          RETURNING *`,
       ).bind(
         wake.woke_at,
@@ -352,6 +352,13 @@ sleepApp.openapi(
         wakeId,
         userId,
         wake.updated_at,
+        wake.woke_at,
+        userId,
+        nightId,
+        wakeId,
+        night.slept_at,
+        wake.woke_at,
+        night.slept_at,
         wake.woke_at,
       ),
       // Only once the night has the time, in the same transaction.

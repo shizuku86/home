@@ -212,6 +212,35 @@ describe('one night from おやすみ and おはよう', () => {
     ).toBe(404)
   })
 
+  it('leaves a night with anything recorded after it', async () => {
+    await call('', 'owner', 'POST', { sleptAt: at('2T22:00:00') })
+    await call('', 'owner', 'POST', { wokeAt: at('3T08:00:00') })
+    // Pressed on a page that had not seen the 08:00 record.
+    const woke = await call('/wake', 'owner', 'POST', {
+      wokeAt: at('3T07:00:00'),
+    })
+    expect(woke.status).toBe(201)
+  })
+
+  it('does not join two records with another one between them', async () => {
+    const night = await (
+      await call('', 'owner', 'POST', { sleptAt: at('2T22:00:00') })
+    ).json<{ id: string }>()
+    await call('', 'owner', 'POST', {
+      sleptAt: at('3T01:00:00'),
+      wokeAt: at('3T03:00:00'),
+    })
+    const wake = await (
+      await call('', 'owner', 'POST', { wokeAt: at('3T07:00:00') })
+    ).json<{ id: string }>()
+    const merged = await call('/merge', 'owner', 'POST', {
+      nightId: night.id,
+      wakeId: wake.id,
+    })
+    expect(merged.status).toBe(409)
+    expect((await call(`/${wake.id}`, 'owner')).status).toBe(200)
+  })
+
   it('refuses records that are not one night', async () => {
     const night = await (
       await call('', 'owner', 'POST', { sleptAt: at('1T23:30:00') })

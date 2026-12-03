@@ -38,6 +38,9 @@ function Sleep() {
   useEffect(() => {
     setRecords([])
     setEditor(null)
+    // Nothing typed for one account is left open for the next.
+    setAdding(false)
+    setNotice('')
     setOffset(0)
     setOwner(userId)
     setError('')

@@ -868,6 +868,21 @@ export function createSealedBooks(deps: SealedBooksDeps) {
       const addTags = has(changes, 'addTags')
         ? tagsOf(changes.addTags)
         : undefined
+      const removeTags = has(changes, 'removeTags')
+        ? new Set(tagsOf(changes.removeTags))
+        : undefined
+      const genres = Array.isArray(changes.genres)
+        ? normalizeGenres(changes.genres as string[])
+        : undefined
+      if (has(changes, 'genres') && !genres)
+        return refuse(400, 'Invalid request')
+      const language = has(changes, 'language')
+        ? (['ja', 'ko', 'en', 'other'] as const).find(
+            (value) => value === changes.language,
+          )
+        : undefined
+      if (has(changes, 'language') && !language)
+        return refuse(400, 'Invalid request')
       const readingStatus = statusOf(changes.readingStatus)
       const visibility = visibilityOf(changes.visibility)
       if (has(changes, 'visibility') && !visibility)
@@ -908,6 +923,9 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         }
         if (paid) for (const copy of book.copies) Object.assign(copy, paid)
         if (addTags) book.tags = [...new Set([...book.tags, ...addTags])]
+        if (removeTags) book.tags = book.tags.filter((t) => !removeTags.has(t))
+        if (genres) book.genres = genres
+        if (language) book.language = language
         planned.push({ id, expectedVersion: entry.version, book })
       }
       return {

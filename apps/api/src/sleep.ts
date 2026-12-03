@@ -91,8 +91,10 @@ const settingsSchema = z.object({
   dayStartHour: z.number().int().min(0).max(23),
   /** Ask for the day's record until there is one. */
   prompt: z.boolean(),
+  /** After おやすみ, nothing else can be used until おはよう. */
+  bedtimeLock: z.boolean(),
 })
-const defaultSettings = { dayStartHour: 5, prompt: true }
+const defaultSettings = { dayStartHour: 5, prompt: true, bedtimeLock: false }
 const settingsBody = {
   description: 'Sleep settings',
   content: { 'application/json': { schema: settingsSchema } },
@@ -106,13 +108,17 @@ sleepApp.openapi(
   }),
   async (c) => {
     const row = await c.env.DB.prepare(
-      'SELECT day_start_hour, prompt FROM sleep_setting WHERE user_id = ?',
+      'SELECT day_start_hour, prompt, bedtime_lock FROM sleep_setting WHERE user_id = ?',
     )
       .bind(c.get('userId'))
-      .first<{ day_start_hour: number; prompt: number }>()
+      .first<{ day_start_hour: number; prompt: number; bedtime_lock: number }>()
     return c.json(
       row
-        ? { dayStartHour: row.day_start_hour, prompt: row.prompt === 1 }
+        ? {
+            dayStartHour: row.day_start_hour,
+            prompt: row.prompt === 1,
+            bedtimeLock: row.bedtime_lock === 1,
+          }
         : defaultSettings,
       200,
     )
@@ -133,9 +139,15 @@ sleepApp.openapi(
   async (c) => {
     const data = c.req.valid('json')
     await c.env.DB.prepare(
-      'INSERT INTO sleep_setting (user_id, day_start_hour, prompt, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET day_start_hour = excluded.day_start_hour, prompt = excluded.prompt, updated_at = excluded.updated_at',
+      'INSERT INTO sleep_setting (user_id, day_start_hour, prompt, bedtime_lock, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET day_start_hour = excluded.day_start_hour, prompt = excluded.prompt, bedtime_lock = excluded.bedtime_lock, updated_at = excluded.updated_at',
     )
-      .bind(c.get('userId'), data.dayStartHour, data.prompt ? 1 : 0, Date.now())
+      .bind(
+        c.get('userId'),
+        data.dayStartHour,
+        data.prompt ? 1 : 0,
+        data.bedtimeLock ? 1 : 0,
+        Date.now(),
+      )
       .run()
     return c.json(data, 200)
   },

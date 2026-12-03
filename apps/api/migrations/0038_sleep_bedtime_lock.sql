@@ -1,0 +1,1 @@
+ALTER TABLE `sleep_setting` ADD `bedtime_lock` integer DEFAULT false NOT NULL;

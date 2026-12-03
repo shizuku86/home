@@ -64,12 +64,14 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
         <AccountMenu />
       </header>
       <SleepPrompt user={session.data.user.id}>
-        {(faded) => (
+        {(closed) => (
           <div
             className={cn(
               'transition-opacity lg:grid lg:grid-cols-[240px_minmax(0,1fr)]',
-              faded && 'opacity-40',
+              closed && 'pointer-events-none opacity-40 select-none',
             )}
+            // Faded and out of reach: no click, key or screen reader gets in.
+            inert={closed}
             data-testid="app-body"
           >
             <aside className="border-b bg-muted/30 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-r lg:border-b-0">

@@ -1,4 +1,11 @@
-import { Cloud, Moon, ShieldCheck, UserPlus, UserRound } from 'lucide-react'
+import {
+  Cloud,
+  Eye,
+  Moon,
+  ShieldCheck,
+  UserPlus,
+  UserRound,
+} from 'lucide-react'
 
 /** Every page under 設定, in the order shown. */
 export const settingsPages = [
@@ -13,6 +20,12 @@ export const settingsPages = [
     label: '睡眠',
     description: '一日の区切り・記録の確認',
     icon: Moon,
+  },
+  {
+    to: '/people/me',
+    label: 'ほかの人からの見え方',
+    description: 'ほかの人に見えるプロフィールと本棚',
+    icon: Eye,
   },
   {
     to: '/settings/security',

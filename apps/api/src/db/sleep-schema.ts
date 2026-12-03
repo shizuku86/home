@@ -42,6 +42,10 @@ export const sleepSetting = sqliteTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     dayStartHour: integer('day_start_hour').notNull().default(5),
     prompt: integer('prompt', { mode: 'boolean' }).notNull().default(true),
+    /** After おやすみ, nothing else can be used until おはよう. */
+    bedtimeLock: integer('bedtime_lock', { mode: 'boolean' })
+      .notNull()
+      .default(false),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
   },
   (table) => [

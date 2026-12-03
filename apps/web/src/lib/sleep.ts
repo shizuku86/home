@@ -16,12 +16,16 @@ export interface SleepRecord extends SleepInput {
 }
 export interface SleepSettings {
   dayStartHour: number
+  /** Nothing else can be used until the day's sleep is recorded. */
   prompt: boolean
+  /** After おやすみ, nothing else can be used until おはよう. */
+  bedtimeLock: boolean
 }
 
 export const defaultSleepSettings: SleepSettings = {
   dayStartHour: 5,
   prompt: true,
+  bedtimeLock: false,
 }
 
 export async function sleepRequest<T>(
@@ -164,12 +168,26 @@ export async function undoPress(pressed: Pressed) {
     })
 }
 
+/**
+ * Settings as given, or nothing that closes the app when they are not
+ * readable: a person is never locked out by a broken answer.
+ */
 function settingsOf(value: unknown): SleepSettings {
-  const given = value as Partial<SleepSettings> | null
-  return typeof given?.dayStartHour === 'number' &&
-    typeof given.prompt === 'boolean'
-    ? { dayStartHour: given.dayStartHour, prompt: given.prompt }
-    : defaultSleepSettings
+  const given = (value ?? {}) as Partial<Record<keyof SleepSettings, unknown>>
+  const hour = given.dayStartHour
+  if (
+    typeof hour !== 'number' ||
+    !Number.isInteger(hour) ||
+    hour < 0 ||
+    hour > 23 ||
+    typeof given.prompt !== 'boolean'
+  )
+    return { ...defaultSleepSettings, prompt: false, bedtimeLock: false }
+  return {
+    dayStartHour: hour,
+    prompt: given.prompt,
+    bedtimeLock: given.bedtimeLock === true,
+  }
 }
 
 export async function loadSleepSettings() {
@@ -257,6 +275,21 @@ export function recordedToday(state: Today, now = new Date()) {
   )
 }
 
+/**
+ * The night that keeps everything else closed until おはよう: the latest
+ * record is a night with no waking time, however long ago it began. A
+ * おはよう too long after it is recorded on its own and opens the app.
+ */
+export function lockedNight(state: Today | undefined, now = new Date()) {
+  if (!state?.settings.bedtimeLock) return undefined
+  const latest = state.recent[0] as SleepRecord | undefined
+  return latest?.sleptAt &&
+    !latest.wokeAt &&
+    Date.parse(latest.sleptAt) <= now.getTime()
+    ? latest
+    : undefined
+}
+
 /** Whether to ask for today's record now. */
 export function needsRecord(state: Today | undefined, now = new Date()) {
   return !!state?.settings.prompt && !recordedToday(state, now)
@@ -296,22 +329,92 @@ export function notePress(user: string, pressed: Pressed, undone = false) {
   void refreshSleep(user)
 }
 
-const laterKey = (user: string) => `sleep-later:${user}`
-
-/** 「あとで」: not asked again until the next sleep day. */
-export function askLater(user: string, dayStart: Date) {
-  try {
-    localStorage.setItem(laterKey(user), dayStart.toISOString())
-  } catch {
-    // Asked again on the next page instead.
-  }
-  announce()
+/** `2026-12-03`: a date input's value for the local day of `date`. */
+export function dateValue(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-export function askedLater(user: string, dayStart: Date) {
-  try {
-    return localStorage.getItem(laterKey(user)) === dayStart.toISOString()
-  } catch {
-    return false
+/** `07:30`: a time input's value. */
+export function timeValue(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/** The local moment of a date and a time input. */
+export function joinDateTime(date: string, time: string) {
+  const [y, m, d] = date.split('-').map(Number)
+  const [h, min] = time.split(':').map(Number)
+  const at = new Date(y, m - 1, d, h, min, 0, 0)
+  return Number.isFinite(at.getTime()) ? at : undefined
+}
+
+/**
+ * When a typed time happened. Without a time, now. With the date left as
+ * today, a time still to come is taken as yesterday's (23:30 typed in the
+ * morning is last night).
+ */
+export function typedMoment(
+  input: { date: string; time: string; dateChanged: boolean },
+  now = new Date(),
+) {
+  if (!input.time) return now
+  const at = joinDateTime(input.date, input.time)
+  if (!at) return undefined
+  if (at > now && !input.dateChanged) at.setDate(at.getDate() - 1)
+  return at > now ? undefined : at
+}
+
+export interface Night {
+  /** The sleep day the night ends in, as `2026-12-03`. */
+  day: string
+  sleptAt: Date
+  wokeAt: Date
+  hours: number
+}
+
+/** Nights with both times, each counted on the day it ended. */
+export function nightsOf(records: SleepRecord[], dayStartHour: number) {
+  const nights: Night[] = []
+  for (const record of records) {
+    if (!record.sleptAt || !record.wokeAt) continue
+    const sleptAt = new Date(record.sleptAt),
+      wokeAt = new Date(record.wokeAt)
+    const hours = (wokeAt.getTime() - sleptAt.getTime()) / 3_600_000
+    if (!(hours > 0 && hours < 24)) continue
+    nights.push({
+      day: dateValue(sleepDayStart(wokeAt, dayStartHour)),
+      sleptAt,
+      wokeAt,
+      hours,
+    })
   }
+  return nights
+}
+
+/**
+ * The average clock time of `times`, in minutes after midnight, around
+ * the clock: 23:00 and 01:00 average to 00:00, 11:30 and 12:30 to 12:00.
+ */
+export function averageClock(times: Date[]) {
+  if (!times.length) return undefined
+  // The mean of the times as angles on a 24-hour dial.
+  let x = 0,
+    y = 0
+  for (const t of times) {
+    const angle = ((t.getHours() * 60 + t.getMinutes()) / 1440) * 2 * Math.PI
+    x += Math.cos(angle)
+    y += Math.sin(angle)
+  }
+  const angle = Math.atan2(y, x)
+  return (Math.round((angle / (2 * Math.PI)) * 1440) + 1440) % 1440
+}
+
+export function clockText(minutes: number) {
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
+}
+
+export function hoursText(hours: number) {
+  const total = Math.round(hours * 60)
+  return `${Math.floor(total / 60)}時間${String(total % 60).padStart(2, '0')}分`
 }

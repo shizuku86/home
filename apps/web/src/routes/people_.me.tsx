@@ -1,11 +1,14 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
+import { Avatar } from '#/components/avatar'
 import { BackLink } from '#/components/back-link'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
 import { BookList } from '#/components/book-list'
 import { Button } from '#/components/ui/button'
+import { authClient } from '#/lib/auth-client'
 import { useKeyring } from '#/lib/keyring'
+import { useMyProfile } from '#/lib/profile'
 import { useSealedLibrary } from '#/lib/sealed-library'
 import { parseBookListView, sharedView } from '#/lib/book-list'
 import type { BookListView } from '#/lib/book-list'
@@ -46,8 +49,10 @@ function OwnShelf() {
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <BackLink to="/people">みんなへ戻る</BackLink>
       <h1 className="text-2xl font-semibold tracking-tight">
-        フォロワーから見たあなたの本棚
+        ほかの人から見たあなた
       </h1>
+      <OwnProfile />
+      <h2 className="mt-8 text-xl font-semibold">本棚</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         許可したフォロワーには、この通りに見えています。公開した本だけが並び、読書メモ・価格・置き場所は見えません。
       </p>
@@ -114,5 +119,37 @@ function Books() {
         />
       )}
     </>
+  )
+}
+
+/** The profile every signed-in user sees (4.10). */
+function OwnProfile() {
+  const session = authClient.useSession()
+  const user = session.data?.user
+  const profile = useMyProfile(user?.id)
+  if (!user) return null
+  const name = profile?.name ?? user.name
+  return (
+    <section
+      aria-label="プロフィール"
+      className="mt-4 flex items-start gap-4 rounded-2xl border p-4"
+    >
+      <Avatar className="size-14 text-xl" name={name} url={profile?.iconUrl} />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{name}</p>
+        {profile?.bio ? (
+          <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]">
+            {profile.bio}
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-muted-foreground">
+            自己紹介はまだありません。
+          </p>
+        )}
+      </div>
+      <Button asChild size="sm" variant="outline">
+        <Link to="/settings/profile">編集</Link>
+      </Button>
+    </section>
   )
 }

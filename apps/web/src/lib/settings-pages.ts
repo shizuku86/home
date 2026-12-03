@@ -1,0 +1,29 @@
+import { Cloud, ShieldCheck, UserPlus, UserRound } from 'lucide-react'
+
+/** Every page under 設定, in the order shown. */
+export const settingsPages = [
+  {
+    to: '/settings/profile',
+    label: 'プロフィール',
+    description: '表示名・自己紹介・アイコン',
+    icon: UserRound,
+  },
+  {
+    to: '/settings/security',
+    label: 'セキュリティ',
+    description: 'Passkey・この端末のデータ・ログアウト',
+    icon: ShieldCheck,
+  },
+  {
+    to: '/settings/invites',
+    label: '招待',
+    description: 'アカウントを作るためのリンク',
+    icon: UserPlus,
+  },
+  {
+    to: '/settings/cloudflare',
+    label: 'Cloudflare利用状況',
+    description: '無料枠に対する使用量',
+    icon: Cloud,
+  },
+] as const

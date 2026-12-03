@@ -216,7 +216,7 @@ test('sets whether new books are public, and shows the own shelf', async ({
   await page.getByRole('link', { name: 'フォロワーからの見え方を確認' }).click()
   await expect(page).toHaveURL(/\/people\/me$/)
   await expect(
-    page.getByRole('heading', { name: 'フォロワーから見たあなたの本棚' }),
+    page.getByRole('heading', { name: 'ほかの人から見たあなた' }),
   ).toBeVisible()
 })
 

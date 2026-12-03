@@ -87,7 +87,7 @@ function Invites() {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
-      <BackLink to="/settings/security">設定へ戻る</BackLink>
+      <BackLink to="/settings">設定へ戻る</BackLink>
       <h1 className="mt-1 text-3xl font-semibold tracking-tight">招待</h1>
       <p className="mt-3 text-sm text-muted-foreground">
         リンクを送ると、相手はそこからアカウントを作れます。1つのリンクで1人、7日間有効です。

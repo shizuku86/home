@@ -7,8 +7,7 @@ import { inputClassName } from '#/components/auth-card'
 import { EncryptionSettings } from '#/components/key-forms'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
-import { forgetDeviceKeys } from '#/lib/device-keys'
-import { clearStored } from '#/lib/stored'
+import { signOut } from '#/lib/sign-out'
 
 function defaultPasskeyName() {
   const userAgent = navigator.userAgent
@@ -97,14 +96,8 @@ function Security() {
         : 'Passkey を削除しました。',
     )
   }
-  async function signOut() {
-    await authClient.signOut()
-    // Nothing of the library, and no encryption key, stays in this browser.
-    clearStored()
-    if (!(await forgetDeviceKeys()))
-      window.alert(
-        'この端末のデータを消せませんでした。ブラウザのサイトデータを削除してください。',
-      )
+  async function leave() {
+    await signOut()
     await navigate({ to: '/login' })
   }
 
@@ -120,7 +113,7 @@ function Security() {
     )
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
-      <BackLink to="/">ホームへ戻る</BackLink>
+      <BackLink to="/settings">設定へ戻る</BackLink>
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground">設定</p>
@@ -128,7 +121,7 @@ function Security() {
             セキュリティ
           </h1>
         </div>
-        <Button variant="outline" onClick={signOut}>
+        <Button variant="outline" onClick={() => void leave()}>
           <LogOut />
           ログアウト
         </Button>

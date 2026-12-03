@@ -21,6 +21,7 @@ test('public pages are available', async ({ page }) => {
 })
 
 for (const path of [
+  '/settings',
   '/settings/security',
   '/settings/cloudflare',
   '/library',

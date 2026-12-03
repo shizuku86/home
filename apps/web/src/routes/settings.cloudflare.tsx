@@ -76,7 +76,7 @@ function CloudflareUsage() {
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
-      <BackLink to="/">ホームへ戻る</BackLink>
+      <BackLink to="/settings">設定へ戻る</BackLink>
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">

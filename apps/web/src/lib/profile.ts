@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+
 import { apiOrigin } from './auth-client'
 
 // The signed-in user's profile (docs/e2ee-design.md 4.10): display name,
@@ -59,4 +61,51 @@ export async function saveIcon(user: string, icon: Blob) {
 
 export async function removeIcon(user: string) {
   await call('/me/icon', { method: 'DELETE', user })
+}
+
+// The signed-in user's own profile, shared by the account menu and the
+// profile page so a change shows everywhere at once.
+let mine: { user: string; profile: Profile } | undefined
+let loading: { user: string; promise: Promise<void> } | undefined
+const listeners = new Set<() => void>()
+
+function announce() {
+  for (const listener of listeners) listener()
+}
+
+/** Called after the profile page saves, so the menu follows at once. */
+export function rememberProfile(user: string, change: Partial<Profile>) {
+  if (mine?.user !== user) return
+  mine = { user, profile: { ...mine.profile, ...change } }
+  announce()
+}
+
+function load(user: string) {
+  if (loading?.user === user) return
+  const promise = myProfile()
+    .then((profile) => {
+      if (loading?.promise === promise && profile.id === user) {
+        mine = { user, profile }
+        announce()
+      }
+    })
+    // The menu falls back to the session's name; the next visit retries.
+    .catch(() => {
+      if (loading?.promise === promise) loading = undefined
+    })
+  loading = { user, promise }
+}
+
+/** The signed-in user's profile, loaded once per account. */
+export function useMyProfile(user: string | undefined) {
+  const [, rerender] = useState(0)
+  useEffect(() => {
+    const listener = () => rerender((n) => n + 1)
+    listeners.add(listener)
+    if (user && mine?.user !== user) load(user)
+    return () => {
+      listeners.delete(listener)
+    }
+  }, [user])
+  return user && mine?.user === user ? mine.profile : undefined
 }

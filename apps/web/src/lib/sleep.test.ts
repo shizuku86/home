@@ -4,7 +4,7 @@ import {
   averageClock,
   morning,
   nightsOf,
-  openNight,
+  oneNight,
   recordedSince,
   sleepDayStart,
   typedMoment,
@@ -57,25 +57,27 @@ describe('the sleep day', () => {
     expect(morning(at('2026-12-04T01:00:00'), 5)).toBe(false)
   })
 
-  it('finds the night still open, not only the newest record', () => {
-    const now = at('2026-12-03T07:00:00')
+  it('tells a waking time recorded alone that ends the night before', () => {
     const night = {
       id: 'night',
       sleptAt: at('2026-12-02T23:00:00').toISOString(),
       wokeAt: null,
     }
-    const typed = {
-      id: 'typed',
+    const wake = (time: string) => ({
+      id: 'wake',
       sleptAt: null,
-      wokeAt: at('2026-12-03T06:00:00').toISOString(),
-    }
-    const old = {
-      id: 'old',
-      sleptAt: at('2026-12-01T23:00:00').toISOString(),
-      wokeAt: null,
-    }
-    expect(openNight([typed, night, old], now)?.id).toBe('night')
-    expect(openNight([old], now)).toBeUndefined()
+      wokeAt: at(time).toISOString(),
+    })
+    expect(oneNight(night, wake('2026-12-03T07:00:00'))).toBe(true)
+    expect(oneNight(night, wake('2026-12-04T07:00:00'))).toBe(false)
+    expect(oneNight(night, wake('2026-12-02T22:00:00'))).toBe(false)
+    expect(oneNight(undefined, wake('2026-12-03T07:00:00'))).toBe(false)
+    expect(
+      oneNight(
+        { ...night, wokeAt: night.sleptAt },
+        wake('2026-12-03T07:00:00'),
+      ),
+    ).toBe(false)
   })
 
   it('takes a typed time still to come as yesterday’s, unless the date was set', () => {

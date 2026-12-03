@@ -213,6 +213,168 @@ sleepApp.openapi(
     )
   },
 )
+const day = 24 * 3_600_000
+const wakeOutput = z.object({
+  /** `completed`: the night it ended; `created`: a waking time alone. */
+  kind: z.enum(['completed', 'created']),
+  record: output,
+})
+const wakeBody = {
+  description: 'What おはよう recorded',
+  content: { 'application/json': { schema: wakeOutput } },
+}
+/**
+ * おはよう: ends the latest night of the past day still without a waking
+ * time, unless something was recorded after it; otherwise records the
+ * waking time alone. Decided here, so a page that has not seen the
+ * night yet still ends it.
+ */
+sleepApp.openapi(
+  createRoute({
+    method: 'post',
+    path: '/wake',
+    request: {
+      body: {
+        required: true,
+        content: {
+          'application/json': { schema: z.object({ wokeAt: absoluteTime }) },
+        },
+      },
+    },
+    responses: { 200: wakeBody, 201: wakeBody, ...errors },
+  }),
+  async (c) => {
+    const { wokeAt } = c.req.valid('json'),
+      userId = c.get('userId'),
+      now = Date.now(),
+      since = new Date(Date.parse(wokeAt) - day).toISOString()
+    const id = crypto.randomUUID()
+    // One transaction: the night is ended, or else (`changes() = 0`) the
+    // waking time is recorded alone; an おやすみ cannot come in between.
+    const [ended, alone] = await c.env.DB.batch([
+      c.env.DB.prepare(
+        `UPDATE sleep_record SET woke_at = ?, updated_at = MAX(?, updated_at + 1)
+         WHERE woke_at IS NULL AND id = (
+           SELECT s.id FROM sleep_record s
+           WHERE s.user_id = ? AND s.woke_at IS NULL AND s.slept_at IS NOT NULL
+             AND s.slept_at < ? AND s.slept_at > ?
+             -- Nothing recorded after the night began, at any time.
+             AND NOT EXISTS (
+               SELECT 1 FROM sleep_record r
+               WHERE r.user_id = s.user_id AND r.id <> s.id
+                 AND COALESCE(r.woke_at, r.slept_at) > s.slept_at
+             )
+           ORDER BY s.slept_at DESC LIMIT 1
+         )
+         RETURNING *`,
+      ).bind(wokeAt, now, userId, wokeAt, since),
+      c.env.DB.prepare(
+        `INSERT INTO sleep_record (id, user_id, slept_at, woke_at, created_at, updated_at)
+         SELECT ?, ?, NULL, ?, ?, ? WHERE changes() = 0
+         RETURNING *`,
+      ).bind(id, userId, wokeAt, now, now),
+    ])
+    const night = (ended.results as Row[])[0] as Row | undefined
+    if (night)
+      return c.json({ kind: 'completed' as const, record: mapRow(night) }, 200)
+    const created = (alone.results as Row[])[0] as Row | undefined
+    if (!created) return c.json({ error: 'Changed' }, 409)
+    return c.json({ kind: 'created' as const, record: mapRow(created) }, 201)
+  },
+)
+/**
+ * Puts a waking time recorded on its own into the night before it: the
+ * night gets the time and the separate record goes, both or neither.
+ */
+sleepApp.openapi(
+  createRoute({
+    method: 'post',
+    path: '/merge',
+    request: {
+      body: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: z.object({
+              nightId: z.string().min(1),
+              wakeId: z.string().min(1),
+            }),
+          },
+        },
+      },
+    },
+    responses: { 200: record, ...errors },
+  }),
+  async (c) => {
+    const { nightId, wakeId } = c.req.valid('json'),
+      userId = c.get('userId')
+    const rows = await c.env.DB.prepare(
+      'SELECT * FROM sleep_record WHERE user_id = ? AND id IN (?, ?)',
+    )
+      .bind(userId, nightId, wakeId)
+      .all<Row>()
+    const night = rows.results.find((r) => r.id === nightId),
+      wake = rows.results.find((r) => r.id === wakeId)
+    if (!night || !wake || nightId === wakeId)
+      return c.json({ error: 'Not found' }, 404)
+    if (
+      !night.slept_at ||
+      night.woke_at ||
+      !wake.woke_at ||
+      wake.slept_at ||
+      !(wake.woke_at > night.slept_at) ||
+      Date.parse(wake.woke_at) - Date.parse(night.slept_at) >= day
+    )
+      return c.json({ error: 'These records are not one night' }, 400)
+    const [updated] = await c.env.DB.batch([
+      c.env.DB.prepare(
+        `UPDATE sleep_record SET woke_at = ?, updated_at = MAX(?, updated_at + 1)
+         WHERE id = ? AND user_id = ? AND woke_at IS NULL AND updated_at = ?
+           AND EXISTS (
+             SELECT 1 FROM sleep_record
+             WHERE id = ? AND user_id = ? AND updated_at = ?
+               AND slept_at IS NULL AND woke_at = ?
+           )
+           -- One night: nothing else recorded between the two times.
+           AND NOT EXISTS (
+             SELECT 1 FROM sleep_record r
+             WHERE r.user_id = ? AND r.id NOT IN (?, ?)
+               AND ((r.slept_at > ? AND r.slept_at < ?)
+                 OR (r.woke_at > ? AND r.woke_at < ?))
+           )
+         RETURNING *`,
+      ).bind(
+        wake.woke_at,
+        Date.now(),
+        nightId,
+        userId,
+        night.updated_at,
+        wakeId,
+        userId,
+        wake.updated_at,
+        wake.woke_at,
+        userId,
+        nightId,
+        wakeId,
+        night.slept_at,
+        wake.woke_at,
+        night.slept_at,
+        wake.woke_at,
+      ),
+      // Only once the night has the time, in the same transaction.
+      c.env.DB.prepare(
+        `DELETE FROM sleep_record WHERE id = ? AND user_id = ? AND updated_at = ?
+           AND EXISTS (
+             SELECT 1 FROM sleep_record WHERE id = ? AND user_id = ? AND woke_at = ?
+           )`,
+      ).bind(wakeId, userId, wake.updated_at, nightId, userId, wake.woke_at),
+    ])
+    const merged = (updated.results as Row[])[0] as Row | undefined
+    return merged
+      ? c.json(mapRow(merged), 200)
+      : c.json({ error: 'Changed' }, 409)
+  },
+)
 sleepApp.openapi(
   createRoute({
     method: 'get',

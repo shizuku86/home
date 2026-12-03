@@ -12,7 +12,7 @@ import {
   typedMoment,
   undoPress,
 } from '#/lib/sleep'
-import type { Pressed, SleepRecord } from '#/lib/sleep'
+import type { Pressed } from '#/lib/sleep'
 
 const clock = (value: string) =>
   new Date(value).toLocaleTimeString('ja-JP', {
@@ -26,13 +26,11 @@ const clock = (value: string) =>
  */
 export function SleepButtons({
   user,
-  recent,
   dayStartHour,
   only,
   onChange,
 }: {
   user: string
-  recent: SleepRecord[]
   dayStartHour: number
   /** Only one of the two (おはよう while the night keeps the app closed). */
   only?: 'morning'
@@ -61,7 +59,7 @@ export function SleepButtons({
     setError('')
     try {
       const pressed =
-        kind === 'morning' ? await goodMorning(recent, at) : await goodNight(at)
+        kind === 'morning' ? await goodMorning(at) : await goodNight(at)
       setTyped({ date: dateValue(new Date()), time: '', dateChanged: false })
       const time = clock(
         (kind === 'morning' ? pressed.record.wokeAt : pressed.record.sleptAt) ??

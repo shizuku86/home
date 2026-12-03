@@ -30,6 +30,15 @@ for (const width of [390, 1280]) {
         failNextList = false
         return route.fulfill({ status: 500, json: { error: 'temporary' } })
       }
+      if (route.request().url().endsWith('/wake')) {
+        const { wokeAt } = route.request().postDataJSON() as {
+          wokeAt: string
+        }
+        records[0].wokeAt = wokeAt
+        return route.fulfill({
+          json: { kind: 'completed', record: records[0] },
+        })
+      }
       if (method === 'POST')
         records.push({ id: 'sleep', ...route.request().postDataJSON() })
       if (method === 'PATCH')

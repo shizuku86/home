@@ -9,6 +9,8 @@ import { SleepAnalysis } from '#/components/sleep-analysis'
 import {
   dateValue,
   invalidateSleep,
+  mergeNight,
+  oneNight,
   joinDateTime,
   recordedToday,
   sleepRequest,
@@ -101,6 +103,23 @@ function Sleep() {
       setBusy(false)
     }
   }
+  async function merge(night: SleepRecord, wake: SleepRecord) {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await mergeNight(night, wake)
+      if (userId) invalidateSleep(userId)
+      setRevision((value) => value + 1)
+      setNotice('ひとつの記録にまとめました。')
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'まとめられませんでした。',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12">
       <h1 className="text-3xl font-semibold">睡眠DB</h1>
@@ -121,7 +140,6 @@ function Sleep() {
           {today ? (
             <SleepButtons
               dayStartHour={today.settings.dayStartHour}
-              recent={today.recent}
               user={session.data.user.id}
               onChange={() => {
                 setOffset(0)
@@ -182,7 +200,7 @@ function Sleep() {
           </p>
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {records.map((record) => (
+            {records.map((record, index) => (
               <article
                 key={record.id}
                 className="min-w-0 rounded-2xl border p-5"
@@ -220,6 +238,17 @@ function Sleep() {
                 >
                   編集
                 </Button>
+                {/* The list is newest first: the night before is next. */}
+                {oneNight(records[index + 1], record) && (
+                  <Button
+                    variant="outline"
+                    className="mt-4 ml-2"
+                    disabled={busy}
+                    onClick={() => void merge(records[index + 1], record)}
+                  >
+                    前の就寝とまとめる
+                  </Button>
+                )}
               </article>
             ))}
           </div>

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { BookOpen, Cloud, Package, ShieldCheck } from 'lucide-react'
+import { BookOpen, Package, Settings } from 'lucide-react'
 
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
@@ -35,13 +35,8 @@ function Home() {
                   </Link>
                 </Button>
                 <Button variant="outline" asChild>
-                  <Link to="/settings/cloudflare">
-                    <Cloud /> Cloudflare利用状況
-                  </Link>
-                </Button>
-                <Button variant="outline" asChild>
-                  <Link to="/settings/security">
-                    <ShieldCheck /> セキュリティ設定
+                  <Link to="/settings">
+                    <Settings /> 設定
                   </Link>
                 </Button>
               </>

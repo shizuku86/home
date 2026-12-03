@@ -60,6 +60,12 @@ test('sets a name, a self-introduction and an icon', async ({ page }) => {
   await page.getByRole('button', { name: '保存する' }).click()
   await expect(page.getByText('保存しました。')).toBeVisible()
   expect(server.profile).toMatchObject({ name: 'しずく', bio: 'SFが好き。' })
+  // The account menu at the top right follows at once.
+  await page.getByRole('button', { name: 'アカウント' }).click()
+  const menu = page.getByRole('navigation', { name: 'アカウントメニュー' })
+  await expect(menu.locator('..').getByText('しずく')).toBeVisible()
+  await expect(menu.locator('..').getByText('SFが好き。')).toBeVisible()
+  await page.keyboard.press('Escape')
 
   // A photo becomes a small square icon before it is sent.
   const photo = await page.evaluate(async () => {
@@ -87,6 +93,28 @@ test('sets a name, a self-introduction and an icon', async ({ page }) => {
     'PUT /api/v1/profiles/me/icon',
     'DELETE /api/v1/profiles/me/icon',
   ])
+})
+
+test('the account menu reads the profile again when opened', async ({
+  page,
+}) => {
+  const server = await mockServer(page)
+  server.profile = { ...server.profile, name: 'しずく', bio: 'SFが好き。' }
+  let fail = true
+  await page.route('**/api/v1/profiles/me', (route) =>
+    fail ? route.fulfill({ status: 500, json: {} }) : route.fallback(),
+  )
+  const failed = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/profiles/me') && response.status() === 500,
+  )
+  await page.goto('/')
+  await failed
+  await expect(page.getByRole('button', { name: 'アカウント' })).toBeVisible()
+  fail = false
+  await page.getByRole('button', { name: 'アカウント' }).click()
+  const menu = page.getByRole('navigation', { name: 'アカウントメニュー' })
+  await expect(menu.locator('..').getByText('SFが好き。')).toBeVisible()
 })
 
 test('refuses an empty name and a long self-introduction', async ({ page }) => {

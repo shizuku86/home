@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { inputClassName } from '#/components/auth-card'
 import { Avatar } from '#/components/avatar'
+import { BackLink } from '#/components/back-link'
 import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
@@ -11,6 +12,7 @@ import {
   maxBioLength,
   maxNameLength,
   myProfile,
+  rememberProfile,
   removeIcon,
   saveIcon,
   saveProfile,
@@ -39,6 +41,7 @@ function ProfileSettings() {
     )
   return (
     <main className="mx-auto max-w-xl px-6 py-12">
+      <BackLink to="/settings">設定へ戻る</BackLink>
       <h1 className="text-3xl font-semibold tracking-tight">プロフィール</h1>
       <p className="mt-3 text-sm text-muted-foreground">
         「みんな」や本棚の画面で、ログインしているほかの人に表示されます。蔵書と違って暗号化はしません。
@@ -132,7 +135,9 @@ function Form({ user }: { user: string }) {
               if (!chosen) return
               void run(async () => {
                 const iconUrl = await saveIcon(user, await squareIcon(chosen))
-                setProfile((current) => current && { ...current, iconUrl })
+                const next = { ...profile, iconUrl }
+                setProfile(next)
+                rememberProfile(next)
               }, 'アイコンを変えました。')
             }}
           />
@@ -152,9 +157,9 @@ function Form({ user }: { user: string }) {
               onClick={() =>
                 void run(async () => {
                   await removeIcon(user)
-                  setProfile(
-                    (current) => current && { ...current, iconUrl: null },
-                  )
+                  const next = { ...profile, iconUrl: null }
+                  setProfile(next)
+                  rememberProfile(next)
                 }, 'アイコンを外しました。')
               }
             >
@@ -174,9 +179,9 @@ function Form({ user }: { user: string }) {
           if (invalid) return
           void run(async () => {
             await saveProfile(user, { name: trimmed, bio })
-            setProfile(
-              (current) => current && { ...current, name: trimmed, bio },
-            )
+            const next = { ...profile, name: trimmed, bio }
+            setProfile(next)
+            rememberProfile(next)
           }, '保存しました。')
         }}
       >

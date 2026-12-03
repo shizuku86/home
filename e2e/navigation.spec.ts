@@ -61,6 +61,53 @@ for (const width of [390, 1280]) {
     ).toBe(true)
     await navigation.getByRole('link', { name: 'ホーム', exact: true }).click()
     await expect(page).toHaveURL(/\/$/)
+
+    // The icon at the top right opens the profile, settings and sign-out.
+    const account = page.getByRole('button', { name: 'アカウント' })
+    const box = await account.boundingBox()
+    expect(box && box.x + box.width).toBeGreaterThan(width - 80)
+    expect(box?.y).toBeLessThan(60)
+    await account.click()
+    const menu = page.getByRole('navigation', { name: 'アカウントメニュー' })
+    await expect(page.getByText('test@example.invalid')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await expect(account).toBeFocused()
+    // Pressing the icon again keeps it open; the menu has its own close.
+    await account.dblclick()
+    await expect(menu).toBeVisible()
+    await page.getByRole('button', { name: '閉じる' }).click()
+    await expect(menu).toHaveCount(0)
+    await account.click()
+    await menu.getByRole('link', { name: '設定' }).click()
+    await expect(page).toHaveURL(/\/settings$/)
+    await expect(menu).toHaveCount(0)
+    // Security lives under the settings.
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: /セキュリティ/ })
+      .click()
+    await expect(page).toHaveURL(/\/settings\/security$/)
+    await expect(
+      page
+        .getByRole('navigation', { name: '設定ナビゲーション' })
+        .getByRole('link', { name: 'セキュリティ' }),
+    ).toHaveAttribute('aria-current', 'page')
+    await page.getByRole('link', { name: '設定へ戻る' }).click()
+    await expect(page).toHaveURL(/\/settings$/)
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true)
+
+    // Signing out from the menu goes to the login page.
+    await page.route('**/api/auth/sign-out', (route) =>
+      route.fulfill({ json: { success: true } }),
+    )
+    await account.click()
+    await menu.getByRole('button', { name: 'ログアウト' }).click()
+    await expect(page).toHaveURL(/\/login$/)
   })
 }
 

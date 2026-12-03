@@ -299,6 +299,14 @@ test('no price and an unknown price are not a price still to enter', async ({
   const price = edit.getByRole('checkbox', { name: '購入価格', exact: true })
   const apply = edit.getByRole('button', { name: '1冊に1項目を適用' })
   await price.check()
+  // Left empty, the price would be cleared on every copy: asked first.
+  let asked = ''
+  page.once('dialog', (dialog) => {
+    asked = dialog.message()
+    void dialog.dismiss()
+  })
+  await apply.click()
+  expect(asked).toBe('1冊の購入価格を空にします。よろしいですか？')
   await edit.getByRole('radio', { name: '価格なし' }).check()
   await expect(edit.getByLabel('新しい購入価格')).toBeDisabled()
   await apply.click()

@@ -321,13 +321,16 @@ function BulkEditForm({
   async function apply() {
     if (!picked.length || missingTags || count === 0) return
     // Emptying a field on many books is easy to do by mistake.
-    const emptied = picked.filter(
-      (field) =>
-        textFields.has(field) &&
-        field !== 'temporaryLocation' &&
-        field !== 'addTags' &&
-        field !== 'removeTags' &&
-        !draft.text[field as TextField].trim(),
+    const emptied = picked.filter((field) =>
+      field === 'purchasePrice'
+        ? priceValue(draft.price) === null
+        : field === 'genres'
+          ? draft.genres.length === 0
+          : textFields.has(field) &&
+            field !== 'temporaryLocation' &&
+            field !== 'addTags' &&
+            field !== 'removeTags' &&
+            !draft.text[field as TextField].trim(),
     )
     if (
       emptied.length &&

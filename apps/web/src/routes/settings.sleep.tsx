@@ -30,12 +30,12 @@ function SleepSettingsPage() {
     <main className="mx-auto max-w-xl px-6 py-12">
       <BackLink to="/settings">設定へ戻る</BackLink>
       <h1 className="text-3xl font-semibold tracking-tight">睡眠</h1>
-      <Form key={user} />
+      <Form key={user} user={user} />
     </main>
   )
 }
 
-function Form() {
+function Form({ user }: { user: string }) {
   const [settings, setSettings] = useState<SleepSettings>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ error?: boolean; text: string }>()
@@ -73,7 +73,7 @@ function Form() {
     setBusy(true)
     setMessage(undefined)
     try {
-      await saveSleepSettings(next)
+      await saveSleepSettings(user, next)
       setMessage({ text: '保存しました。' })
     } catch (cause) {
       setSettings(before)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { morning, recordedSince, sleepDayStart } from './sleep'
+import { morning, openNight, recordedSince, sleepDayStart } from './sleep'
 
 const at = (text: string) => new Date(text)
 
@@ -34,11 +34,39 @@ describe('the sleep day', () => {
       false,
     )
     expect(recordedSince([], start)).toBe(false)
+    // A time typed for a later day does not count for today.
+    expect(recordedSince([record(null, '2026-12-05T07:00:00')], start)).toBe(
+      false,
+    )
+    expect(recordedSince([record(null, '2026-12-04T04:59:00')], start)).toBe(
+      true,
+    )
   })
 
   it('says おはよう first in the morning', () => {
     expect(morning(at('2026-12-03T07:00:00'), 5)).toBe(true)
     expect(morning(at('2026-12-03T22:00:00'), 5)).toBe(false)
     expect(morning(at('2026-12-04T01:00:00'), 5)).toBe(false)
+  })
+
+  it('finds the night still open, not only the newest record', () => {
+    const now = at('2026-12-03T07:00:00')
+    const night = {
+      id: 'night',
+      sleptAt: at('2026-12-02T23:00:00').toISOString(),
+      wokeAt: null,
+    }
+    const typed = {
+      id: 'typed',
+      sleptAt: null,
+      wokeAt: at('2026-12-03T06:00:00').toISOString(),
+    }
+    const old = {
+      id: 'old',
+      sleptAt: at('2026-12-01T23:00:00').toISOString(),
+      wokeAt: null,
+    }
+    expect(openNight([typed, night, old], now)?.id).toBe('night')
+    expect(openNight([old], now)).toBeUndefined()
   })
 })

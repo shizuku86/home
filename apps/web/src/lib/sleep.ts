@@ -11,6 +11,8 @@ export interface SleepInput {
 }
 export interface SleepRecord extends SleepInput {
   id: string
+  /** Sent back with a change, so one made elsewhere is not overwritten. */
+  updatedAt?: string
 }
 export interface SleepSettings {
   dayStartHour: number
@@ -40,7 +42,9 @@ export async function sleepRequest<T>(
           ? '少なくとも一方の日時を入力し、両方ある場合は起床を就寝より後にしてください。'
           : response.status === 404
             ? '記録が見つかりません。一覧を更新してください。'
-            : '通信に失敗しました。もう一度お試しください。',
+            : response.status === 409
+              ? '別の画面で記録が変わりました。一覧を更新してください。'
+              : '通信に失敗しました。もう一度お試しください。',
     )
   return (response.status === 204 ? undefined : await response.json()) as T
 }
@@ -53,22 +57,38 @@ export function sleepDayStart(now: Date, dayStartHour: number) {
   return start
 }
 
-/** Whether anything was recorded since the sleep day began. */
+/** When the sleep day beginning at `start` ends (a local date step). */
+export function sleepDayEnd(start: Date) {
+  const end = new Date(start)
+  end.setDate(end.getDate() + 1)
+  end.setHours(start.getHours(), 0, 0, 0)
+  return end
+}
+
+/** Whether anything is recorded within the sleep day that began at `start`. */
 export function recordedSince(records: SleepRecord[], start: Date) {
+  const from = start.getTime(),
+    to = sleepDayEnd(start).getTime()
   return records.some((record) =>
-    [record.sleptAt, record.wokeAt].some(
-      (time) => time !== null && Date.parse(time) >= start.getTime(),
-    ),
+    [record.sleptAt, record.wokeAt].some((time) => {
+      if (time === null) return false
+      const at = Date.parse(time)
+      return at >= from && at < to
+    }),
   )
 }
 
-/** A night still waiting for its waking time, if it is recent enough. */
-function openNight(records: SleepRecord[], now: Date) {
-  const latest = records[0] as SleepRecord | undefined
-  if (!latest?.sleptAt || latest.wokeAt) return undefined
-  const slept = Date.parse(latest.sleptAt)
-  const hours = (now.getTime() - slept) / 3_600_000
-  return hours > 0 && hours < 24 ? latest : undefined
+/** The latest night of the past day still waiting for its waking time. */
+export function openNight(records: SleepRecord[], now: Date) {
+  let found: SleepRecord | undefined
+  for (const record of records) {
+    if (!record.sleptAt || record.wokeAt) continue
+    const slept = Date.parse(record.sleptAt)
+    const hours = (now.getTime() - slept) / 3_600_000
+    if (hours <= 0 || hours >= 24) continue
+    if (!found || slept > Date.parse(found.sleptAt!)) found = record
+  }
+  return found
 }
 
 /** What one press did, so it can be taken back. */
@@ -93,7 +113,11 @@ export async function goodMorning(
         `/${encodeURIComponent(night.id)}`,
         {
           method: 'PATCH',
-          body: JSON.stringify({ sleptAt: night.sleptAt, wokeAt }),
+          body: JSON.stringify({
+            sleptAt: night.sleptAt,
+            wokeAt,
+            expectedUpdatedAt: night.updatedAt,
+          }),
         },
       ),
     }
@@ -119,13 +143,24 @@ export async function goodNight(now = new Date()): Promise<Pressed> {
 
 /** Takes back one press. */
 export async function undoPress(pressed: Pressed) {
-  const path = `/${encodeURIComponent(pressed.record.id)}`
+  // Only the record as the press left it: a change made since stays.
+  const { id, updatedAt, sleptAt } = pressed.record
+  const path = `/${encodeURIComponent(id)}`
   if (pressed.kind === 'created')
-    await sleepRequest<undefined>(path, { method: 'DELETE' })
+    await sleepRequest<undefined>(
+      updatedAt
+        ? `${path}?expectedUpdatedAt=${encodeURIComponent(updatedAt)}`
+        : path,
+      { method: 'DELETE' },
+    )
   else
     await sleepRequest<SleepRecord>(path, {
       method: 'PATCH',
-      body: JSON.stringify({ sleptAt: pressed.record.sleptAt, wokeAt: null }),
+      body: JSON.stringify({
+        sleptAt,
+        wokeAt: null,
+        expectedUpdatedAt: updatedAt,
+      }),
     })
 }
 
@@ -141,13 +176,17 @@ export async function loadSleepSettings() {
   return settingsOf(await sleepRequest<unknown>('/settings'))
 }
 
-export async function saveSleepSettings(settings: SleepSettings) {
+export async function saveSleepSettings(user: string, settings: SleepSettings) {
   await sleepRequest<SleepSettings>('/settings', {
     method: 'PUT',
     body: JSON.stringify(settings),
   })
-  today = today && { ...today, settings }
-  announce()
+  if (today?.user === user) {
+    today = { ...today, settings }
+    announce()
+  }
+  // A read started before the save would bring the old settings back.
+  invalidateSleep(user)
 }
 
 // Today's state, shared by the prompt on every page and the sleep page so
@@ -172,7 +211,7 @@ export function refreshSleep(user: string) {
   const started = ++generation
   const promise = Promise.all([
     loadSleepSettings(),
-    sleepRequest<SleepRecord[]>('?limit=5'),
+    sleepRequest<SleepRecord[]>('?limit=20'),
   ])
     .then(([settings, recent]) => {
       if (generation !== started) return

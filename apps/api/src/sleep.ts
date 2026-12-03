@@ -20,6 +20,11 @@ const optionalFields = z.object({
 const requiredFields = z.object({
   sleptAt: absoluteTime.nullable(),
   wokeAt: absoluteTime.nullable(),
+  /**
+   * The `updatedAt` the change was made from: when the record changed
+   * since, nothing is written and the answer is 409.
+   */
+  expectedUpdatedAt: z.iso.datetime().optional(),
 })
 const timeMessage = {
   message: 'At least one time is required and wake time must follow sleep time',
@@ -37,7 +42,7 @@ const error = {
   description: 'Request failed',
   content: { 'application/json': { schema: z.object({ error: z.string() }) } },
 }
-const errors = { 400: error, 401: error, 404: error }
+const errors = { 400: error, 401: error, 404: error, 409: error }
 const record = {
   description: 'Sleep record',
   content: { 'application/json': { schema: output } },
@@ -57,6 +62,14 @@ const mapRow = (row: Row) => ({
   createdAt: new Date(row.created_at).toISOString(),
   updatedAt: new Date(row.updated_at).toISOString(),
 })
+/** After a write that changed nothing: gone, or changed since seen. */
+async function exists(db: D1Database, id: string, userId: string) {
+  const row = await db
+    .prepare('SELECT 1 FROM sleep_record WHERE id = ? AND user_id = ?')
+    .bind(id, userId)
+    .first()
+  return row !== null
+}
 export const sleepApp = new OpenAPIHono<{
   Bindings: AuthBindings
   Variables: { userId: string }
@@ -221,12 +234,26 @@ sleepApp.openapi(
     const data = c.req.valid('json'),
       id = c.req.valid('param').id,
       userId = c.get('userId')
+    const expected = data.expectedUpdatedAt
+      ? Date.parse(data.expectedUpdatedAt)
+      : null
     const result = await c.env.DB.prepare(
-      'UPDATE sleep_record SET slept_at = ?, woke_at = ?, updated_at = ? WHERE id = ? AND user_id = ?',
+      'UPDATE sleep_record SET slept_at = ?, woke_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND (? IS NULL OR updated_at = ?)',
     )
-      .bind(data.sleptAt, data.wokeAt, Date.now(), id, userId)
+      .bind(
+        data.sleptAt,
+        data.wokeAt,
+        Date.now(),
+        id,
+        userId,
+        expected,
+        expected,
+      )
       .run()
-    if (!result.meta.changes) return c.json({ error: 'Not found' }, 404)
+    if (!result.meta.changes)
+      return (await exists(c.env.DB, id, userId))
+        ? c.json({ error: 'Changed' }, 409)
+        : c.json({ error: 'Not found' }, 404)
     const row = await c.env.DB.prepare(
       'SELECT * FROM sleep_record WHERE id = ? AND user_id = ?',
     )
@@ -239,17 +266,26 @@ sleepApp.openapi(
   createRoute({
     method: 'delete',
     path: '/{id}',
-    request: { params },
+    request: {
+      params,
+      // As for PATCH: only the record as it was when last seen.
+      query: z.object({ expectedUpdatedAt: z.iso.datetime().optional() }),
+    },
     responses: { 204: { description: 'Deleted' }, ...errors },
   }),
   async (c) => {
+    const id = c.req.valid('param').id,
+      userId = c.get('userId'),
+      given = c.req.valid('query').expectedUpdatedAt,
+      expected = given ? Date.parse(given) : null
     const result = await c.env.DB.prepare(
-      'DELETE FROM sleep_record WHERE id = ? AND user_id = ?',
+      'DELETE FROM sleep_record WHERE id = ? AND user_id = ? AND (? IS NULL OR updated_at = ?)',
     )
-      .bind(c.req.valid('param').id, c.get('userId'))
+      .bind(id, userId, expected, expected)
       .run()
-    return result.meta.changes
-      ? c.body(null, 204)
+    if (result.meta.changes) return c.body(null, 204)
+    return (await exists(c.env.DB, id, userId))
+      ? c.json({ error: 'Changed' }, 409)
       : c.json({ error: 'Not found' }, 404)
   },
 )

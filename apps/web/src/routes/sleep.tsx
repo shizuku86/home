@@ -1,19 +1,18 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Loading, PageLoading } from '#/components/loading'
-import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { SleepButtons } from '#/components/sleep-buttons'
 import { authClient } from '#/lib/auth-client'
 import { SleepAnalysis } from '#/components/sleep-analysis'
+import { SleepSessionForm } from '#/components/sleep-session-form'
 import {
-  dateValue,
   invalidateSleep,
   mergeNight,
   oneNight,
-  joinDateTime,
   recordedToday,
   sleepRequest,
+  hoursText,
   timeValue,
   useSleepToday,
 } from '#/lib/sleep'
@@ -21,8 +20,6 @@ import type { SleepInput, SleepRecord } from '#/lib/sleep'
 
 export const Route = createFileRoute('/sleep')({ component: Sleep })
 const request = sleepRequest
-const display = (value: string | null) =>
-  value ? new Date(value).toLocaleString('ja-JP') : '未記録'
 function Sleep() {
   const session = authClient.useSession()
   const userId = session.data?.user.id
@@ -36,6 +33,8 @@ function Sleep() {
   const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState<{ record: SleepRecord } | null>(null)
   const today = useSleepToday(userId)
+  const [adding, setAdding] = useState(false)
+  const [addedCount, setAddedCount] = useState(0)
   useEffect(() => {
     setRecords([])
     setEditor(null)
@@ -103,6 +102,28 @@ function Sleep() {
       setBusy(false)
     }
   }
+  async function add(input: SleepInput) {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await request<SleepRecord>('', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      })
+      if (userId) invalidateSleep(userId)
+      setAddedCount((value) => value + 1)
+      setOffset(0)
+      setRevision((value) => value + 1)
+      setNotice('記録しました。')
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : '記録できませんでした。',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
   async function merge(night: SleepRecord, wake: SleepRecord) {
     setBusy(true)
     setError('')
@@ -127,7 +148,7 @@ function Sleep() {
         <p className="text-sm text-muted-foreground">
           {today && !recordedToday(today)
             ? '今日はまだ記録していません。'
-            : '起きたら「おはよう」、寝るときに「おやすみ」を押してください。'}
+            : '寝るときに「おやすみ」、起きたら「おはよう」を押すと、そのあいだが睡眠時間になります。'}
           {today && `一日は${today.settings.dayStartHour}時に切り替わります。`}
           <Link
             className="ml-1 underline underline-offset-4"
@@ -180,16 +201,40 @@ function Sleep() {
         </Button>
       </div>
       {editor && (
-        <SleepForm
-          key={editor.record.id}
-          record={editor.record}
-          busy={busy}
-          onCancel={() => setEditor(null)}
-          onSave={(input) => void save(input)}
-        />
+        <section
+          aria-label="記録を編集"
+          className="mt-6 rounded-2xl border p-5"
+        >
+          <h2 className="mb-4 text-lg font-semibold">記録を編集</h2>
+          <SleepSessionForm
+            key={editor.record.id}
+            busy={busy}
+            record={editor.record}
+            submitLabel="保存"
+            onCancel={() => setEditor(null)}
+            onSave={(input) => void save(input)}
+          />
+        </section>
       )}
       <section className="mt-8" aria-label="睡眠記録">
-        <h2 className="text-xl font-semibold">睡眠記録一覧</h2>
+        <h2 className="text-xl font-semibold">睡眠の記録</h2>
+        <details
+          className="mt-4 rounded-2xl border p-5"
+          open={adding}
+          onToggle={(event) => setAdding(event.currentTarget.open)}
+        >
+          <summary className="cursor-pointer text-sm font-medium">
+            おやすみの時刻と睡眠時間で記録する
+          </summary>
+          <div className="mt-4">
+            <SleepSessionForm
+              key={addedCount}
+              busy={busy}
+              submitLabel="記録する"
+              onSave={(input) => void add(input)}
+            />
+          </div>
+        </details>
         {loading ? (
           <Loading className="mt-4" />
         ) : !records.length ? (
@@ -201,55 +246,23 @@ function Sleep() {
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {records.map((record, index) => (
-              <article
+              <SessionCard
                 key={record.id}
-                className="min-w-0 rounded-2xl border p-5"
-              >
-                <p>
-                  寝た時間：
-                  {record.sleptAt ? (
-                    <time dateTime={record.sleptAt}>
-                      {display(record.sleptAt)}
-                    </time>
-                  ) : (
-                    '未記録'
-                  )}
-                </p>
-                <p className="mt-2">
-                  起きた時間：
-                  {record.wokeAt ? (
-                    <time dateTime={record.wokeAt}>
-                      {display(record.wokeAt)}
-                    </time>
-                  ) : (
-                    '未記録'
-                  )}
-                </p>
-                <Button
-                  variant="outline"
-                  className="mt-4"
-                  disabled={busy}
-                  aria-label={`${display(record.sleptAt ?? record.wokeAt)}の睡眠記録を編集`}
-                  onClick={() => {
-                    setEditor({ record })
-                    setError('')
-                    setNotice('')
-                  }}
-                >
-                  編集
-                </Button>
-                {/* The list is newest first: the night before is next. */}
-                {oneNight(records[index + 1], record) && (
-                  <Button
-                    variant="outline"
-                    className="mt-4 ml-2"
-                    disabled={busy}
-                    onClick={() => void merge(records[index + 1], record)}
-                  >
-                    前の就寝とまとめる
-                  </Button>
-                )}
-              </article>
+                busy={busy}
+                latest={index === 0 && offset === 0}
+                record={record}
+                onEdit={() => {
+                  setEditor({ record })
+                  setError('')
+                  setNotice('')
+                }}
+                // The list is newest first: the night before is next.
+                onJoin={
+                  oneNight(records[index + 1], record)
+                    ? () => void merge(records[index + 1], record)
+                    : undefined
+                }
+              />
             ))}
           </div>
         )}
@@ -280,110 +293,86 @@ function Sleep() {
     </main>
   )
 }
-/** One time of a record: the time, and its day apart from it. */
-function MomentFields({
-  label,
-  name,
-  value,
-}: {
-  label: string
-  name: string
-  value: string | null
-}) {
-  const given = value ? new Date(value) : undefined
-  return (
-    <fieldset className="grid gap-2">
-      <legend className="mb-1.5 text-sm font-medium">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        <input
-          aria-label={`${label}の時刻`}
-          className={`${inputClassName} w-32`}
-          defaultValue={given ? timeValue(given) : ''}
-          name={`${name}Time`}
-          type="time"
-        />
-        <input
-          aria-label={`${label}の日付`}
-          className={`${inputClassName} w-40`}
-          defaultValue={dateValue(given ?? new Date())}
-          name={`${name}Date`}
-          type="date"
-        />
-      </div>
-    </fieldset>
-  )
+const weekdays = ['日', '月', '火', '水', '木', '金', '土']
+const when = (value: string) => {
+  const date = new Date(value)
+  return `${date.getMonth() + 1}/${date.getDate()}（${weekdays[date.getDay()]}）${timeValue(date)}`
 }
 
-function SleepForm({
+/**
+ * One sleep, its length first: it starts with おやすみ and ends with
+ * おはよう. A sleep still going shows how long it has lasted so far.
+ */
+function SessionCard({
   record,
+  latest,
   busy,
-  onCancel,
-  onSave,
+  onEdit,
+  onJoin,
 }: {
   record: SleepRecord
+  latest: boolean
   busy: boolean
-  onCancel: () => void
-  onSave: (input: SleepInput) => void
+  onEdit: () => void
+  onJoin?: () => void
 }) {
-  const [error, setError] = useState('')
+  const { sleptAt, wokeAt } = record
+  const sleeping =
+    latest &&
+    !!sleptAt &&
+    !wokeAt &&
+    Date.now() - Date.parse(sleptAt) < 24 * 3_600_000 &&
+    Date.parse(sleptAt) <= Date.now()
+  const headline =
+    sleptAt && wokeAt
+      ? hoursText((Date.parse(wokeAt) - Date.parse(sleptAt)) / 3_600_000)
+      : sleeping
+        ? `睡眠中・${hoursText((Date.now() - Date.parse(sleptAt)) / 3_600_000)}`
+        : sleptAt
+          ? 'おはようが未記録'
+          : 'おやすみが未記録'
+  const label = when((sleptAt ?? wokeAt)!)
   return (
-    <form
-      className="mt-6 rounded-2xl border p-5"
-      onSubmit={(event) => {
-        event.preventDefault()
-        const data = new FormData(event.currentTarget)
-        const moment = (name: string) => {
-          const time = String(data.get(`${name}Time`) ?? '')
-          if (!time) return null
-          return joinDateTime(String(data.get(`${name}Date`) ?? ''), time)
-        }
-        const slept = moment('sleptAt'),
-          woke = moment('wokeAt')
-        if (slept === undefined || woke === undefined) {
-          setError('日付を入力してください。')
-          return
-        }
-        if (!slept && !woke) {
-          setError('寝た時刻か起きた時刻のどちらかを入力してください。')
-          return
-        }
-        if (slept && woke && woke <= slept) {
-          setError('起きた時刻は寝た時刻より後にしてください。')
-          return
-        }
-        setError('')
-        onSave({
-          sleptAt: slept?.toISOString() ?? null,
-          wokeAt: woke?.toISOString() ?? null,
-        })
-      }}
-    >
-      <h2 className="mb-4 text-lg font-semibold">記録を編集</h2>
-      <p className="mb-4 text-xs text-muted-foreground">
-        時刻を空にすると、その時刻は未記録になります。
+    <article className="min-w-0 rounded-2xl border p-5">
+      <p
+        className={`text-2xl font-semibold tabular-nums ${
+          sleptAt && wokeAt ? '' : 'text-muted-foreground'
+        }`}
+      >
+        {headline}
       </p>
-      <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
-        <MomentFields label="寝た" name="sleptAt" value={record.sleptAt} />
-        <MomentFields label="起きた" name="wokeAt" value={record.wokeAt} />
-      </fieldset>
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-red-800">
-          {error}
-        </p>
-      )}
-      <div className="mt-5 flex justify-end gap-2">
+      <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+        <span>
+          <span className="sr-only">おやすみ </span>
+          {sleptAt ? <time dateTime={sleptAt}>{when(sleptAt)}</time> : '—'}
+        </span>
+        <span aria-hidden="true">→</span>
+        <span>
+          <span className="sr-only">おはよう </span>
+          {wokeAt ? (
+            <time dateTime={wokeAt}>{when(wokeAt)}</time>
+          ) : sleeping ? (
+            '睡眠中'
+          ) : (
+            '—'
+          )}
+        </span>
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
         <Button
-          type="button"
           variant="outline"
           disabled={busy}
-          onClick={onCancel}
+          aria-label={`${label}の睡眠記録を編集`}
+          onClick={onEdit}
         >
-          キャンセル
+          編集
         </Button>
-        <Button type="submit" disabled={busy}>
-          {busy ? '保存中…' : '保存'}
-        </Button>
+        {onJoin && (
+          <Button variant="outline" disabled={busy} onClick={onJoin}>
+            前の就寝とまとめる
+          </Button>
+        )}
       </div>
-    </form>
+    </article>
   )
 }

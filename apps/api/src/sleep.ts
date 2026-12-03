@@ -73,6 +73,60 @@ sleepApp.use('*', async (c, next) => {
   c.set('userId', session.user.id)
   await next()
 })
+const settingsSchema = z.object({
+  /** The local hour a sleep day begins: 5 means 05:00 to 04:59. */
+  dayStartHour: z.number().int().min(0).max(23),
+  /** Ask for the day's record until there is one. */
+  prompt: z.boolean(),
+})
+const defaultSettings = { dayStartHour: 5, prompt: true }
+const settingsBody = {
+  description: 'Sleep settings',
+  content: { 'application/json': { schema: settingsSchema } },
+}
+// Before `/{id}`, which would take `settings` for an id.
+sleepApp.openapi(
+  createRoute({
+    method: 'get',
+    path: '/settings',
+    responses: { 200: settingsBody, ...errors },
+  }),
+  async (c) => {
+    const row = await c.env.DB.prepare(
+      'SELECT day_start_hour, prompt FROM sleep_setting WHERE user_id = ?',
+    )
+      .bind(c.get('userId'))
+      .first<{ day_start_hour: number; prompt: number }>()
+    return c.json(
+      row
+        ? { dayStartHour: row.day_start_hour, prompt: row.prompt === 1 }
+        : defaultSettings,
+      200,
+    )
+  },
+)
+sleepApp.openapi(
+  createRoute({
+    method: 'put',
+    path: '/settings',
+    request: {
+      body: {
+        required: true,
+        content: { 'application/json': { schema: settingsSchema } },
+      },
+    },
+    responses: { 200: settingsBody, ...errors },
+  }),
+  async (c) => {
+    const data = c.req.valid('json')
+    await c.env.DB.prepare(
+      'INSERT INTO sleep_setting (user_id, day_start_hour, prompt, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET day_start_hour = excluded.day_start_hour, prompt = excluded.prompt, updated_at = excluded.updated_at',
+    )
+      .bind(c.get('userId'), data.dayStartHour, data.prompt ? 1 : 0, Date.now())
+      .run()
+    return c.json(data, 200)
+  },
+)
 sleepApp.openapi(
   createRoute({
     method: 'get',
@@ -179,5 +233,23 @@ sleepApp.openapi(
       .bind(id, userId)
       .first<Row>()
     return row ? c.json(mapRow(row), 200) : c.json({ error: 'Not found' }, 404)
+  },
+)
+sleepApp.openapi(
+  createRoute({
+    method: 'delete',
+    path: '/{id}',
+    request: { params },
+    responses: { 204: { description: 'Deleted' }, ...errors },
+  }),
+  async (c) => {
+    const result = await c.env.DB.prepare(
+      'DELETE FROM sleep_record WHERE id = ? AND user_id = ?',
+    )
+      .bind(c.req.valid('param').id, c.get('userId'))
+      .run()
+    return result.meta.changes
+      ? c.body(null, 204)
+      : c.json({ error: 'Not found' }, 404)
   },
 )

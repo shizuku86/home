@@ -39,7 +39,7 @@ for (const width of [390, 1280]) {
       page.getByRole('navigation').getByRole('link', { name: '睡眠DB' }),
     ).toHaveAttribute('aria-current', 'page')
     await expect(page.getByText('記録はありません。')).toBeVisible()
-    await page.getByRole('button', { name: '睡眠を登録' }).click()
+    await page.getByRole('button', { name: '時刻を指定して登録' }).click()
     await page.getByRole('button', { name: '保存', exact: true }).click()
     await expect(page.getByRole('alert')).toHaveText(
       '寝た時間か起きた時間のどちらかを入力してください。',
@@ -94,5 +94,7 @@ test('sleep page asks anonymous visitors to log in', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'ログインが必要です' }),
   ).toBeVisible()
-  await expect(page.getByRole('button', { name: '睡眠を登録' })).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: '時刻を指定して登録' }),
+  ).toHaveCount(0)
 })

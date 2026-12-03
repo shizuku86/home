@@ -37,7 +37,10 @@ export async function sleepRequest<T>(
     ...options,
     credentials: 'include',
     cache: 'no-store',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options?.headers as Record<string, string> | undefined),
+    },
   })
   if (!response.ok)
     throw new Error(
@@ -178,8 +181,8 @@ function settingsOf(value: unknown): SleepSettings {
   }
 }
 
-export async function loadSleepSettings() {
-  return settingsOf(await sleepRequest<unknown>('/settings'))
+export async function loadSleepSettings(init?: RequestInit) {
+  return settingsOf(await sleepRequest<unknown>('/settings', init))
 }
 
 export async function saveSleepSettings(user: string, settings: SleepSettings) {

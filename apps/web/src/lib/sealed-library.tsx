@@ -192,19 +192,24 @@ export function SealedLibraryProvider({
   // Read by the sync when it runs, so a change is sent at once.
   const sleepRef = useRef(sleepVisibility)
   sleepRef.current = sleepVisibility
-  const sharedSleep = useCallback(async () => {
+  // `user` owns the store being written: the records are read as theirs
+  // only, so a sign-in changed meanwhile cannot send another's records.
+  const sharedSleep = useCallback(async (user: string) => {
     if (sleepRef.current !== 'public') return null
+    const init = { headers: { 'X-Expected-User': user } }
     const [records, settings] = await Promise.all([
-      sleepRequest<SleepRecord[]>(`?limit=${SHARED_SLEEPS}`),
-      loadSleepSettings(),
+      sleepRequest<SleepRecord[]>(`?limit=${SHARED_SLEEPS}`, init),
+      loadSleepSettings(init),
     ])
     return sleepShareOf(records, settings.dayStartHour)
   }, [])
   const syncing = useRef<Promise<unknown>>(undefined)
   // Set by the effect below: try the sync again a while later.
   const retryLater = useRef<() => void>(undefined)
+  const storeUser = keyring.authUserId
   const syncShelf = useCallback(async () => {
-    if (!engine || !fullStore) return
+    // The sleep records are shared even before the library is encrypted.
+    if (!fullStore || !storeUser) return
     // One at a time; a sync asked for meanwhile runs after it.
     const previous = syncing.current ?? Promise.resolve()
     const next = previous
@@ -213,8 +218,8 @@ export function SealedLibraryProvider({
         syncFollowers(
           fullStore,
           hasFollowersAudience,
-          () => engine.all(),
-          sharedSleep,
+          engine && (() => engine.all()),
+          () => sharedSleep(storeUser),
         ),
       )
     syncing.current = next
@@ -227,9 +232,9 @@ export function SealedLibraryProvider({
       retryLater.current?.()
       throw cause
     }
-  }, [engine, fullStore, hasFollowersAudience, sharedSleep])
+  }, [engine, fullStore, storeUser, hasFollowersAudience, sharedSleep])
   useEffect(() => {
-    if (!engine || !fullStore) return
+    if (!fullStore) return
     let timer: ReturnType<typeof setTimeout> | undefined
     // A sync that failed (offline, say) is tried again a while later, so a
     // book made private does not stay on the shelf.
@@ -356,7 +361,7 @@ export function SealedLibraryProvider({
       ownShelf,
       sleepVisibility,
       setSleepVisibility,
-      canShare: Boolean(engine && fullStore),
+      canShare: Boolean(fullStore),
     }),
     [
       sleepVisibility,

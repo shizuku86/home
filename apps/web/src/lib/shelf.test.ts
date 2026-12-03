@@ -501,4 +501,31 @@ describe('the shared sleep records', () => {
     items[1].state = 2
     expect(await readSleep(reader, 'owner')).toBeUndefined()
   })
+
+  it('is shared before the library is encrypted, the shelf left alone', async () => {
+    const memory = memoryStore()
+    const people = api([person('friend', 'accepted')])
+    await syncShelfWith(memory.store, false, undefined, people, async () =>
+      sleepShareOf(records, 5),
+    )
+    expect(memory.calls).toEqual([
+      'create',
+      'pin friend',
+      'add friend',
+      'write sleep',
+    ])
+    expect(memory.shelf()).toBeUndefined()
+  })
+
+  it('makes nothing with no library and the records private', async () => {
+    const memory = memoryStore()
+    await syncShelfWith(
+      memory.store,
+      false,
+      undefined,
+      api([person('friend', 'accepted')]),
+      async () => null,
+    )
+    expect(memory.calls).toEqual([])
+  })
 })

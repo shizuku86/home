@@ -266,3 +266,16 @@ describe('one night from おやすみ and おはよう', () => {
     ).toBe(400)
   })
 })
+
+describe('a request for a named user', () => {
+  it('is refused when someone else is signed in', async () => {
+    const read = (expected: string) =>
+      app.request(
+        '/api/v1/sleep?limit=100',
+        { headers: { 'X-Test-User': 'owner', 'X-Expected-User': expected } },
+        env,
+      )
+    expect((await read('owner')).status).toBe(200)
+    expect((await read('other')).status).toBe(409)
+  })
+})

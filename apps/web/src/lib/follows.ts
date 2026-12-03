@@ -80,7 +80,7 @@ export function removeFollower(user: string, id: string) {
 export function syncFollowers(
   store: Store,
   hasAudience: boolean,
-  books: () => Promise<BookView[]>,
+  books: (() => Promise<BookView[]>) | undefined,
   sleep?: () => Promise<string | null>,
 ) {
   return syncShelfWith(

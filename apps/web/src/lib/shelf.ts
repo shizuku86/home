@@ -123,7 +123,8 @@ function liveItem<T extends { kind: number; state: number }>(
 export async function syncShelfWith(
   store: ShelfStore,
   hasAudience: boolean,
-  books: () => Promise<BookView[]>,
+  /** Undefined while the library is not encrypted: the shelf is left alone. */
+  books: (() => Promise<BookView[]>) | undefined,
   api: {
     listPeople: () => Promise<Person[]>
     fetchKey: (id: string) => Promise<WirePublicKey>
@@ -135,6 +136,9 @@ export async function syncShelfWith(
    */
   sleep?: () => Promise<string | null>,
 ) {
+  // Read first: with nothing to share and no audience yet, none is made.
+  const shared = sleep ? await sleep() : undefined
+  if (!books && shared == null && !hasAudience) return { incomplete: false }
   const people = await api.listPeople()
   const followers = people.filter((p) => p.follower === 'accepted')
   if (!followers.length && !hasAudience) return { incomplete: false }
@@ -166,10 +170,10 @@ export async function syncShelfWith(
   for (const member of members)
     if (member.listed && !wanted.has(member.id))
       await store.removeMember(audienceId, member.id)
-  const text = shelfOf(await books())
+  const text = books && shelfOf(await books())
   const { items } = await store.readAudience(audienceId)
   const current = liveItem(items, SHELF)
-  if (current?.json !== text)
+  if (text !== undefined && current?.json !== text)
     await store.writeItem({
       audienceId,
       kind: SHELF,
@@ -177,8 +181,7 @@ export async function syncShelfWith(
       json: text,
       expectedVersion: current?.version ?? 0n,
     })
-  if (sleep) {
-    const shared = await sleep()
+  if (shared !== undefined) {
     const now = liveItem(items, SLEEP)
     // Made private: the shared copy is deleted (its tombstone written).
     if (shared === null) {

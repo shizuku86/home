@@ -83,6 +83,11 @@ sleepApp.use('*', async (c, next) => {
     headers: c.req.raw.headers,
   })
   if (!session) return c.json({ error: 'Unauthorized' }, 401)
+  // A request may name the user it is for (the followers sync does): it
+  // is refused if someone else signed in meanwhile.
+  const expected = c.req.header('X-Expected-User')
+  if (expected !== undefined && expected !== session.user.id)
+    return c.json({ error: 'The signed-in user changed' }, 409)
   c.set('userId', session.user.id)
   await next()
 })

@@ -7,6 +7,8 @@ import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { useSealedLibrary } from '#/lib/sealed-library'
+import { useKeyring } from '#/lib/keyring'
+import { KeyUnlock } from '#/components/key-forms'
 import { loadSleepSettings, saveSleepSettings } from '#/lib/sleep'
 import type { SleepSettings } from '#/lib/sleep'
 
@@ -165,8 +167,8 @@ function Form({ user }: { user: string }) {
 
 /** Whether accepted followers see the sleep records (4.9). */
 function SleepSharing() {
-  const { sleepVisibility, setSleepVisibility, canShare, mode } =
-    useSealedLibrary()
+  const { sleepVisibility, setSleepVisibility, canShare } = useSealedLibrary()
+  const keyring = useKeyring()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ error?: boolean; text: string }>()
   const isPublic = sleepVisibility === 'public'
@@ -211,13 +213,12 @@ function SleepSharing() {
           </span>
         </span>
       </label>
-      {!canShare && (
-        <p className="text-xs text-muted-foreground">
-          {mode === 'plain'
-            ? '蔵書を「控えを保存して移す」で移すと、公開できるようになります。'
-            : '読み込んでいます…'}
-        </p>
-      )}
+      {!canShare &&
+        (keyring.status === 'locked' ? (
+          <KeyUnlock />
+        ) : (
+          <p className="text-xs text-muted-foreground">読み込んでいます…</p>
+        ))}
       {message && (
         <p
           role={message.error ? 'alert' : 'status'}

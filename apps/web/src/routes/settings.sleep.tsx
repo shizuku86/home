@@ -1,0 +1,138 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+
+import { inputClassName } from '#/components/auth-card'
+import { BackLink } from '#/components/back-link'
+import { PageLoading } from '#/components/loading'
+import { Button } from '#/components/ui/button'
+import { authClient } from '#/lib/auth-client'
+import { loadSleepSettings, saveSleepSettings } from '#/lib/sleep'
+import type { SleepSettings } from '#/lib/sleep'
+
+export const Route = createFileRoute('/settings/sleep')({
+  component: SleepSettingsPage,
+})
+
+function SleepSettingsPage() {
+  const session = authClient.useSession()
+  const user = session.data?.user.id
+  if (session.isPending) return <PageLoading label="確認中…" />
+  if (!user)
+    return (
+      <main className="mx-auto max-w-xl px-6 py-16">
+        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
+        <Button className="mt-6" asChild>
+          <Link to="/login">ログインへ</Link>
+        </Button>
+      </main>
+    )
+  return (
+    <main className="mx-auto max-w-xl px-6 py-12">
+      <BackLink to="/settings">設定へ戻る</BackLink>
+      <h1 className="text-3xl font-semibold tracking-tight">睡眠</h1>
+      <Form key={user} user={user} />
+    </main>
+  )
+}
+
+function Form({ user }: { user: string }) {
+  const [settings, setSettings] = useState<SleepSettings>()
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ error?: boolean; text: string }>()
+
+  useEffect(() => {
+    let current = true
+    loadSleepSettings()
+      .then((loaded) => {
+        if (current) setSettings(loaded)
+      })
+      .catch((cause: unknown) => {
+        if (current)
+          setMessage({
+            error: true,
+            text: cause instanceof Error ? cause.message : String(cause),
+          })
+      })
+    return () => {
+      current = false
+    }
+  }, [])
+
+  if (!settings)
+    return message ? (
+      <p role="alert" className="mt-6 text-sm text-destructive">
+        {message.text}
+      </p>
+    ) : (
+      <PageLoading label="読み込んでいます…" />
+    )
+
+  async function save(next: SleepSettings) {
+    const before = settings
+    setSettings(next)
+    setBusy(true)
+    setMessage(undefined)
+    try {
+      await saveSleepSettings(user, next)
+      setMessage({ text: '保存しました。' })
+    } catch (cause) {
+      setSettings(before)
+      setMessage({
+        error: true,
+        text: cause instanceof Error ? cause.message : String(cause),
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mt-8 grid gap-6">
+      <label className="grid gap-1 text-sm font-medium">
+        一日の区切り
+        <select
+          className={inputClassName}
+          disabled={busy}
+          value={settings.dayStartHour}
+          onChange={(event) =>
+            void save({ ...settings, dayStartHour: Number(event.target.value) })
+          }
+        >
+          {Array.from({ length: 24 }, (_, hour) => (
+            <option key={hour} value={hour}>
+              {hour}時
+            </option>
+          ))}
+        </select>
+        <span className="text-xs font-normal text-muted-foreground">
+          この時刻から次の日として数えます。夜ふかしして0時を過ぎても、この時刻までは前の日です。
+        </span>
+      </label>
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          checked={settings.prompt}
+          className="mt-0.5 size-4"
+          disabled={busy}
+          type="checkbox"
+          onChange={(event) =>
+            void save({ ...settings, prompt: event.target.checked })
+          }
+        />
+        <span>
+          <span className="font-medium">記録するまで、まず睡眠を聞く</span>
+          <span className="mt-1 block text-xs text-muted-foreground">
+            その日に一度も記録していないと、どのページを開いても上に「おはよう」「おやすみ」を出し、ほかを薄く表示します。
+          </span>
+        </span>
+      </label>
+      {message && (
+        <p
+          className={`text-sm ${message.error ? 'text-destructive' : 'text-muted-foreground'}`}
+          role={message.error ? 'alert' : 'status'}
+        >
+          {message.text}
+        </p>
+      )}
+    </div>
+  )
+}

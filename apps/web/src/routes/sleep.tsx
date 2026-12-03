@@ -3,29 +3,18 @@ import { useEffect, useState } from 'react'
 import { Loading, PageLoading } from '#/components/loading'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import { apiOrigin, authClient } from '#/lib/auth-client'
+import { SleepButtons } from '#/components/sleep-buttons'
+import { authClient } from '#/lib/auth-client'
+import {
+  invalidateSleep,
+  recordedToday,
+  sleepRequest,
+  useSleepToday,
+} from '#/lib/sleep'
+import type { SleepInput, SleepRecord } from '#/lib/sleep'
 
 export const Route = createFileRoute('/sleep')({ component: Sleep })
-type SleepInput = { sleptAt: string | null; wokeAt: string | null }
-type SleepRecord = SleepInput & { id: string }
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${apiOrigin}/api/v1/sleep${path}`, {
-    ...options,
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-  })
-  if (!response.ok)
-    throw new Error(
-      response.status === 401
-        ? '再度ログインしてください。'
-        : response.status === 400
-          ? '少なくとも一方の日時を入力し、両方ある場合は起床を就寝より後にしてください。'
-          : response.status === 404
-            ? '記録が見つかりません。一覧を更新してください。'
-            : '通信に失敗しました。もう一度お試しください。',
-    )
-  return response.json()
-}
+const request = sleepRequest
 const localInput = (value: string) => {
   const date = new Date(value)
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
@@ -46,6 +35,7 @@ function Sleep() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState<{ record?: SleepRecord } | null>(null)
+  const today = useSleepToday(userId)
   useEffect(() => {
     setRecords([])
     setEditor(null)
@@ -97,10 +87,16 @@ function Sleep() {
         editor?.record ? `/${encodeURIComponent(editor.record.id)}` : '',
         {
           method: editor?.record ? 'PATCH' : 'POST',
-          body: JSON.stringify(input),
+          // An edit made elsewhere since the list was read is not lost.
+          body: JSON.stringify(
+            editor?.record
+              ? { ...input, expectedUpdatedAt: editor.record.updatedAt }
+              : input,
+          ),
         },
       )
       setEditor(null)
+      if (userId) invalidateSleep(userId)
       setOffset(0)
       setRevision((value) => value + 1)
       setNotice('保存しました。')
@@ -113,8 +109,37 @@ function Sleep() {
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12">
       <h1 className="text-3xl font-semibold">睡眠DB</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        寝た時間または起きた時間を記録します。片方だけでも保存でき、日時は端末のタイムゾーンで入力・表示されます。
+      <section aria-label="今日の睡眠" className="mt-6 rounded-2xl border p-5">
+        <p className="text-sm text-muted-foreground">
+          {today && !recordedToday(today)
+            ? '今日はまだ記録していません。'
+            : '起きたら「おはよう」、寝るときに「おやすみ」を押してください。'}
+          {today && `一日は${today.settings.dayStartHour}時に切り替わります。`}
+          <Link
+            className="ml-1 underline underline-offset-4"
+            to="/settings/sleep"
+          >
+            設定
+          </Link>
+        </p>
+        <div className="mt-4">
+          {today ? (
+            <SleepButtons
+              dayStartHour={today.settings.dayStartHour}
+              recent={today.recent}
+              user={session.data.user.id}
+              onChange={() => {
+                setOffset(0)
+                setRevision((value) => value + 1)
+              }}
+            />
+          ) : (
+            <Loading />
+          )}
+        </div>
+      </section>
+      <p className="mt-6 text-sm text-muted-foreground">
+        時刻を指定して記録することもできます。片方だけでも保存でき、日時は端末のタイムゾーンで入力・表示されます。
       </p>
       {error && (
         <p
@@ -138,7 +163,7 @@ function Sleep() {
             setNotice('')
           }}
         >
-          睡眠を登録
+          時刻を指定して登録
         </Button>
         <Button
           variant="outline"

@@ -26,6 +26,7 @@ import { Route as SettingsCloudflareRouteImport } from './routes/settings.cloudf
 import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
+import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -112,6 +113,11 @@ const SettingsSecurityRoute = SettingsSecurityRouteImport.update({
   path: '/settings/security',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsSleepRoute = SettingsSleepRouteImport.update({
+  id: '/settings/sleep',
+  path: '/settings/sleep',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
+  '/settings/sleep': typeof SettingsSleepRoute
   '/settings/': typeof SettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
+  '/settings/sleep': typeof SettingsSleepRoute
   '/settings': typeof SettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
+  '/settings/sleep': typeof SettingsSleepRoute
   '/settings/': typeof SettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/settings/invites'
     | '/settings/profile'
     | '/settings/security'
+    | '/settings/sleep'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/settings/invites'
     | '/settings/profile'
     | '/settings/security'
+    | '/settings/sleep'
     | '/settings'
   id:
     | '__root__'
@@ -228,6 +239,7 @@ export interface FileRouteTypes {
     | '/settings/invites'
     | '/settings/profile'
     | '/settings/security'
+    | '/settings/sleep'
     | '/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -248,6 +260,7 @@ export interface RootRouteChildren {
   SettingsInvitesRoute: typeof SettingsInvitesRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
+  SettingsSleepRoute: typeof SettingsSleepRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
 }
 
@@ -372,6 +385,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsSecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/sleep': {
+      id: '/settings/sleep'
+      path: '/settings/sleep'
+      fullPath: '/settings/sleep'
+      preLoaderRoute: typeof SettingsSleepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -392,6 +412,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsInvitesRoute: SettingsInvitesRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,
+  SettingsSleepRoute: SettingsSleepRoute,
   SettingsIndexRoute: SettingsIndexRoute,
 }
 export const routeTree = rootRouteImport

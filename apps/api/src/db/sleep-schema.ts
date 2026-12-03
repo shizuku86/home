@@ -29,3 +29,25 @@ export const sleepRecord = sqliteTable(
     ),
   ],
 )
+
+/**
+ * When a sleep day begins (local hour; 5 means 05:00 to 04:59), and whether
+ * the app asks for the day's record until there is one.
+ */
+export const sleepSetting = sqliteTable(
+  'sleep_setting',
+  {
+    userId: text('user_id')
+      .primaryKey()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    dayStartHour: integer('day_start_hour').notNull().default(5),
+    prompt: integer('prompt', { mode: 'boolean' }).notNull().default(true),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+  },
+  (table) => [
+    check(
+      'sleep_setting_hour_check',
+      sql`${table.dayStartHour} BETWEEN 0 AND 23`,
+    ),
+  ],
+)

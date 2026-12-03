@@ -43,7 +43,9 @@ for (const width of [390, 1280]) {
     await expect(
       page.getByRole('navigation').getByRole('link', { name: '睡眠DB' }),
     ).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByText('記録はありません。')).toBeVisible()
+    await expect(
+      page.getByText('記録はありません。', { exact: true }),
+    ).toBeVisible()
     // A time typed under the buttons; the date apart from it.
     await page.getByLabel('時刻', { exact: true }).fill('23:00')
     await page.getByLabel('日付', { exact: true }).fill('2026-11-05')

@@ -117,7 +117,10 @@ test('after おやすみ nothing else is used until おはよう', async ({ page
   await expect(
     prompt(page).getByRole('button', { name: 'おやすみ' }),
   ).toHaveCount(0)
-  // Still closed on opening the app again.
+  // Still closed on opening the app again, the sleep page too.
+  await page.goto('/sleep')
+  await expect(prompt(page).getByRole('heading')).toHaveText('おやすみ中です')
+  await expect(body).toHaveAttribute('inert', '')
   await page.reload()
   await expect(prompt(page).getByRole('heading')).toHaveText('おやすみ中です')
   await expect(body).toHaveAttribute('inert', '')
@@ -127,22 +130,28 @@ test('after おやすみ nothing else is used until おはよう', async ({ page
 })
 
 test('おはよう completes the night that おやすみ began', async ({ page }) => {
-  const slept = new Date(Date.now() - 7 * 3_600_000).toISOString()
+  // 07:00, after a night from midnight: the day (from 05:00) has nothing.
+  const morning = new Date()
+  morning.setHours(7, 0, 0, 0)
+  await page.clock.setFixedTime(morning)
+  const slept = new Date(morning.getTime() - 7 * 3_600_000).toISOString()
   // The night began before the day did, so the day is still unrecorded.
   const server = await mockServer(page, {
     records: [{ id: 'night', sleptAt: slept, wokeAt: null }],
   })
   await page.goto('/sleep')
-  // The sleep page has the buttons itself and is not covered.
-  await expect(prompt(page)).toHaveCount(1)
-  await expect(page.getByTestId('app-body')).toHaveCSS('opacity', '1')
-  await page.getByRole('button', { name: 'おはよう' }).click()
-  await expect(page.getByRole('status').first()).toContainText('起きた')
+  // The sleep page is closed like any other until the day is recorded.
+  await expect(page.getByTestId('app-body')).toHaveAttribute('inert', '')
+  await prompt(page).getByRole('button', { name: 'おはよう' }).click()
+  await expect(prompt(page).getByRole('status')).toContainText('起きた')
+  await expect(page.getByTestId('app-body')).not.toHaveAttribute('inert')
   expect(server.calls).toMatchObject([
     { method: 'PATCH', path: '/night', body: { sleptAt: slept } },
   ])
-  await page.getByRole('button', { name: '取り消す' }).click()
-  await expect(page.getByRole('button', { name: '取り消す' })).toHaveCount(0)
+  await prompt(page).getByRole('button', { name: '取り消す' }).click()
+  await expect(
+    prompt(page).getByRole('button', { name: '取り消す' }),
+  ).toHaveCount(0)
   expect(server.calls[1]).toMatchObject({
     method: 'PATCH',
     path: '/night',
@@ -200,4 +209,20 @@ test('an edit is not saved over a change made since', async ({ page }) => {
     '別の画面で記録が変わりました。一覧を更新してください。',
   )
   expect(sent).toMatchObject({ expectedUpdatedAt: seen })
+})
+
+test('a night left open for days still keeps the app closed', async ({
+  page,
+}) => {
+  const slept = new Date(Date.now() - 50 * 3_600_000).toISOString()
+  const server = await mockServer(page, {
+    bedtimeLock: true,
+    records: [{ id: 'old', sleptAt: slept, wokeAt: null }],
+  })
+  await page.goto('/library')
+  await expect(prompt(page).getByRole('heading')).toHaveText('おやすみ中です')
+  await prompt(page).getByRole('button', { name: 'おはよう' }).click()
+  await expect(page.getByTestId('app-body')).not.toHaveAttribute('inert')
+  // Too long for one night: recorded on its own.
+  expect(server.calls).toMatchObject([{ method: 'POST', path: '' }])
 })

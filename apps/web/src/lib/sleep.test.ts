@@ -113,5 +113,9 @@ describe('the sleep day', () => {
     // 23:00 and 01:00 average to midnight.
     expect(averageClock(nights.map((n) => n.sleptAt))).toBe(0)
     expect(averageClock([])).toBeUndefined()
+    // Around noon too.
+    expect(
+      averageClock([at('2026-12-03T11:30:00'), at('2026-12-03T12:30:00')]),
+    ).toBe(720)
   })
 })

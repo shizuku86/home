@@ -13,8 +13,7 @@ const clock = (value: Date) =>
  * - until the day's sleep is recorded, every page opens with おはよう and
  *   おやすみ, and the rest of the page fades and cannot be used;
  * - after おやすみ, everything stays closed until おはよう.
- * The settings stay open, so either can be turned off; the sleep page has
- * the same buttons itself.
+ * The settings stay open, so either can be turned off.
  */
 export function SleepPrompt({
   user,
@@ -32,10 +31,9 @@ export function SleepPrompt({
   const now = new Date()
   const night = lockedNight(today, now)
   const asking = !night && needsRecord(today, now)
-  const onSleepPage = pathname === '/sleep'
   const inSettings =
     pathname === '/settings' || pathname.startsWith('/settings/')
-  const shown = !!today && !onSleepPage && (!!night || asking || pressed)
+  const shown = !!today && (!!night || asking || pressed)
   const closed = shown && (!!night || asking) && !inSettings
 
   return (

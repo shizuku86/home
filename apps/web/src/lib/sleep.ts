@@ -173,15 +173,21 @@ export async function undoPress(pressed: Pressed) {
  * readable: a person is never locked out by a broken answer.
  */
 function settingsOf(value: unknown): SleepSettings {
-  const given = value as Partial<SleepSettings> | null
-  return typeof given?.dayStartHour === 'number' &&
-    typeof given.prompt === 'boolean'
-    ? {
-        dayStartHour: given.dayStartHour,
-        prompt: given.prompt,
-        bedtimeLock: given.bedtimeLock === true,
-      }
-    : { ...defaultSleepSettings, prompt: false, bedtimeLock: false }
+  const given = (value ?? {}) as Partial<Record<keyof SleepSettings, unknown>>
+  const hour = given.dayStartHour
+  if (
+    typeof hour !== 'number' ||
+    !Number.isInteger(hour) ||
+    hour < 0 ||
+    hour > 23 ||
+    typeof given.prompt !== 'boolean'
+  )
+    return { ...defaultSleepSettings, prompt: false, bedtimeLock: false }
+  return {
+    dayStartHour: hour,
+    prompt: given.prompt,
+    bedtimeLock: given.bedtimeLock === true,
+  }
 }
 
 export async function loadSleepSettings() {
@@ -269,9 +275,19 @@ export function recordedToday(state: Today, now = new Date()) {
   )
 }
 
-/** The night that keeps everything else closed until おはよう, if any. */
+/**
+ * The night that keeps everything else closed until おはよう: the latest
+ * record is a night with no waking time, however long ago it began. A
+ * おはよう too long after it is recorded on its own and opens the app.
+ */
 export function lockedNight(state: Today | undefined, now = new Date()) {
-  return state?.settings.bedtimeLock ? openNight(state.recent, now) : undefined
+  if (!state?.settings.bedtimeLock) return undefined
+  const latest = state.recent[0] as SleepRecord | undefined
+  return latest?.sleptAt &&
+    !latest.wokeAt &&
+    Date.parse(latest.sleptAt) <= now.getTime()
+    ? latest
+    : undefined
 }
 
 /** Whether to ask for today's record now. */
@@ -377,16 +393,21 @@ export function nightsOf(records: SleepRecord[], dayStartHour: number) {
 }
 
 /**
- * The average clock time of `times`, in minutes after midnight. Counted
- * from noon, so 23:00 and 01:00 average to 00:00, not 12:00.
+ * The average clock time of `times`, in minutes after midnight, around
+ * the clock: 23:00 and 01:00 average to 00:00, 11:30 and 12:30 to 12:00.
  */
 export function averageClock(times: Date[]) {
   if (!times.length) return undefined
-  const fromNoon = times.map(
-    (t) => (((t.getHours() * 60 + t.getMinutes() - 720) % 1440) + 1440) % 1440,
-  )
-  const mean = fromNoon.reduce((a, b) => a + b, 0) / fromNoon.length
-  return Math.round(mean + 720) % 1440
+  // The mean of the times as angles on a 24-hour dial.
+  let x = 0,
+    y = 0
+  for (const t of times) {
+    const angle = ((t.getHours() * 60 + t.getMinutes()) / 1440) * 2 * Math.PI
+    x += Math.cos(angle)
+    y += Math.sin(angle)
+  }
+  const angle = Math.atan2(y, x)
+  return (Math.round((angle / (2 * Math.PI)) * 1440) + 1440) % 1440
 }
 
 export function clockText(minutes: number) {

@@ -104,7 +104,7 @@ function Sleep() {
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12">
       <h1 className="text-3xl font-semibold">睡眠DB</h1>
-      <section aria-label="今日の睡眠" className="mt-6 rounded-2xl border p-5">
+      <section aria-label="記録する" className="mt-6 rounded-2xl border p-5">
         <p className="text-sm text-muted-foreground">
           {today && !recordedToday(today)
             ? '今日はまだ記録していません。'

@@ -113,6 +113,7 @@ function Sleep() {
       })
       if (userId) invalidateSleep(userId)
       setAddedCount((value) => value + 1)
+      setAdding(false)
       setOffset(0)
       setRevision((value) => value + 1)
       setNotice('記録しました。')
@@ -218,23 +219,30 @@ function Sleep() {
       )}
       <section className="mt-8" aria-label="睡眠記録">
         <h2 className="text-xl font-semibold">睡眠の記録</h2>
-        <details
-          className="mt-4 rounded-2xl border p-5"
-          open={adding}
-          onToggle={(event) => setAdding(event.currentTarget.open)}
-        >
-          <summary className="cursor-pointer text-sm font-medium">
-            おやすみの時刻と睡眠時間で記録する
-          </summary>
-          <div className="mt-4">
+        {adding ? (
+          <section
+            aria-label="睡眠を記録"
+            className="mt-4 rounded-2xl border p-5"
+          >
+            <h3 className="mb-4 text-lg font-semibold">睡眠を記録</h3>
             <SleepSessionForm
               key={addedCount}
               busy={busy}
               submitLabel="記録する"
+              onCancel={() => setAdding(false)}
               onSave={(input) => void add(input)}
             />
-          </div>
-        </details>
+          </section>
+        ) : (
+          <Button
+            variant="outline"
+            className="mt-4"
+            disabled={busy}
+            onClick={() => setAdding(true)}
+          >
+            睡眠時間で記録する
+          </Button>
+        )}
         {loading ? (
           <Loading className="mt-4" />
         ) : !records.length ? (

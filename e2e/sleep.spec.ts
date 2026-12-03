@@ -159,8 +159,17 @@ test('a sleep is recorded from おやすみ and its length', async ({ page }) =>
     return route.fulfill({ json: [] })
   })
   await page.goto('/sleep')
-  await page.getByText('おやすみの時刻と睡眠時間で記録する').click()
-  const form = page.locator('details form')
+  const open = page.getByRole('button', {
+    name: '睡眠時間で記録する',
+  })
+  await open.click()
+  const form = page.getByRole('region', { name: '睡眠を記録' })
+  // Closed only by its own button, and opened again empty.
+  await form.getByLabel('おやすみの時刻').fill('22:00')
+  await form.getByRole('button', { name: 'キャンセル' }).click()
+  await expect(form).toHaveCount(0)
+  await open.click()
+  await expect(form.getByLabel('おやすみの時刻')).toHaveValue('')
   await form.getByLabel('おやすみの時刻').fill('23:30')
   await form.getByLabel('おやすみの日付').fill('2026-11-07')
   await form.getByLabel('睡眠時間（時間）').fill('7')
@@ -169,6 +178,7 @@ test('a sleep is recorded from おやすみ and its length', async ({ page }) =>
   await expect(form.getByLabel('おはようの日付')).toHaveValue('2026-11-08')
   await form.getByRole('button', { name: '記録する' }).click()
   await expect(page.getByText('記録しました。')).toBeVisible()
+  await expect(form).toHaveCount(0)
   expect(posted).toEqual([
     {
       sleptAt: new Date(2026, 10, 7, 23, 30).toISOString(),

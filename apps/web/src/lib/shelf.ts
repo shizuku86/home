@@ -2,6 +2,8 @@ import type { Store, WirePublicKey } from '@shizuku86/e2ee'
 import { bookGenres } from '../../../shared/book-classification'
 import type { Book } from './library-cache'
 import type { BookView } from './sealed-books'
+import { parseSleepShare } from './shared-sleep'
+import type { SharedSleep } from './shared-sleep'
 
 // The shelf (docs/e2ee-design.md 4.9): what accepted followers see of the
 // books, kept as one encrypted item in the followers audience. No network
@@ -100,13 +102,16 @@ export function shelfOf(books: BookView[]): string {
   return JSON.stringify(shelf)
 }
 
-/** The shelf item: the one live item of the followers audience. */
-async function shelfItem(
-  store: Pick<Store, 'readAudience'>,
-  audienceId: string,
+/** The kinds of the items in the followers audience (ItemKind codes). */
+const SHELF = 1
+const SLEEP = 6
+
+/** The live item of `kind`: at most one of each in the followers audience. */
+function liveItem<T extends { kind: number; state: number }>(
+  items: T[],
+  kind: number,
 ) {
-  const content = await store.readAudience(audienceId)
-  return content.items.find((item) => item.state === 1)
+  return items.find((item) => item.state === 1 && item.kind === kind)
 }
 
 /**
@@ -118,12 +123,22 @@ async function shelfItem(
 export async function syncShelfWith(
   store: ShelfStore,
   hasAudience: boolean,
-  books: () => Promise<BookView[]>,
+  /** Undefined while the library is not encrypted: the shelf is left alone. */
+  books: (() => Promise<BookView[]>) | undefined,
   api: {
     listPeople: () => Promise<Person[]>
     fetchKey: (id: string) => Promise<WirePublicKey>
   },
+  /**
+   * The sleep records to show (`sleepShareOf`), or null when the owner
+   * keeps them private: a shared copy is then taken away. Left alone when
+   * not given.
+   */
+  sleep?: () => Promise<string | null>,
 ) {
+  // Read first: with nothing to share and no audience yet, none is made.
+  const shared = sleep ? await sleep() : undefined
+  if (!books && shared == null && !hasAudience) return { incomplete: false }
   const people = await api.listPeople()
   const followers = people.filter((p) => p.follower === 'accepted')
   if (!followers.length && !hasAudience) return { incomplete: false }
@@ -155,16 +170,37 @@ export async function syncShelfWith(
   for (const member of members)
     if (member.listed && !wanted.has(member.id))
       await store.removeMember(audienceId, member.id)
-  const text = shelfOf(await books())
-  const current = await shelfItem(store, audienceId)
-  if (current?.json !== text)
+  const text = books && shelfOf(await books())
+  const { items } = await store.readAudience(audienceId)
+  const current = liveItem(items, SHELF)
+  if (text !== undefined && current?.json !== text)
     await store.writeItem({
       audienceId,
-      kind: 1,
+      kind: SHELF,
       id: current?.id,
       json: text,
       expectedVersion: current?.version ?? 0n,
     })
+  if (shared !== undefined) {
+    const now = liveItem(items, SLEEP)
+    // Made private: the shared copy is deleted (its tombstone written).
+    if (shared === null) {
+      if (now)
+        await store.writeItem({
+          audienceId,
+          kind: SLEEP,
+          id: now.id,
+          expectedVersion: now.version,
+        })
+    } else if (now?.json !== shared)
+      await store.writeItem({
+        audienceId,
+        kind: SLEEP,
+        id: now?.id,
+        json: shared,
+        expectedVersion: now?.version ?? 0n,
+      })
+  }
   return { incomplete }
 }
 
@@ -175,7 +211,7 @@ async function shelfIn(
   audience: Awaited<ReturnType<Store['listAudiences']>>[number],
 ) {
   const content = await store.readAudience(audience.id, audience)
-  const item = content.items.find((i) => i.state === 1)
+  const item = liveItem(content.items, SHELF)
   if (!item) return undefined
   const parsed = JSON.parse(item.json) as Partial<Shelf>
   return parsed.shelf === 1 && Array.isArray(parsed.books)
@@ -202,6 +238,23 @@ export async function readShelves(store: ShelfReader, ownerIds?: string[]) {
     }),
   )
   return shelves
+}
+
+/**
+ * `ownerId`'s sleep records, if they accepted this user and made them
+ * public; undefined otherwise.
+ */
+export async function readSleep(
+  store: ShelfReader,
+  ownerId: string,
+): Promise<SharedSleep | undefined> {
+  const audience = (await store.listAudiences()).find(
+    (a) => !a.owned && a.ownerId === ownerId,
+  )
+  if (!audience) return undefined
+  const content = await store.readAudience(audience.id, audience)
+  const item = liveItem(content.items, SLEEP)
+  return item && parseSleepShare(item.json)
 }
 
 /** `ownerId`'s shelf, if they accepted this user; undefined otherwise. */

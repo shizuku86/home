@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { apiOrigin } from './auth-client'
+import { sharedChanged } from './shared-change'
 
 // Sleep records, the one-press おはよう／おやすみ, and the sleep day that
 // starts at a chosen hour (05:00 by default) instead of midnight.
@@ -36,7 +37,10 @@ export async function sleepRequest<T>(
     ...options,
     credentials: 'include',
     cache: 'no-store',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options?.headers as Record<string, string> | undefined),
+    },
   })
   if (!response.ok)
     throw new Error(
@@ -177,8 +181,8 @@ function settingsOf(value: unknown): SleepSettings {
   }
 }
 
-export async function loadSleepSettings() {
-  return settingsOf(await sleepRequest<unknown>('/settings'))
+export async function loadSleepSettings(init?: RequestInit) {
+  return settingsOf(await sleepRequest<unknown>('/settings', init))
 }
 
 export async function saveSleepSettings(user: string, settings: SleepSettings) {
@@ -284,6 +288,7 @@ export function needsRecord(state: Today | undefined, now = new Date()) {
 
 /** After a change made elsewhere (the form on the sleep page). */
 export function invalidateSleep(user: string) {
+  sharedChanged()
   generation++
   reading = undefined
   void refreshSleep(user)
@@ -298,6 +303,7 @@ export function morning(now: Date, dayStartHour: number) {
 
 /** Shows a press at once, then reads the records again. */
 export function notePress(user: string, pressed: Pressed, undone = false) {
+  sharedChanged()
   generation++
   reading = undefined
   if (today?.user === user) {
@@ -361,7 +367,7 @@ export interface Night {
 }
 
 /** Nights with both times, each counted on the day it ended. */
-export function nightsOf(records: SleepRecord[], dayStartHour: number) {
+export function nightsOf(records: SleepInput[], dayStartHour: number) {
   const nights: Night[] = []
   for (const record of records) {
     if (!record.sleptAt || !record.wokeAt) continue

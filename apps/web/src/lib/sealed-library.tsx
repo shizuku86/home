@@ -14,6 +14,10 @@ import { syncFollowers } from './follows'
 import { shelfOf } from './shelf'
 import type { ShelfBook } from './shelf'
 import { createSealedBooks } from './sealed-books'
+import { onSharedChange } from './shared-change'
+import { sleepShareOf, SHARED_SLEEPS } from './shared-sleep'
+import { loadSleepSettings, sleepRequest } from './sleep'
+import type { SleepRecord } from './sleep'
 import type { LibraryStore, SealedBooks, Visibility } from './sealed-books'
 
 // Where the library is (docs/e2ee-design.md stage 4): the plaintext books
@@ -26,6 +30,8 @@ interface LibraryVault {
   library?: { audienceId: string; sealedAt: string }
   /** Who sees a newly added book (4.9); private when unset. */
   libraryDefaults?: { visibility: Visibility }
+  /** Whether followers see the sleep records; private when unset. */
+  sleepSharing?: { visibility: Visibility }
 }
 
 export type LibraryMode =
@@ -63,6 +69,15 @@ interface SealedLibrary {
   setDefaultVisibility: (visibility: Visibility) => Promise<void>
   /** The shelf followers see now; undefined while the library is closed. */
   ownShelf: () => Promise<ShelfBook[] | undefined>
+  /** Whether followers see the sleep records. */
+  sleepVisibility: Visibility
+  /**
+   * Saves who sees the sleep records and brings the followers' copy in
+   * line; made private, it resolves only once the copy is gone.
+   */
+  setSleepVisibility: (visibility: Visibility) => Promise<void>
+  /** Whether the shared things can be changed now (the keys open). */
+  canShare: boolean
 }
 
 const SealedLibraryContext = createContext<SealedLibrary | null>(null)
@@ -173,17 +188,39 @@ export function SealedLibraryProvider({
     (keyring.vault as { followersAudience?: string } | undefined)
       ?.followersAudience,
   )
+  const sleepVisibility = vault?.sleepSharing?.visibility ?? 'private'
+  // Read by the sync when it runs, so a change is sent at once.
+  const sleepRef = useRef(sleepVisibility)
+  sleepRef.current = sleepVisibility
+  // `user` owns the store being written: the records are read as theirs
+  // only, so a sign-in changed meanwhile cannot send another's records.
+  const sharedSleep = useCallback(async (user: string) => {
+    if (sleepRef.current !== 'public') return null
+    const init = { headers: { 'X-Expected-User': user } }
+    const [records, settings] = await Promise.all([
+      sleepRequest<SleepRecord[]>(`?limit=${SHARED_SLEEPS}`, init),
+      loadSleepSettings(init),
+    ])
+    return sleepShareOf(records, settings.dayStartHour)
+  }, [])
   const syncing = useRef<Promise<unknown>>(undefined)
   // Set by the effect below: try the sync again a while later.
   const retryLater = useRef<() => void>(undefined)
+  const storeUser = keyring.authUserId
   const syncShelf = useCallback(async () => {
-    if (!engine || !fullStore) return
+    // The sleep records are shared even before the library is encrypted.
+    if (!fullStore || !storeUser) return
     // One at a time; a sync asked for meanwhile runs after it.
     const previous = syncing.current ?? Promise.resolve()
     const next = previous
       .catch(() => undefined)
       .then(() =>
-        syncFollowers(fullStore, hasFollowersAudience, () => engine.all()),
+        syncFollowers(
+          fullStore,
+          hasFollowersAudience,
+          engine && (() => engine.all()),
+          () => sharedSleep(storeUser),
+        ),
       )
     syncing.current = next
     // Whoever asked, a sync that failed or left a follower out is tried
@@ -195,9 +232,9 @@ export function SealedLibraryProvider({
       retryLater.current?.()
       throw cause
     }
-  }, [engine, fullStore, hasFollowersAudience])
+  }, [engine, fullStore, storeUser, hasFollowersAudience, sharedSleep])
   useEffect(() => {
-    if (!engine || !fullStore) return
+    if (!fullStore) return
     let timer: ReturnType<typeof setTimeout> | undefined
     // A sync that failed (offline, say) is tried again a while later, so a
     // book made private does not stay on the shelf.
@@ -214,12 +251,14 @@ export function SealedLibraryProvider({
       timer = setTimeout(run, 3000)
     }
     changed = later
+    const stopListening = onSharedChange(later)
     // At once on opening: a shelf written by an older version may hold
     // books that are private now.
     run()
     return () => {
       clearTimeout(timer)
       retryLater.current = undefined
+      stopListening()
       if (changed === later) changed = undefined
     }
   }, [engine, fullStore, syncShelf])
@@ -289,6 +328,22 @@ export function SealedLibraryProvider({
     },
     [keyring],
   )
+  const setSleepVisibility = useCallback(
+    async (visibility: Visibility) => {
+      await keyring.updateVault((current) => {
+        const v = current as typeof current & LibraryVault
+        if ((v.sleepSharing?.visibility ?? 'private') === visibility)
+          return undefined
+        v.sleepSharing = { visibility }
+        return v
+      })
+      sleepRef.current = visibility
+      // Made private: not done until followers can no longer read them.
+      if (visibility === 'private') await syncShelf()
+      else syncShelf().catch(() => undefined)
+    },
+    [keyring, syncShelf],
+  )
   const ownShelf = useCallback(async () => {
     if (!engine) return undefined
     return (JSON.parse(shelfOf(await engine.all())) as { books: ShelfBook[] })
@@ -304,8 +359,15 @@ export function SealedLibraryProvider({
       defaultVisibility,
       setDefaultVisibility,
       ownShelf,
+      sleepVisibility,
+      setSleepVisibility,
+      canShare: Boolean(fullStore),
     }),
     [
+      sleepVisibility,
+      setSleepVisibility,
+      engine,
+      fullStore,
       mode,
       markSealed,
       open,

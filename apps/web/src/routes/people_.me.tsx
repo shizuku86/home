@@ -4,12 +4,14 @@ import { Avatar } from '#/components/avatar'
 import { BackLink } from '#/components/back-link'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
+import { SleepAnalysis } from '#/components/sleep-analysis'
 import { BookList } from '#/components/book-list'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { useKeyring } from '#/lib/keyring'
 import { useMyProfile } from '#/lib/profile'
 import { useSealedLibrary } from '#/lib/sealed-library'
+import { loadSleepSettings } from '#/lib/sleep'
 import { parseBookListView, sharedView } from '#/lib/book-list'
 import type { BookListView } from '#/lib/book-list'
 import { shelfBooks } from '#/lib/shelf'
@@ -52,6 +54,7 @@ function OwnShelf() {
         ほかの人から見たあなた
       </h1>
       <OwnProfile />
+      <OwnSleep />
       <h2 className="mt-8 text-xl font-semibold">本棚</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         許可したフォロワーには、この通りに見えています。公開した本だけが並び、読書メモ・価格・置き場所は見えません。
@@ -151,5 +154,51 @@ function OwnProfile() {
         <Link to="/settings/profile">編集</Link>
       </Button>
     </section>
+  )
+}
+
+/** The sleep records, as followers see them when made public. */
+function OwnSleep() {
+  const { sleepVisibility } = useSealedLibrary()
+  const [dayStartHour, setDayStartHour] = useState<number>()
+  const isPublic = sleepVisibility === 'public'
+  useEffect(() => {
+    if (!isPublic) return
+    let current = true
+    loadSleepSettings()
+      .then((settings) => {
+        if (current) setDayStartHour(settings.dayStartHour)
+      })
+      .catch(() => {
+        if (current) setDayStartHour(5)
+      })
+    return () => {
+      current = false
+    }
+  }, [isPublic])
+  if (!isPublic)
+    return (
+      <section aria-label="睡眠" className="mt-8">
+        <h2 className="text-xl font-semibold">睡眠</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          睡眠記録は非公開です。
+          <Link className="underline underline-offset-4" to="/settings/sleep">
+            睡眠の設定
+          </Link>
+          で公開できます。
+        </p>
+      </section>
+    )
+  return (
+    <>
+      {dayStartHour === undefined ? (
+        <PageLoading label="読み込んでいます…" />
+      ) : (
+        <SleepAnalysis dayStartHour={dayStartHour} title="睡眠" />
+      )}
+      <p className="mt-2 text-sm text-muted-foreground">
+        許可したフォロワーには、睡眠時間と、おやすみ・おはようの時刻（直近100回分）がこの通りに見えています。
+      </p>
+    </>
   )
 }

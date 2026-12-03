@@ -4,7 +4,7 @@ import { Eye, LogOut, Settings, UserRound, X } from 'lucide-react'
 
 import { Avatar } from '#/components/avatar'
 import { authClient } from '#/lib/auth-client'
-import { useMyProfile } from '#/lib/profile'
+import { refreshProfile, useMyProfile } from '#/lib/profile'
 import { signOut } from '#/lib/sign-out'
 
 const itemClassName =
@@ -28,6 +28,12 @@ export function AccountMenu() {
   const button = useRef<HTMLButtonElement>(null)
   const panelId = useId()
 
+  // Opening reads the profile again: a failed read, or a change made in
+  // another tab, shows without reloading the page.
+  const userId = user?.id
+  useEffect(() => {
+    if (open && userId) void refreshProfile(userId)
+  }, [open, userId])
   // Closes on moving to another page, a click elsewhere or Escape.
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {

@@ -95,6 +95,28 @@ test('sets a name, a self-introduction and an icon', async ({ page }) => {
   ])
 })
 
+test('the account menu reads the profile again when opened', async ({
+  page,
+}) => {
+  const server = await mockServer(page)
+  server.profile = { ...server.profile, name: 'しずく', bio: 'SFが好き。' }
+  let fail = true
+  await page.route('**/api/v1/profiles/me', (route) =>
+    fail ? route.fulfill({ status: 500, json: {} }) : route.fallback(),
+  )
+  const failed = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/profiles/me') && response.status() === 500,
+  )
+  await page.goto('/')
+  await failed
+  await expect(page.getByRole('button', { name: 'アカウント' })).toBeVisible()
+  fail = false
+  await page.getByRole('button', { name: 'アカウント' }).click()
+  const menu = page.getByRole('navigation', { name: 'アカウントメニュー' })
+  await expect(menu.locator('..').getByText('SFが好き。')).toBeVisible()
+})
+
 test('refuses an empty name and a long self-introduction', async ({ page }) => {
   await mockServer(page)
   await page.goto('/settings/profile')

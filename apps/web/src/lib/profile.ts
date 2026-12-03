@@ -106,7 +106,7 @@ export function refreshProfile(user: string) {
         announce()
       }
     })
-    // The menu falls back to the session's name; the next visit retries.
+    // The menu falls back to the session's name; opening it retries.
     .catch(() => undefined)
     .finally(() => {
       if (reading === promise) reading = undefined
@@ -115,7 +115,7 @@ export function refreshProfile(user: string) {
   return promise
 }
 
-/** The signed-in user's profile, read again whenever the menu appears. */
+/** The signed-in user's profile, read when the page shows it. */
 export function useMyProfile(user: string | undefined) {
   const [, rerender] = useState(0)
   useEffect(() => {

@@ -7,6 +7,7 @@ import {
   dateValue,
   goodMorning,
   goodNight,
+  hoursText,
   morning,
   notePress,
   typedMoment,
@@ -69,7 +70,13 @@ export function SleepButtons({
         pressed,
         text:
           kind === 'morning'
-            ? `おはようございます。${time}に起きたと記録しました。`
+            ? pressed.kind === 'completed' && pressed.record.sleptAt
+              ? `おはようございます。${time}に起きたと記録しました。睡眠時間は${hoursText(
+                  (Date.parse(pressed.record.wokeAt ?? '') -
+                    Date.parse(pressed.record.sleptAt)) /
+                    3_600_000,
+                )}です。`
+              : `おはようございます。${time}に起きたと記録しました。`
             : `おやすみなさい。${time}に寝たと記録しました。`,
       })
       notePress(user, pressed)

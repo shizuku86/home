@@ -120,7 +120,7 @@ function Summary({ columns }: { columns: Column[] }) {
   if (!nights.length)
     return (
       <p className="mt-4 rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-        この期間に、寝た時刻と起きた時刻がそろった記録はありません。「おやすみ」と「おはよう」を押すと、ここに睡眠時間が出ます。
+        この期間に、睡眠時間がわかる記録はありません。「おやすみ」から「おはよう」までが睡眠時間になり、ここに出ます。
       </p>
     )
   const average =
@@ -158,8 +158,8 @@ function Summary({ columns }: { columns: Column[] }) {
             <tr>
               <th className="py-1 font-medium">日</th>
               <th className="py-1 font-medium">睡眠時間</th>
-              <th className="py-1 font-medium">寝た</th>
-              <th className="py-1 font-medium">起きた</th>
+              <th className="py-1 font-medium">おやすみ</th>
+              <th className="py-1 font-medium">おはよう</th>
             </tr>
           </thead>
           <tbody>

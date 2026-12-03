@@ -176,3 +176,42 @@ test('a sleep is recorded from おやすみ and its length', async ({ page }) =>
     },
   ])
 })
+
+test('a record longer than a day can still be edited', async ({ page }) => {
+  await page.route('**/api/auth/get-session*', (route) =>
+    route.fulfill({
+      json: {
+        user: { id: 'owner', name: 'Test', email: 'test@example.invalid' },
+        session: {
+          id: 's',
+          userId: 'owner',
+          expiresAt: '2099-01-01T00:00:00Z',
+        },
+      },
+    }),
+  )
+  const record = {
+    id: 'long',
+    sleptAt: new Date(2026, 10, 1, 22).toISOString(),
+    wokeAt: new Date(2026, 10, 3, 4).toISOString(),
+  }
+  let patched: unknown
+  await page.route('**/api/v1/sleep**', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      patched = route.request().postDataJSON()
+      return route.fulfill({ json: record })
+    }
+    return route.fulfill({ json: [record] })
+  })
+  await page.goto('/sleep')
+  await page.getByRole('button', { name: /の睡眠記録を編集/ }).click()
+  const form = page.getByRole('region', { name: '記録を編集' })
+  await expect(form.getByLabel('睡眠時間（時間）')).toHaveValue('30')
+  await form.getByLabel('おやすみの時刻').fill('23:00')
+  await form.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByText('保存しました。')).toBeVisible()
+  expect(patched).toMatchObject({
+    sleptAt: new Date(2026, 10, 1, 23).toISOString(),
+    wokeAt: record.wokeAt,
+  })
+})

@@ -182,7 +182,6 @@ export function SleepSessionForm({
               className={`${field} w-20`}
               id={`${ids}-hours`}
               inputMode="numeric"
-              max={23}
               min={0}
               type="number"
               value={shownLength.hours}

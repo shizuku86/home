@@ -62,7 +62,6 @@ export function SleepPrompt({
               <SleepButtons
                 dayStartHour={today.settings.dayStartHour}
                 only={night ? 'morning' : undefined}
-                recent={today.recent}
                 user={user}
                 onChange={() => setPressed(true)}
               />

@@ -44,6 +44,27 @@ async function mockServer(
     if (method === 'GET') return route.fulfill({ json: server.records })
     const body = request.postDataJSON() as Omit<Record, 'id'> | null
     server.calls.push({ method, path, body: body ?? undefined })
+    if (path === '/wake') {
+      // As the server: the latest open night of the past day, if any.
+      const wokeAt = (body as { wokeAt: string }).wokeAt
+      const night = server.records.find(
+        (r) =>
+          r.sleptAt &&
+          !r.wokeAt &&
+          Date.parse(wokeAt) - Date.parse(r.sleptAt) > 0 &&
+          Date.parse(wokeAt) - Date.parse(r.sleptAt) < 86_400_000,
+      )
+      if (night) {
+        night.wokeAt = wokeAt
+        return route.fulfill({ json: { kind: 'completed', record: night } })
+      }
+      const record = { id: `r${server.calls.length}`, sleptAt: null, wokeAt }
+      server.records.unshift(record)
+      return route.fulfill({
+        status: 201,
+        json: { kind: 'created', record },
+      })
+    }
     if (method === 'POST') {
       const record = { id: `r${server.calls.length}`, ...body! }
       server.records.unshift(record)
@@ -84,9 +105,7 @@ test('every page asks first until the day is recorded', async ({ page }) => {
   )
   await expect(body).toHaveCSS('opacity', '1')
   await expect(body).not.toHaveAttribute('inert')
-  expect(server.calls).toMatchObject([
-    { method: 'POST', path: '', body: { sleptAt: null } },
-  ])
+  expect(server.calls).toMatchObject([{ method: 'POST', path: '/wake' }])
   expect(server.calls[0].body).toHaveProperty('wokeAt', expect.any(String))
 
   // A press by mistake is taken back, and the day is asked again.
@@ -126,7 +145,7 @@ test('after おやすみ nothing else is used until おはよう', async ({ page
   await expect(body).toHaveAttribute('inert', '')
   await prompt(page).getByRole('button', { name: 'おはよう' }).click()
   await expect(body).not.toHaveAttribute('inert')
-  expect(server.calls.map((call) => call.method)).toEqual(['POST', 'PATCH'])
+  expect(server.calls.map((call) => call.method)).toEqual(['POST', 'POST'])
 })
 
 test('おはよう completes the night that おやすみ began', async ({ page }) => {
@@ -145,9 +164,7 @@ test('おはよう completes the night that おやすみ began', async ({ page }
   await prompt(page).getByRole('button', { name: 'おはよう' }).click()
   await expect(prompt(page).getByRole('status')).toContainText('起きた')
   await expect(page.getByTestId('app-body')).not.toHaveAttribute('inert')
-  expect(server.calls).toMatchObject([
-    { method: 'PATCH', path: '/night', body: { sleptAt: slept } },
-  ])
+  expect(server.calls).toMatchObject([{ method: 'POST', path: '/wake' }])
   await prompt(page).getByRole('button', { name: '取り消す' }).click()
   await expect(
     prompt(page).getByRole('button', { name: '取り消す' }),
@@ -224,5 +241,41 @@ test('a night left open for days still keeps the app closed', async ({
   await prompt(page).getByRole('button', { name: 'おはよう' }).click()
   await expect(page.getByTestId('app-body')).not.toHaveAttribute('inert')
   // Too long for one night: recorded on its own.
-  expect(server.calls).toMatchObject([{ method: 'POST', path: '' }])
+  expect(server.calls).toMatchObject([{ method: 'POST', path: '/wake' }])
+  expect(server.records.map((r) => r.id)).toEqual(['r1', 'old'])
+})
+
+test('a waking time recorded alone joins the night before', async ({
+  page,
+}) => {
+  const night = {
+    id: 'night',
+    sleptAt: new Date(Date.now() - 30 * 3_600_000).toISOString(),
+    wokeAt: null,
+  }
+  const wake = {
+    id: 'wake',
+    sleptAt: null,
+    wokeAt: new Date(Date.now() - 22 * 3_600_000).toISOString(),
+  }
+  const server = await mockServer(page, {
+    records: [wake, night],
+    prompt: false,
+  })
+  let merged: unknown
+  await page.route('**/api/v1/sleep/merge', (route) => {
+    merged = route.request().postDataJSON()
+    server.records = [{ ...night, wokeAt: wake.wokeAt }]
+    return route.fulfill({ json: server.records[0] })
+  })
+  await page.goto('/sleep')
+  await expect(page.locator('article')).toHaveCount(2)
+  // Only the waking time is offered to join the night before it.
+  await expect(
+    page.getByRole('button', { name: '前の就寝とまとめる' }),
+  ).toHaveCount(1)
+  await page.getByRole('button', { name: '前の就寝とまとめる' }).click()
+  await expect(page.getByText('ひとつの記録にまとめました。')).toBeVisible()
+  expect(merged).toEqual({ nightId: 'night', wakeId: 'wake' })
+  await expect(page.locator('article')).toHaveCount(1)
 })

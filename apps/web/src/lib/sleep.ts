@@ -82,17 +82,26 @@ export function recordedSince(records: SleepRecord[], start: Date) {
   )
 }
 
-/** The latest night of the past day still waiting for its waking time. */
-export function openNight(records: SleepRecord[], now: Date) {
-  let found: SleepRecord | undefined
-  for (const record of records) {
-    if (!record.sleptAt || record.wokeAt) continue
-    const slept = Date.parse(record.sleptAt)
-    const hours = (now.getTime() - slept) / 3_600_000
-    if (hours <= 0 || hours >= 24) continue
-    if (!found || slept > Date.parse(found.sleptAt!)) found = record
-  }
-  return found
+/** The day: the longest a night is taken to last. */
+const nightLimit = 24 * 3_600_000
+
+/**
+ * Whether `wake` (a waking time recorded alone) belongs to `night` (a
+ * night without one) recorded just before it.
+ */
+export function oneNight(night: SleepRecord | undefined, wake: SleepRecord) {
+  if (!night?.sleptAt || night.wokeAt || !wake.wokeAt || wake.sleptAt)
+    return false
+  const gap = Date.parse(wake.wokeAt) - Date.parse(night.sleptAt)
+  return gap > 0 && gap < nightLimit
+}
+
+/** Puts a waking time recorded alone into the night before it. */
+export async function mergeNight(night: SleepRecord, wake: SleepRecord) {
+  return sleepRequest<SleepRecord>('/merge', {
+    method: 'POST',
+    body: JSON.stringify({ nightId: night.id, wakeId: wake.id }),
+  })
 }
 
 /** What one press did, so it can be taken back. */
@@ -101,37 +110,15 @@ export type Pressed =
   | { kind: 'completed'; record: SleepRecord }
 
 /**
- * おはよう: completes last night's record when there is one, otherwise
- * records the waking time alone.
+ * おはよう: the server ends the latest open night of the past day, or
+ * records the waking time alone. It decides, so a page opened before the
+ * おやすみ (another device, a tab left open) still ends that night.
  */
-export async function goodMorning(
-  records: SleepRecord[],
-  now = new Date(),
-): Promise<Pressed> {
-  const night = openNight(records, now)
-  const wokeAt = now.toISOString()
-  if (night)
-    return {
-      kind: 'completed',
-      record: await sleepRequest<SleepRecord>(
-        `/${encodeURIComponent(night.id)}`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify({
-            sleptAt: night.sleptAt,
-            wokeAt,
-            expectedUpdatedAt: night.updatedAt,
-          }),
-        },
-      ),
-    }
-  return {
-    kind: 'created',
-    record: await sleepRequest<SleepRecord>('', {
-      method: 'POST',
-      body: JSON.stringify({ sleptAt: null, wokeAt }),
-    }),
-  }
+export async function goodMorning(now = new Date()): Promise<Pressed> {
+  return sleepRequest<Pressed>('/wake', {
+    method: 'POST',
+    body: JSON.stringify({ wokeAt: now.toISOString() }),
+  })
 }
 
 /** おやすみ: a new night that おはよう completes. */

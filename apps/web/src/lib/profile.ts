@@ -66,46 +66,65 @@ export async function removeIcon(user: string) {
 // The signed-in user's own profile, shared by the account menu and the
 // profile page so a change shows everywhere at once.
 let mine: { user: string; profile: Profile } | undefined
-let loading: { user: string; promise: Promise<void> } | undefined
+// Bumped by every save and sign-out: a read started before it is stale.
+let generation = 0
+let reading: Promise<void> | undefined
 const listeners = new Set<() => void>()
 
 function announce() {
   for (const listener of listeners) listener()
 }
 
+/** The profile as last read or saved, if it is this user's. */
+export function knownProfile(user: string | undefined) {
+  return user && mine?.user === user ? mine.profile : undefined
+}
+
 /** Called after the profile page saves, so the menu follows at once. */
-export function rememberProfile(user: string, change: Partial<Profile>) {
-  if (mine?.user !== user) return
-  mine = { user, profile: { ...mine.profile, ...change } }
+export function rememberProfile(profile: Profile) {
+  generation++
+  mine = { user: profile.id, profile }
   announce()
 }
 
-function load(user: string) {
-  if (loading?.user === user) return
+/** On sign-out: the next account starts from nothing. */
+export function forgetProfile() {
+  generation++
+  mine = undefined
+  reading = undefined
+  announce()
+}
+
+/** Reads the profile again; a save made meanwhile wins. */
+export function refreshProfile(user: string) {
+  if (reading) return reading
+  const started = generation
   const promise = myProfile()
     .then((profile) => {
-      if (loading?.promise === promise && profile.id === user) {
+      if (generation === started && profile.id === user) {
         mine = { user, profile }
         announce()
       }
     })
     // The menu falls back to the session's name; the next visit retries.
-    .catch(() => {
-      if (loading?.promise === promise) loading = undefined
+    .catch(() => undefined)
+    .finally(() => {
+      if (reading === promise) reading = undefined
     })
-  loading = { user, promise }
+  reading = promise
+  return promise
 }
 
-/** The signed-in user's profile, loaded once per account. */
+/** The signed-in user's profile, read again whenever the menu appears. */
 export function useMyProfile(user: string | undefined) {
   const [, rerender] = useState(0)
   useEffect(() => {
     const listener = () => rerender((n) => n + 1)
     listeners.add(listener)
-    if (user && mine?.user !== user) load(user)
+    if (user) void refreshProfile(user)
     return () => {
       listeners.delete(listener)
     }
   }, [user])
-  return user && mine?.user === user ? mine.profile : undefined
+  return knownProfile(user)
 }

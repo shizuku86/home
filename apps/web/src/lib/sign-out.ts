@@ -1,5 +1,6 @@
 import { authClient } from './auth-client'
 import { forgetDeviceKeys } from './device-keys'
+import { forgetProfile } from './profile'
 import { clearStored } from './stored'
 
 /**
@@ -9,6 +10,7 @@ import { clearStored } from './stored'
 export async function signOut() {
   await authClient.signOut()
   clearStored()
+  forgetProfile()
   if (!(await forgetDeviceKeys()))
     window.alert(
       'この端末のデータを消せませんでした。ブラウザのサイトデータを削除してください。',

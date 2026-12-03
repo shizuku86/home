@@ -135,8 +135,9 @@ function Form({ user }: { user: string }) {
               if (!chosen) return
               void run(async () => {
                 const iconUrl = await saveIcon(user, await squareIcon(chosen))
-                setProfile((current) => current && { ...current, iconUrl })
-                rememberProfile(user, { iconUrl })
+                const next = { ...profile, iconUrl }
+                setProfile(next)
+                rememberProfile(next)
               }, 'アイコンを変えました。')
             }}
           />
@@ -156,10 +157,9 @@ function Form({ user }: { user: string }) {
               onClick={() =>
                 void run(async () => {
                   await removeIcon(user)
-                  setProfile(
-                    (current) => current && { ...current, iconUrl: null },
-                  )
-                  rememberProfile(user, { iconUrl: null })
+                  const next = { ...profile, iconUrl: null }
+                  setProfile(next)
+                  rememberProfile(next)
                 }, 'アイコンを外しました。')
               }
             >
@@ -179,10 +179,9 @@ function Form({ user }: { user: string }) {
           if (invalid) return
           void run(async () => {
             await saveProfile(user, { name: trimmed, bio })
-            setProfile(
-              (current) => current && { ...current, name: trimmed, bio },
-            )
-            rememberProfile(user, { name: trimmed, bio })
+            const next = { ...profile, name: trimmed, bio }
+            setProfile(next)
+            rememberProfile(next)
           }, '保存しました。')
         }}
       >

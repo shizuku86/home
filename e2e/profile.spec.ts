@@ -60,6 +60,12 @@ test('sets a name, a self-introduction and an icon', async ({ page }) => {
   await page.getByRole('button', { name: '保存する' }).click()
   await expect(page.getByText('保存しました。')).toBeVisible()
   expect(server.profile).toMatchObject({ name: 'しずく', bio: 'SFが好き。' })
+  // The account menu at the top right follows at once.
+  await page.getByRole('button', { name: 'アカウント' }).click()
+  const menu = page.getByRole('navigation', { name: 'アカウントメニュー' })
+  await expect(menu.locator('..').getByText('しずく')).toBeVisible()
+  await expect(menu.locator('..').getByText('SFが好き。')).toBeVisible()
+  await page.keyboard.press('Escape')
 
   // A photo becomes a small square icon before it is sent.
   const photo = await page.evaluate(async () => {

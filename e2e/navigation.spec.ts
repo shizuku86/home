@@ -73,6 +73,11 @@ for (const width of [390, 1280]) {
     await page.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
     await expect(account).toBeFocused()
+    // Pressing the icon again keeps it open; the menu has its own close.
+    await account.dblclick()
+    await expect(menu).toBeVisible()
+    await page.getByRole('button', { name: '閉じる' }).click()
+    await expect(menu).toHaveCount(0)
     await account.click()
     await menu.getByRole('link', { name: '設定' }).click()
     await expect(page).toHaveURL(/\/settings$/)

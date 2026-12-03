@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Eye, LogOut, Settings, UserRound } from 'lucide-react'
+import { Eye, LogOut, Settings, UserRound, X } from 'lucide-react'
 
 import { Avatar } from '#/components/avatar'
 import { authClient } from '#/lib/auth-client'
@@ -60,7 +60,7 @@ export function AccountMenu() {
         aria-label="アカウント"
         className="flex size-10 items-center justify-center rounded-full hover:ring-2 hover:ring-accent focus-visible:outline-2 focus-visible:outline-ring"
         type="button"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpen(true)}
       >
         <Avatar className="size-9" name={name} url={profile?.iconUrl} />
       </button>
@@ -69,14 +69,25 @@ export function AccountMenu() {
           className="absolute top-12 right-0 z-40 w-72 rounded-2xl border bg-background p-2 shadow-lg"
           id={panelId}
         >
-          <div className="flex items-center gap-3 px-3 py-2">
+          <div className="flex items-center gap-3 py-2 pl-3">
             <Avatar name={name} url={profile?.iconUrl} />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{name}</p>
               <p className="truncate text-xs text-muted-foreground">
                 {user.email}
               </p>
             </div>
+            <button
+              aria-label="閉じる"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                button.current?.focus()
+              }}
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
           </div>
           {profile?.bio && (
             <p className="line-clamp-3 px-3 pb-2 text-xs whitespace-pre-line text-muted-foreground">

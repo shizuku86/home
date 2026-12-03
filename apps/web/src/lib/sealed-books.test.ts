@@ -241,6 +241,41 @@ describe('the encrypted library', () => {
     ])
   })
 
+  it('changes several settings of many books in one go', async () => {
+    const books = library()
+    const { json: a } = await json<BookView>(books, 'POST', '', {
+      isbn: ISBN,
+      title: 'A',
+      tags: ['keep', 'drop'],
+    })
+    const result = await books.request('POST', '/bulk', {
+      ids: [a.id],
+      changes: {
+        readingStatus: 'reading',
+        removeTags: ['drop'],
+        addTags: ['added'],
+        genres: ['manga', 'nope'],
+        language: 'en',
+        visibility: 'public',
+        seriesName: 'シリーズ',
+      },
+    })
+    expect(result).toEqual({ status: 200, json: { updated: 1 } })
+    const { json: changed } = await json<BookView>(books, 'GET', `/${a.id}`)
+    expect(changed).toMatchObject({
+      readingStatus: 'reading',
+      tags: ['added', 'keep'],
+      genres: ['manga'],
+      language: 'en',
+      visibility: 'public',
+      seriesName: 'シリーズ',
+    })
+    for (const changes of [{ language: 'fr' }, { genres: 'manga' }])
+      expect(
+        (await books.request('POST', '/bulk', { ids: [a.id], changes })).status,
+      ).toBe(400)
+  })
+
   it('keeps a book private unless it is made public (4.9)', async () => {
     const books = library()
     const { json: a } = await json<BookView>(books, 'POST', '', {

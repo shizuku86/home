@@ -2,10 +2,15 @@ import { useId, useMemo, useState } from 'react'
 import { PencilLine } from 'lucide-react'
 
 import {
+  bookGenreLabels,
+  bookGenres,
   readingStatusLabels,
   readingStatuses,
 } from '../../../shared/book-classification'
-import type { ReadingStatus } from '../../../shared/book-classification'
+import type {
+  BookGenre,
+  ReadingStatus,
+} from '../../../shared/book-classification'
 
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
@@ -26,20 +31,52 @@ import {
   useSealedLibrary,
 } from '#/lib/sealed-library'
 
-/** The settings that can be changed for many books at once. */
+/**
+ * The settings that can be changed for many books at once, in the order
+ * shown. Several can be changed together; `sealedOnly` ones exist only in
+ * the encrypted library.
+ */
 const fields = {
+  readingStatus: '読書状態',
+  visibility: '公開',
   locationName: 'しまっている場所',
   temporaryLocation: '一時的な場所',
+  seriesName: 'シリーズ',
   publisher: '出版社',
   label: 'レーベル',
-  seriesName: 'シリーズ',
-  readingStatus: '読書状態',
+  genres: 'ジャンル',
+  language: '言語',
   addTags: 'タグを追加',
+  removeTags: 'タグを外す',
   purchasePrice: '購入価格',
   coverApproved: '書影の判定',
-  visibility: '公開',
 } as const
 type Field = keyof typeof fields
+const sealedOnly = new Set<Field>([
+  'visibility',
+  'genres',
+  'language',
+  'removeTags',
+])
+type TextField =
+  | 'locationName'
+  | 'temporaryLocation'
+  | 'seriesName'
+  | 'publisher'
+  | 'label'
+  | 'addTags'
+  | 'removeTags'
+const textFields = new Set<Field>([
+  'locationName',
+  'temporaryLocation',
+  'seriesName',
+  'publisher',
+  'label',
+  'addTags',
+  'removeTags',
+])
+const languages = { ja: '日本語', ko: '韓国語', en: '英語', other: 'その他' }
+type Language = keyof typeof languages
 
 function names(values: (string | null | undefined)[]) {
   return [...new Set(values.filter((value): value is string => !!value))].sort(
@@ -47,40 +84,16 @@ function names(values: (string | null | undefined)[]) {
   )
 }
 
-/** What the button does, and what the notice says once it is done. */
-function describe(
-  field: Field,
-  text: string,
-  status: ReadingStatus,
-  price: PriceDraft,
-  approve: boolean,
-) {
-  if (field === 'visibility')
-    return approve
-      ? { action: '公開する', done: '公開しました' }
-      : { action: '非公開にする', done: '非公開にしました' }
-  if (field === 'coverApproved')
-    return approve
-      ? { action: '良い書影にする', done: '良い書影にしました' }
-      : { action: '要確認に戻す', done: '要確認に戻しました' }
-  if (field === 'purchasePrice') {
-    const value = priceValue(price)
-    if (value == null)
-      return { action: '未入力に戻す', done: '未入力に戻しました' }
-    const label = formatPrice(value)
-    return { action: `${label}にする`, done: `${label}にしました` }
-  }
-  if (field === 'readingStatus') {
-    const label = readingStatusLabels[status]
-    return { action: `${label}にする`, done: `${label}にしました` }
-  }
-  if (field === 'addTags')
-    return { action: `「${text}」を追加`, done: `「${text}」を追加しました` }
-  if (text)
-    return { action: `「${text}」にする`, done: `「${text}」にしました` }
-  if (field === 'temporaryLocation')
-    return { action: '元の場所に戻す', done: '元の場所に戻しました' }
-  return { action: '空にする', done: '空にしました' }
+/** `漫画, 少年` or `漫画、少年`: several tags at once. */
+function tagList(text: string) {
+  return [
+    ...new Set(
+      text
+        .split(/[,、，]/)
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    ),
+  ]
 }
 
 /**
@@ -143,6 +156,105 @@ export function BookBulkEditDialog({
   )
 }
 
+interface Draft {
+  text: Record<TextField, string>
+  status: ReadingStatus
+  price: PriceDraft
+  approve: boolean
+  visible: boolean
+  genres: BookGenre[]
+  language: Language
+}
+
+const emptyDraft: Draft = {
+  text: {
+    locationName: '',
+    temporaryLocation: '',
+    seriesName: '',
+    publisher: '',
+    label: '',
+    addTags: '',
+    removeTags: '',
+  },
+  status: 'finished',
+  price: emptyPrice,
+  approve: true,
+  visible: true,
+  genres: [],
+  language: 'ja',
+}
+
+/** What one field becomes, in words: `読書状態：読了`. */
+function summary(field: Field, draft: Draft) {
+  const text = textFields.has(field)
+    ? draft.text[field as TextField].trim()
+    : ''
+  switch (field) {
+    case 'readingStatus':
+      return readingStatusLabels[draft.status]
+    case 'visibility':
+      return draft.visible ? '公開' : '非公開'
+    case 'coverApproved':
+      return draft.approve ? '良い書影' : '要確認'
+    case 'purchasePrice': {
+      const value = priceValue(draft.price)
+      return value == null ? '未入力' : formatPrice(value)
+    }
+    case 'genres':
+      return (
+        draft.genres.map((genre) => bookGenreLabels[genre]).join('・') || 'なし'
+      )
+    case 'language':
+      return languages[draft.language]
+    case 'addTags':
+      return `${tagList(text)
+        .map((tag) => `「${tag}」`)
+        .join('')}を追加`
+    case 'removeTags':
+      return `${tagList(text)
+        .map((tag) => `「${tag}」`)
+        .join('')}を外す`
+    case 'temporaryLocation':
+      return text ? `「${text}」` : '元の場所に戻す'
+    default:
+      return text ? `「${text}」` : '空'
+  }
+}
+
+/** The request's `changes` for the chosen fields. */
+function changesOf(chosen: Field[], draft: Draft) {
+  const changes: Record<string, unknown> = {}
+  for (const field of chosen) {
+    switch (field) {
+      case 'readingStatus':
+        changes.readingStatus = draft.status
+        break
+      case 'visibility':
+        changes.visibility = draft.visible ? 'public' : 'private'
+        break
+      case 'coverApproved':
+        changes.coverApproved = draft.approve
+        break
+      case 'purchasePrice':
+        changes.purchasePrice = priceValue(draft.price)
+        break
+      case 'genres':
+        changes.genres = draft.genres
+        break
+      case 'language':
+        changes.language = draft.language
+        break
+      case 'addTags':
+      case 'removeTags':
+        changes[field] = tagList(draft.text[field])
+        break
+      default:
+        changes[field] = draft.text[field].trim() || null
+    }
+  }
+  return changes
+}
+
 function BulkEditForm({
   books,
   selectedIds,
@@ -152,76 +264,78 @@ function BulkEditForm({
 }) {
   const cache = useLibraryCache()
   const { syncShelf } = useSealedLibrary()
-  const [field, setField] = useState<Field>('locationName')
-  const [value, setValue] = useState('')
-  const [status, setStatus] = useState<ReadingStatus>('finished')
-  const [price, setPrice] = useState<PriceDraft>(emptyPrice)
-  const [approve, setApprove] = useState(true)
+  const sealed = libraryIsSealed()
+  const available = (Object.keys(fields) as Field[]).filter(
+    (field) => sealed || !sealedOnly.has(field),
+  )
+  const [chosen, setChosen] = useState<ReadonlySet<Field>>(new Set())
+  const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ error?: boolean; text: string }>()
   const listId = useId()
   const count = selectedIds.size
+  const picked = available.filter((field) => chosen.has(field))
 
-  const suggestions = useMemo(() => {
-    switch (field) {
-      case 'locationName':
-        return names(books.flatMap(bookLocations))
-      case 'temporaryLocation':
-        return names([
-          ...temporaryPlaces,
-          ...books.map((book) => book.temporaryLocation),
-        ])
-      case 'publisher':
-        return names(books.map((book) => book.publisher))
-      case 'label':
-        return names(books.map((book) => book.label))
-      case 'seriesName':
-        return names(books.map((book) => book.seriesName))
-      case 'addTags':
-        return names(books.flatMap((book) => book.tags))
-      case 'readingStatus':
-      case 'purchasePrice':
-      case 'coverApproved':
-      case 'visibility':
-        return []
-    }
-  }, [books, field])
+  const suggestions = useMemo(
+    () => ({
+      locationName: names(books.flatMap(bookLocations)),
+      temporaryLocation: names([
+        ...temporaryPlaces,
+        ...books.map((book) => book.temporaryLocation),
+      ]),
+      publisher: names(books.map((book) => book.publisher)),
+      label: names(books.map((book) => book.label)),
+      seriesName: names(books.map((book) => book.seriesName)),
+      addTags: names(books.flatMap((book) => book.tags)),
+      // Only the tags the chosen books have.
+      removeTags: names(
+        books
+          .filter((book) => selectedIds.has(book.id))
+          .flatMap((book) => book.tags),
+      ),
+    }),
+    [books, selectedIds],
+  )
 
-  const text = value.trim()
-  const { action, done } = describe(field, text, status, price, approve)
-  const needsText = field === 'addTags' && !text
+  const missingTags = picked.some(
+    (field) =>
+      (field === 'addTags' || field === 'removeTags') &&
+      tagList(draft.text[field]).length === 0,
+  )
+
+  const toggle = (field: Field, on: boolean) => {
+    setMessage(undefined)
+    setChosen((current) => {
+      const next = new Set(current)
+      if (on) next.add(field)
+      else next.delete(field)
+      return next
+    })
+  }
+  const setText = (field: TextField, value: string) =>
+    setDraft((current) => ({
+      ...current,
+      text: { ...current.text, [field]: value },
+    }))
 
   async function apply() {
-    if (needsText || count === 0) return
+    if (!picked.length || missingTags || count === 0) return
     // Emptying a field on many books is easy to do by mistake.
-    const clearing =
-      field === 'coverApproved' || field === 'visibility'
-        ? false
-        : field === 'purchasePrice'
-          ? priceValue(price) === null
-          : field !== 'readingStatus' &&
-            field !== 'addTags' &&
-            field !== 'temporaryLocation' &&
-            !text
+    const emptied = picked.filter(
+      (field) =>
+        textFields.has(field) &&
+        field !== 'temporaryLocation' &&
+        field !== 'addTags' &&
+        field !== 'removeTags' &&
+        !draft.text[field as TextField].trim(),
+    )
     if (
-      clearing &&
+      emptied.length &&
       !window.confirm(
-        `${count}冊の${fields[field]}を空にします。よろしいですか？`,
+        `${count}冊の${emptied.map((field) => fields[field]).join('・')}を空にします。よろしいですか？`,
       )
     )
       return
-    const changes =
-      field === 'visibility'
-        ? { visibility: approve ? 'public' : 'private' }
-        : field === 'coverApproved'
-          ? { coverApproved: approve }
-          : field === 'purchasePrice'
-            ? { purchasePrice: priceValue(price) }
-            : field === 'readingStatus'
-              ? { readingStatus: status }
-              : field === 'addTags'
-                ? { addTags: [text] }
-                : { [field]: text || null }
     setSaving(true)
     setMessage(undefined)
     try {
@@ -229,35 +343,188 @@ function BulkEditForm({
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids: [...selectedIds], changes }),
+        body: JSON.stringify({
+          ids: [...selectedIds],
+          changes: changesOf(picked, draft),
+        }),
       })
       if (!response.ok) throw new Error('Bulk update failed')
       const { updated } = (await response.json()) as { updated: number }
+      const done = `${updated}冊を更新しました（${picked
+        .map((field) => `${fields[field]}：${summary(field, draft)}`)
+        .join('、')}）。`
       // Hidden from followers only once the shelf is written again.
-      if (field === 'visibility' && !approve)
+      if (chosen.has('visibility') && !draft.visible)
         try {
           await syncShelf()
         } catch {
           setMessage({
             error: true,
-            text: `${updated}冊を非公開にしましたが、フォロワーの本棚からまだ消せていません。通信できるようになると自動で消します。`,
+            text: `${done}ただし、フォロワーの本棚からまだ消せていません。通信できるようになると自動で消します。`,
           })
           void cache.refresh()
           return
         }
-      setMessage({
-        text:
-          field === 'visibility'
-            ? `${updated}冊を${done}。`
-            : `${updated}冊の${fields[field]}を${done}。`,
-      })
-      setValue('')
-      setPrice(emptyPrice)
+      setMessage({ text: done })
+      // Nothing stays chosen, so a second press changes nothing by mistake.
+      setChosen(new Set())
+      setDraft(emptyDraft)
       void cache.refresh()
     } catch {
       setMessage({ error: true, text: 'まとめて設定できませんでした。' })
     } finally {
       setSaving(false)
+    }
+  }
+
+  function control(field: Field) {
+    switch (field) {
+      case 'readingStatus':
+        return (
+          <select
+            aria-label="新しい読書状態"
+            className={inputClassName}
+            value={draft.status}
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                status: event.target.value as ReadingStatus,
+              })
+            }
+          >
+            {readingStatuses.map((option) => (
+              <option key={option} value={option}>
+                {readingStatusLabels[option]}
+              </option>
+            ))}
+          </select>
+        )
+      case 'visibility':
+        return (
+          <select
+            aria-label="新しい公開設定"
+            className={inputClassName}
+            value={draft.visible ? 'public' : 'private'}
+            onChange={(event) =>
+              setDraft({ ...draft, visible: event.target.value === 'public' })
+            }
+          >
+            <option value="public">公開（フォロワーの本棚に表示）</option>
+            <option value="private">非公開（自分だけ）</option>
+          </select>
+        )
+      case 'coverApproved':
+        return (
+          <>
+            <select
+              aria-label="新しい書影の判定"
+              className={inputClassName}
+              value={draft.approve ? 'good' : 'check'}
+              onChange={(event) =>
+                setDraft({ ...draft, approve: event.target.value === 'good' })
+              }
+            >
+              <option value="good">良い書影</option>
+              <option value="check">要確認</option>
+            </select>
+            <span className="mt-1 block text-xs text-muted-foreground">
+              今の書影を判定します。あとで書影を変えると、判定は要確認に戻ります。Amazonの書影は、判定によらず良い書影として扱います。
+            </span>
+          </>
+        )
+      case 'purchasePrice':
+        return (
+          <>
+            <PriceInput
+              label="新しい購入価格"
+              value={draft.price}
+              onChange={(price) => setDraft({ ...draft, price })}
+            />
+            <span className="mt-1 block text-xs text-muted-foreground">
+              選んだ本の所持情報すべてに設定します。「金額」で空欄なら未入力に戻します。
+            </span>
+          </>
+        )
+      case 'genres':
+        return (
+          <div
+            aria-label="新しいジャンル"
+            className="flex flex-wrap gap-x-4 gap-y-2"
+            role="group"
+          >
+            {bookGenres.map((genre) => (
+              <label
+                className="inline-flex min-h-8 items-center gap-2 text-sm"
+                key={genre}
+              >
+                <input
+                  checked={draft.genres.includes(genre)}
+                  className="size-4"
+                  type="checkbox"
+                  onChange={(event) =>
+                    setDraft({
+                      ...draft,
+                      genres: event.target.checked
+                        ? [...draft.genres, genre]
+                        : draft.genres.filter((item) => item !== genre),
+                    })
+                  }
+                />
+                {bookGenreLabels[genre]}
+              </label>
+            ))}
+          </div>
+        )
+      case 'language':
+        return (
+          <select
+            aria-label="新しい言語"
+            className={inputClassName}
+            value={draft.language}
+            onChange={(event) =>
+              setDraft({ ...draft, language: event.target.value as Language })
+            }
+          >
+            {Object.entries(languages).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )
+      default: {
+        const textField = field
+        const tags = textField === 'addTags' || textField === 'removeTags'
+        return (
+          <>
+            <input
+              aria-label={
+                tags
+                  ? textField === 'addTags'
+                    ? '追加するタグ'
+                    : '外すタグ'
+                  : `新しい${fields[field]}`
+              }
+              className={inputClassName}
+              list={`${listId}-${field}`}
+              placeholder={
+                tags
+                  ? 'タグ名（「、」で区切ると複数）'
+                  : field === 'temporaryLocation'
+                    ? '空なら元の場所に戻す'
+                    : '空なら空にする'
+              }
+              value={draft.text[textField]}
+              onChange={(event) => setText(textField, event.target.value)}
+            />
+            <datalist id={`${listId}-${field}`}>
+              {suggestions[textField].map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          </>
+        )
+      }
     }
   }
 
@@ -269,105 +536,31 @@ function BulkEditForm({
         void apply()
       }}
     >
-      <label className="grid gap-1 text-xs font-medium">
-        変更する項目
-        <select
-          className={inputClassName}
-          value={field}
-          onChange={(event) => {
-            setField(event.target.value as Field)
-            setValue('')
-            setPrice(emptyPrice)
-            setMessage(undefined)
-          }}
-        >
-          {Object.entries(fields)
-            // Only the encrypted library has followers who see a shelf.
-            .filter(([key]) => key !== 'visibility' || libraryIsSealed())
-            .map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-        </select>
-      </label>
-      {field === 'visibility' ? (
-        <label className="grid gap-1 text-xs font-medium">
-          新しい公開設定
-          <select
-            className={inputClassName}
-            value={approve ? 'public' : 'private'}
-            onChange={(event) => setApprove(event.target.value === 'public')}
+      <p className="text-sm text-muted-foreground">
+        変える項目にチェックを入れてください。チェックした項目を、まとめて一度に変えます。
+      </p>
+      <div className="grid gap-2">
+        {available.map((field) => (
+          <fieldset
+            className="rounded-lg border px-3 py-2"
+            data-testid={`bulk-field-${field}`}
+            key={field}
           >
-            <option value="public">公開（フォロワーの本棚に表示）</option>
-            <option value="private">非公開（自分だけ）</option>
-          </select>
-        </label>
-      ) : field === 'coverApproved' ? (
-        <label className="grid gap-1 text-xs font-medium">
-          新しい判定
-          <select
-            className={inputClassName}
-            value={approve ? 'good' : 'check'}
-            onChange={(event) => setApprove(event.target.value === 'good')}
-          >
-            <option value="good">良い書影</option>
-            <option value="check">要確認</option>
-          </select>
-          <span className="font-normal text-muted-foreground">
-            今の書影を判定します。あとで書影を変えると、判定は要確認に戻ります。Amazonの書影は、判定によらず良い書影として扱います。
-          </span>
-        </label>
-      ) : field === 'purchasePrice' ? (
-        <div className="grid gap-1 text-xs font-medium">
-          <span aria-hidden="true">新しい購入価格</span>
-          <PriceInput
-            label="新しい購入価格"
-            value={price}
-            onChange={setPrice}
-          />
-          <span className="font-normal text-muted-foreground">
-            選んだ本の所持情報すべてに設定します。「金額」で空欄なら未入力に戻します。
-          </span>
-        </div>
-      ) : field === 'readingStatus' ? (
-        <label className="grid gap-1 text-xs font-medium">
-          新しい読書状態
-          <select
-            className={inputClassName}
-            value={status}
-            onChange={(event) => setStatus(event.target.value as ReadingStatus)}
-          >
-            {readingStatuses.map((option) => (
-              <option key={option} value={option}>
-                {readingStatusLabels[option]}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <label className="grid gap-1 text-xs font-medium">
-          {field === 'addTags' ? '追加するタグ' : `新しい${fields[field]}`}
-          <input
-            className={inputClassName}
-            list={listId}
-            placeholder={
-              field === 'addTags'
-                ? 'タグ名'
-                : field === 'temporaryLocation'
-                  ? '空なら元の場所に戻す'
-                  : '空なら空にする'
-            }
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-          />
-          <datalist id={listId}>
-            {suggestions.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        </label>
-      )}
+            <label className="flex min-h-9 items-center gap-2 text-sm font-medium">
+              <input
+                checked={chosen.has(field)}
+                className="size-4"
+                type="checkbox"
+                onChange={(event) => toggle(field, event.target.checked)}
+              />
+              {fields[field]}
+            </label>
+            {chosen.has(field) && (
+              <div className="mt-1 pb-1">{control(field)}</div>
+            )}
+          </fieldset>
+        ))}
+      </div>
       {message && (
         <p
           className={`text-sm ${message.error ? 'text-destructive' : 'text-muted-foreground'}`}
@@ -377,8 +570,15 @@ function BulkEditForm({
         </p>
       )}
       <div className="flex justify-end">
-        <Button disabled={saving || count === 0 || needsText} type="submit">
-          {saving ? '設定中…' : `${count}冊を${action}`}
+        <Button
+          disabled={saving || count === 0 || !picked.length || missingTags}
+          type="submit"
+        >
+          {saving
+            ? '設定中…'
+            : picked.length
+              ? `${count}冊に${picked.length}項目を適用`
+              : '項目を選んでください'}
         </Button>
       </div>
     </form>

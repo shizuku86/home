@@ -296,20 +296,26 @@ test('no price and an unknown price are not a price still to enter', async ({
     .getByRole('button', { name: 'まとめて設定' })
     .click()
   const edit = page.getByRole('dialog', { name: 'まとめて設定' })
-  await edit.getByLabel('変更する項目').selectOption('購入価格')
+  const price = edit.getByRole('checkbox', { name: '購入価格', exact: true })
+  const apply = edit.getByRole('button', { name: '1冊に1項目を適用' })
+  await price.check()
   await edit.getByRole('radio', { name: '価格なし' }).check()
   await expect(edit.getByLabel('新しい購入価格')).toBeDisabled()
-  await edit.getByRole('button', { name: '1冊を価格なしにする' }).click()
+  await apply.click()
   await expect(edit.getByRole('status')).toHaveText(
-    '1冊の購入価格を価格なしにしました。',
+    '1冊を更新しました（購入価格：価格なし）。',
   )
+  // Nothing stays chosen after applying.
+  await expect(price).not.toBeChecked()
+  await price.check()
   await edit.getByRole('radio', { name: '価格不明' }).check()
-  await edit.getByRole('button', { name: '1冊を価格不明にする' }).click()
-  await expect(edit.getByRole('status')).toContainText('価格不明にしました')
+  await apply.click()
+  await expect(edit.getByRole('status')).toContainText('価格不明')
+  await price.check()
   await edit.getByRole('radio', { name: '金額' }).check()
   await edit.getByLabel('新しい購入価格').fill('660')
-  await edit.getByRole('button', { name: '1冊を660円にする' }).click()
-  await expect(edit.getByRole('status')).toContainText('660円にしました')
+  await apply.click()
+  await expect(edit.getByRole('status')).toContainText('660円')
   expect(requests).toEqual([
     { ids: ['book-11'], changes: { purchasePrice: 'none' } },
     { ids: ['book-11'], changes: { purchasePrice: 'unknown' } },
@@ -596,27 +602,27 @@ test('books chosen together get one setting at once', async ({ page }) => {
 
   await bar.getByRole('button', { name: 'まとめて設定' }).click()
   const edit = page.getByRole('dialog', { name: 'まとめて設定' })
-  await edit.getByLabel('変更する項目').selectOption('一時的な場所')
+  // Several settings change together.
+  await edit.getByRole('checkbox', { name: '一時的な場所' }).check()
   await edit.getByLabel('新しい一時的な場所').fill('鞄の中')
-  await edit.getByRole('button', { name: '2冊を「鞄の中」にする' }).click()
+  await edit.getByRole('checkbox', { name: '読書状態' }).check()
+  await edit.getByLabel('新しい読書状態').selectOption('読書中')
+  await edit.getByRole('button', { name: '2冊に2項目を適用' }).click()
   await expect(edit.getByRole('status')).toHaveText(
-    '3冊の一時的な場所を「鞄の中」にしました。',
+    '3冊を更新しました（読書状態：読書中、一時的な場所：「鞄の中」）。',
   )
 
   // The window stays for another setting: empty puts the books back.
-  await edit.getByRole('button', { name: '2冊を元の場所に戻す' }).click()
-  await edit.getByLabel('変更する項目').selectOption('読書状態')
-  await edit.getByLabel('新しい読書状態').selectOption('読書中')
-  await edit.getByRole('button', { name: '2冊を読書中にする' }).click()
-  await expect(edit.getByRole('status')).toContainText('読書中にしました')
+  await edit.getByRole('checkbox', { name: '一時的な場所' }).check()
+  await edit.getByRole('button', { name: '2冊に1項目を適用' }).click()
+  await expect(edit.getByRole('status')).toContainText('元の場所に戻す')
 
   expect(requests).toEqual([
     {
       ids: ['book-1', 'book-3'],
-      changes: { temporaryLocation: '鞄の中' },
+      changes: { readingStatus: 'reading', temporaryLocation: '鞄の中' },
     },
     { ids: ['book-1', 'book-3'], changes: { temporaryLocation: null } },
-    { ids: ['book-1', 'book-3'], changes: { readingStatus: 'reading' } },
   ])
 
   await edit.getByRole('button', { name: '閉じる' }).click()
@@ -716,14 +722,14 @@ test('emptying a setting on chosen books asks first', async ({ page }) => {
     .getByRole('button', { name: 'まとめて設定' })
     .click()
   const edit = page.getByRole('dialog', { name: 'まとめて設定' })
-  await edit.getByLabel('変更する項目').selectOption('出版社')
+  await edit.getByRole('checkbox', { name: '出版社' }).check()
   page.once('dialog', (dialog) => void dialog.dismiss())
-  await edit.getByRole('button', { name: '1冊を空にする' }).click()
+  await edit.getByRole('button', { name: '1冊に1項目を適用' }).click()
   expect(requests).toEqual([])
   page.once('dialog', (dialog) => void dialog.accept())
-  await edit.getByRole('button', { name: '1冊を空にする' }).click()
+  await edit.getByRole('button', { name: '1冊に1項目を適用' }).click()
   await expect(edit.getByRole('status')).toHaveText(
-    '1冊の出版社を空にしました。',
+    '1冊を更新しました（出版社：空）。',
   )
   expect(requests).toEqual([{ ids: ['book-1'], changes: { publisher: null } }])
 })

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Eye, LogOut, Settings, UserRound, X } from 'lucide-react'
+import { LogOut, Settings, UserRound, X } from 'lucide-react'
 
 import { Avatar } from '#/components/avatar'
 import { authClient } from '#/lib/auth-client'
@@ -101,10 +101,6 @@ export function AccountMenu() {
             </p>
           )}
           <nav aria-label="アカウントメニュー" className="border-t pt-2">
-            <Link className={itemClassName} to="/people/me">
-              <Eye aria-hidden="true" className="size-4" />
-              ほかの人からの見え方
-            </Link>
             <Link className={itemClassName} to="/settings/profile">
               <UserRound aria-hidden="true" className="size-4" />
               プロフィールを編集

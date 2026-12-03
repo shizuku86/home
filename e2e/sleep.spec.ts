@@ -21,7 +21,12 @@ for (const width of [390, 1280]) {
     let failNextList = false
     await page.route('**/api/v1/sleep**', async (route) => {
       const method = route.request().method()
-      if (method === 'GET' && failNextList) {
+      if (
+        method === 'GET' &&
+        failNextList &&
+        // The list itself, not the analysis or the buttons' state.
+        route.request().url().includes('limit=50')
+      ) {
         failNextList = false
         return route.fulfill({ status: 500, json: { error: 'temporary' } })
       }
@@ -39,34 +44,47 @@ for (const width of [390, 1280]) {
       page.getByRole('navigation').getByRole('link', { name: '睡眠DB' }),
     ).toHaveAttribute('aria-current', 'page')
     await expect(page.getByText('記録はありません。')).toBeVisible()
-    await page.getByRole('button', { name: '時刻を指定して登録' }).click()
-    await page.getByRole('button', { name: '保存', exact: true }).click()
-    await expect(page.getByRole('alert')).toHaveText(
-      '寝た時間か起きた時間のどちらかを入力してください。',
+    // A time typed under the buttons; the date apart from it.
+    await page.getByLabel('時刻', { exact: true }).fill('23:00')
+    await page.getByLabel('日付', { exact: true }).fill('2026-11-05')
+    await page.getByRole('button', { name: 'おやすみ' }).click()
+    await expect(page.getByRole('status').first()).toContainText(
+      '23:00に寝たと記録しました。',
     )
-    await page.getByLabel('寝た時間', { exact: true }).fill('2026-11-05T23:00')
-    await page
-      .getByLabel('起きた時間', { exact: true })
-      .fill('2026-11-05T22:00')
-    await page.getByRole('button', { name: '保存', exact: true }).click()
-    await expect(page.getByRole('alert')).toHaveText(
-      '起きた時間は寝た時間より後にしてください。',
+    // The fields are cleared for the next time.
+    await expect(page.getByLabel('時刻', { exact: true })).toHaveValue('')
+    await page.getByLabel('時刻', { exact: true }).fill('07:00')
+    await page.getByLabel('日付', { exact: true }).fill('2026-11-06')
+    await page.getByRole('button', { name: 'おはよう' }).click()
+    await expect(page.getByRole('status').first()).toContainText(
+      '07:00に起きたと記録しました。',
     )
-    expect(records).toHaveLength(0)
-    await page
-      .getByLabel('起きた時間', { exact: true })
-      .fill('2026-11-06T07:00')
-    await page.getByRole('button', { name: '保存', exact: true }).click()
+    // おはよう completed the night instead of starting another record.
+    expect(records).toHaveLength(1)
+    expect(records[0]).toMatchObject({
+      sleptAt: new Date(2026, 10, 5, 23).toISOString(),
+      wokeAt: new Date(2026, 10, 6, 7).toISOString(),
+    })
     await expect(page.locator('article')).toHaveCount(1)
+
     await page.getByRole('button', { name: /の睡眠記録を編集/ }).click()
-    await expect(page.getByLabel('寝た時間', { exact: true })).toHaveValue(
-      '2026-11-05T23:00',
+    const form = page.locator('form')
+    await expect(form.getByLabel('寝たの時刻')).toHaveValue('23:00')
+    await expect(form.getByLabel('寝たの日付')).toHaveValue('2026-11-05')
+    await form.getByLabel('寝たの時刻').fill('09:00')
+    await form.getByLabel('寝たの日付').fill('2026-11-06')
+    await form.getByRole('button', { name: '保存', exact: true }).click()
+    await expect(form.getByRole('alert')).toHaveText(
+      '起きた時刻は寝た時刻より後にしてください。',
     )
-    await page
-      .getByLabel('起きた時間', { exact: true })
-      .fill('2026-11-06T08:00')
-    await page.getByLabel('寝た時間', { exact: true }).fill('')
-    await page.getByRole('button', { name: '保存', exact: true }).click()
+    await form.getByLabel('寝たの時刻').fill('')
+    await form.getByLabel('起きたの時刻').fill('')
+    await form.getByRole('button', { name: '保存', exact: true }).click()
+    await expect(form.getByRole('alert')).toHaveText(
+      '寝た時刻か起きた時刻のどちらかを入力してください。',
+    )
+    await form.getByLabel('起きたの時刻').fill('08:00')
+    await form.getByRole('button', { name: '保存', exact: true }).click()
     await expect(page.locator('article')).toContainText('寝た時間：未記録')
     expect(records[0]?.sleptAt).toBeNull()
     await expect(page.locator('article')).toContainText('8:00:00')
@@ -94,7 +112,5 @@ test('sleep page asks anonymous visitors to log in', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'ログインが必要です' }),
   ).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: '時刻を指定して登録' }),
-  ).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'おはよう' })).toHaveCount(0)
 })

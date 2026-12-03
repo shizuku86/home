@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { morning, openNight, recordedSince, sleepDayStart } from './sleep'
+import {
+  averageClock,
+  morning,
+  nightsOf,
+  openNight,
+  recordedSince,
+  sleepDayStart,
+  typedMoment,
+} from './sleep'
 
 const at = (text: string) => new Date(text)
 
@@ -68,5 +76,42 @@ describe('the sleep day', () => {
     }
     expect(openNight([typed, night, old], now)?.id).toBe('night')
     expect(openNight([old], now)).toBeUndefined()
+  })
+
+  it('takes a typed time still to come as yesterday’s, unless the date was set', () => {
+    const now = at('2026-12-03T07:00:00')
+    const typed = (time: string, dateChanged = false) =>
+      typedMoment({ date: '2026-12-03', time, dateChanged }, now)
+    expect(typed('')).toBe(now)
+    expect(typed('06:30')).toEqual(at('2026-12-03T06:30:00'))
+    expect(typed('23:30')).toEqual(at('2026-12-02T23:30:00'))
+    expect(typed('23:30', true)).toBeUndefined()
+  })
+
+  it('counts each night on the day it ended, and averages over midnight', () => {
+    const night = (slept: string, woke: string) => ({
+      id: slept,
+      sleptAt: at(slept).toISOString(),
+      wokeAt: at(woke).toISOString(),
+    })
+    const nights = nightsOf(
+      [
+        night('2026-12-02T23:00:00', '2026-12-03T07:00:00'),
+        night('2026-12-04T01:00:00', '2026-12-04T08:30:00'),
+        {
+          id: 'half',
+          sleptAt: null,
+          wokeAt: at('2026-12-05T07:00:00').toISOString(),
+        },
+      ],
+      5,
+    )
+    expect(nights.map((n) => [n.day, n.hours])).toEqual([
+      ['2026-12-03', 8],
+      ['2026-12-04', 7.5],
+    ])
+    // 23:00 and 01:00 average to midnight.
+    expect(averageClock(nights.map((n) => n.sleptAt))).toBe(0)
+    expect(averageClock([])).toBeUndefined()
   })
 })

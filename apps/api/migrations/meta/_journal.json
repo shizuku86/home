@@ -267,6 +267,13 @@
       "when": 1796279338320,
       "tag": "0037_sleep_setting",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1796283246715,
+      "tag": "0038_sleep_bedtime_lock",
+      "breakpoints": true
     }
   ]
 }

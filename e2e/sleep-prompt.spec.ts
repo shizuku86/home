@@ -13,11 +13,15 @@ type Record = {
 
 async function mockServer(
   page: Page,
-  options: { records?: Record[]; prompt?: boolean } = {},
+  options: { records?: Record[]; prompt?: boolean; bedtimeLock?: boolean } = {},
 ) {
   const server = {
     records: options.records ?? [],
-    settings: { dayStartHour: 5, prompt: options.prompt ?? true },
+    settings: {
+      dayStartHour: 5,
+      prompt: options.prompt ?? true,
+      bedtimeLock: options.bedtimeLock ?? false,
+    },
     calls: [] as { method: string; path: string; body?: unknown }[],
   }
   await page.route('**/api/auth/get-session*', (route) =>
@@ -63,13 +67,23 @@ test('every page asks first until the day is recorded', async ({ page }) => {
   const server = await mockServer(page)
   await page.goto('/library')
   await expect(prompt(page)).toBeVisible()
-  await expect(page.getByTestId('app-body')).toHaveCSS('opacity', '0.4')
+  const body = page.getByTestId('app-body')
+  await expect(body).toHaveCSS('opacity', '0.4')
+  // Faded and out of reach: nothing in it can be pressed.
+  await expect(body).toHaveAttribute('inert', '')
+  await expect(
+    page
+      .getByRole('link', { name: '蔵書', exact: true, includeHidden: true })
+      .click({ timeout: 1_000 }),
+  ).rejects.toThrow()
+  await expect(page).toHaveURL(/\/library$/)
 
   await prompt(page).getByRole('button', { name: 'おはよう' }).click()
   await expect(prompt(page).getByRole('status')).toContainText(
     'に起きたと記録しました。',
   )
-  await expect(page.getByTestId('app-body')).toHaveCSS('opacity', '1')
+  await expect(body).toHaveCSS('opacity', '1')
+  await expect(body).not.toHaveAttribute('inert')
   expect(server.calls).toMatchObject([
     { method: 'POST', path: '', body: { sleptAt: null } },
   ])
@@ -80,12 +94,36 @@ test('every page asks first until the day is recorded', async ({ page }) => {
   await expect(prompt(page)).toContainText('まだ記録していません')
   expect(server.calls[1]).toMatchObject({ method: 'DELETE', path: '/r1' })
 
-  // あとで: not asked again today, even on the next page.
-  await prompt(page).getByRole('button', { name: 'あとで' }).click()
-  await expect(prompt(page)).toHaveCount(0)
-  await page.goto('/people')
-  await expect(page.getByTestId('app-body')).toBeVisible()
-  await expect(prompt(page)).toHaveCount(0)
+  await expect(body).toHaveAttribute('inert', '')
+
+  // The settings stay open, so the prompt can be turned off.
+  await page.getByRole('button', { name: 'アカウント' }).click()
+  await page
+    .getByRole('navigation', { name: 'アカウントメニュー' })
+    .getByRole('link', { name: '設定' })
+    .click()
+  await expect(page).toHaveURL(/\/settings$/)
+  await expect(prompt(page)).toBeVisible()
+  await expect(body).not.toHaveAttribute('inert')
+})
+
+test('after おやすみ nothing else is used until おはよう', async ({ page }) => {
+  const server = await mockServer(page, { bedtimeLock: true })
+  await page.goto('/library')
+  await prompt(page).getByRole('button', { name: 'おやすみ' }).click()
+  await expect(prompt(page).getByRole('heading')).toHaveText('おやすみ中です')
+  const body = page.getByTestId('app-body')
+  await expect(body).toHaveAttribute('inert', '')
+  await expect(
+    prompt(page).getByRole('button', { name: 'おやすみ' }),
+  ).toHaveCount(0)
+  // Still closed on opening the app again.
+  await page.reload()
+  await expect(prompt(page).getByRole('heading')).toHaveText('おやすみ中です')
+  await expect(body).toHaveAttribute('inert', '')
+  await prompt(page).getByRole('button', { name: 'おはよう' }).click()
+  await expect(body).not.toHaveAttribute('inert')
+  expect(server.calls.map((call) => call.method)).toEqual(['POST', 'PATCH'])
 })
 
 test('おはよう completes the night that おやすみ began', async ({ page }) => {
@@ -129,12 +167,15 @@ test('the day boundary and the prompt are set in the settings', async ({
   await expect(prompt(page)).toBeVisible()
   await page.getByLabel('一日の区切り').selectOption('4')
   await expect(page.getByText('保存しました。')).toBeVisible()
-  await page.getByLabel('記録するまで、まず睡眠を聞く').uncheck()
+  await page.getByLabel('記録するまで、ほかの機能を使えなくする').uncheck()
+  await expect(page.getByText('保存しました。')).toBeVisible()
+  await page.getByLabel('おやすみのあとは、おはようまで使えなくする').check()
   await expect
     .poll(() => server.settings)
     .toEqual({
       dayStartHour: 4,
       prompt: false,
+      bedtimeLock: true,
     })
   await expect(prompt(page)).toHaveCount(0)
   await expect(page.getByTestId('app-body')).toHaveCSS('opacity', '1')

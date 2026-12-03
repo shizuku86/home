@@ -119,12 +119,36 @@ function Form({ user }: { user: string }) {
           }
         />
         <span>
-          <span className="font-medium">記録するまで、まず睡眠を聞く</span>
+          <span className="font-medium">
+            記録するまで、ほかの機能を使えなくする
+          </span>
           <span className="mt-1 block text-xs text-muted-foreground">
-            その日に一度も記録していないと、どのページを開いても上に「おはよう」「おやすみ」を出し、ほかを薄く表示します。
+            その日に一度も記録していないと、どのページを開いても上に「おはよう」「おやすみ」を出し、ほかは薄くなって押せなくなります。
           </span>
         </span>
       </label>
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          checked={settings.bedtimeLock}
+          className="mt-0.5 size-4"
+          disabled={busy}
+          type="checkbox"
+          onChange={(event) =>
+            void save({ ...settings, bedtimeLock: event.target.checked })
+          }
+        />
+        <span>
+          <span className="font-medium">
+            おやすみのあとは、おはようまで使えなくする
+          </span>
+          <span className="mt-1 block text-xs text-muted-foreground">
+            「おやすみ」を押すと、「おはよう」を押すまでほかの機能を使えなくなります。寝る前についスマートフォンを見てしまうのを防ぎます。
+          </span>
+        </span>
+      </label>
+      <p className="text-xs text-muted-foreground">
+        これらの設定はあなたのアカウントだけに効き、ほかの人には影響しません。設定のページは、記録の前でもいつでも開けます。
+      </p>
       {message && (
         <p
           className={`text-sm ${message.error ? 'text-destructive' : 'text-muted-foreground'}`}

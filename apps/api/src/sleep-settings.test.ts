@@ -53,29 +53,38 @@ describe('sleep settings', () => {
     expect(await (await call('/settings', 'owner')).json()).toEqual({
       dayStartHour: 5,
       prompt: true,
+      bedtimeLock: false,
     })
     const saved = await call('/settings', 'owner', 'PUT', {
       dayStartHour: 4,
       prompt: false,
+      bedtimeLock: true,
     })
     expect(saved.status).toBe(200)
-    await call('/settings', 'owner', 'PUT', { dayStartHour: 6, prompt: false })
+    await call('/settings', 'owner', 'PUT', {
+      dayStartHour: 6,
+      prompt: false,
+      bedtimeLock: true,
+    })
     expect(await (await call('/settings', 'owner')).json()).toEqual({
       dayStartHour: 6,
       prompt: false,
+      bedtimeLock: true,
     })
     expect(await (await call('/settings', 'other')).json()).toEqual({
       dayStartHour: 5,
       prompt: true,
+      bedtimeLock: false,
     })
   })
 
   it('refuses an hour outside the day', async () => {
     for (const body of [
-      { dayStartHour: 24, prompt: true },
-      { dayStartHour: -1, prompt: true },
-      { dayStartHour: 1.5, prompt: true },
+      { dayStartHour: 24, prompt: true, bedtimeLock: false },
+      { dayStartHour: -1, prompt: true, bedtimeLock: false },
+      { dayStartHour: 1.5, prompt: true, bedtimeLock: false },
       { dayStartHour: 5 },
+      { dayStartHour: 5, prompt: true },
     ])
       expect((await call('/settings', 'owner', 'PUT', body)).status).toBe(400)
   })

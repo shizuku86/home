@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 
+import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import {
+  dateValue,
   goodMorning,
   goodNight,
   morning,
   notePress,
+  typedMoment,
   undoPress,
 } from '#/lib/sleep'
 import type { Pressed, SleepRecord } from '#/lib/sleep'
@@ -25,24 +28,41 @@ export function SleepButtons({
   user,
   recent,
   dayStartHour,
+  only,
   onChange,
 }: {
   user: string
   recent: SleepRecord[]
   dayStartHour: number
+  /** Only one of the two (おはよう while the night keeps the app closed). */
+  only?: 'morning'
   onChange?: () => void
 }) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<{ pressed: Pressed; text: string }>()
   const [error, setError] = useState('')
-  const wake = morning(new Date(), dayStartHour)
+  const [typed, setTyped] = useState(() => ({
+    date: dateValue(new Date()),
+    time: '',
+    dateChanged: false,
+  }))
+  const wake = only === 'morning' || morning(new Date(), dayStartHour)
+  const ids = useId()
 
   async function press(kind: 'morning' | 'night') {
+    const at = typedMoment(typed)
+    if (!at) {
+      setError(
+        'まだ来ていない時刻は記録できません。日付と時刻を確かめてください。',
+      )
+      return
+    }
     setBusy(true)
     setError('')
     try {
       const pressed =
-        kind === 'morning' ? await goodMorning(recent) : await goodNight()
+        kind === 'morning' ? await goodMorning(recent, at) : await goodNight(at)
+      setTyped({ date: dateValue(new Date()), time: '', dateChanged: false })
       const time = clock(
         (kind === 'morning' ? pressed.record.wokeAt : pressed.record.sleptAt) ??
           new Date().toISOString(),
@@ -109,7 +129,45 @@ export function SleepButtons({
   return (
     <div>
       <div className="flex flex-wrap gap-3">
-        {wake ? buttons : buttons.reverse()}
+        {only ? buttons[0] : wake ? buttons : buttons.reverse()}
+      </div>
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <label className="grid gap-1 text-sm" htmlFor={`${ids}-time`}>
+          <span className="font-medium">時刻</span>
+          <input
+            className={`${inputClassName} w-32`}
+            disabled={busy}
+            id={`${ids}-time`}
+            type="time"
+            value={typed.time}
+            onChange={(event) =>
+              setTyped({ ...typed, time: event.target.value })
+            }
+          />
+        </label>
+        <label className="grid gap-1 text-sm" htmlFor={`${ids}-date`}>
+          <span className="font-medium">日付</span>
+          <input
+            className={`${inputClassName} w-40`}
+            disabled={busy}
+            id={`${ids}-date`}
+            required
+            type="date"
+            value={typed.date}
+            onChange={(event) =>
+              setTyped({
+                ...typed,
+                date: event.target.value || dateValue(new Date()),
+                dateChanged: true,
+              })
+            }
+          />
+        </label>
+        <p className="pb-2 text-xs text-muted-foreground">
+          {typed.time
+            ? 'ボタンを押すと、この時刻で記録します。'
+            : '時刻が空なら、今の時刻で記録します。'}
+        </p>
       </div>
       {done && (
         <p

@@ -1,26 +1,27 @@
-import { Link, useRouterState } from '@tanstack/react-router'
+import { useRouterState } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { SleepButtons } from '#/components/sleep-buttons'
 import { Button } from '#/components/ui/button'
-import {
-  askLater,
-  askedLater,
-  needsRecord,
-  sleepDayStart,
-  useSleepToday,
-} from '#/lib/sleep'
+import { lockedNight, needsRecord, useSleepToday } from '#/lib/sleep'
+
+const clock = (value: Date) =>
+  value.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
 
 /**
- * Until the day's sleep is recorded, every page opens with おはよう and
- * おやすみ and the rest of the page fades (`children` gets `faded`).
+ * Sleep comes first (each person's settings):
+ * - until the day's sleep is recorded, every page opens with おはよう and
+ *   おやすみ, and the rest of the page fades and cannot be used;
+ * - after おやすみ, everything stays closed until おはよう.
+ * The settings stay open, so either can be turned off; the sleep page has
+ * the same buttons itself.
  */
 export function SleepPrompt({
   user,
   children,
 }: {
   user: string
-  children: (faded: boolean) => React.ReactNode
+  children: (closed: boolean) => React.ReactNode
 }) {
   const today = useSleepToday(user)
   const pathname = useRouterState({
@@ -28,17 +29,14 @@ export function SleepPrompt({
   })
   // Kept open after a press, to show what was recorded and to undo it.
   const [pressed, setPressed] = useState(false)
-  const [, setLater] = useState(0)
   const now = new Date()
-  const start = today && sleepDayStart(now, today.settings.dayStartHour)
-  const asking =
-    !!today &&
-    !!start &&
-    needsRecord(today, now) &&
-    !askedLater(user, start) &&
-    // The sleep page has the same buttons at the top.
-    pathname !== '/sleep'
-  const shown = today && start && (asking || pressed) && pathname !== '/sleep'
+  const night = lockedNight(today, now)
+  const asking = !night && needsRecord(today, now)
+  const onSleepPage = pathname === '/sleep'
+  const inSettings =
+    pathname === '/settings' || pathname.startsWith('/settings/')
+  const shown = !!today && !onSleepPage && (!!night || asking || pressed)
+  const closed = shown && (!!night || asking) && !inSettings
 
   return (
     <>
@@ -49,54 +47,42 @@ export function SleepPrompt({
         >
           <div className="mx-auto max-w-5xl">
             <h2 className="text-lg font-semibold">
-              {asking ? '今日の睡眠をまだ記録していません' : '今日の睡眠'}
+              {night
+                ? 'おやすみ中です'
+                : asking
+                  ? '今日の睡眠をまだ記録していません'
+                  : '今日の睡眠'}
             </h2>
-            {asking && (
+            {(night || asking) && (
               <p className="mt-1 text-sm text-muted-foreground">
-                ボタンを押すと、今の時刻で記録します。
+                {night
+                  ? `${clock(new Date(night.sleptAt!))}に寝たと記録しています。起きたら「おはよう」を押すと、ほかの機能を使えます。`
+                  : '記録すると、ほかの機能を使えます。'}
               </p>
             )}
             <div className="mt-4">
               <SleepButtons
                 dayStartHour={today.settings.dayStartHour}
+                only={night ? 'morning' : undefined}
                 recent={today.recent}
                 user={user}
                 onChange={() => setPressed(true)}
               />
             </div>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              {asking ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    askLater(user, start)
-                    setPressed(false)
-                    setLater((n) => n + 1)
-                  }}
-                >
-                  あとで
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setPressed(false)}
-                >
-                  閉じる
-                </Button>
-              )}
-              <Link
-                className="inline-flex h-8 items-center text-muted-foreground underline-offset-4 hover:underline"
-                to="/sleep"
+            {!night && !asking && (
+              <Button
+                className="mt-3"
+                size="sm"
+                variant="ghost"
+                onClick={() => setPressed(false)}
               >
-                時刻を指定して記録する
-              </Link>
-            </div>
+                閉じる
+              </Button>
+            )}
           </div>
         </section>
       )}
-      {children(!!asking)}
+      {children(closed)}
     </>
   )
 }

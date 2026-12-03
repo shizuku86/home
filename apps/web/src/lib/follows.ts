@@ -11,7 +11,7 @@ import type { Person } from './shelf'
 // places and notes stay in the private library.
 
 export type { Person, Relation, ShelfBook } from './shelf'
-export { readShelf, shelfBooks, shelfOf } from './shelf'
+export { readShelf, readSleep, shelfBooks, shelfOf } from './shelf'
 
 export class FollowError extends Error {}
 
@@ -81,8 +81,15 @@ export function syncFollowers(
   store: Store,
   hasAudience: boolean,
   books: () => Promise<BookView[]>,
+  sleep?: () => Promise<string | null>,
 ) {
-  return syncShelfWith(store, hasAudience, books, { listPeople, fetchKey })
+  return syncShelfWith(
+    store,
+    hasAudience,
+    books,
+    { listPeople, fetchKey },
+    sleep,
+  )
 }
 
 // Shelves already opened in this tab, kept in memory only (never stored):

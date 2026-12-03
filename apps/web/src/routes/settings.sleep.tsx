@@ -6,6 +6,7 @@ import { BackLink } from '#/components/back-link'
 import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
+import { useSealedLibrary } from '#/lib/sealed-library'
 import { loadSleepSettings, saveSleepSettings } from '#/lib/sleep'
 import type { SleepSettings } from '#/lib/sleep'
 
@@ -146,6 +147,7 @@ function Form({ user }: { user: string }) {
           </span>
         </span>
       </label>
+      <SleepSharing />
       <p className="text-xs text-muted-foreground">
         これらの設定はあなたのアカウントだけに効き、ほかの人には影響しません。設定のページは、記録の前でもいつでも開けます。
       </p>
@@ -157,6 +159,76 @@ function Form({ user }: { user: string }) {
           {message.text}
         </p>
       )}
+    </div>
+  )
+}
+
+/** Whether accepted followers see the sleep records (4.9). */
+function SleepSharing() {
+  const { sleepVisibility, setSleepVisibility, canShare, mode } =
+    useSealedLibrary()
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ error?: boolean; text: string }>()
+  const isPublic = sleepVisibility === 'public'
+
+  async function toggle() {
+    setBusy(true)
+    setMessage(undefined)
+    try {
+      await setSleepVisibility(isPublic ? 'private' : 'public')
+      setMessage({
+        text: isPublic
+          ? '非公開にしました。フォロワーからは見えなくなりました。'
+          : '公開しました。',
+      })
+    } catch {
+      setMessage({
+        error: true,
+        text: isPublic
+          ? '非公開にしましたが、フォロワーの画面から消せませんでした。少しあとで自動でやり直します。'
+          : '設定を保存できませんでした。',
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="grid gap-1 text-sm">
+      <label className="flex items-start gap-3">
+        <input
+          checked={isPublic}
+          className="mt-0.5 size-4"
+          disabled={busy || !canShare}
+          role="switch"
+          type="checkbox"
+          onChange={() => void toggle()}
+        />
+        <span>
+          <span className="font-medium">睡眠記録をフォロワーに公開する</span>
+          <span className="mt-1 block text-xs text-muted-foreground">
+            フォローを許可した人だけが、あなたの睡眠時間と、おやすみ・おはようの時刻（直近100回分）を見られます。運営者を含め、ほかの人には見えません。
+          </span>
+        </span>
+      </label>
+      {!canShare && (
+        <p className="text-xs text-muted-foreground">
+          {mode === 'plain'
+            ? '蔵書を「控えを保存して移す」で移すと、公開できるようになります。'
+            : '読み込んでいます…'}
+        </p>
+      )}
+      {message && (
+        <p
+          role={message.error ? 'alert' : 'status'}
+          className={`text-xs ${message.error ? 'text-destructive' : 'text-muted-foreground'}`}
+        >
+          {message.text}
+        </p>
+      )}
+      <Link className="text-xs underline underline-offset-4" to="/people/me">
+        フォロワーからの見え方を確認
+      </Link>
     </div>
   )
 }

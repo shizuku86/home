@@ -101,7 +101,6 @@ describe('the sleep day', () => {
         night('2026-12-02T23:00:00', '2026-12-03T07:00:00'),
         night('2026-12-04T01:00:00', '2026-12-04T08:30:00'),
         {
-          id: 'half',
           sleptAt: null,
           wokeAt: at('2026-12-05T07:00:00').toISOString(),
         },

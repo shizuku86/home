@@ -11,7 +11,7 @@ import {
   sleepDayStart,
   sleepRequest,
 } from '#/lib/sleep'
-import type { Night, SleepRecord } from '#/lib/sleep'
+import type { Night, SleepInput } from '#/lib/sleep'
 
 const periods = [
   { value: '7', label: '7日' },
@@ -54,18 +54,25 @@ function columnsOf(nights: Night[], days: number, dayStartHour: number) {
 /** How long and when the person slept: averages and a bar per day. */
 export function SleepAnalysis({
   dayStartHour,
-  revision,
+  revision = 0,
+  shared,
+  title = '睡眠の分析',
 }: {
   dayStartHour: number
-  revision: number
+  revision?: number
+  /** Someone's records shared with this user: shown, not read here. */
+  shared?: SleepInput[]
+  title?: string
 }) {
-  const [records, setRecords] = useState<SleepRecord[]>()
+  const [own, setRecords] = useState<SleepInput[]>()
+  const records = shared ?? own
   const [failed, setFailed] = useState(false)
   const [period, setPeriod] = useState<Period>('7')
 
   useEffect(() => {
+    if (shared) return
     let current = true
-    sleepRequest<SleepRecord[]>('?limit=100')
+    sleepRequest<SleepInput[]>('?limit=100')
       .then((loaded) => {
         if (current) {
           setRecords(loaded)
@@ -78,7 +85,7 @@ export function SleepAnalysis({
     return () => {
       current = false
     }
-  }, [revision])
+  }, [revision, shared])
 
   const columns = useMemo(
     () =>
@@ -91,7 +98,7 @@ export function SleepAnalysis({
     <section aria-labelledby="sleep-analysis" className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="sleep-analysis" className="text-xl font-semibold">
-          睡眠の分析
+          {title}
         </h2>
         <SegmentedControl
           label="期間"
@@ -108,19 +115,21 @@ export function SleepAnalysis({
       ) : !columns ? (
         <Loading className="mt-4" />
       ) : (
-        <Summary columns={columns} />
+        <Summary columns={columns} shared={!!shared} />
       )}
     </section>
   )
 }
 
-function Summary({ columns }: { columns: Column[] }) {
+function Summary({ columns, shared }: { columns: Column[]; shared: boolean }) {
   const nights = columns.flatMap((column) => column.nights)
   const slept = columns.filter((column) => column.hours !== null)
   if (!nights.length)
     return (
       <p className="mt-4 rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-        この期間に、睡眠時間がわかる記録はありません。「おやすみ」から「おはよう」までが睡眠時間になり、ここに出ます。
+        {shared
+          ? 'この期間に、睡眠時間がわかる記録はありません。'
+          : 'この期間に、睡眠時間がわかる記録はありません。「おやすみ」から「おはよう」までが睡眠時間になり、ここに出ます。'}
       </p>
     )
   const average =

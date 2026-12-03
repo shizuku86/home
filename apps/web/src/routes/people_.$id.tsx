@@ -5,6 +5,7 @@ import { BackLink } from '#/components/back-link'
 import { BookList } from '#/components/book-list'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
+import { SleepAnalysis } from '#/components/sleep-analysis'
 import { Button } from '#/components/ui/button'
 import { parseBookListView, sharedView } from '#/lib/book-list'
 import type { BookListView } from '#/lib/book-list'
@@ -13,8 +14,10 @@ import {
   cachedShelf,
   loadPeople,
   loadShelves,
+  readSleep,
   shelfBooks,
 } from '#/lib/follows'
+import type { SharedSleep } from '#/lib/shared-sleep'
 import type { ShelfBook } from '#/lib/follows'
 import { useKeyring } from '#/lib/keyring'
 import {
@@ -85,10 +88,17 @@ function Books() {
     cachedShelf(viewer, id),
   )
   const [message, setMessage] = useState<string>()
+  // Shown only when the owner made it public; read apart from the shelf.
+  const [sleep, setSleep] = useState<SharedSleep>()
 
   useEffect(() => {
     if (!store || !viewer) return
     let current = true
+    readSleep(store, id)
+      .then((shared) => {
+        if (current) setSleep(shared)
+      })
+      .catch(() => undefined)
     loadPeople(viewer)
       .then((people) => {
         if (current) setPerson(people.find((p) => p.id === id))
@@ -132,6 +142,14 @@ function Books() {
           )}
         </div>
       </div>
+      {sleep && (
+        <SleepAnalysis
+          dayStartHour={sleep.dayStartHour}
+          shared={sleep.records}
+          title="睡眠"
+        />
+      )}
+      {sleep && <h2 className="mt-10 text-xl font-semibold">本棚</h2>}
       {message ? (
         <p role="alert" className="mt-6 text-sm text-destructive">
           {message}

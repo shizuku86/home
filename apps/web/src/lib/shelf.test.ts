@@ -4,11 +4,14 @@ import {
   createShelfCache,
   readShelf,
   readShelves,
+  readSleep,
   shelfBooks,
   shelfOf,
   syncShelfWith,
 } from './shelf'
 import type { Person, ShelfStore } from './shelf'
+import { parseSleepShare, sleepShareOf } from './shared-sleep'
+import type { Store } from '@shizuku86/e2ee'
 
 // The shelf's rules over a store in memory: who is a member, and when the
 // shelf is written. The encryption and the server's checks are tested with
@@ -49,6 +52,8 @@ function memoryStore() {
   /** Listed in the statement, but the server holds no key for them. */
   const ungranted = new Set<string>()
   let shelf: { id: string; version: bigint; json: string } | undefined
+  let sleep:
+    { id: string; version: bigint; json: string; state: number } | undefined
   const store: ShelfStore = {
     followersAudience: async () => {
       if (!audience) calls.push('create')
@@ -75,10 +80,26 @@ function memoryStore() {
       members.delete(id)
     },
     readAudience: async () => ({
-      items: shelf ? [{ ...shelf, kind: 1, state: 1 }] : [],
+      items: [
+        ...(shelf ? [{ ...shelf, kind: 1, state: 1 }] : []),
+        ...(sleep ? [{ ...sleep, kind: 6 }] : []),
+      ],
       problems: { missing: [], mismatched: [], unlisted: [] },
     }),
     writeItem: async (write) => {
+      if (write.kind === 6) {
+        calls.push(write.json === undefined ? 'delete sleep' : 'write sleep')
+        expect(write.expectedVersion).toBe(
+          sleep?.state === 1 ? sleep.version : 0n,
+        )
+        sleep = {
+          id: write.id ?? 'sleep',
+          version: (sleep?.version ?? 0n) + 1n,
+          json: write.json ?? '',
+          state: write.json === undefined ? 2 : 1,
+        }
+        return sleep.id
+      }
       calls.push('write')
       expect(write.expectedVersion).toBe(shelf?.version ?? 0n)
       shelf = {
@@ -89,7 +110,14 @@ function memoryStore() {
       return shelf.id
     },
   }
-  return { store, calls, members, ungranted, shelf: () => shelf }
+  return {
+    store,
+    calls,
+    members,
+    ungranted,
+    shelf: () => shelf,
+    sleep: () => sleep,
+  }
 }
 
 const person = (
@@ -351,5 +379,126 @@ describe('the shelf', () => {
       '本',
     ])
     expect(await readShelf(store, 'other')).toBeUndefined()
+  })
+})
+
+describe('the shared sleep records', () => {
+  const records = [
+    {
+      id: 'a',
+      sleptAt: '2026-12-01T14:00:00.000Z',
+      wokeAt: '2026-12-01T21:00:00.000Z',
+      updatedAt: 'x',
+    },
+    {
+      id: 'b',
+      sleptAt: '2026-12-02T14:30:00.000Z',
+      wokeAt: null,
+      updatedAt: 'y',
+    },
+  ]
+
+  it('holds the times only, the newest first', () => {
+    const text = sleepShareOf(records, 4)
+    expect(JSON.parse(text)).toEqual({
+      sleep: 1,
+      dayStartHour: 4,
+      records: [
+        { sleptAt: '2026-12-02T14:30:00.000Z', wokeAt: null },
+        {
+          sleptAt: '2026-12-01T14:00:00.000Z',
+          wokeAt: '2026-12-01T21:00:00.000Z',
+        },
+      ],
+    })
+    expect(parseSleepShare(text)).toEqual({
+      dayStartHour: 4,
+      records: JSON.parse(text).records,
+    })
+    expect(parseSleepShare('{"shelf":1,"books":[]}')).toBeUndefined()
+    expect(parseSleepShare('not json')).toBeUndefined()
+  })
+
+  it('is written when public, changed when the records change, deleted when private', async () => {
+    const memory = memoryStore()
+    const people = api([person('friend', 'accepted')])
+    const books = async () => [book('本')]
+    let shared: string | null = sleepShareOf(records, 5)
+    const sleep = async () => shared
+    await syncShelfWith(memory.store, false, books, people, sleep)
+    expect(memory.calls).toContain('write sleep')
+    expect(memory.sleep()?.json).toBe(shared)
+
+    memory.calls.length = 0
+    await syncShelfWith(memory.store, true, books, people, sleep)
+    expect(memory.calls).toEqual([])
+
+    shared = sleepShareOf(records.slice(0, 1), 5)
+    await syncShelfWith(memory.store, true, books, people, sleep)
+    expect(memory.calls).toEqual(['write sleep'])
+
+    memory.calls.length = 0
+    shared = null
+    await syncShelfWith(memory.store, true, books, people, sleep)
+    expect(memory.calls).toEqual(['delete sleep'])
+    expect(memory.sleep()?.state).toBe(2)
+    // The shelf is not mistaken for it, nor it for the shelf.
+    expect(memory.shelf()?.json).toContain('本')
+
+    memory.calls.length = 0
+    await syncShelfWith(memory.store, true, books, people, sleep)
+    expect(memory.calls).toEqual([])
+    // Public again: a new copy.
+    shared = sleepShareOf(records, 5)
+    await syncShelfWith(memory.store, true, books, people, sleep)
+    expect(memory.calls).toEqual(['write sleep'])
+  })
+
+  it('is left alone when the sync is not given it', async () => {
+    const memory = memoryStore()
+    const people = api([person('friend', 'accepted')])
+    const books = async () => [book('本')]
+    await syncShelfWith(memory.store, false, books, people, async () =>
+      sleepShareOf(records, 5),
+    )
+    memory.calls.length = 0
+    await syncShelfWith(memory.store, true, books, people)
+    expect(memory.calls).toEqual([])
+  })
+
+  it('is read by a follower, apart from the shelf', async () => {
+    const audience = {
+      id: 'followers',
+      ownerId: 'owner',
+      owned: false,
+    } as Awaited<ReturnType<Store['listAudiences']>>[number]
+    const items = [
+      {
+        id: 'shelf',
+        kind: 1,
+        state: 1,
+        version: 1n,
+        json: shelfOf([book('本')]),
+      },
+      {
+        id: 'sleep',
+        kind: 6,
+        state: 1,
+        version: 1n,
+        json: sleepShareOf(records, 5),
+      },
+    ]
+    const reader = {
+      listAudiences: async () => [audience],
+      readAudience: async () => ({
+        items,
+        problems: { missing: [], mismatched: [], unlisted: [] },
+      }),
+    }
+    expect((await readSleep(reader, 'owner'))?.records).toHaveLength(2)
+    expect(await readSleep(reader, 'someone else')).toBeUndefined()
+    expect((await readShelf(reader, 'owner'))?.[0]?.title).toBe('本')
+    items[1].state = 2
+    expect(await readSleep(reader, 'owner')).toBeUndefined()
   })
 })

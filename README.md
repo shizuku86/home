@@ -176,8 +176,10 @@ GitHubの `production` Environmentへ次のSecretsを登録してください。
 APIトークンは対象アカウントと `shizuku86.com`、`sizuku86.com` のZoneだけに
 権限を限定してください。トークンをリポジトリや `.env` へ保存しないでください。
 
-認証鍵と唯一登録を許可するメールアドレスは、Cloudflare Workerの暗号化Secrets
-`BETTER_AUTH_SECRET` と `AUTH_ALLOWED_EMAIL` に保存します。デプロイ時には、
+認証鍵と運営者のメールアドレスは、Cloudflare Workerの暗号化Secrets
+`BETTER_AUTH_SECRET` と `AUTH_ALLOWED_EMAIL` に保存します。招待のリンクを作れるのは
+`AUTH_ALLOWED_EMAIL` のアカウントだけで、ほかの人は招待のリンクから、自分の
+メールアドレスで登録します（`AUTH_ALLOWED_EMAIL` を変える必要はありません）。デプロイ時には、
 D1マイグレーション、API、Web、リダイレクトWorkerの順で自動実行されます。
 
 ## Authentication bootstrap
@@ -185,6 +187,6 @@ D1マイグレーション、API、Web、リダイレクトWorkerの順で自動
 本番の公開登録は既定で無効です。最初のアカウントを作るときだけ
 `AUTH_SIGN_UP_ENABLED` を `true` に変更してデプロイし、`AUTH_ALLOWED_EMAIL` の
 アカウントを作成した直後に `false` へ戻します。ログイン後に複数のPasskeyを
-登録できる構成です。
+登録できる構成です。2人目からは、運営者が作った招待のリンクで登録します。
 
 Passkeyをすべて失った場合は、[アカウント復旧手順](docs/account-recovery.md)を参照してください。

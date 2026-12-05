@@ -139,7 +139,7 @@ README の「現在の仕様」も同じ変更で更新する。
 | `user_key.user_id`                                                                      | `persona.id`      | 公開鍵は顔ごと                                           |
 | `follow.follower_id`、`follow.followee_id`                                              | `persona.id`      | フォローは顔と顔の関係                                   |
 | `audience.owner_id`、`audience_member.member_id`                                        | `persona.id`      | 範囲の持ち主・メンバーは顔（「自分だけ」は最初の顔）     |
-| `sealed_item.owner_id`、`owner_index.owner_id`                                          | `persona.id`      | 範囲の持ち主と同じ主体で書く（「自分だけ」は最初の顔）   |
+| `sealed_item.owner_id`                                                                  | `persona.id`      | 範囲の持ち主と同じ主体で書く（「自分だけ」は最初の顔）   |
 | `key_bundle`・`vault`・`passkey_unlock`・`login_derived`・`library_sealed` の `user_id` | `user.id`         | 本人の鍵束・保管庫・ログイン                             |
 | `session`・`account`・`passkey` の `user_id`                                            | `user.id`         | Better Auth のログイン                                   |
 | `invite.inviter_id`、`invite.used_by`                                                   | `user.id`         | 招待するのも登録するのも本人（管理者の権限）             |

@@ -184,6 +184,26 @@ export function createSealedSleep(deps: SealedSleepDeps) {
     return loaded
   }
 
+  /** A read started for this request; requests made meanwhile share it. */
+  let reading: Promise<void> | undefined
+  /**
+   * Reads the records again before each request: another tab or device may
+   * have added one (a new item does not conflict with changing another),
+   * and おはよう must decide on what is stored now, as the API does. A
+   * write made after this read still conflicts on the audience's index,
+   * and is planned again.
+   */
+  function refresh() {
+    if (!reading) {
+      loaded = undefined
+      const current = ensureLoaded().finally(() => {
+        if (reading === current) reading = undefined
+      })
+      reading = current
+    }
+    return reading
+  }
+
   /**
    * Runs `plan` on the current records and writes what it returns; on a
    * conflict (another tab or device wrote), reads again and plans again.
@@ -470,7 +490,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
     path: string,
     body?: unknown,
   ): Promise<SleepResponse> {
-    await ensureLoaded()
+    await refresh()
     const url = new URL(path || '/', 'https://sleep.invalid')
     const route = url.pathname.replace(/\/+$/, '')
     const input = (body ?? {}) as Record<string, unknown>
@@ -491,7 +511,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
 
   /** Every record, for the move's check (no API shape). */
   async function everything() {
-    await ensureLoaded()
+    await refresh()
     return new Map([...records].map(([id, e]) => [id, e.record]))
   }
 

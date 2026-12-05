@@ -60,14 +60,14 @@ function memoryStore() {
   }
 }
 
-function sleepOver(memory = memoryStore()) {
+function sleepOver(memory = memoryStore(), prefix = 'r') {
   let clock = Date.parse('2026-12-01T00:00:00Z')
   let ids = 0
   const sleep = createSealedSleep({
     store: memory.store,
     audienceId: 'a',
     now: () => clock,
-    newId: () => `r${++ids}`,
+    newId: () => `${prefix}${++ids}`,
   })
   const send = async (method: string, path: string, body?: unknown) =>
     sleep.request(method, path, body)
@@ -337,5 +337,23 @@ describe('moving the plaintext records', () => {
       }),
     ).toBe('b')
     expect(memory.items.size).toBe(0)
+  })
+})
+
+describe('changes made in another tab', () => {
+  it('おはよう sees a record another tab added since the last read', async () => {
+    const memory = memoryStore()
+    const here = sleepOver(memory)
+    await here.send('POST', '', { sleptAt: '2026-12-01T14:00:00Z' })
+    expect(views((await here.send('GET', '')).json)).toHaveLength(1)
+    // Another tab records a waking time alone after the night began.
+    const there = sleepOver(memory, 'other')
+    await there.send('POST', '', { wokeAt: '2026-12-01T20:00:00Z' })
+    // As the API: the night is not ended; the time is recorded alone.
+    expect(
+      (await here.send('POST', '/wake', { wokeAt: '2026-12-01T22:00:00Z' }))
+        .json,
+    ).toMatchObject({ kind: 'created' })
+    expect(views((await here.send('GET', '')).json)).toHaveLength(3)
   })
 })

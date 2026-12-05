@@ -109,13 +109,39 @@ function failure(status: number) {
   )
 }
 
+/** How long a request waits for the records to open before failing. */
+export const SLEEP_OPEN_TIMEOUT_MS = 20_000
+
+/** The route, or a failure once it has not come for a while. */
+async function routeInTime(): Promise<SleepRoute> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      route,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(
+              new Error(
+                '睡眠の記録を開けませんでした。ページを再読み込みしてください。',
+              ),
+            ),
+          SLEEP_OPEN_TIMEOUT_MS,
+        )
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export async function sleepRequest<T>(
   path: string,
   options?: RequestInit,
 ): Promise<T> {
   // The settings stay on the server; the records go where they are.
   const records = !/^\/(settings|sealed)(\?|$)/.test(path)
-  const target = records ? await route : ({ kind: 'server' } as const)
+  const target = records ? await routeInTime() : ({ kind: 'server' } as const)
   if (target.kind === 'locked') throw new SleepLocked()
   if (target.kind === 'sealed') {
     const result = await target.request(

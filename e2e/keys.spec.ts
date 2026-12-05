@@ -330,8 +330,8 @@ test('a slow answer for the previous sign-in cannot bring its keys back', async 
     return route.fulfill({ json: { success: true } })
   })
   // The next read of the keys hangs until the test lets it through.
-  let release = () => {}
-  const released = new Promise<void>((resolve) => (release = resolve))
+  let releaseKeys = () => {}
+  const released = new Promise<void>((resolve) => (releaseKeys = resolve))
   await page.route('**/api/v1/keys/me', async (route) => {
     await released
     return route.fallback()
@@ -347,7 +347,7 @@ test('a slow answer for the previous sign-in cannot bring its keys back', async 
   // The page has learnt it is signed out; only then does the old answer come.
   await signedOut
   await page.waitForTimeout(200)
-  release()
+  releaseKeys()
   // Let the late answer arrive and be handled.
   await page.waitForTimeout(500)
   // Back to the keys page inside the app (no reload): still signed out.

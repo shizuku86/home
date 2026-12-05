@@ -38,8 +38,8 @@ export function sniffPhotoType(bytes: Uint8Array): PhotoType | null {
   return null
 }
 
-export const photoUrl = (apiOrigin: string, id: string) =>
-  `${apiOrigin}/api/v1/photos/${id}`
+export const photoUrl = (origin: string, id: string) =>
+  `${origin}/api/v1/photos/${id}`
 
 export interface PhotoRow {
   id: string

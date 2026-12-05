@@ -48,7 +48,10 @@ const call = (
   path: string,
   method = 'GET',
   body?: unknown,
-  { user = 'owner', expectedUser = user } = {},
+  {
+    user = 'owner',
+    expectedUser = user,
+  }: { user?: string; expectedUser?: string | null } = {},
 ) =>
   app.request(
     `/api/v1/sleep${path}`,
@@ -235,7 +238,7 @@ it('moves the records into encrypted storage and serves them from there', async 
   })
   expect(pressed).toMatchObject({
     status: 200,
-    json: { kind: 'completed', record: { id: plain[0]!.id } },
+    json: { kind: 'completed', record: { id: plain[0].id } },
   })
   const again = createSealedSleep({ store, audienceId })
   expect(

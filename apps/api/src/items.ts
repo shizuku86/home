@@ -2,6 +2,7 @@ import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
+import { itemsSealedState } from './items-sealed'
 
 const instant = z.iso.datetime({ offset: true })
 const itemFields = z
@@ -94,6 +95,10 @@ const errors = {
   400: json(z.object({ error: z.string() }), 'Invalid request'),
   401: json(z.object({ error: z.string() }), 'Unauthorized'),
   404: json(z.object({ error: z.string() }), 'Not found'),
+  410: json(
+    z.object({ error: z.string() }),
+    'The items moved to encrypted storage',
+  ),
 }
 const params = z.object({ id: z.string().min(1).max(100) })
 export const itemsApp = new OpenAPIHono<{
@@ -134,6 +139,10 @@ itemsApp.openapi(
     },
   }),
   async (c) => {
+    // Moved to encrypted storage (items-sealed.ts): a page left open from
+    // before must not read or change the plaintext items.
+    if (await itemsSealedState(c.env.DB, c.get('itemUserId')))
+      return c.json({ error: 'The items are encrypted now' }, 410)
     const { status, due, limit, offset } = c.req.valid('query')
     const rows = await c.env.DB.prepare(
       `SELECT * FROM tracked_item WHERE user_id = ?
@@ -168,6 +177,10 @@ itemsApp.openapi(
     responses: { 201: json(itemSchema, 'Created'), ...errors },
   }),
   async (c) => {
+    // Moved to encrypted storage (items-sealed.ts): a page left open from
+    // before must not read or change the plaintext items.
+    if (await itemsSealedState(c.env.DB, c.get('itemUserId')))
+      return c.json({ error: 'The items are encrypted now' }, 410)
     const input = c.req.valid('json')
     let remindAt: number | null
     try {
@@ -176,28 +189,36 @@ itemsApp.openapi(
       return c.json({ error: 'lifetimeDays requires startedAt' }, 400)
     }
     const now = Date.now()
-    const row = await c.env.DB.prepare(
-      `INSERT INTO tracked_item
+    let row: Row | null
+    try {
+      row = await c.env.DB.prepare(
+        `INSERT INTO tracked_item
     (id, user_id, name, category, notes, started_at, lifetime_days, expires_at,
      reminder_lead_days, status, reminder_at, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-    )
-      .bind(
-        crypto.randomUUID(),
-        c.get('itemUserId'),
-        input.name,
-        input.category,
-        input.notes,
-        input.startedAt === null ? null : Date.parse(input.startedAt),
-        input.lifetimeDays,
-        input.expiresAt === null ? null : Date.parse(input.expiresAt),
-        input.reminderLeadDays,
-        input.status,
-        remindAt,
-        now,
-        now,
       )
-      .first<Row>()
+        .bind(
+          crypto.randomUUID(),
+          c.get('itemUserId'),
+          input.name,
+          input.category,
+          input.notes,
+          input.startedAt === null ? null : Date.parse(input.startedAt),
+          input.lifetimeDays,
+          input.expiresAt === null ? null : Date.parse(input.expiresAt),
+          input.reminderLeadDays,
+          input.status,
+          remindAt,
+          now,
+          now,
+        )
+        .first<Row>()
+    } catch (error) {
+      // Moved meanwhile (migration 0043 refuses the row).
+      if (String(error).includes('moved to encrypted storage'))
+        return c.json({ error: 'The items are encrypted now' }, 410)
+      throw error
+    }
     if (!row) throw new Error('Created item could not be loaded')
     return c.json(mapItem(row), 201)
   },
@@ -211,6 +232,10 @@ itemsApp.openapi(
     responses: { 200: json(itemSchema, 'Item'), ...errors },
   }),
   async (c) => {
+    // Moved to encrypted storage (items-sealed.ts): a page left open from
+    // before must not read or change the plaintext items.
+    if (await itemsSealedState(c.env.DB, c.get('itemUserId')))
+      return c.json({ error: 'The items are encrypted now' }, 410)
     const row = await c.env.DB.prepare(
       'SELECT * FROM tracked_item WHERE id = ? AND user_id = ?',
     )
@@ -240,6 +265,10 @@ itemsApp.openapi(
     },
   }),
   async (c) => {
+    // Moved to encrypted storage (items-sealed.ts): a page left open from
+    // before must not read or change the plaintext items.
+    if (await itemsSealedState(c.env.DB, c.get('itemUserId')))
+      return c.json({ error: 'The items are encrypted now' }, 410)
     const id = c.req.valid('param').id
     const userId = c.get('itemUserId')
     const old = await c.env.DB.prepare(
@@ -299,6 +328,10 @@ itemsApp.openapi(
     },
   }),
   async (c) => {
+    // Moved to encrypted storage (items-sealed.ts): a page left open from
+    // before must not read or change the plaintext items.
+    if (await itemsSealedState(c.env.DB, c.get('itemUserId')))
+      return c.json({ error: 'The items are encrypted now' }, 410)
     const row = await c.env.DB.prepare(
       `UPDATE tracked_item SET notified_at = COALESCE(notified_at, ?), updated_at = ?
     WHERE id = ? AND user_id = ? AND status = 'active' AND reminder_at <= ? RETURNING *`,
@@ -325,6 +358,10 @@ itemsApp.openapi(
     responses: { 204: { description: 'Deleted' }, ...errors },
   }),
   async (c) => {
+    // Moved to encrypted storage (items-sealed.ts): a page left open from
+    // before must not read or change the plaintext items.
+    if (await itemsSealedState(c.env.DB, c.get('itemUserId')))
+      return c.json({ error: 'The items are encrypted now' }, 410)
     const result = await c.env.DB.prepare(
       'DELETE FROM tracked_item WHERE id = ? AND user_id = ?',
     )

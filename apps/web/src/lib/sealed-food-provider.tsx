@@ -122,6 +122,7 @@ export function SealedFoodProvider({
   useEffect(() => {
     if (!userId) return
     let current = true
+    let timer: ReturnType<typeof setTimeout> | undefined
     readState(userId)
       .then((state) => {
         if (current) setServer({ user: userId, state, read: true })
@@ -129,20 +130,29 @@ export function SealedFoodProvider({
       // Unknown (offline, an older API): the plaintext API decides, and
       // answers 410 once the records have moved.
       .catch(() => {
+        // A state read before stays: only a first answer is assumed.
         if (current)
-          setServer({
-            user: userId,
-            state: {
-              sealed: false,
-              audienceId: null,
-              revision: 0,
-              finished: false,
-            },
-            read: false,
-          })
+          setServer((previous) =>
+            previous?.user === userId && previous.read
+              ? previous
+              : {
+                  user: userId,
+                  state: {
+                    sealed: false,
+                    audienceId: null,
+                    revision: 0,
+                    finished: false,
+                  },
+                  read: false,
+                },
+          )
+        // Asked again later: the move waits for a real answer.
+        if (current)
+          timer = setTimeout(() => setStateRun((n) => n + 1), RETRY_MS)
       })
     return () => {
       current = false
+      clearTimeout(timer)
     }
   }, [userId, stateRun])
 

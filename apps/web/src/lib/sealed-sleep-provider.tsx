@@ -95,7 +95,13 @@ export function SealedSleepProvider({
         if (current)
           setServer({
             user: userId,
-            state: { sealed: false, audienceId: null, count: 0, latest: 0 },
+            state: {
+              sealed: false,
+              audienceId: null,
+              count: 0,
+              latest: 0,
+              revision: 0,
+            },
           })
       })
     return () => {

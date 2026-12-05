@@ -744,13 +744,18 @@ test('an unsaved note waits in the tab and is sent on the next visit', async ({
   await mockDetail(page, { readingNote: null })
   let failing = true
   const bodies: unknown[] = []
+  // As the API: once a note is saved, the book is read with it.
+  let saved: string | undefined
   await page.route(`**/api/v1/books/${id}`, async (route) => {
-    if (route.request().method() !== 'PATCH') return route.fallback()
+    if (route.request().method() !== 'PATCH')
+      return saved === undefined
+        ? route.fallback()
+        : route.fulfill({ json: detail({ readingNote: saved }) })
     const body = route.request().postDataJSON() as { readingNote: string }
     bodies.push(body)
     if (failing) return route.fulfill({ status: 500, json: {} })
-    // As the API: the saved book, with the note just saved.
-    await route.fulfill({ json: detail({ readingNote: body.readingNote }) })
+    saved = body.readingNote
+    await route.fulfill({ json: detail({ readingNote: saved }) })
   })
   await page.goto(`/library/${id}`)
   const note = page.getByRole('textbox', { name: '読書メモ' })

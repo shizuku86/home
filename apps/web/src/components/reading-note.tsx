@@ -156,6 +156,22 @@ export function ReadingNote<TBook>({
     return () => clearTimeout(timer)
   }, [text, draftKey])
 
+  // A newer saved note comes in (a fresh copy behind the one this tab
+  // kept, or a save from elsewhere): shown, unless there is something typed
+  // here that is not saved yet, which the next save checks against it.
+  useEffect(() => {
+    const incoming = note ?? ''
+    if (incoming === base.current) return
+    if (latest.current !== base.current || saving.current || conflicted.current)
+      return
+    base.current = incoming
+    writeStored('session', draftKey, undefined)
+    setText(incoming)
+    setEditorValue(incoming)
+    setEditorKey((key) => key + 1)
+    setStatus('saved')
+  }, [note, draftKey])
+
   // A draft from an earlier visit is sent at once.
   useEffect(() => {
     if (start.text !== start.base) void saveRef.current()

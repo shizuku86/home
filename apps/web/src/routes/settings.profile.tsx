@@ -44,7 +44,7 @@ function ProfileSettings() {
       <BackLink to="/settings">設定へ戻る</BackLink>
       <h1 className="text-3xl font-semibold tracking-tight">プロフィール</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        「みんな」や本棚の画面で、ログインしているほかの人に表示されます。蔵書と違って暗号化はしません。
+        「みんな」や本棚の画面で、ログインしているほかの人に表示されます。蔵書や睡眠などの記録と違って暗号化はしません。
       </p>
       <Form key={user} user={user} />
     </main>

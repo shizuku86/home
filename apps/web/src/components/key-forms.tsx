@@ -43,7 +43,7 @@ export function RecoveryKeySection() {
     <section className="mt-4 rounded-2xl border p-6">
       <h2 className="font-semibold">パスワードを忘れたときのキー</h2>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        パスワードを忘れても、このキーがあれば蔵書を取り戻せます。どちらもなくすと、運営者にも戻せません。
+        パスワードを忘れても、このキーがあれば記録を取り戻せます。どちらもなくすと、運営者にも戻せません。
       </p>
       {pending ? (
         <>

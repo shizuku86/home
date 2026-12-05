@@ -23,14 +23,56 @@ test('staging web enforces transport and preserves document security headers', a
     expect(headers['strict-transport-security']).toContain('max-age=31536000')
     expect(headers['x-frame-options']).toBe('DENY')
     expect(headers['x-content-type-options']).toBe('nosniff')
-    expect(headers['content-security-policy-report-only']).toContain(
-      "default-src 'self'",
+    const csp = headers['content-security-policy']
+    expect(csp).toContain("default-src 'self'")
+    expect(csp).toMatch(
+      /script-src 'self' 'wasm-unsafe-eval' 'nonce-[^']+'(;|$)/,
     )
+    expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/)
+    expect(headers['content-security-policy-report-only']).toBeUndefined()
     expect(headers['permissions-policy']).toContain('camera=(self)')
     expect(headers['permissions-policy']).toContain(
       'publickey-credentials-get=(self)',
     )
   }
+})
+
+test('staging pages run under the enforced CSP without violations', async ({
+  page,
+}) => {
+  test.skip(
+    process.env.E2E_BASE_URL !== 'https://home-staging.shizuku86.com',
+    'requires the exact isolated staging web origin',
+  )
+
+  const violations: string[] = []
+  page.on('console', (message) => {
+    if (/Content Security Policy/i.test(message.text()))
+      violations.push(message.text())
+  })
+  for (const path of ['/', '/login', '/library']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    // The router's own inline scripts ran (they carry the nonce)...
+    expect(await page.evaluate(() => '__TSR_ROUTER__' in window)).toBe(true)
+    // ...libsodium can compile its WebAssembly...
+    expect(
+      await page.evaluate(async () => {
+        await WebAssembly.compile(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]))
+        return true
+      }),
+    ).toBe(true)
+  }
+  expect(violations).toEqual([])
+  // ...and a script without the nonce does not run.
+  expect(
+    await page.evaluate(() => {
+      const script = document.createElement('script')
+      script.textContent = 'window.__injected = true'
+      document.body.append(script)
+      return '__injected' in window
+    }),
+  ).toBe(false)
 })
 
 test('staging account can access private seeded data', async ({ page }) => {

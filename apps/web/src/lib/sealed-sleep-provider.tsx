@@ -121,8 +121,12 @@ export function SealedSleepProvider({
               store,
               audienceId,
               legacy: {
+                // Both name this tab's user: settings read for another
+                // user (signed in meanwhile) are never stored here.
                 read: async () => {
-                  const response = await sleepApi('/settings')
+                  const response = await sleepApi('/settings', {
+                    headers: { 'X-Expected-User': userId },
+                  })
                   if (!response.ok)
                     throw new Error('Failed to read the sleep settings')
                   return response.json()

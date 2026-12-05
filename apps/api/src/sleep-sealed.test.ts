@@ -136,6 +136,11 @@ it('moves only over the records read, then refuses the plaintext records', async
   const mine = { dayStartHour: 4, prompt: false, bedtimeLock: true }
   expect((await call('/settings', 'PUT', mine)).status).toBe(410)
   expect((await call('/settings')).status).toBe(200)
+  // Read for another user (signed in meanwhile): refused.
+  expect(
+    (await call('/settings', 'GET', undefined, { expectedUser: 'other' }))
+      .status,
+  ).toBe(409)
   expect(
     (await call('/settings', 'DELETE', undefined, { expectedUser: null }))
       .status,

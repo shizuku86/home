@@ -21,6 +21,7 @@ import { photosApp } from './record-photos'
 import { profilesApp } from './profiles'
 import type { PhotoBindings } from './record-photos'
 import { blobsApp, foodSealedApp } from './food-sealed'
+import { itemsSealedApp } from './items-sealed'
 
 type Bindings = PhotoBindings
 
@@ -78,6 +79,8 @@ app.use('/api/v1/*', async (c, next) => {
 })
 app.route('/api/v1/sleep', sleepApp)
 app.route('/api/v1/books', booksApp)
+// Before the items, whose `/{id}` would take `sealed` for an id.
+app.route('/api/v1/items/sealed', itemsSealedApp)
 app.route('/api/v1/items', itemsApp)
 app.route('/api/v1/keys', keysApp)
 app.route('/api/v1/login-scheme', loginSchemeApp)

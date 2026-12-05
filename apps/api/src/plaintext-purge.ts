@@ -13,7 +13,8 @@
  * records that were never encrypted.
  */
 export function movedInto(
-  table: 'book' | 'sleep_record' | 'meal_record' | 'cooking_record',
+  table:
+    'book' | 'sleep_record' | 'meal_record' | 'cooking_record' | 'tracked_item',
   kind: number,
 ) {
   return `EXISTS (SELECT 1 FROM audience WHERE id = ?2 AND owner_id = ?1)

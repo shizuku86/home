@@ -5,7 +5,9 @@ import { Loading, PageLoading } from '#/components/loading'
 import { BackLink } from '#/components/back-link'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import { apiOrigin, authClient } from '#/lib/auth-client'
+import { authClient } from '#/lib/auth-client'
+import { KeyUnlock } from '#/components/key-forms'
+import { itemsRequest, useItemsRoute } from '#/lib/items-route'
 import { changedFields, localDateTime } from '#/lib/items'
 import type { Item, ItemInput } from '#/lib/items'
 
@@ -14,23 +16,12 @@ const statuses = { active: '使用中', consumed: '使い切り', discarded: '�
 const pageSize = 50
 const dateLabel = (value: string | null) =>
   value ? new Date(value).toLocaleString('ja-JP') : '未設定'
-async function request(path: string, options?: RequestInit) {
-  const response = await fetch(`${apiOrigin}/api/v1/items${path}`, {
-    ...options,
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
+function request(path: string, options?: RequestInit) {
+  return itemsRequest<unknown>(path, {
+    method: options?.method,
+    body: typeof options?.body === 'string' ? options.body : undefined,
+    signal: options?.signal ?? undefined,
   })
-  if (!response.ok)
-    throw new Error(
-      response.status === 401
-        ? 'ログインの有効期限が切れました。再度ログインしてください。'
-        : response.status === 404
-          ? '対象が見つからないか、通知対象ではなくなりました。一覧を更新してください。'
-          : response.status === 400
-            ? '入力内容を確認してください。'
-            : '通信に失敗しました。もう一度お試しください。',
-    )
-  return response.status === 204 ? null : response.json()
 }
 
 function Items() {
@@ -45,8 +36,9 @@ function Items() {
   const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState<{ item?: Item } | null>(null)
   const [revision, setRevision] = useState(0)
+  const where = useItemsRoute()
   useEffect(() => {
-    if (!userId) return
+    if (!userId || where === 'opening' || where === 'locked') return
     const controller = new AbortController()
     setLoading(true)
     setError('')
@@ -57,8 +49,8 @@ function Items() {
     if (filter === 'due') query.set('due', 'true')
     else if (filter !== 'all') query.set('status', filter)
     request(`?${query}`, { signal: controller.signal })
-      .then((data: Item[]) => {
-        if (!controller.signal.aborted) setItems(data)
+      .then((data) => {
+        if (!controller.signal.aborted) setItems(data as Item[])
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted)
@@ -72,7 +64,7 @@ function Items() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [userId, filter, offset, revision])
+  }, [userId, filter, offset, revision, where])
 
   async function mutate(action: () => Promise<unknown>, message: string) {
     setBusy(true)
@@ -98,6 +90,14 @@ function Items() {
         <Button className="mt-6" asChild>
           <Link to="/login">ログインへ</Link>
         </Button>
+      </main>
+    )
+  if (where === 'opening') return <PageLoading label="品目を開いています…" />
+  if (where === 'locked')
+    return (
+      <main className="mx-auto max-w-xl px-6 py-16">
+        <h1 className="text-2xl font-semibold">日用品・食品</h1>
+        <KeyUnlock />
       </main>
     )
   return (

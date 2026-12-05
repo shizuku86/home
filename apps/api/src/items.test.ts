@@ -118,7 +118,8 @@ describe('private item API', () => {
         )
       ).status,
     ).toBe(201)
-    expect(db.statement.bind.mock.calls[0]).toEqual([
+    // [0] asks whether the items moved (items-sealed.ts).
+    expect(db.statement.bind.mock.calls[1]).toEqual([
       expect.any(String),
       'owner',
       'タオル',
@@ -155,7 +156,7 @@ describe('private item API', () => {
     expect(
       (await request('/towel', 'PATCH', { name: '新しい名前' }, db)).status,
     ).toBe(200)
-    expect(db.statement.bind.mock.calls[1]).toEqual([
+    expect(db.statement.bind.mock.calls[2]).toEqual([
       '新しい名前',
       'linen',
       'Keep this',
@@ -174,7 +175,7 @@ describe('private item API', () => {
   it('resets acknowledgement when changing the schedule', async () => {
     const db = database()
     await request('/towel', 'PATCH', { lifetimeDays: 60 }, db)
-    expect(db.statement.bind.mock.calls[1][9]).toBeNull()
+    expect(db.statement.bind.mock.calls[2][9]).toBeNull()
   })
   it('filters due reminders and scopes queries to the authenticated owner', async () => {
     const db = database()
@@ -208,7 +209,7 @@ describe('private item API', () => {
       db.statement.first.mockResolvedValue(null)
       db.statement.run.mockResolvedValue({ meta: { changes: 0 } })
       expect((await request(path, method, body, db)).status).toBe(404)
-      expect(db.statement.bind.mock.calls[0]).toContain('owner')
+      expect(db.statement.bind.mock.calls[1]).toContain('owner')
     }
   })
   it('acknowledges only due active items without overwriting a previous acknowledgement', async () => {

@@ -21,7 +21,7 @@ import type { AudienceStatement } from './envelope'
 // associated data holds only what rewrapping never changes, so moving an
 // item to another audience or epoch rewraps without touching the content.
 
-type ItemKindCode = 1 | 2 | 3 | 4 | 5 | 6 | 7
+type ItemKindCode = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 type ItemStateCode = (typeof ItemState)[keyof typeof ItemState]
 
 /** Where an item sits and which content it holds (A.2 `item-wrap`). */

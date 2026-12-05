@@ -4,6 +4,8 @@ import { apiOrigin, authClient } from './auth-client'
 import { useKeyring } from './keyring'
 import { createSealedSleep } from './sealed-sleep'
 import type { SleepStore, SleepView } from './sealed-sleep'
+import { createSealedSleepSettings } from './sealed-sleep-settings'
+import type { SettingsStore } from './sealed-sleep-settings'
 import { moveSleep } from './sealed-sleep-move'
 import type { SleepMoveState } from './sealed-sleep-move'
 import { invalidateSleep, setSleepRoute } from './sleep'
@@ -43,7 +45,8 @@ async function readState(user: string): Promise<SleepMoveState> {
 }
 
 /** The store's parts the move uses besides the records. */
-type MoveStore = SleepStore & { createAudience: () => Promise<string> }
+type MoveStore = SleepStore &
+  SettingsStore & { createAudience: () => Promise<string> }
 
 /** How long to wait before moving again after a failed or raced move. */
 const RETRY_MS = 30_000
@@ -111,10 +114,36 @@ export function SealedSleepProvider({
 
   const engine = useMemo(
     () =>
-      store && audienceId && known?.sealed
-        ? createSealedSleep({ store, audienceId })
+      store && audienceId && known?.sealed && userId
+        ? {
+            records: createSealedSleep({ store, audienceId }),
+            settings: createSealedSleepSettings({
+              store,
+              audienceId,
+              legacy: {
+                // Both name this tab's user: settings read for another
+                // user (signed in meanwhile) are never stored here.
+                read: async () => {
+                  const response = await sleepApi('/settings', {
+                    headers: { 'X-Expected-User': userId },
+                  })
+                  if (!response.ok)
+                    throw new Error('Failed to read the sleep settings')
+                  return response.json()
+                },
+                forget: async () => {
+                  const response = await sleepApi('/settings', {
+                    method: 'DELETE',
+                    headers: { 'X-Expected-User': userId },
+                  })
+                  if (!response.ok)
+                    throw new Error('Failed to delete the sleep settings')
+                },
+              },
+            }),
+          }
         : undefined,
-    [store, audienceId, known?.sealed],
+    [store, audienceId, known?.sealed, userId],
   )
 
   // Where `sleepRequest` sends the records requests. Set while rendering,
@@ -127,7 +156,11 @@ export function SealedSleepProvider({
       : !known.sealed
         ? { kind: 'server' }
         : engine
-          ? { kind: 'sealed', request: engine.request }
+          ? {
+              kind: 'sealed',
+              request: engine.records.request,
+              settings: engine.settings.request,
+            }
           : // Opening: the keys are being read, or the store built.
             keyring.status === 'loading' ||
               (keyring.status === 'unlocked' && !store)

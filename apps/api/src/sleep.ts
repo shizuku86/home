@@ -105,7 +105,9 @@ async function sealedState(db: D1Database, userId: string) {
 /**
  * Once the records are encrypted (docs/e2ee-design.md stage 6), a page left
  * open from before must not read or change the plaintext ones: 410. The
- * settings and the move's own record stay.
+ * move's own record stays, and so does reading the settings: the browser
+ * copies them into encrypted storage (docs/e2ee-design.md 5.1.6), then
+ * deletes them here.
  */
 async function refuseSealed(c: Context<SleepEnv>) {
   return (await sealedState(c.env.DB, c.get('userId')))
@@ -290,6 +292,9 @@ sleepApp.openapi(
     responses: { 200: settingsBody, ...errors },
   }),
   async (c) => {
+    // Kept encrypted once the records are (the browser answers them).
+    const refused = await refuseSealed(c)
+    if (refused) return refused
     const data = c.req.valid('json')
     await c.env.DB.prepare(
       'INSERT INTO sleep_setting (user_id, day_start_hour, prompt, bedtime_lock, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET day_start_hour = excluded.day_start_hour, prompt = excluded.prompt, bedtime_lock = excluded.bedtime_lock, updated_at = excluded.updated_at',
@@ -303,6 +308,26 @@ sleepApp.openapi(
       )
       .run()
     return c.json(data, 200)
+  },
+)
+sleepApp.openapi(
+  createRoute({
+    method: 'delete',
+    path: '/settings',
+    responses: {
+      204: { description: 'Deleted (the defaults are answered after)' },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    // Sent by the browser once it keeps the settings encrypted, naming the
+    // user it copied them for.
+    if (c.req.header('X-Expected-User') === undefined)
+      return c.json({ error: 'Invalid request' }, 400)
+    await c.env.DB.prepare('DELETE FROM sleep_setting WHERE user_id = ?')
+      .bind(c.get('userId'))
+      .run()
+    return c.body(null, 204)
   },
 )
 sleepApp.openapi(

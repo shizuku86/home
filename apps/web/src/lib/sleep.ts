@@ -41,6 +41,11 @@ export type SleepRoute =
         path: string,
         body?: unknown,
       ) => Promise<{ status: number; json?: unknown }>
+      /** GET and PUT `/settings`, kept encrypted too. */
+      settings: (
+        method: string,
+        body?: unknown,
+      ) => Promise<{ status: number; json?: unknown }>
     }
   /** Encrypted, and the keys are closed in this tab. */
   | { kind: 'locked' }
@@ -139,16 +144,18 @@ export async function sleepRequest<T>(
   path: string,
   options?: RequestInit,
 ): Promise<T> {
-  // The settings stay on the server; the records go where they are.
-  const records = !/^\/(settings|sealed)(\?|$)/.test(path)
-  const target = records ? await routeInTime() : ({ kind: 'server' } as const)
+  // The move's state is the server's; the records and the settings go
+  // where they are.
+  const own = /^\/sealed(\?|$)/.test(path)
+  const target = own ? ({ kind: 'server' } as const) : await routeInTime()
   if (target.kind === 'locked') throw new SleepLocked()
   if (target.kind === 'sealed') {
-    const result = await target.request(
-      options?.method ?? 'GET',
-      path,
-      typeof options?.body === 'string' ? JSON.parse(options.body) : undefined,
-    )
+    const settings = /^\/settings(\?|$)/.test(path)
+    const body =
+      typeof options?.body === 'string' ? JSON.parse(options.body) : undefined
+    const result = settings
+      ? await target.settings(options?.method ?? 'GET', body)
+      : await target.request(options?.method ?? 'GET', path, body)
     if (result.status >= 300) throw failure(result.status)
     return result.json as T
   }

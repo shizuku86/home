@@ -21,6 +21,7 @@ export const ItemKind = {
   cooking: 5,
   sleep: 6,
   trackedItem: 7,
+  sleepSettings: 8,
 } as const
 export const ItemState = { live: 1, deleted: 2 } as const
 export const BundleKind = { password: 1, recovery: 2 } as const

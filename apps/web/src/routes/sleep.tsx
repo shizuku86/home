@@ -4,6 +4,7 @@ import { Loading, PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
 import { SleepButtons } from '#/components/sleep-buttons'
 import { authClient } from '#/lib/auth-client'
+import { KeyUnlock } from '#/components/key-forms'
 import { SleepAnalysis } from '#/components/sleep-analysis'
 import { SleepSessionForm } from '#/components/sleep-session-form'
 import {
@@ -12,6 +13,7 @@ import {
   oneNight,
   recordedToday,
   sleepRequest,
+  useSleepRoute,
   hoursText,
   timeValue,
   useSleepToday,
@@ -33,6 +35,8 @@ function Sleep() {
   const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState<{ record: SleepRecord } | null>(null)
   const today = useSleepToday(userId)
+  // Where the records are: read again when they move or the keys open.
+  const where = useSleepRoute()
   const [adding, setAdding] = useState(false)
   const [addedCount, setAddedCount] = useState(0)
   useEffect(() => {
@@ -68,7 +72,7 @@ function Sleep() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [userId, offset, revision])
+  }, [userId, offset, revision, where])
   if (session.isPending) return <PageLoading label="確認中…" />
   if (!session.data)
     return (
@@ -79,7 +83,13 @@ function Sleep() {
         </Button>
       </main>
     )
-  if (owner !== userId) return <PageLoading />
+  if (owner !== userId || where === 'opening') return <PageLoading />
+  if (where === 'locked')
+    return (
+      <main className="mx-auto w-full max-w-xl px-4 py-8">
+        <KeyUnlock />
+      </main>
+    )
   async function save(input: SleepInput) {
     setBusy(true)
     setError('')

@@ -52,7 +52,8 @@ The encryption keys live in the page, so an injected script must not run:
   WebAssembly; it does not allow JavaScript `eval`.
 - `style-src 'self' 'unsafe-inline'`: React `style` attributes need it, and a
   nonce there would switch `'unsafe-inline'` off. Styles cannot run scripts.
-- `img-src 'self' data: https:` for book covers from other sites;
+- `img-src 'self' data: blob: https:` for book covers from other sites, and
+  `blob:` for encrypted photos, which the page decrypts and shows from memory;
   `connect-src` names the production and staging APIs and local development.
 - `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`,
   `frame-ancestors 'none'`.

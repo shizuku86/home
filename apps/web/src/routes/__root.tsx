@@ -8,6 +8,7 @@ import { apiOrigin } from '../lib/auth-client'
 import { KeyringProvider } from '../lib/keyring'
 import { LibraryCacheProvider } from '../lib/library-cache-provider'
 import { SealedLibraryProvider } from '../lib/sealed-library'
+import { SealedFoodProvider } from '#/lib/sealed-food-provider'
 import { SealedSleepProvider } from '../lib/sealed-sleep-provider'
 
 import appCss from '../styles.css?url'
@@ -52,16 +53,18 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body>
         <KeyringProvider>
           <SealedSleepProvider>
-            <SealedLibraryProvider>
-              <LibraryCacheProvider>
-                <AppNavigation>
-                  <div className="px-6">
-                    <LoginLinkPrompt />
-                  </div>
-                  {children}
-                </AppNavigation>
-              </LibraryCacheProvider>
-            </SealedLibraryProvider>
+            <SealedFoodProvider>
+              <SealedLibraryProvider>
+                <LibraryCacheProvider>
+                  <AppNavigation>
+                    <div className="px-6">
+                      <LoginLinkPrompt />
+                    </div>
+                    {children}
+                  </AppNavigation>
+                </LibraryCacheProvider>
+              </SealedLibraryProvider>
+            </SealedFoodProvider>
           </SealedSleepProvider>
         </KeyringProvider>
         <SiteFooter />

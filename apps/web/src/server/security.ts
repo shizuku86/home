@@ -20,7 +20,7 @@ export function contentSecurityPolicy(nonce?: string) {
     "default-src 'self'",
     `script-src 'self' 'wasm-unsafe-eval'${nonce ? ` 'nonce-${nonce}'` : ''}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https:",
+    "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     "connect-src 'self' https://api.shizuku86.com https://api-staging.shizuku86.com http://localhost:8787 ws://localhost:3000",
     "object-src 'none'",

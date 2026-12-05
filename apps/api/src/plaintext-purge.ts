@@ -4,6 +4,27 @@
 // audience, so it is safe in the same batch as recording the move (which
 // may not happen when the records changed meanwhile).
 
+/**
+ * The condition, for the statement recording a move (`?1` the user, `?2`
+ * the audience), that the records really are in encrypted storage: the
+ * audience is the user's own, and every plaintext row of `table` has an
+ * active encrypted item of `kind` with its ID in that audience. A move
+ * recorded otherwise (a broken page, a request made by hand) would delete
+ * records that were never encrypted.
+ */
+export function movedInto(
+  table: 'book' | 'sleep_record' | 'meal_record' | 'cooking_record',
+  kind: number,
+) {
+  return `EXISTS (SELECT 1 FROM audience WHERE id = ?2 AND owner_id = ?1)
+    AND NOT EXISTS (SELECT 1 FROM ${table} AS plain
+      WHERE plain.user_id = ?1 AND NOT EXISTS (
+        SELECT 1 FROM sealed_item AS item
+        WHERE item.id = plain.id AND item.owner_id = ?1
+          AND item.audience_id = ?2 AND item.kind = ${kind}
+          AND item.state = 1))`
+}
+
 /** Deletes the plaintext library of a user whose books moved. */
 export function purgePlainLibrary(
   db: D1Database,

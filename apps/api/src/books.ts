@@ -30,7 +30,7 @@ import {
   libraryRevisionOnChanges,
   matchesEtag,
 } from './library-revision'
-import { purgePlainLibrary } from './plaintext-purge'
+import { movedInto, purgePlainLibrary } from './plaintext-purge'
 
 const errorSchema = z.object({ error: z.string() })
 const readingStatusSchema = z.enum(readingStatuses)
@@ -823,10 +823,11 @@ booksApp.openapi(sealedRoute, async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare(
       `INSERT INTO library_sealed (user_id, audience_id, sealed_at)
-       SELECT ?, ?, ? WHERE COALESCE(
-         (SELECT revision FROM library_revision WHERE user_id = ?), 0) = ?
+       SELECT ?1, ?2, ?3 WHERE COALESCE(
+         (SELECT revision FROM library_revision WHERE user_id = ?1), 0) = ?4
+         AND ${movedInto('book', 1)}
        ON CONFLICT(user_id) DO NOTHING`,
-    ).bind(userId, audienceId, Date.now(), userId, expectedRevision),
+    ).bind(userId, audienceId, Date.now(), expectedRevision),
     ...purgePlainLibrary(c.env.DB, userId, audienceId),
   ])
   const sealed = await sealedState(c.env.DB, userId)

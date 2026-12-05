@@ -2,7 +2,7 @@ import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
-import { purgePlainSleep } from './plaintext-purge'
+import { movedInto, purgePlainSleep } from './plaintext-purge'
 
 const absoluteTime = z.iso
   .datetime({ offset: true })
@@ -228,6 +228,7 @@ sleepApp.openapi(
            WHERE user_id = ?1) = ?5
          AND COALESCE((SELECT revision FROM sleep_revision
            WHERE user_id = ?1), 0) = ?6
+         AND ${movedInto('sleep_record', 6)}
        ON CONFLICT(user_id) DO NOTHING`,
       ).bind(userId, audienceId, Date.now(), count, latest, revision),
       ...purgePlainSleep(c.env.DB, userId, audienceId),

@@ -236,7 +236,12 @@ describe('moving the plaintext records', () => {
     store: m.store,
     blobs: m.blobStore,
     cipher,
-    state: async () => ({ sealed: false, audienceId: null, revision: 3 }),
+    state: async () => ({
+      sealed: false,
+      audienceId: null,
+      revision: 3,
+      finished: false,
+    }),
     page: async (kind: string, offset: number) =>
       kind === 'meals' ? meals.slice(offset, offset + 100) : [],
     photo: async () => ({ bytes: png, type: 'image/png' }),
@@ -259,12 +264,39 @@ describe('moving the plaintext records', () => {
     expect(record.photos).toHaveLength(3)
   })
 
+  it('finishes a move recorded before its images were deleted', async () => {
+    const m = memory()
+    const marked: unknown[] = []
+    expect(
+      await moveFood({
+        ...deps(m, [plain(['f1'])]),
+        state: async () => ({
+          sealed: true,
+          audienceId: 'b',
+          revision: 9,
+          finished: false,
+        }),
+        markSealed: async (move: unknown) => {
+          marked.push(move)
+          return true
+        },
+      }),
+    ).toBe('b')
+    expect(marked).toEqual([{ audienceId: 'b', revision: 9 }])
+    expect(m.puts()).toBe(0)
+  })
+
   it('does nothing once the server says the records moved', async () => {
     const m = memory()
     expect(
       await moveFood({
         ...deps(m, [plain([])]),
-        state: async () => ({ sealed: true, audienceId: 'b', revision: 0 }),
+        state: async () => ({
+          sealed: true,
+          audienceId: 'b',
+          revision: 0,
+          finished: true,
+        }),
       }),
     ).toBe('b')
     expect(m.items.size).toBe(0)

@@ -3,6 +3,7 @@ import type { Context, Next } from 'hono'
 import { z } from '@hono/zod-openapi'
 
 import { createAuth } from './auth'
+import { movedInto } from './plaintext-purge'
 import type { PhotoBindings } from './record-photos'
 
 // Meal and cooking records and their photos, moved to encrypted storage
@@ -26,11 +27,15 @@ async function signedIn(c: Context<FoodEnv>, next: Next) {
 /** Where this user's food records went, once moved. */
 export async function foodSealedState(db: D1Database, userId: string) {
   const rows = await db
-    .prepare('SELECT audience_id FROM food_sealed WHERE user_id = ?')
+    .prepare(
+      'SELECT audience_id, images_purged FROM food_sealed WHERE user_id = ?',
+    )
     .bind(userId)
-    .all<{ audience_id: unknown }>()
-  const id = rows.results.at(0)?.audience_id
-  return typeof id === 'string' ? { audienceId: id } : undefined
+    .all<{ audience_id: unknown; images_purged: unknown }>()
+  const row = rows.results.at(0)
+  return typeof row?.audience_id === 'string'
+    ? { audienceId: row.audience_id, imagesPurged: row.images_purged === 1 }
+    : undefined
 }
 
 /** Raised by every change to the records and photos (migration 0042). */
@@ -76,6 +81,8 @@ foodSealedApp.get('/', async (c) => {
     sealed: !!sealed,
     audienceId: sealed?.audienceId ?? null,
     revision,
+    /** The plaintext images are gone too: nothing is left to do. */
+    finished: sealed?.imagesPurged ?? false,
   })
 })
 
@@ -105,6 +112,8 @@ foodSealedApp.post('/', async (c) => {
         `INSERT INTO food_sealed (user_id, audience_id, sealed_at)
          SELECT ?1, ?2, ?3 WHERE COALESCE(
            (SELECT revision FROM food_revision WHERE user_id = ?1), 0) = ?4
+           AND ${movedInto('meal_record', 4)}
+           AND ${movedInto('cooking_record', 5)}
          ON CONFLICT(user_id) DO NOTHING`,
       )
       .bind(userId, audienceId, Date.now(), revision),
@@ -117,9 +126,16 @@ foodSealedApp.post('/', async (c) => {
   const sealed = await foodSealedState(db, userId)
   if (sealed?.audienceId !== audienceId)
     return c.json({ error: 'The records changed; move them again' }, 409)
-  // The images last: if this fails, the move is still recorded, and
-  // recording it again (same audience) deletes the rest.
-  await purgePlainImages(c.env.MEDIA, userId)
+  // The images last. Should this fail, the move is still recorded, and
+  // GET says it is not finished: the browser sends this again (with the
+  // same audience), which deletes the rest.
+  if (!sealed.imagesPurged) {
+    await purgePlainImages(c.env.MEDIA, userId)
+    await db
+      .prepare('UPDATE food_sealed SET images_purged = 1 WHERE user_id = ?')
+      .bind(userId)
+      .run()
+  }
   return c.body(null, 204)
 })
 
@@ -128,12 +144,25 @@ export const maxBlobBytes = 5 * 1024 * 1024 + 1024
 /** Blobs one user may keep. */
 export const blobsPerUser = 20_000
 
-const blobKey = (owner: string, id: string) => `blobs/${owner}/${id}`
+/**
+ * Where a blob's bytes are: their digest is part of the key, so bytes are
+ * never replaced, and a row names only bytes that were stored.
+ */
+const blobKey = (owner: string, id: string, digest: string) =>
+  `blobs/${owner}/${id}/${digest}`
+
+async function digestOf(bytes: Uint8Array) {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  return [...hash].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+type BlobRow = { owner_id: string; digest: string }
 
 /**
  * `/api/v1/blobs/{id}`: encrypted bytes, kept for their owner. The id is
  * chosen by the browser (the cipher binds it), and a blob never changes:
- * PUT creates it once, DELETE removes it.
+ * PUT creates it once (sending the same bytes again is accepted), DELETE
+ * removes it.
  */
 export const blobsApp = new Hono<FoodEnv>()
 blobsApp.use('*', signedIn)
@@ -150,50 +179,58 @@ blobsApp.put('/:id', async (c) => {
   if (bytes.byteLength > maxBlobBytes)
     return c.json({ error: 'Too large' }, 413)
   if (!bytes.byteLength) return c.json({ error: 'Invalid request' }, 400)
+  const digest = await digestOf(bytes)
   const db = c.env.DB
-  const existing = await db
-    .prepare('SELECT owner_id, size FROM sealed_blob WHERE id = ?')
-    .bind(id)
-    .first<{ owner_id: string; size: number }>()
+  const kept = () =>
+    db
+      .prepare('SELECT owner_id, digest FROM sealed_blob WHERE id = ?')
+      .bind(id)
+      .first<BlobRow>()
+  const same = (row: BlobRow) =>
+    row.owner_id === userId && row.digest === digest
+  const existing = await kept()
   // Sent again after an answer was lost: the same bytes are already kept.
   if (existing)
-    return existing.owner_id === userId && existing.size === bytes.byteLength
+    return same(existing)
       ? c.body(null, 204)
       : c.json({ error: 'Conflict' }, 409)
+  const { count } = (await db
+    .prepare('SELECT COUNT(*) AS count FROM sealed_blob WHERE owner_id = ?')
+    .bind(userId)
+    .first<{ count: number }>()) ?? { count: 0 }
+  if (count >= blobsPerUser) return c.json({ error: 'Too many' }, 409)
+  // The bytes first, then the row: a row only ever names stored bytes.
+  const key = blobKey(userId, id, digest)
+  await c.env.MEDIA.put(key, bytes, {
+    httpMetadata: { contentType: 'application/octet-stream' },
+  })
   const added = await db
     .prepare(
-      `INSERT INTO sealed_blob (id, owner_id, size, created_at)
-       SELECT ?1, ?2, ?3, ?4
-       WHERE (SELECT COUNT(*) FROM sealed_blob WHERE owner_id = ?2) < ?5
+      `INSERT INTO sealed_blob (id, owner_id, size, digest, created_at)
+       SELECT ?1, ?2, ?3, ?4, ?5
+       WHERE (SELECT COUNT(*) FROM sealed_blob WHERE owner_id = ?2) < ?6
        ON CONFLICT(id) DO NOTHING`,
     )
-    .bind(id, userId, bytes.byteLength, Date.now(), blobsPerUser)
+    .bind(id, userId, bytes.byteLength, digest, Date.now(), blobsPerUser)
     .run()
-  if (!added.meta.changes) return c.json({ error: 'Conflict' }, 409)
-  try {
-    await c.env.MEDIA.put(blobKey(userId, id), bytes, {
-      httpMetadata: { contentType: 'application/octet-stream' },
-    })
-  } catch (cause) {
-    await db
-      .prepare('DELETE FROM sealed_blob WHERE id = ? AND owner_id = ?')
-      .bind(id, userId)
-      .run()
-    throw cause
-  }
-  return c.body(null, 201)
+  if (added.meta.changes) return c.body(null, 201)
+  // Another request took the id (or the last place) meanwhile.
+  const winner = await kept()
+  if (winner && same(winner)) return c.body(null, 204)
+  await c.env.MEDIA.delete(key)
+  return c.json({ error: 'Conflict' }, 409)
 })
 
 blobsApp.get('/:id', async (c) => {
   const userId = c.get('userId')
   const id = c.req.param('id')
   const row = await c.env.DB.prepare(
-    'SELECT 1 AS found FROM sealed_blob WHERE id = ? AND owner_id = ?',
+    'SELECT digest FROM sealed_blob WHERE id = ? AND owner_id = ?',
   )
     .bind(id, userId)
-    .first()
+    .first<{ digest: string }>()
   if (!row) return c.json({ error: 'Not found' }, 404)
-  const object = await c.env.MEDIA.get(blobKey(userId, id))
+  const object = await c.env.MEDIA.get(blobKey(userId, id, row.digest))
   if (!object) return c.json({ error: 'Not found' }, 404)
   return c.body(object.body, 200, {
     'Content-Type': 'application/octet-stream',
@@ -206,16 +243,11 @@ blobsApp.delete('/:id', async (c) => {
   const userId = c.get('userId')
   const id = c.req.param('id')
   const row = await c.env.DB.prepare(
-    'SELECT 1 AS found FROM sealed_blob WHERE id = ? AND owner_id = ?',
+    'DELETE FROM sealed_blob WHERE id = ? AND owner_id = ? RETURNING digest',
   )
     .bind(id, userId)
-    .first()
-  if (!row) return c.body(null, 204)
-  await c.env.MEDIA.delete(blobKey(userId, id))
-  await c.env.DB.prepare(
-    'DELETE FROM sealed_blob WHERE id = ? AND owner_id = ?',
-  )
-    .bind(id, userId)
-    .run()
+    .first<{ digest: string }>()
+  // The row first: should deleting the bytes fail, nothing names them.
+  if (row) await c.env.MEDIA.delete(blobKey(userId, id, row.digest))
   return c.body(null, 204)
 })

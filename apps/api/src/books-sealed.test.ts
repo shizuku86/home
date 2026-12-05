@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as AuthModule from './auth'
 import app from './index'
+import { storeMoved } from './testing/moved'
 import { sqliteD1 } from './testing/sqlite-d1'
 
 // Once a user's library moved to encrypted storage (docs/e2ee-design.md
@@ -69,7 +70,9 @@ const state = async (user = 'owner') =>
     audienceId: string | null
     revision: number
   }>()
-const seal = (revision: number, user = 'owner', expectedUser = user) =>
+// The books written to encrypted storage first, as the move does.
+const seal = (revision: number, user = 'owner', expectedUser = user) => (
+  storeMoved(sqlite.db, user, AUDIENCE, [{ table: 'book', kind: 1 }]),
   call(
     '/sealed',
     user,
@@ -77,6 +80,7 @@ const seal = (revision: number, user = 'owner', expectedUser = user) =>
     { expectedRevision: revision, audienceId: AUDIENCE },
     expectedUser,
   )
+)
 const addBook = (isbn: string) =>
   call('', 'owner', 'POST', { isbn, title: '本' })
 
@@ -227,5 +231,49 @@ describe('the plaintext library of a user whose books moved', () => {
     )
     expect(rows('owner')).toEqual(none)
     expect(Object.values(rows('other')).every((n) => n > 0)).toBe(true)
+  })
+})
+
+describe('a move the server cannot see is complete', () => {
+  it('deletes nothing unless every book is in an audience of the user', async () => {
+    await addBook('9784088820453')
+    await addBook('9784004319849')
+    // Read afresh each time: a refused request still raises the revision.
+    const post = async () =>
+      call('/sealed', 'owner', 'POST', {
+        expectedRevision: (await state()).revision,
+        audienceId: AUDIENCE,
+      })
+    const books = () =>
+      (
+        sqlite.db
+          .prepare(`SELECT COUNT(*) AS n FROM book WHERE user_id = 'owner'`)
+          .get() as { n: number }
+      ).n
+    // No such audience.
+    expect((await post()).status).toBe(409)
+    // Another user's audience, though the books are written there.
+    storeMoved(sqlite.db, 'other', AUDIENCE, [])
+    storeMoved(sqlite.db, 'owner', AUDIENCE, [{ table: 'book', kind: 1 }])
+    expect((await post()).status).toBe(409)
+    sqlite.db.prepare('DELETE FROM sealed_item').run()
+    sqlite.db.prepare('DELETE FROM audience').run()
+    // The user's own audience, with one book not written there.
+    storeMoved(sqlite.db, 'owner', AUDIENCE, [{ table: 'book', kind: 1 }])
+    sqlite.db
+      .prepare(
+        `DELETE FROM sealed_item WHERE id = (SELECT id FROM book LIMIT 1)`,
+      )
+      .run()
+    expect((await post()).status).toBe(409)
+    // An item of another kind under the same ID does not count either.
+    storeMoved(sqlite.db, 'owner', AUDIENCE, [{ table: 'book', kind: 2 }])
+    expect((await post()).status).toBe(409)
+    expect(books()).toBe(2)
+    expect((await state()).sealed).toBe(false)
+    // Every book written there: recorded, and the plaintext goes.
+    storeMoved(sqlite.db, 'owner', AUDIENCE, [{ table: 'book', kind: 1 }])
+    expect((await post()).status).toBe(204)
+    expect(books()).toBe(0)
   })
 })

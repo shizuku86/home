@@ -39,6 +39,7 @@ async function readState(user: string): Promise<FoodMoveState> {
   if (
     typeof state?.sealed !== 'boolean' ||
     typeof state.revision !== 'number' ||
+    typeof state.finished !== 'boolean' ||
     (state.audienceId !== null && typeof state.audienceId !== 'string')
   )
     throw new Error('Unexpected food records state')
@@ -131,7 +132,12 @@ export function SealedFoodProvider({
         if (current)
           setServer({
             user: userId,
-            state: { sealed: false, audienceId: null, revision: 0 },
+            state: {
+              sealed: false,
+              audienceId: null,
+              revision: 0,
+              finished: false,
+            },
             read: false,
           })
       })
@@ -188,7 +194,7 @@ export function SealedFoodProvider({
     store &&
     cipher &&
     known &&
-    !known.sealed &&
+    !known.finished &&
     server?.user === userId &&
     server.read,
   )

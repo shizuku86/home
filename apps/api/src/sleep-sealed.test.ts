@@ -3,6 +3,7 @@ import { createAccount, createStore, loadSodium } from '@shizuku86/e2ee'
 
 import type * as AuthModule from './auth'
 import app from './index'
+import { storeMoved } from './testing/moved'
 import { sqliteD1 } from './testing/sqlite-d1'
 // The browser's encrypted sleep records and their move, run here against
 // the real API with real libsodium.
@@ -104,6 +105,7 @@ it('moves only over the records read, then refuses the plaintext records', async
   expect((await state()).sealed).toBe(false)
 
   const now = await state()
+  storeMoved(sqlite.db, 'owner', AUDIENCE, [{ table: 'sleep_record', kind: 6 }])
   const moved = await call('/sealed', 'POST', {
     audienceId: AUDIENCE,
     count: now.count,
@@ -138,6 +140,7 @@ it('moves only over the records read, then refuses the plaintext records', async
 it('records the move only for the user it was prepared for, once', async () => {
   const { count, latest, revision } = await state()
   const body = { audienceId: AUDIENCE, count, latest, revision }
+  storeMoved(sqlite.db, 'owner', AUDIENCE, [])
   expect(
     (await call('/sealed', 'POST', body, { expectedUser: null })).status,
   ).toBe(400)

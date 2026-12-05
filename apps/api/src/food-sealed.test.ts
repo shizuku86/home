@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import type * as AuthModule from './auth'
 import { maxBlobBytes } from './food-sealed'
 import app from './index'
+import { storeMoved } from './testing/moved'
 import { sqliteD1 } from './testing/sqlite-d1'
 // The browser's encrypted records and their move, run here against the
 // real API with real libsodium.
@@ -37,9 +38,12 @@ vi.mock('./auth', async (importOriginal) => {
 /** An R2 bucket in memory, enough for these routes. */
 function memoryBucket() {
   const objects = new Map<string, Uint8Array>()
+  const fail = { put: 0, list: 0 }
   return {
     objects,
+    fail,
     put: async (key: string, value: Uint8Array | ArrayBuffer) => {
+      if (fail.put > 0 && fail.put--) throw new Error('R2 failed')
       objects.set(key, new Uint8Array(value))
     },
     get: async (key: string) => {
@@ -49,12 +53,15 @@ function memoryBucket() {
     delete: async (keys: string | string[]) => {
       for (const key of [keys].flat()) objects.delete(key)
     },
-    list: async ({ prefix }: { prefix: string }) => ({
-      objects: [...objects.keys()]
-        .filter((key) => key.startsWith(prefix))
-        .map((key) => ({ key })),
-      truncated: false,
-    }),
+    list: async ({ prefix }: { prefix: string }) => {
+      if (fail.list > 0 && fail.list--) throw new Error('R2 failed')
+      return {
+        objects: [...objects.keys()]
+          .filter((key) => key.startsWith(prefix))
+          .map((key) => ({ key })),
+        truncated: false,
+      }
+    },
   }
 }
 
@@ -112,6 +119,7 @@ const state = async (user = 'owner') =>
     sealed: boolean
     audienceId: string | null
     revision: number
+    finished: boolean
   }>()
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
@@ -167,6 +175,17 @@ it('moves only over what it read, deletes the plaintext and closes its API', asy
   expect(rows('owner')).toEqual([1, 1, 1])
 
   const now = await state()
+  // Written to encrypted storage first, as the move does; a meal not
+  // written there keeps the move from being recorded.
+  storeMoved(sqlite.db, 'owner', AUDIENCE, [{ table: 'meal_record', kind: 4 }])
+  expect(
+    (await call('/food/sealed', 'POST', { ...move, revision: now.revision }))
+      .status,
+  ).toBe(409)
+  expect(rows('owner')).toEqual([1, 1, 1])
+  storeMoved(sqlite.db, 'owner', AUDIENCE, [
+    { table: 'cooking_record', kind: 5 },
+  ])
   expect(
     (
       await call(
@@ -319,12 +338,7 @@ it('moves the records and photos into encrypted storage and serves them', async 
     store,
     blobs,
     cipher,
-    state: async () =>
-      (await call('/food/sealed')).json<{
-        sealed: boolean
-        audienceId: string | null
-        revision: number
-      }>(),
+    state: () => state(),
     page: async (kind, offset) =>
       (await call(`/${kind}?limit=100&offset=${offset}`)).json<PlainFood[]>(),
     photo: async (id) => {
@@ -384,4 +398,47 @@ it('moves the records and photos into encrypted storage and serves them', async 
     status: 200,
     json: { timesEaten: 4, costPerMeal: 125 },
   })
+})
+
+it('deletes the plaintext images again when the first try failed', async () => {
+  await fill('owner')
+  const { revision } = await state()
+  storeMoved(sqlite.db, 'owner', AUDIENCE, [
+    { table: 'meal_record', kind: 4 },
+    { table: 'cooking_record', kind: 5 },
+  ])
+  media.fail.list = 1
+  const move = { audienceId: AUDIENCE, revision }
+  expect((await call('/food/sealed', 'POST', move)).status).toBe(500)
+  // Recorded, not finished: the image is still there.
+  expect(await state()).toMatchObject({ sealed: true, finished: false })
+  expect([...media.objects.keys()].some((k) => k.startsWith('photos/'))).toBe(
+    true,
+  )
+  // Recording it again (the revision no longer matters) deletes the rest.
+  expect(
+    (
+      await call('/food/sealed', 'POST', {
+        ...move,
+        revision: (await state()).revision,
+      })
+    ).status,
+  ).toBe(204)
+  expect(await state()).toMatchObject({ sealed: true, finished: true })
+  expect([...media.objects.keys()].some((k) => k.startsWith('photos/'))).toBe(
+    false,
+  )
+})
+
+it('keeps no row for bytes that were not stored', async () => {
+  const id = '33333333-3333-4444-8555-666666666666'
+  const bytes = new Uint8Array([9, 9, 9])
+  media.fail.put = 1
+  expect((await call(`/blobs/${id}`, 'PUT', bytes)).status).toBe(500)
+  expect((await call(`/blobs/${id}`)).status).toBe(404)
+  // Sent again: stored this time.
+  expect((await call(`/blobs/${id}`, 'PUT', bytes)).status).toBe(201)
+  expect(
+    new Uint8Array(await (await call(`/blobs/${id}`)).arrayBuffer()),
+  ).toEqual(bytes)
 })

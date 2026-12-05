@@ -24,6 +24,8 @@ export interface FoodMoveState {
   audienceId: string | null
   /** Raised by every change to the records and photos (see the API). */
   revision: number
+  /** Moved, and the plaintext images deleted too. */
+  finished: boolean
 }
 
 /** A record as the plaintext API answers it. */
@@ -93,7 +95,19 @@ function sameRecord(a: StoredFood, b: StoredFood) {
 export async function moveFood(deps: FoodMoveDeps): Promise<string> {
   const newId = deps.newId ?? (() => crypto.randomUUID())
   const before = await deps.state()
-  if (before.sealed && before.audienceId) return before.audienceId
+  if (before.sealed && before.audienceId) {
+    // Recorded, but the plaintext images not all deleted (the request
+    // failed after recording): recording it again deletes the rest.
+    if (
+      !before.finished &&
+      !(await deps.markSealed({
+        audienceId: before.audienceId,
+        revision: before.revision,
+      }))
+    )
+      throw new FoodMoveConflict()
+    return before.audienceId
+  }
 
   const plain: { kind: FoodKind; view: PlainFood }[] = []
   for (const kind of ['meals', 'cooking'] as const)

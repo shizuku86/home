@@ -8,6 +8,8 @@ CREATE TABLE `food_sealed` (
 	`user_id` text PRIMARY KEY NOT NULL,
 	`audience_id` text NOT NULL,
 	`sealed_at` integer NOT NULL,
+	-- 1 once the plaintext images in R2 are deleted too (food-sealed.ts).
+	`images_purged` integer DEFAULT 0 NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
@@ -27,6 +29,8 @@ CREATE TABLE `sealed_blob` (
 	`id` text PRIMARY KEY NOT NULL,
 	`owner_id` text NOT NULL,
 	`size` integer NOT NULL,
+	-- SHA-256 of the bytes, hex: part of the R2 key, so bytes are never replaced.
+	`digest` text NOT NULL,
 	`created_at` integer NOT NULL,
 	FOREIGN KEY (`owner_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
 );

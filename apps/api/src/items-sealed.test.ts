@@ -268,3 +268,23 @@ it('moves the items into encrypted storage and serves them from there', async ()
     vi.useRealTimers()
   }
 })
+
+it('adds no plaintext row once moved, even from a request that checked before', async () => {
+  storeMoved(sqlite.db, 'owner', AUDIENCE, [{ table: 'tracked_item', kind: 7 }])
+  const { revision } = await state()
+  expect(
+    (await call('/sealed', 'POST', { audienceId: AUDIENCE, revision })).status,
+  ).toBe(204)
+  // As the INSERT of a request that found the items not moved yet.
+  expect(() =>
+    sqlite.db
+      .prepare(
+        `INSERT INTO tracked_item (id, user_id, name, reminder_lead_days,
+           status, created_at, updated_at)
+         VALUES ('late', 'owner', 'x', 0, 'active', 0, 0)`,
+      )
+      .run(),
+  ).toThrow(/moved to encrypted storage/)
+  // Another user still adds theirs.
+  expect((await call('', 'POST', towel, { user: 'other' })).status).toBe(201)
+})

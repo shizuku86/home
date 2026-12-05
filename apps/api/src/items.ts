@@ -189,28 +189,36 @@ itemsApp.openapi(
       return c.json({ error: 'lifetimeDays requires startedAt' }, 400)
     }
     const now = Date.now()
-    const row = await c.env.DB.prepare(
-      `INSERT INTO tracked_item
+    let row: Row | null
+    try {
+      row = await c.env.DB.prepare(
+        `INSERT INTO tracked_item
     (id, user_id, name, category, notes, started_at, lifetime_days, expires_at,
      reminder_lead_days, status, reminder_at, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-    )
-      .bind(
-        crypto.randomUUID(),
-        c.get('itemUserId'),
-        input.name,
-        input.category,
-        input.notes,
-        input.startedAt === null ? null : Date.parse(input.startedAt),
-        input.lifetimeDays,
-        input.expiresAt === null ? null : Date.parse(input.expiresAt),
-        input.reminderLeadDays,
-        input.status,
-        remindAt,
-        now,
-        now,
       )
-      .first<Row>()
+        .bind(
+          crypto.randomUUID(),
+          c.get('itemUserId'),
+          input.name,
+          input.category,
+          input.notes,
+          input.startedAt === null ? null : Date.parse(input.startedAt),
+          input.lifetimeDays,
+          input.expiresAt === null ? null : Date.parse(input.expiresAt),
+          input.reminderLeadDays,
+          input.status,
+          remindAt,
+          now,
+          now,
+        )
+        .first<Row>()
+    } catch (error) {
+      // Moved meanwhile (migration 0043 refuses the row).
+      if (String(error).includes('moved to encrypted storage'))
+        return c.json({ error: 'The items are encrypted now' }, 410)
+      throw error
+    }
     if (!row) throw new Error('Created item could not be loaded')
     return c.json(mapItem(row), 201)
   },

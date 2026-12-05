@@ -37,3 +37,61 @@ BEGIN
 	INSERT OR IGNORE INTO `items_revision` (`user_id`, `revision`) VALUES (OLD.`user_id`, 0);
 	UPDATE `items_revision` SET `revision` = `revision` + 1 WHERE `user_id` = OLD.`user_id`;
 END;
+--> statement-breakpoint
+-- Once a user's data moved to encrypted storage, no plaintext row of theirs
+-- is added again: a request that checked before the move recorded itself
+-- would otherwise add one after the move deleted the rest.
+--> statement-breakpoint
+CREATE TRIGGER `book_after_move` BEFORE INSERT ON `book`
+WHEN EXISTS (SELECT 1 FROM `library_sealed` WHERE `user_id` = NEW.`user_id`)
+BEGIN
+	SELECT RAISE(ABORT, 'moved to encrypted storage');
+END;
+--> statement-breakpoint
+CREATE TRIGGER `book_series_after_move` BEFORE INSERT ON `book_series`
+WHEN EXISTS (SELECT 1 FROM `library_sealed` WHERE `user_id` = NEW.`user_id`)
+BEGIN
+	SELECT RAISE(ABORT, 'moved to encrypted storage');
+END;
+--> statement-breakpoint
+CREATE TRIGGER `book_tag_after_move` BEFORE INSERT ON `book_tag`
+WHEN EXISTS (SELECT 1 FROM `library_sealed` WHERE `user_id` = NEW.`user_id`)
+BEGIN
+	SELECT RAISE(ABORT, 'moved to encrypted storage');
+END;
+--> statement-breakpoint
+CREATE TRIGGER `library_location_after_move` BEFORE INSERT ON `library_location`
+WHEN EXISTS (SELECT 1 FROM `library_sealed` WHERE `user_id` = NEW.`user_id`)
+BEGIN
+	SELECT RAISE(ABORT, 'moved to encrypted storage');
+END;
+--> statement-breakpoint
+CREATE TRIGGER `sleep_record_after_move` BEFORE INSERT ON `sleep_record`
+WHEN EXISTS (SELECT 1 FROM `sleep_sealed` WHERE `user_id` = NEW.`user_id`)
+BEGIN
+	SELECT RAISE(ABORT, 'moved to encrypted storage');
+END;
+--> statement-breakpoint
+CREATE TRIGGER `meal_record_after_move` BEFORE INSERT ON `meal_record`
+WHEN EXISTS (SELECT 1 FROM `food_sealed` WHERE `user_id` = NEW.`user_id`)
+BEGIN
+	SELECT RAISE(ABORT, 'moved to encrypted storage');
+END;
+--> statement-breakpoint
+CREATE TRIGGER `cooking_record_after_move` BEFORE INSERT ON `cooking_record`
+WHEN EXISTS (SELECT 1 FROM `food_sealed` WHERE `user_id` = NEW.`user_id`)
+BEGIN
+	SELECT RAISE(ABORT, 'moved to encrypted storage');
+END;
+--> statement-breakpoint
+CREATE TRIGGER `record_photo_after_move` BEFORE INSERT ON `record_photo`
+WHEN EXISTS (SELECT 1 FROM `food_sealed` WHERE `user_id` = NEW.`user_id`)
+BEGIN
+	SELECT RAISE(ABORT, 'moved to encrypted storage');
+END;
+--> statement-breakpoint
+CREATE TRIGGER `tracked_item_after_move` BEFORE INSERT ON `tracked_item`
+WHEN EXISTS (SELECT 1 FROM `items_sealed` WHERE `user_id` = NEW.`user_id`)
+BEGIN
+	SELECT RAISE(ABORT, 'moved to encrypted storage');
+END;

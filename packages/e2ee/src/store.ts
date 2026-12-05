@@ -299,7 +299,7 @@ export function createStore(deps: StoreDeps) {
   function statementFor(
     audienceId: Uint8Array,
     version: bigint,
-    members: AudienceStatement['members'],
+    memberList: AudienceStatement['members'],
   ): AudienceStatement {
     return {
       audienceId,
@@ -312,7 +312,7 @@ export function createStore(deps: StoreDeps) {
       version,
       writeEpoch: 1n,
       readableEpochs: [1n],
-      members,
+      members: memberList,
     }
   }
 

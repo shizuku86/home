@@ -865,7 +865,7 @@ export function createSealedBooks(deps: SealedBooksDeps) {
       )
         return refuse(400, 'Invalid request')
       const at = now()
-      const addTags = has(changes, 'addTags')
+      const tagsToAdd = has(changes, 'addTags')
         ? tagsOf(changes.addTags)
         : undefined
       const removeTags = has(changes, 'removeTags')
@@ -922,7 +922,7 @@ export function createSealedBooks(deps: SealedBooksDeps) {
           for (const copy of book.copies) copy.locationName = place
         }
         if (paid) for (const copy of book.copies) Object.assign(copy, paid)
-        if (addTags) book.tags = [...new Set([...book.tags, ...addTags])]
+        if (tagsToAdd) book.tags = [...new Set([...book.tags, ...tagsToAdd])]
         if (removeTags) book.tags = book.tags.filter((t) => !removeTags.has(t))
         if (genres) book.genres = genres
         if (language) book.language = language

@@ -267,8 +267,8 @@ test('a temporary place is recorded and cleared on the page', async ({
 test('the editor sets a price for every copy, or none at all', async ({
   page,
 }) => {
-  const copy = (id: string, purchasePrice: number | null) => ({
-    id,
+  const copy = (copyId: string, purchasePrice: number | null) => ({
+    id: copyId,
     format: 'paper',
     quantity: 1,
     status: 'owned',
@@ -746,14 +746,24 @@ test('an unsaved note waits in the tab and is sent on the next visit', async ({
   const bodies: unknown[] = []
   await page.route(`**/api/v1/books/${id}`, async (route) => {
     if (route.request().method() !== 'PATCH') return route.fallback()
-    bodies.push(route.request().postDataJSON())
+    const body = route.request().postDataJSON() as { readingNote: string }
+    bodies.push(body)
     if (failing) return route.fulfill({ status: 500, json: {} })
-    await route.fulfill({ json: detail({}) })
+    // As the API: the saved book, with the note just saved.
+    await route.fulfill({ json: detail({ readingNote: body.readingNote }) })
   })
   await page.goto(`/library/${id}`)
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await note.click()
   await page.keyboard.type('失いたくない文')
+  // The whole text failed to save, not only an earlier part of it (whose
+  // failure shows while the rest still waits to be sent).
+  await expect
+    .poll(() => bodies.at(-1))
+    .toEqual({
+      readingNote: '失いたくない文',
+      readingNoteBase: '',
+    })
   await expect(page.getByTestId('reading-note-status')).toContainText(
     '保存できませんでした',
   )

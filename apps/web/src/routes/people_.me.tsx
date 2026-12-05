@@ -81,8 +81,8 @@ function Books() {
   useEffect(() => {
     let current = true
     ownShelf()
-      .then((shelf) => {
-        if (current) setBooks(shelf ?? null)
+      .then((own) => {
+        if (current) setBooks(own ?? null)
       })
       .catch((cause: unknown) => {
         if (current) setMessage(messageOf(cause))

@@ -280,6 +280,38 @@ describe('personas', () => {
     ])
   })
 
+  it('takes what the API before personas writes meanwhile', () => {
+    // As the API deployed before migration 0044 writes, until the new one
+    // is deployed.
+    sqlite.db.prepare(`UPDATE user SET name = '旧' WHERE id = 'owner'`).run()
+    sqlite.db
+      .prepare(
+        `INSERT INTO profile (user_id, bio, icon_key, icon_type, icon_version,
+          updated_at) VALUES ('owner', 'old bio', 'icons/owner/a', 'image/png',
+          1, 5)`,
+      )
+      .run()
+    sqlite.db
+      .prepare(
+        `UPDATE profile SET bio = 'newer', icon_version = 2
+        WHERE user_id = 'owner'`,
+      )
+      .run()
+    expect(
+      sqlite.db
+        .prepare(
+          `SELECT name, bio, icon_key, icon_version FROM persona
+          WHERE id = 'owner'`,
+        )
+        .get(),
+    ).toEqual({
+      name: '旧',
+      bio: 'newer',
+      icon_key: 'icons/owner/a',
+      icon_version: 2,
+    })
+  })
+
   it('shows the persona, and saves the name to the sign-in too', async () => {
     expect(
       (

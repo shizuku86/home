@@ -34,3 +34,27 @@ BEGIN
 	INSERT INTO `persona` (`id`, `user_id`, `name`, `created_at`, `updated_at`)
 	VALUES (NEW.`id`, NEW.`id`, NEW.`name`, NEW.`created_at`, NEW.`updated_at`);
 END;
+--> statement-breakpoint
+-- The API deployed before this migration may still write, until the new one
+-- is deployed: its changes reach the first persona too. (The `profile`
+-- triggers go with the table.)
+CREATE TRIGGER `user_name_first_persona` AFTER UPDATE OF `name` ON `user`
+BEGIN
+	UPDATE `persona` SET `name` = NEW.`name` WHERE `id` = NEW.`id`;
+END;
+--> statement-breakpoint
+CREATE TRIGGER `profile_insert_first_persona` AFTER INSERT ON `profile`
+BEGIN
+	UPDATE `persona` SET `bio` = NEW.`bio`, `icon_key` = NEW.`icon_key`,
+		`icon_type` = NEW.`icon_type`, `icon_version` = NEW.`icon_version`,
+		`updated_at` = NEW.`updated_at`
+	WHERE `id` = NEW.`user_id`;
+END;
+--> statement-breakpoint
+CREATE TRIGGER `profile_update_first_persona` AFTER UPDATE ON `profile`
+BEGIN
+	UPDATE `persona` SET `bio` = NEW.`bio`, `icon_key` = NEW.`icon_key`,
+		`icon_type` = NEW.`icon_type`, `icon_version` = NEW.`icon_version`,
+		`updated_at` = NEW.`updated_at`
+	WHERE `id` = NEW.`user_id`;
+END;

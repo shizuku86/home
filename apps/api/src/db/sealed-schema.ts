@@ -162,19 +162,3 @@ export const persona = sqliteTable(
   },
   (table) => [index('persona_user_idx').on(table.userId)],
 )
-
-/**
- * Before personas: the self-introduction and icon of each user. Copied into
- * `persona` (migration 0044) and no longer read; dropped in a later
- * migration, once no deployed API reads it.
- */
-export const profile = sqliteTable('profile', {
-  userId: text('user_id')
-    .primaryKey()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  bio: text('bio').notNull().default(''),
-  iconKey: text('icon_key'),
-  iconType: text('icon_type'),
-  iconVersion: integer('icon_version').notNull().default(0),
-  updatedAt: integer('updated_at').notNull(),
-})

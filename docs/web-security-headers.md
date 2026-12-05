@@ -25,8 +25,7 @@ https://developers.cloudflare.com/workers/static-assets/binding/
   HTTPS 308 before assets or SSR are called. Path and query are preserved and 308
   preserves methods. Forwarded headers do not control transport decisions.
   Local HTTP remains available without HSTS.
-- `X-Frame-Options: DENY` prevents framing immediately. The CSP framing directive
-  remains report-only until the full CSP is ready to enforce.
+- `X-Frame-Options: DENY` and the CSP's `frame-ancestors 'none'` prevent framing.
 - `X-Content-Type-Options: nosniff` and
   `Referrer-Policy: strict-origin-when-cross-origin` apply to every response.
 - Permissions Policy disables unused microphone, geolocation, payment and USB.
@@ -38,34 +37,34 @@ not `X-Forwarded-Proto`. Cloudflare zone settings and responses generated before
 the Worker (edge redirects, WAF challenges, platform failures) are outside this
 repository. No live environment or zone configuration was inspected or changed.
 
-## CSP rollout
+## Content Security Policy
 
-`apps/web/src/server/security.ts` defines **Content-Security-Policy-Report-Only**.
-There is deliberately no enforcing CSP header yet. The initial policy accommodates
-Start inline hydration/styles, production and staging API connections, HTTPS book
-cover images, and local development. Inline scripts are temporarily allowed;
-nonce/hash-based tightening requires a separate SSR integration review.
-External book links are navigation and do not require script/connect allowances.
+`apps/web/src/server/security.ts` sends an enforcing **Content-Security-Policy**.
+The encryption keys live in the page, so an injected script must not run:
 
-No report collector is configured: violations are visible in browser DevTools;
-there is no report endpoint that might collect sensitive URLs or user data.
-Report-Only findings may continue to appear in ZAP until enforcement is approved.
+- `script-src 'self' 'wasm-unsafe-eval' 'nonce-…'`: no `'unsafe-inline'`. The
+  Worker makes a fresh 128-bit nonce for every page it renders and hands it to
+  Start in the `x-shizuku86-csp-nonce` request header (always replacing one sent
+  by the browser). `router.tsx` reads it on the server and passes it as
+  `ssr.nonce`, so the router puts it on every script it writes (hydration,
+  streamed data, `ScriptOnce`) and on the `csp-nonce` meta it reads back in the
+  browser. `'wasm-unsafe-eval'` lets libsodium (packages/e2ee) compile its
+  WebAssembly; it does not allow JavaScript `eval`.
+- `style-src 'self' 'unsafe-inline'`: React `style` attributes need it, and a
+  nonce there would switch `'unsafe-inline'` off. Styles cannot run scripts.
+- `img-src 'self' data: https:` for book covers from other sites;
+  `connect-src` names the production and staging APIs and local development.
+- `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`,
+  `frame-ancestors 'none'`.
 
-After a separately authorized staging deployment:
+Files from `ASSETS` and redirects get the same policy without a nonce. Under the
+Vite dev server (`import.meta.env.DEV`) the policy is only reported, since Vite
+adds inline scripts without the nonce. No report collector is configured.
 
-1. Check the response headers on `/`, `/login`, protected pages, 404s and emitted
-   JS/CSS URLs using GET and HEAD, and check HTTP 308 targets and HTTPS-only HSTS.
-2. Exercise password login/logout, Passkey login/registration, authenticated API
-   calls, ISBN camera scanning, book covers and direct page navigation in a browser.
-   Review DevTools CSP violations, including any Cloudflare-injected resources.
-3. Add only necessary origins, introduce nonces/hashes as appropriate, then rerun
-   staging ZAP and browser checks. An absence of reports without a collector is
-   not proof of compatibility.
-4. Move reviewed directives to an enforcing CSP in a separate change; retain a
-   tighter Report-Only policy for further iterations. Verify staging before
-   authorizing the corresponding production rollout.
+If Cloudflare zone features that inject scripts (Rocket Loader, email
+obfuscation, Web Analytics auto-injection) are turned on, they will be blocked;
+keep them off for these hostnames.
 
 Repository checks cover headers, routing through assets/SSR, HTTPS redirects,
 local HTTP, cookie/cache/MIME preservation and both environment configurations.
 They do not substitute for browser authentication checks with staging credentials.
-No deployment is part of this change.

@@ -1,5 +1,16 @@
 import { createRouter as createTanStackRouter } from '@tanstack/react-router'
+import { createIsomorphicFn } from '@tanstack/react-start'
+import { getRequestHeader } from '@tanstack/react-start/server'
 import { routeTree } from './routeTree.gen'
+import { cspNonceHeader } from './csp-nonce-header'
+
+/**
+ * The nonce of this response's scripts, set by the Worker (worker.ts). In
+ * the browser the router reads it back from the page's `csp-nonce` meta.
+ */
+const cspNonce = createIsomorphicFn()
+  .server(() => getRequestHeader(cspNonceHeader) || undefined)
+  .client(() => undefined)
 
 export function getRouter() {
   const router = createTanStackRouter({
@@ -7,6 +18,7 @@ export function getRouter() {
     scrollRestoration: true,
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
+    ssr: { nonce: cspNonce() },
   })
 
   return router

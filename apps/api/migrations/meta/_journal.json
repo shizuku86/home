@@ -316,6 +316,13 @@
       "when": 1796492697246,
       "tag": "0044_personas",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "6",
+      "when": 1796495095748,
+      "tag": "0045_drop_profile",
+      "breakpoints": true
     }
   ]
 }

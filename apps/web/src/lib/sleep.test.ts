@@ -150,10 +150,21 @@ describe('where the records requests go', () => {
           status: 200,
           json: { method, path },
         }),
+        settings: async (method, body) => ({
+          status: 200,
+          json: { method, settings: body },
+        }),
       })
       expect(
         await sleepRequest('/wake', { method: 'POST', body: '{}' }),
       ).toEqual({ method: 'POST', path: '/wake' })
+      // The settings are kept encrypted too.
+      expect(
+        await sleepRequest('/settings', {
+          method: 'PUT',
+          body: '{"prompt":false}',
+        }),
+      ).toEqual({ method: 'PUT', settings: { prompt: false } })
     } finally {
       setSleepRoute({ kind: 'server' })
     }

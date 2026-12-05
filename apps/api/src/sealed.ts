@@ -77,7 +77,7 @@ const sealedIndex = z
   .strict()
 const sealedRow = z
   .object({
-    kind: z.number().int().min(1).max(7),
+    kind: z.number().int().min(1).max(8),
     audienceId: id,
     epoch: decimal,
     version: decimal,

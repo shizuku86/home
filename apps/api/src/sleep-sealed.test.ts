@@ -13,7 +13,7 @@ import { moveSleep } from '../../web/src/lib/sealed-sleep-move'
 
 // Once a user's sleep records moved to encrypted storage
 // (docs/e2ee-design.md stage 6), the plaintext records API refuses them;
-// the settings stay.
+// the settings move too (docs/e2ee-design.md 5.1.6).
 
 vi.mock('./auth', async (importOriginal) => {
   const actual = await importOriginal<typeof AuthModule>()
@@ -131,8 +131,25 @@ it('moves only over the records read, then refuses the plaintext records', async
   ] as const)
     expect((await call(path, method, body)).status).toBe(410)
 
-  // The settings stay, and another user is not affected.
+  // The settings are read once more, to be kept encrypted (5.1.6), then
+  // deleted; a plaintext save is refused.
+  const mine = { dayStartHour: 4, prompt: false, bedtimeLock: true }
+  expect((await call('/settings', 'PUT', mine)).status).toBe(410)
   expect((await call('/settings')).status).toBe(200)
+  expect(
+    (await call('/settings', 'DELETE', undefined, { expectedUser: null }))
+      .status,
+  ).toBe(400)
+  expect((await call('/settings', 'DELETE')).status).toBe(204)
+  expect(await (await call('/settings')).json()).toEqual({
+    dayStartHour: 5,
+    prompt: true,
+    bedtimeLock: false,
+  })
+  // Another user is not affected.
+  expect((await call('/settings', 'PUT', mine, { user: 'other' })).status).toBe(
+    200,
+  )
   expect((await call('', 'GET', undefined, { user: 'other' })).status).toBe(200)
   expect((await state('other')).sealed).toBe(false)
 })

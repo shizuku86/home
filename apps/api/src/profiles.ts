@@ -9,6 +9,8 @@ import type { PhotoBindings } from './record-photos'
 // Profiles (docs/e2ee-design.md 4.10): the display name, a short
 // self-introduction and an icon, shown to every signed-in user (the
 // accounts are few and invited). Not encrypted, as the name never was.
+// Each is a persona's (docs/accounts-design.md); `/me` is the user's first
+// persona, which has the user's own ID.
 
 /** The longest display name and self-introduction, in characters. */
 export const maxNameLength = 40
@@ -70,8 +72,7 @@ function cleanText(value: unknown, keepLines: boolean) {
 profilesApp.get('/me', async (c) => {
   const me = c.get('profileUserId')
   const row = await c.env.DB.prepare(
-    `SELECT u.name, p.bio, p.icon_type, p.icon_version FROM user u
-    LEFT JOIN profile p ON p.user_id = u.id WHERE u.id = ?`,
+    `SELECT name, bio, icon_type, icon_version FROM persona WHERE id = ?`,
   )
     .bind(me)
     .first<ProfileRow & { name: string }>()
@@ -99,15 +100,15 @@ profilesApp.put('/me', async (c) => {
   )
     return c.json({ error: 'Invalid request' }, 400)
   const at = Date.now()
+  // The sign-in keeps the name too (the account menu shows it).
   await c.env.DB.batch([
     c.env.DB.prepare(
       `UPDATE user SET name = ?, updated_at = ? WHERE id = ?`,
     ).bind(name, at, me),
     c.env.DB.prepare(
-      `INSERT INTO profile (user_id, bio, updated_at) VALUES (?, ?, ?)
-      ON CONFLICT (user_id) DO UPDATE SET bio = excluded.bio,
-        updated_at = excluded.updated_at`,
-    ).bind(me, bio, at),
+      `UPDATE persona SET name = ?, bio = ?, updated_at = ?
+      WHERE id = ? AND user_id = ?`,
+    ).bind(name, bio, at, me, me),
   ])
   return c.json({ ok: true as const })
 })
@@ -122,24 +123,18 @@ async function switchIcon(
   userId: string,
   next: { key: string; type: string } | null,
 ) {
-  await db
-    .prepare(
-      `INSERT INTO profile (user_id, updated_at) VALUES (?, ?)
-      ON CONFLICT (user_id) DO NOTHING`,
-    )
-    .bind(userId, Date.now())
-    .run()
   for (;;) {
     const current = await db
-      .prepare(`SELECT icon_key FROM profile WHERE user_id = ?`)
+      .prepare(`SELECT icon_key FROM persona WHERE id = ?`)
       .bind(userId)
       .first<{ icon_key: string | null }>()
-    const previous = current?.icon_key ?? null
+    if (!current) throw new Error('The persona is missing')
+    const previous = current.icon_key
     const row = await db
       .prepare(
-        `UPDATE profile SET icon_key = ?, icon_type = ?,
+        `UPDATE persona SET icon_key = ?, icon_type = ?,
           icon_version = icon_version + 1, updated_at = ?
-        WHERE user_id = ? AND icon_key IS ?
+        WHERE id = ? AND icon_key IS ?
         RETURNING icon_type, icon_version`,
       )
       .bind(next?.key ?? null, next?.type ?? null, Date.now(), userId, previous)
@@ -192,7 +187,7 @@ profilesApp.delete('/me/icon', async (c) => {
 profilesApp.get('/:id/icon', async (c) => {
   const id = c.req.param('id')
   const row = await c.env.DB.prepare(
-    `SELECT icon_key, icon_type, icon_version FROM profile WHERE user_id = ?`,
+    `SELECT icon_key, icon_type, icon_version FROM persona WHERE id = ?`,
   )
     .bind(id)
     .first<ProfileRow & { icon_key: string | null }>()

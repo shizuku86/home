@@ -100,13 +100,12 @@ followsApp.openapi(
     const me = c.get('followUserId')
     const { results } = await c.env.DB.prepare(
       `SELECT u.id, u.name, mine.status AS following, theirs.status AS follower,
-        p.bio, p.icon_type, p.icon_version
-      FROM user u
-      LEFT JOIN profile p ON p.user_id = u.id
+        u.bio, u.icon_type, u.icon_version
+      FROM persona u
       LEFT JOIN follow mine ON mine.follower_id = ?1 AND mine.followee_id = u.id
       LEFT JOIN follow theirs
         ON theirs.follower_id = u.id AND theirs.followee_id = ?1
-      WHERE u.id <> ?1 ORDER BY u.name, u.id`,
+      WHERE u.user_id <> ?1 ORDER BY u.name, u.id`,
     )
       .bind(me)
       .all<{

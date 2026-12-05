@@ -134,10 +134,39 @@ export const follow = sqliteTable(
 )
 
 /**
- * What every signed-in user sees of a person, beside their display name
- * (`user.name`): a short self-introduction and an icon. Not encrypted: it
- * is shown to everyone, like the name (docs/e2ee-design.md 4.10). The icon
+ * A persona (顔, docs/accounts-design.md): what other users see of a
+ * person, the display name, a short self-introduction and an icon. Not
+ * encrypted: it is shown to everyone signed in (docs/e2ee-design.md 4.10).
+ * A user has one or more; the first has the user's own ID (3.2), so the
+ * keys, follows and audiences that name the user name it too. The icon
  * itself is in R2 (`icon_key`); `icon_version` changes with each new one.
+ */
+export const persona = sqliteTable(
+  'persona',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    /** For URLs, once its rules are decided (accounts-design.md 8). */
+    handle: text('handle').unique(),
+    name: text('name').notNull(),
+    bio: text('bio').notNull().default(''),
+    iconKey: text('icon_key'),
+    iconType: text('icon_type'),
+    iconVersion: integer('icon_version').notNull().default(0),
+    /** 1: followers it allowed only (鍵アカウント); 2: public (A3). */
+    visibility: integer('visibility').notNull().default(1),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => [index('persona_user_idx').on(table.userId)],
+)
+
+/**
+ * Before personas: the self-introduction and icon of each user. Copied into
+ * `persona` (migration 0044) and no longer read; dropped in a later
+ * migration, once no deployed API reads it.
  */
 export const profile = sqliteTable('profile', {
   userId: text('user_id')

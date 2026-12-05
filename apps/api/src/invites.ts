@@ -169,7 +169,7 @@ invitesApp.openapi(
     const { results } = await c.env.DB.prepare(
       `SELECT i.id, i.created_at, i.expires_at, i.used_at, i.used_by,
         u.name AS invitee_name
-      FROM invite i LEFT JOIN user u ON u.id = i.used_by
+      FROM invite i LEFT JOIN persona u ON u.id = i.used_by
       WHERE i.inviter_id = ? AND i.kind = ? ORDER BY i.created_at DESC`,
     )
       .bind(user.id, ACCOUNT_INVITE)
@@ -232,7 +232,7 @@ invitesApp.openapi(
     const refused = await inviteUseAllowed(c)
     if (refused) return refused
     const row = await c.env.DB.prepare(
-      `SELECT u.name FROM invite i JOIN user u ON u.id = i.inviter_id
+      `SELECT u.name FROM invite i JOIN persona u ON u.id = i.inviter_id
       WHERE i.id = ? AND i.kind = ? AND i.used_at IS NULL
         AND i.expires_at > ?`,
     )

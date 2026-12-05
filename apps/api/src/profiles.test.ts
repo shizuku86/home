@@ -216,7 +216,7 @@ describe('profiles', () => {
     env.DB = {
       ...db,
       prepare: (sql: string) => {
-        if (sql.startsWith('UPDATE profile')) throw new Error('D1 failed')
+        if (sql.startsWith('UPDATE persona')) throw new Error('D1 failed')
         return db.prepare(sql)
       },
       batch: db.batch.bind(db),
@@ -236,7 +236,7 @@ describe('profiles', () => {
       call('/me/icon', { method: 'PUT', user: 'owner', body: jpeg }),
     ])
     const row = sqlite.db
-      .prepare(`SELECT icon_key FROM profile WHERE user_id = 'owner'`)
+      .prepare(`SELECT icon_key FROM persona WHERE id = 'owner'`)
       .get() as { icon_key: string }
     expect([...objects.keys()]).toEqual([row.icon_key])
   })
@@ -256,5 +256,84 @@ describe('profiles', () => {
         .status,
     ).toBe(413)
     expect(objects.size).toBe(0)
+  })
+})
+
+describe('personas', () => {
+  it('gives each user a first persona with their own ID', () => {
+    expect(
+      sqlite.db
+        .prepare(
+          `SELECT id, user_id, name, bio, visibility FROM persona
+          ORDER BY id`,
+        )
+        .all(),
+    ).toEqual([
+      {
+        id: 'friend',
+        user_id: 'friend',
+        name: 'Friend',
+        bio: '',
+        visibility: 1,
+      },
+      { id: 'owner', user_id: 'owner', name: 'Owner', bio: '', visibility: 1 },
+    ])
+  })
+
+  it('takes what the API before personas writes meanwhile', () => {
+    // As the API deployed before migration 0044 writes, until the new one
+    // is deployed.
+    sqlite.db.prepare(`UPDATE user SET name = '旧' WHERE id = 'owner'`).run()
+    sqlite.db
+      .prepare(
+        `INSERT INTO profile (user_id, bio, icon_key, icon_type, icon_version,
+          updated_at) VALUES ('owner', 'old bio', 'icons/owner/a', 'image/png',
+          1, 5)`,
+      )
+      .run()
+    sqlite.db
+      .prepare(
+        `UPDATE profile SET bio = 'newer', icon_version = 2
+        WHERE user_id = 'owner'`,
+      )
+      .run()
+    expect(
+      sqlite.db
+        .prepare(
+          `SELECT name, bio, icon_key, icon_version FROM persona
+          WHERE id = 'owner'`,
+        )
+        .get(),
+    ).toEqual({
+      name: '旧',
+      bio: 'newer',
+      icon_key: 'icons/owner/a',
+      icon_version: 2,
+    })
+  })
+
+  it('shows the persona, and saves the name to the sign-in too', async () => {
+    expect(
+      (
+        await call('/me', {
+          method: 'PUT',
+          user: 'owner',
+          json: { name: '顔の名前', bio: 'よろしく' },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      sqlite.db
+        .prepare(
+          `SELECT p.name, p.bio, u.name AS user_name FROM persona p
+          JOIN user u ON u.id = p.user_id WHERE p.id = 'owner'`,
+        )
+        .get(),
+    ).toEqual({ name: '顔の名前', bio: 'よろしく', user_name: '顔の名前' })
+    // Deleting the user deletes their personas.
+    sqlite.db.prepare(`DELETE FROM user WHERE id = 'friend'`).run()
+    expect(sqlite.db.prepare(`SELECT id FROM persona`).all()).toEqual([
+      { id: 'owner' },
+    ])
   })
 })

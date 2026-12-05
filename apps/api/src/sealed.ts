@@ -183,7 +183,7 @@ audiencesApp.openapi(
       c.env.DB.prepare(
         `SELECT a.id, a.owner_id, u.name AS owner_name, a.version,
           a.write_epoch, a.readable_epochs, a.statement, a.signature
-        FROM audience a JOIN user u ON u.id = a.owner_id
+        FROM audience a JOIN persona u ON u.id = a.owner_id
         WHERE a.owner_id = ?1 OR a.id IN
           (SELECT audience_id FROM audience_member WHERE member_id = ?1)
         ORDER BY a.created_at`,

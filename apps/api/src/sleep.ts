@@ -1,4 +1,5 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import type { Context } from 'hono'
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
 
@@ -42,7 +43,7 @@ const error = {
   description: 'Request failed',
   content: { 'application/json': { schema: z.object({ error: z.string() }) } },
 }
-const errors = { 400: error, 401: error, 404: error, 409: error }
+const errors = { 400: error, 401: error, 404: error, 409: error, 410: error }
 const record = {
   description: 'Sleep record',
   content: { 'application/json': { schema: output } },
@@ -70,10 +71,8 @@ async function exists(db: D1Database, id: string, userId: string) {
     .first()
   return row !== null
 }
-export const sleepApp = new OpenAPIHono<{
-  Bindings: AuthBindings
-  Variables: { userId: string }
-}>({
+type SleepEnv = { Bindings: AuthBindings; Variables: { userId: string } }
+export const sleepApp = new OpenAPIHono<SleepEnv>({
   defaultHook: (result, c) => {
     if (!result.success) return c.json({ error: 'Invalid request' }, 400)
   },
@@ -91,6 +90,137 @@ sleepApp.use('*', async (c, next) => {
   c.set('userId', session.user.id)
   await next()
 })
+
+async function sealedState(db: D1Database, userId: string) {
+  // `all` and the column's type, so a missing row is told apart for sure.
+  const rows = await db
+    .prepare('SELECT audience_id FROM sleep_sealed WHERE user_id = ?')
+    .bind(userId)
+    .all<{ audience_id: string }>()
+  const row = rows.results.find((r) => typeof r.audience_id === 'string')
+  return row ? { audienceId: row.audience_id } : undefined
+}
+
+/**
+ * Once the records are encrypted (docs/e2ee-design.md stage 6), a page left
+ * open from before must not read or change the plaintext ones: 410. The
+ * settings and the move's own record stay.
+ */
+async function refuseSealed(c: Context<SleepEnv>) {
+  return (await sealedState(c.env.DB, c.get('userId')))
+    ? c.json({ error: 'The sleep records are encrypted now' }, 410)
+    : undefined
+}
+
+/**
+ * What the move read: the number of records and the latest change. A
+ * record added, changed or removed meanwhile changes one of the two (a
+ * change always raises `updated_at`; see PATCH).
+ */
+async function recordsState(db: D1Database, userId: string) {
+  const row = await db
+    .prepare(
+      'SELECT COUNT(*) AS count, COALESCE(MAX(updated_at), 0) AS latest FROM sleep_record WHERE user_id = ?',
+    )
+    .bind(userId)
+    .first<{ count: number; latest: number }>()
+  return { count: row?.count ?? 0, latest: row?.latest ?? 0 }
+}
+
+const audienceIdSchema = z
+  .string()
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+
+// Before `/{id}`, which would take `sealed` for an id.
+sleepApp.openapi(
+  createRoute({
+    method: 'get',
+    path: '/sealed',
+    responses: {
+      200: {
+        description: 'Whether the sleep records are encrypted now',
+        content: {
+          'application/json': {
+            schema: z.object({
+              sealed: z.boolean(),
+              /** The audience the records went to, once sealed. */
+              audienceId: z.string().nullable(),
+              /** What the move reads now, to send back (POST). */
+              count: z.number(),
+              latest: z.number(),
+            }),
+          },
+        },
+      },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const userId = c.get('userId')
+    const [sealed, state] = await Promise.all([
+      sealedState(c.env.DB, userId),
+      recordsState(c.env.DB, userId),
+    ])
+    c.header('Cache-Control', 'no-store')
+    return c.json(
+      { sealed: !!sealed, audienceId: sealed?.audienceId ?? null, ...state },
+      200,
+    )
+  },
+)
+sleepApp.openapi(
+  createRoute({
+    method: 'post',
+    path: '/sealed',
+    request: {
+      body: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: z
+              .object({
+                audienceId: audienceIdSchema,
+                /** GET /sealed's `count` and `latest`, read before the move. */
+                count: z.number().int().min(0),
+                latest: z.number().int().min(0),
+              })
+              .strict(),
+          },
+        },
+      },
+    },
+    responses: {
+      204: {
+        description:
+          'The records are encrypted now: the plaintext records API refuses this user from here on',
+      },
+      ...errors,
+    },
+  }),
+  async (c) => {
+    const userId = c.get('userId')
+    // The move names the user it was prepared for (as in keys.ts).
+    if (c.req.header('X-Expected-User') !== userId)
+      return c.json({ error: 'Invalid request' }, 400)
+    const { audienceId, count, latest } = c.req.valid('json')
+    // Only over the records the move read: one added or changed meanwhile
+    // (another tab, another device) must not be left behind in plaintext.
+    await c.env.DB.prepare(
+      `INSERT INTO sleep_sealed (user_id, audience_id, sealed_at)
+       SELECT ?1, ?2, ?3 WHERE
+         (SELECT COUNT(*) FROM sleep_record WHERE user_id = ?1) = ?4
+         AND (SELECT COALESCE(MAX(updated_at), 0) FROM sleep_record
+           WHERE user_id = ?1) = ?5
+       ON CONFLICT(user_id) DO NOTHING`,
+    )
+      .bind(userId, audienceId, Date.now(), count, latest)
+      .run()
+    const sealed = await sealedState(c.env.DB, userId)
+    if (sealed?.audienceId !== audienceId)
+      return c.json({ error: 'The records changed; move them again' }, 409)
+    return c.body(null, 204)
+  },
+)
 const settingsSchema = z.object({
   /** The local hour a sleep day begins: 5 means 05:00 to 04:59. */
   dayStartHour: z.number().int().min(0).max(23),
@@ -176,6 +306,8 @@ sleepApp.openapi(
     },
   }),
   async (c) => {
+    const gone = await refuseSealed(c)
+    if (gone) return gone
     const { limit, offset } = c.req.valid('query')
     const rows = await c.env.DB.prepare(
       'SELECT * FROM sleep_record WHERE user_id = ? ORDER BY COALESCE(woke_at, slept_at) DESC, created_at DESC, id DESC LIMIT ? OFFSET ?',
@@ -198,6 +330,8 @@ sleepApp.openapi(
     responses: { 201: record, ...errors },
   }),
   async (c) => {
+    const gone = await refuseSealed(c)
+    if (gone) return gone
     const data = c.req.valid('json'),
       id = crypto.randomUUID(),
       now = Date.now()
@@ -249,6 +383,8 @@ sleepApp.openapi(
     responses: { 200: wakeBody, 201: wakeBody, ...errors },
   }),
   async (c) => {
+    const gone = await refuseSealed(c)
+    if (gone) return gone
     const { wokeAt } = c.req.valid('json'),
       userId = c.get('userId'),
       now = Date.now(),
@@ -311,6 +447,8 @@ sleepApp.openapi(
     responses: { 200: record, ...errors },
   }),
   async (c) => {
+    const gone = await refuseSealed(c)
+    if (gone) return gone
     const { nightId, wakeId } = c.req.valid('json'),
       userId = c.get('userId')
     const rows = await c.env.DB.prepare(
@@ -388,6 +526,8 @@ sleepApp.openapi(
     responses: { 200: record, ...errors },
   }),
   async (c) => {
+    const gone = await refuseSealed(c)
+    if (gone) return gone
     const row = await c.env.DB.prepare(
       'SELECT * FROM sleep_record WHERE id = ? AND user_id = ?',
     )
@@ -410,6 +550,8 @@ sleepApp.openapi(
     responses: { 200: record, ...errors },
   }),
   async (c) => {
+    const gone = await refuseSealed(c)
+    if (gone) return gone
     const data = c.req.valid('json'),
       id = c.req.valid('param').id,
       userId = c.get('userId')
@@ -450,6 +592,8 @@ sleepApp.openapi(
     responses: { 204: { description: 'Deleted' }, ...errors },
   }),
   async (c) => {
+    const gone = await refuseSealed(c)
+    if (gone) return gone
     const id = c.req.valid('param').id,
       userId = c.get('userId'),
       given = c.req.valid('query').expectedUpdatedAt,

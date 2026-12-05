@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
+  SLEEP_OPEN_TIMEOUT_MS,
+  SleepLocked,
   averageClock,
   morning,
+  setSleepRoute,
+  sleepRequest,
   nightsOf,
   oneNight,
   recordedSince,
@@ -118,5 +122,40 @@ describe('the sleep day', () => {
     expect(
       averageClock([at('2026-12-03T11:30:00'), at('2026-12-03T12:30:00')]),
     ).toBe(720)
+  })
+})
+
+describe('where the records requests go', () => {
+  it('fails a request when the records never open', async () => {
+    vi.useFakeTimers()
+    try {
+      setSleepRoute(new Promise<never>(() => undefined))
+      const request = sleepRequest('?limit=20')
+      const settled = expect(request).rejects.toThrow('開けませんでした')
+      await vi.advanceTimersByTimeAsync(SLEEP_OPEN_TIMEOUT_MS)
+      await settled
+    } finally {
+      vi.useRealTimers()
+      setSleepRoute({ kind: 'server' })
+    }
+  })
+
+  it('refuses at once while the keys are closed, and answers sealed requests in the tab', async () => {
+    try {
+      setSleepRoute({ kind: 'locked' })
+      await expect(sleepRequest('')).rejects.toBeInstanceOf(SleepLocked)
+      setSleepRoute({
+        kind: 'sealed',
+        request: async (method, path) => ({
+          status: 200,
+          json: { method, path },
+        }),
+      })
+      expect(
+        await sleepRequest('/wake', { method: 'POST', body: '{}' }),
+      ).toEqual({ method: 'POST', path: '/wake' })
+    } finally {
+      setSleepRoute({ kind: 'server' })
+    }
   })
 })

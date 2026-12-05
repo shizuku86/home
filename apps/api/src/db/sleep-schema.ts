@@ -55,3 +55,16 @@ export const sleepSetting = sqliteTable(
     ),
   ],
 )
+
+/**
+ * Users whose sleep records moved to encrypted storage (docs/e2ee-design.md
+ * stage 6): the plaintext records API refuses them from then on.
+ */
+export const sleepSealed = sqliteTable('sleep_sealed', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  /** The audience the records went to, should the vault not say (yet). */
+  audienceId: text('audience_id').notNull(),
+  sealedAt: integer('sealed_at').notNull(),
+})

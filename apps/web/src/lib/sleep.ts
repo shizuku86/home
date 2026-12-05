@@ -29,10 +29,129 @@ export const defaultSleepSettings: SleepSettings = {
   bedtimeLock: false,
 }
 
+/** Where the records are read and written (docs/e2ee-design.md stage 6). */
+export type SleepRoute =
+  /** The plaintext records API (before the move, or signed out). */
+  | { kind: 'server' }
+  /** The encrypted records, answered in this tab. */
+  | {
+      kind: 'sealed'
+      request: (
+        method: string,
+        path: string,
+        body?: unknown,
+      ) => Promise<{ status: number; json?: unknown }>
+    }
+  /** Encrypted, and the keys are closed in this tab. */
+  | { kind: 'locked' }
+
+let route: Promise<SleepRoute> = Promise.resolve({ kind: 'server' })
+/** The route as last set; undefined while it is not known. */
+let shown: SleepRoute | undefined = { kind: 'server' }
+const routeListeners = new Set<() => void>()
+
+/**
+ * Set by the SealedSleepProvider: where the records requests go. A route
+ * not known yet (a promise) holds the requests until it is.
+ */
+export function setSleepRoute(next: SleepRoute | Promise<SleepRoute>) {
+  route = Promise.resolve(next)
+  const known = next instanceof Promise ? undefined : next
+  const same =
+    known?.kind === shown?.kind &&
+    (known?.kind !== 'sealed' ||
+      shown?.kind !== 'sealed' ||
+      known.request === shown.request)
+  shown = known
+  // Set while the provider renders: the pages hear of it right after.
+  if (!same)
+    queueMicrotask(() => {
+      for (const listener of routeListeners) listener()
+    })
+}
+
+/**
+ * Where the records are now ('opening' while not known), so a page reads
+ * them again when they move or the keys open.
+ */
+export function useSleepRoute(): SleepRoute['kind'] | 'opening' {
+  const [, rerender] = useState(0)
+  useEffect(() => {
+    const listener = () => rerender((n) => n + 1)
+    routeListeners.add(listener)
+    return () => {
+      routeListeners.delete(listener)
+    }
+  }, [])
+  return shown?.kind ?? 'opening'
+}
+
+/** The keys are closed: the records cannot be read in this tab. */
+export class SleepLocked extends Error {
+  constructor() {
+    super('パスワードを入力すると、睡眠の記録を表示できます。')
+  }
+}
+
+function failure(status: number) {
+  return new Error(
+    status === 401
+      ? '再度ログインしてください。'
+      : status === 400
+        ? '少なくとも一方の日時を入力し、両方ある場合は起床を就寝より後にしてください。'
+        : status === 404
+          ? '記録が見つかりません。一覧を更新してください。'
+          : status === 409
+            ? '別の画面で記録が変わりました。一覧を更新してください。'
+            : status === 410
+              ? 'ページを再読み込みしてください。'
+              : '通信に失敗しました。もう一度お試しください。',
+  )
+}
+
+/** How long a request waits for the records to open before failing. */
+export const SLEEP_OPEN_TIMEOUT_MS = 20_000
+
+/** The route, or a failure once it has not come for a while. */
+async function routeInTime(): Promise<SleepRoute> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      route,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(
+              new Error(
+                '睡眠の記録を開けませんでした。ページを再読み込みしてください。',
+              ),
+            ),
+          SLEEP_OPEN_TIMEOUT_MS,
+        )
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export async function sleepRequest<T>(
   path: string,
   options?: RequestInit,
 ): Promise<T> {
+  // The settings stay on the server; the records go where they are.
+  const records = !/^\/(settings|sealed)(\?|$)/.test(path)
+  const target = records ? await routeInTime() : ({ kind: 'server' } as const)
+  if (target.kind === 'locked') throw new SleepLocked()
+  if (target.kind === 'sealed') {
+    const result = await target.request(
+      options?.method ?? 'GET',
+      path,
+      typeof options?.body === 'string' ? JSON.parse(options.body) : undefined,
+    )
+    if (result.status >= 300) throw failure(result.status)
+    return result.json as T
+  }
   const response = await fetch(`${apiOrigin}/api/v1/sleep${path}`, {
     ...options,
     credentials: 'include',
@@ -42,18 +161,7 @@ export async function sleepRequest<T>(
       ...(options?.headers as Record<string, string> | undefined),
     },
   })
-  if (!response.ok)
-    throw new Error(
-      response.status === 401
-        ? '再度ログインしてください。'
-        : response.status === 400
-          ? '少なくとも一方の日時を入力し、両方ある場合は起床を就寝より後にしてください。'
-          : response.status === 404
-            ? '記録が見つかりません。一覧を更新してください。'
-            : response.status === 409
-              ? '別の画面で記録が変わりました。一覧を更新してください。'
-              : '通信に失敗しました。もう一度お試しください。',
-    )
+  if (!response.ok) throw failure(response.status)
   return (response.status === 204 ? undefined : await response.json()) as T
 }
 

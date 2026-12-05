@@ -73,6 +73,7 @@ const state = async (user = 'owner') =>
     audienceId: string | null
     count: number
     latest: number
+    revision: number
   }>()
 
 it('moves only over the records read, then refuses the plaintext records', async () => {
@@ -97,6 +98,7 @@ it('moves only over the records read, then refuses the plaintext records', async
     audienceId: AUDIENCE,
     count: before.count,
     latest: before.latest,
+    revision: before.revision,
   })
   expect(raced.status).toBe(409)
   expect((await state()).sealed).toBe(false)
@@ -106,9 +108,16 @@ it('moves only over the records read, then refuses the plaintext records', async
     audienceId: AUDIENCE,
     count: now.count,
     latest: now.latest,
+    revision: now.revision,
   })
   expect(moved.status).toBe(204)
   expect(await state()).toMatchObject({ sealed: true, audienceId: AUDIENCE })
+  // The plaintext records are gone with the move.
+  expect(
+    sqlite.db
+      .prepare(`SELECT COUNT(*) AS n FROM sleep_record WHERE user_id = 'owner'`)
+      .get(),
+  ).toEqual({ n: 0 })
 
   for (const [path, method, body] of [
     ['', 'GET'],
@@ -127,8 +136,8 @@ it('moves only over the records read, then refuses the plaintext records', async
 })
 
 it('records the move only for the user it was prepared for, once', async () => {
-  const { count, latest } = await state()
-  const body = { audienceId: AUDIENCE, count, latest }
+  const { count, latest, revision } = await state()
+  const body = { audienceId: AUDIENCE, count, latest, revision }
   expect(
     (await call('/sealed', 'POST', body, { expectedUser: null })).status,
   ).toBe(400)
@@ -250,4 +259,47 @@ it('moves the records into encrypted storage and serves them from there', async 
     .all() as { ciphertext: string }[]
   expect(stored.length).toBe(2)
   for (const row of stored) expect(row.ciphertext).not.toContain('2026')
+})
+
+it('notices a change made within the same millisecond, and deletes nothing', async () => {
+  vi.useFakeTimers({
+    now: Date.parse('2026-12-06T00:00:00Z'),
+    toFake: ['Date'],
+  })
+  try {
+    const first = await (
+      await call('', 'POST', { sleptAt: '2026-12-01T23:00:00+09:00' })
+    ).json<{ id: string }>()
+    await call('', 'POST', { sleptAt: '2026-12-02T23:00:00+09:00' })
+    const read = await state()
+    // The older record changes without its time moving (a change made
+    // by hand, or within the same millisecond): the revision still rises.
+    sqlite.db
+      .prepare(
+        `UPDATE sleep_record SET slept_at = '2026-12-01T13:00:00.000Z' WHERE id = ?`,
+      )
+      .run(first.id)
+    const after = await state()
+    expect(after).toMatchObject({ count: read.count, latest: read.latest })
+    expect(after.revision).toBeGreaterThan(read.revision)
+    expect(
+      (
+        await call('/sealed', 'POST', {
+          audienceId: AUDIENCE,
+          count: read.count,
+          latest: read.latest,
+          revision: read.revision,
+        })
+      ).status,
+    ).toBe(409)
+    expect(
+      sqlite.db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM sleep_record WHERE user_id = 'owner'`,
+        )
+        .get(),
+    ).toEqual({ n: 2 })
+  } finally {
+    vi.useRealTimers()
+  }
 })

@@ -5,14 +5,16 @@ import type { SleepStore, SleepView, StoredSleep } from './sealed-sleep'
 // stage 6, as 9.2 for the library): every record encrypted here and sent
 // under its own ID, read back and compared, and only then the switch, over
 // exactly the records read. It runs by itself once the keys are open: the
-// records are small and nothing is asked of the user. The plaintext rows
-// stay on the server until the user agrees to delete them.
+// records are small and nothing is asked of the user. The server deletes
+// the plaintext rows as it records the move.
 
 export interface SleepMoveState {
   sealed: boolean
   audienceId: string | null
   count: number
   latest: number
+  /** Raised by every change to the records (see the API). */
+  revision: number
 }
 
 export interface SleepMoveDeps {
@@ -31,6 +33,7 @@ export interface SleepMoveDeps {
     audienceId: string
     count: number
     latest: number
+    revision: number
   }) => Promise<boolean>
 }
 
@@ -128,6 +131,7 @@ export async function moveSleep(deps: SleepMoveDeps): Promise<string> {
     audienceId,
     count: before.count,
     latest: before.latest,
+    revision: before.revision,
   })
   if (!marked) throw new SleepMoveConflict()
   return audienceId

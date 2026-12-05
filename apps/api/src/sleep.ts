@@ -2,6 +2,7 @@ import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
+import { purgePlainSleep } from './plaintext-purge'
 
 const absoluteTime = z.iso
   .datetime({ offset: true })
@@ -113,18 +114,26 @@ async function refuseSealed(c: Context<SleepEnv>) {
 }
 
 /**
- * What the move read: the number of records and the latest change. A
- * record added, changed or removed meanwhile changes one of the two (a
- * change always raises `updated_at`; see PATCH).
+ * What the move read: the number of records, the latest change, and the
+ * revision, which every change to the records raises in its own
+ * transaction (migration 0041): a record added, changed or removed
+ * meanwhile, even within the same millisecond, changes it.
  */
 async function recordsState(db: D1Database, userId: string) {
   const row = await db
     .prepare(
-      'SELECT COUNT(*) AS count, COALESCE(MAX(updated_at), 0) AS latest FROM sleep_record WHERE user_id = ?',
+      `SELECT COUNT(*) AS count, COALESCE(MAX(updated_at), 0) AS latest,
+         COALESCE((SELECT revision FROM sleep_revision WHERE user_id = ?1), 0)
+           AS revision
+       FROM sleep_record WHERE user_id = ?1`,
     )
     .bind(userId)
-    .first<{ count: number; latest: number }>()
-  return { count: row?.count ?? 0, latest: row?.latest ?? 0 }
+    .first<{ count: number; latest: number; revision: number }>()
+  return {
+    count: row?.count ?? 0,
+    latest: row?.latest ?? 0,
+    revision: row?.revision ?? 0,
+  }
 }
 
 const audienceIdSchema = z
@@ -148,6 +157,7 @@ sleepApp.openapi(
               /** What the move reads now, to send back (POST). */
               count: z.number(),
               latest: z.number(),
+              revision: z.number(),
             }),
           },
         },
@@ -183,6 +193,9 @@ sleepApp.openapi(
                 /** GET /sealed's `count` and `latest`, read before the move. */
                 count: z.number().int().min(0),
                 latest: z.number().int().min(0),
+                /** GET /sealed's `revision`: the move records itself only
+                 * if no change was made since. */
+                revision: z.number().int().min(0),
               })
               .strict(),
           },
@@ -202,19 +215,23 @@ sleepApp.openapi(
     // The move names the user it was prepared for (as in keys.ts).
     if (c.req.header('X-Expected-User') !== userId)
       return c.json({ error: 'Invalid request' }, 400)
-    const { audienceId, count, latest } = c.req.valid('json')
+    const { audienceId, count, latest, revision } = c.req.valid('json')
     // Only over the records the move read: one added or changed meanwhile
     // (another tab, another device) must not be left behind in plaintext.
-    await c.env.DB.prepare(
-      `INSERT INTO sleep_sealed (user_id, audience_id, sealed_at)
+    // The plaintext records go in the same batch, once the move is recorded.
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT INTO sleep_sealed (user_id, audience_id, sealed_at)
        SELECT ?1, ?2, ?3 WHERE
          (SELECT COUNT(*) FROM sleep_record WHERE user_id = ?1) = ?4
          AND (SELECT COALESCE(MAX(updated_at), 0) FROM sleep_record
            WHERE user_id = ?1) = ?5
+         AND COALESCE((SELECT revision FROM sleep_revision
+           WHERE user_id = ?1), 0) = ?6
        ON CONFLICT(user_id) DO NOTHING`,
-    )
-      .bind(userId, audienceId, Date.now(), count, latest)
-      .run()
+      ).bind(userId, audienceId, Date.now(), count, latest, revision),
+      ...purgePlainSleep(c.env.DB, userId, audienceId),
+    ])
     const sealed = await sealedState(c.env.DB, userId)
     if (sealed?.audienceId !== audienceId)
       return c.json({ error: 'The records changed; move them again' }, 409)

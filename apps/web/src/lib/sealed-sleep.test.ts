@@ -276,6 +276,7 @@ describe('moving the plaintext records', () => {
       audienceId: null,
       count: records.length,
       latest: 5,
+      revision: 7,
     }),
     page: async (offset: number) => records.slice(offset, offset + 100),
     audience: async () => 'a',
@@ -289,7 +290,9 @@ describe('moving the plaintext records', () => {
     const memory = memoryStore()
     const marked: unknown[] = []
     expect(await moveSleep(deps(memory, plain, marked))).toBe('a')
-    expect(marked).toEqual([{ audienceId: 'a', count: 2, latest: 5 }])
+    expect(marked).toEqual([
+      { audienceId: 'a', count: 2, latest: 5, revision: 7 },
+    ])
     const { send } = sleepOver(memory)
     expect(views((await send('GET', '')).json)).toEqual([plain[1], plain[0]])
   })
@@ -317,6 +320,7 @@ describe('moving the plaintext records', () => {
           audienceId: null,
           count: 3,
           latest: 5,
+          revision: 7,
         }),
       }),
     ).rejects.toBeInstanceOf(SleepMoveConflict)
@@ -333,6 +337,7 @@ describe('moving the plaintext records', () => {
           audienceId: 'b',
           count: 0,
           latest: 0,
+          revision: 0,
         }),
       }),
     ).toBe('b')

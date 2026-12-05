@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as AuthModule from './auth'
@@ -27,9 +30,10 @@ vi.mock('./auth', async (importOriginal) => {
 })
 
 let env: Record<string, unknown>
+let sqlite: ReturnType<typeof sqliteD1>
 
 beforeEach(() => {
-  const sqlite = sqliteD1()
+  sqlite = sqliteD1()
   for (const id of ['owner', 'other'])
     sqlite.db
       .prepare(`INSERT INTO user (id, name, email) VALUES (?, ?, ?)`)
@@ -139,5 +143,89 @@ describe('a library moved to encrypted storage', () => {
       title: '本',
     })
     expect((await call('/catalog?isbn=1')).status).toBe(400)
+  })
+})
+
+describe('the plaintext library of a user whose books moved', () => {
+  const tables = [
+    'book',
+    'book_author',
+    'book_copy',
+    'book_tag',
+    'book_tag_assignment',
+    'book_series',
+    'library_location',
+  ]
+  const rows = (user: string) =>
+    Object.fromEntries(
+      tables.map((table) => [
+        table,
+        (
+          sqlite.db
+            .prepare(
+              table === 'book_author' ||
+                table === 'book_copy' ||
+                table === 'book_tag_assignment'
+                ? `SELECT COUNT(*) AS n FROM ${table}
+                   WHERE book_id IN (SELECT id FROM book WHERE user_id = ?)`
+                : `SELECT COUNT(*) AS n FROM ${table} WHERE user_id = ?`,
+            )
+            .get(user) as { n: number }
+        ).n,
+      ]),
+    )
+  const fill = async (user: string) => {
+    sqlite.db
+      .prepare(
+        `INSERT INTO library_location (id, user_id, name, created_at, updated_at)
+         VALUES (?, ?, '本棚', 0, 0)`,
+      )
+      .run(`shelf-${user}`, user)
+    const response = await call('', user, 'POST', {
+      isbn: '9784088820453',
+      title: '本',
+      seriesName: 'シリーズ',
+      tags: ['漫画'],
+      authors: [{ name: '著者' }],
+      copies: [{ locationId: `shelf-${user}` }],
+    })
+    expect(response.status).toBe(201)
+  }
+  const none = Object.fromEntries(tables.map((table) => [table, 0]))
+
+  it('is deleted when the move is recorded, and only then', async () => {
+    await fill('owner')
+    await fill('other')
+    // A move that missed a change is refused, and deletes nothing.
+    expect((await seal(0)).status).toBe(409)
+    expect(rows('owner')).not.toEqual(none)
+    expect((await seal((await state()).revision)).status).toBe(204)
+    expect(rows('owner')).toEqual(none)
+    // Another user's library stays.
+    expect(Object.values(rows('other')).every((n) => n > 0)).toBe(true)
+  })
+
+  it('is deleted by the migration for moves recorded before', async () => {
+    await fill('owner')
+    await fill('other')
+    sqlite.db
+      .prepare(
+        `INSERT INTO library_sealed (user_id, audience_id, sealed_at)
+         VALUES ('owner', ?, 0)`,
+      )
+      .run(AUDIENCE)
+    sqlite.db.exec(
+      readFileSync(
+        join(
+          import.meta.dirname,
+          '..',
+          'migrations',
+          '0040_purge_moved_plaintext.sql',
+        ),
+        'utf8',
+      ),
+    )
+    expect(rows('owner')).toEqual(none)
+    expect(Object.values(rows('other')).every((n) => n > 0)).toBe(true)
   })
 })

@@ -109,6 +109,12 @@ it('moves only over the records read, then refuses the plaintext records', async
   })
   expect(moved.status).toBe(204)
   expect(await state()).toMatchObject({ sealed: true, audienceId: AUDIENCE })
+  // The plaintext records are gone with the move.
+  expect(
+    sqlite.db
+      .prepare(`SELECT COUNT(*) AS n FROM sleep_record WHERE user_id = 'owner'`)
+      .get(),
+  ).toEqual({ n: 0 })
 
   for (const [path, method, body] of [
     ['', 'GET'],

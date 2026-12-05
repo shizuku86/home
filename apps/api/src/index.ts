@@ -20,6 +20,7 @@ import { loginSchemeApp } from './login-scheme'
 import { photosApp } from './record-photos'
 import { profilesApp } from './profiles'
 import type { PhotoBindings } from './record-photos'
+import { blobsApp, foodSealedApp } from './food-sealed'
 
 type Bindings = PhotoBindings
 
@@ -84,6 +85,8 @@ app.route('/api/v1/invites', invitesApp)
 app.route('/api/v1/follows', followsApp)
 app.route('/api/v1/audiences', audiencesApp)
 app.route('/api/v1/sealed-items', sealedItemsApp)
+app.route('/api/v1/food/sealed', foodSealedApp)
+app.route('/api/v1/blobs', blobsApp)
 app.route('/api/v1/meals', mealsApp)
 app.route('/api/v1/cooking', cookingApp)
 app.route('/api/v1/photos', photosApp)

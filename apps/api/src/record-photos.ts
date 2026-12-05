@@ -3,6 +3,7 @@ import type { Context, Next } from 'hono'
 
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
+import { foodSealedState } from './food-sealed'
 import { trustedOrigins } from './origins'
 
 /**
@@ -103,6 +104,10 @@ export function recordPhotoRoutes(
 
   app.post('/:id/photos', async (c) => {
     const userId = c.get('userId')
+    // Moved to encrypted storage: a page left open from before must not
+    // change the plaintext photos.
+    if (await foodSealedState(c.env.DB, userId))
+      return c.json({ error: 'The records are encrypted now' }, 410)
     const recordId = c.req.param('id')
     const record = await c.env.DB.prepare(
       `SELECT id FROM ${table} WHERE id = ? AND user_id = ?`,
@@ -173,6 +178,10 @@ export function recordPhotoRoutes(
 
   app.delete('/:id/photos/:photoId', async (c) => {
     const userId = c.get('userId')
+    // Moved to encrypted storage: a page left open from before must not
+    // change the plaintext photos.
+    if (await foodSealedState(c.env.DB, userId))
+      return c.json({ error: 'The records are encrypted now' }, 410)
     const row = await c.env.DB.prepare(
       `SELECT object_key FROM record_photo
        WHERE id = ? AND user_id = ? AND record_kind = ? AND record_id = ?`,

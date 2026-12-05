@@ -113,19 +113,22 @@ for (const kind of ['meals', 'cooking'])
         (await request(kind, 'POST', '', { ...input, userId: 'attacker' }, db))
           .status,
       ).toBe(201)
-      expect(db.statement.bind.mock.calls[0]).toContain('owner')
-      expect(db.statement.bind.mock.calls[0]).not.toContain('attacker')
+      // [0] asks whether the records moved; [1] is the INSERT.
+      expect(db.statement.bind.mock.calls[1]).toContain('owner')
+      expect(db.statement.bind.mock.calls[1]).not.toContain('attacker')
     })
     it('scopes reads and partial updates to the owner', async () => {
       const db = database()
       expect(
         (await request(kind, 'PATCH', '/record', { amount: 200 }, db)).status,
       ).toBe(200)
-      expect(db.prepare.mock.calls[0][0]).toContain(
+      // The first statement asks whether the records moved (food-sealed.ts).
+      expect(db.prepare.mock.calls[0][0]).toContain('FROM food_sealed')
+      expect(db.prepare.mock.calls[1][0]).toContain(
         'WHERE id = ? AND user_id = ?',
       )
-      expect(db.prepare.mock.calls[0][0]).not.toContain('recipe =')
-      expect(db.statement.bind.mock.calls[0].slice(-2)).toEqual([
+      expect(db.prepare.mock.calls[1][0]).not.toContain('recipe =')
+      expect(db.statement.bind.mock.calls[1].slice(-2)).toEqual([
         'record',
         'owner',
       ])

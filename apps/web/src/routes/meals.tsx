@@ -4,7 +4,15 @@ import { ImagePlus } from 'lucide-react'
 import { Loading, PageLoading } from '#/components/loading'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import { apiOrigin, authClient } from '#/lib/auth-client'
+import { KeyUnlock } from '#/components/key-forms'
+import { authClient } from '#/lib/auth-client'
+import {
+  foodAddPhoto,
+  foodPhotoUrl,
+  foodRemovePhoto,
+  foodRequest,
+  useFoodRoute,
+} from '#/lib/food'
 import { photosPerRecord, shrinkPhoto } from '#/lib/photo'
 
 export const Route = createFileRoute('/meals')({ component: Meals })
@@ -35,31 +43,19 @@ interface PhotoChanges {
 type Kind = 'meals' | 'cooking'
 const yen = (value: number) =>
   `${value.toLocaleString('ja-JP', { maximumFractionDigits: 2 })}円`
-async function request(
+/** The records API, wherever the records are (see lib/food.ts). */
+function request(
   kind: Kind,
   path: string,
-  options?: RequestInit,
+  options?: { method?: string; body?: string; signal?: AbortSignal },
 ): Promise<FoodRecord[]> {
-  const response = await fetch(`${apiOrigin}/api/v1/${kind}${path}`, {
-    ...options,
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json' },
-  })
-  if (!response.ok)
-    throw new Error(
-      response.status === 401
-        ? '再度ログインしてください。'
-        : response.status === 400
-          ? '入力内容を確認してください。'
-          : response.status === 404
-            ? '記録が見つかりません。一覧を更新してください。'
-            : '通信に失敗しました。もう一度お試しください。',
-    )
-  return response.json()
+  return foodRequest<FoodRecord[]>(kind, path, options)
 }
 function Meals() {
   const session = authClient.useSession()
   const userId = session.data?.user.id
+  // Where the records are: read again when they move or the keys open.
+  const where = useFoodRoute()
   const [kind, setKind] = useState<Kind>('meals')
   const [records, setRecords] = useState<FoodRecord[]>([])
   const [offset, setOffset] = useState(0)
@@ -76,7 +72,7 @@ function Meals() {
   useEffect(() => {
     setRecords([])
     setEditor(null)
-    if (!userId) return
+    if (!userId || where === 'opening' || where === 'locked') return
     const controller = new AbortController()
     setLoading(true)
     setError('')
@@ -94,7 +90,7 @@ function Meals() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [userId, kind, offset, revision])
+  }, [userId, kind, offset, revision, where])
   if (session.isPending) return <PageLoading label="確認中…" />
   if (!session.data)
     return (
@@ -103,6 +99,14 @@ function Meals() {
         <Button asChild className="mt-6">
           <Link to="/login">ログインへ</Link>
         </Button>
+      </main>
+    )
+  if (where === 'opening') return <PageLoading label="記録を開いています…" />
+  if (where === 'locked')
+    return (
+      <main className="mx-auto max-w-xl px-6 py-16">
+        <h1 className="text-2xl font-semibold">食事・自炊記録</h1>
+        <KeyUnlock />
       </main>
     )
   const cooking = kind === 'cooking'
@@ -123,26 +127,21 @@ function Meals() {
       // a failed photo never registers the record a second time.
       setEditor((current) => current && { ...current, record: saved })
       // The record first, then its photos: a photo needs the record's id.
-      const base = `${apiOrigin}/api/v1/${kind}/${encodeURIComponent(saved.id)}/photos`
       const unsent =
         '記録は保存しました。写真の一部を反映できませんでした。もう一度「保存」を押すと、残りを反映します。'
       for (const item of photos.removed) {
-        const response = await fetch(`${base}/${encodeURIComponent(item.id)}`, {
-          method: 'DELETE',
-          credentials: 'include',
+        await foodRemovePhoto(kind, saved.id, item.id).catch(() => {
+          throw new Error(unsent)
         })
-        if (!response.ok && response.status !== 404) throw new Error(unsent)
         item.onGone()
       }
       for (const item of photos.added) {
-        const response = await fetch(base, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': item.blob.type },
-          body: item.blob,
-        })
-        if (!response.ok) throw new Error(unsent)
-        item.onSent((await response.json()) as Photo)
+        const photo = await foodAddPhoto(kind, saved.id, item.blob).catch(
+          () => {
+            throw new Error(unsent)
+          },
+        )
+        item.onSent(photo)
       }
       setEditor(null)
       setOffset(0)
@@ -495,10 +494,10 @@ function RecordForm({
         <ul className="flex flex-wrap gap-3">
           {kept.map((photo, index) => (
             <li className="w-28" key={photo.id}>
-              <img
+              <PhotoImage
                 alt={`保存済みの写真${index + 1}`}
                 className="aspect-square w-full rounded-lg border object-cover"
-                src={photo.url}
+                url={photo.url}
               />
               <Button
                 className="mt-1 w-full"
@@ -584,14 +583,56 @@ function PhotoStrip({ photos, label }: { photos: Photo[]; label: string }) {
     >
       {photos.map((photo, index) => (
         <li className="shrink-0" key={photo.id}>
-          <img
+          <PhotoImage
             alt={`${label}の写真${index + 1}`}
             className="size-24 rounded-lg border object-cover"
-            loading="lazy"
-            src={photo.url}
+            url={photo.url}
           />
         </li>
       ))}
     </ul>
   )
+}
+
+/**
+ * A photo: an encrypted one is read and opened in this tab first (a blank
+ * square of the same size meanwhile, so nothing moves).
+ */
+function PhotoImage({
+  url,
+  alt,
+  className,
+}: {
+  url: string
+  alt: string
+  className: string
+}) {
+  const sealed = url.startsWith('sealed-photo:')
+  const [opened, setOpened] = useState<{ url: string; src: string }>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!sealed) return
+    let current = true
+    setFailed(false)
+    foodPhotoUrl(url)
+      .then((src) => {
+        if (current) setOpened({ url, src })
+      })
+      .catch(() => {
+        if (current) setFailed(true)
+      })
+    return () => {
+      current = false
+    }
+  }, [sealed, url])
+  const src = sealed ? (opened?.url === url ? opened.src : undefined) : url
+  if (!src)
+    return (
+      <span
+        role="img"
+        aria-label={failed ? `${alt}（表示できませんでした）` : alt}
+        className={`${className} block bg-muted`}
+      />
+    )
+  return <img alt={alt} className={className} loading="lazy" src={src} />
 }

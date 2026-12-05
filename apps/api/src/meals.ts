@@ -1,5 +1,6 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 import { createAuth } from './auth'
+import { foodSealedState } from './food-sealed'
 import {
   apiOrigin,
   photoUrl,
@@ -33,6 +34,10 @@ const errors = {
   },
   404: {
     description: 'Not found',
+    content: { 'application/json': { schema: errorSchema } },
+  },
+  410: {
+    description: 'The records moved to encrypted storage',
     content: { 'application/json': { schema: errorSchema } },
   },
 }
@@ -127,6 +132,8 @@ function recordApp(cooking: boolean) {
       },
     }),
     async (c) => {
+      if (await foodSealedState(c.env.DB, c.get('userId')))
+        return c.json({ error: 'The records are encrypted now' }, 410)
       const { limit, offset } = c.req.valid('query')
       const rows = await c.env.DB.prepare(
         `SELECT * FROM ${table} WHERE user_id = ? ORDER BY recorded_on DESC, created_at DESC, id DESC LIMIT ? OFFSET ?`,
@@ -156,6 +163,8 @@ function recordApp(cooking: boolean) {
       responses: { 201: json, ...errors },
     }),
     async (c) => {
+      if (await foodSealedState(c.env.DB, c.get('userId')))
+        return c.json({ error: 'The records are encrypted now' }, 410)
       const data = c.req.valid('json') as z.infer<typeof cookingInputSchema>
       const id = crypto.randomUUID(),
         now = Date.now()
@@ -203,6 +212,8 @@ function recordApp(cooking: boolean) {
       responses: { 200: json, ...errors },
     }),
     async (c) => {
+      if (await foodSealedState(c.env.DB, c.get('userId')))
+        return c.json({ error: 'The records are encrypted now' }, 410)
       const row = await c.env.DB.prepare(
         `SELECT * FROM ${table} WHERE id = ? AND user_id = ?`,
       )
@@ -236,6 +247,8 @@ function recordApp(cooking: boolean) {
       responses: { 200: json, ...errors },
     }),
     async (c) => {
+      if (await foodSealedState(c.env.DB, c.get('userId')))
+        return c.json({ error: 'The records are encrypted now' }, 410)
       const data = c.req.valid('json')
       const columns: Record<string, string> = {
         content: 'content',

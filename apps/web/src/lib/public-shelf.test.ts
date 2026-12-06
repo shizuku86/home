@@ -31,6 +31,9 @@ const books = [
   book('非公開', {}),
 ]
 
+const readAt = { audienceId: 'library', epoch: '1', version: '5' }
+const read = async () => ({ books, readAt })
+
 const titles = (shelf: string) =>
   (JSON.parse(shelf) as { books: { title: string }[] }).books.map(
     (b) => b.title,
@@ -46,7 +49,7 @@ describe('public shelves', () => {
         { id: work, public: true },
         { id: 'other', public: false },
       ],
-      books,
+      read,
       write: async (persona, shelf) => {
         written.set(persona, titles(shelf))
       },
@@ -67,7 +70,7 @@ describe('public shelves', () => {
       await writePublicShelves({
         user: 'me',
         personas,
-        books,
+        read,
         write: offline,
         strict: false,
       }),
@@ -76,7 +79,7 @@ describe('public shelves', () => {
       writePublicShelves({
         user: 'me',
         personas,
-        books,
+        read,
         write: offline,
         strict: true,
       }),
@@ -85,12 +88,57 @@ describe('public shelves', () => {
       await writePublicShelves({
         user: 'me',
         personas,
-        books,
+        read,
         write: async () => {
-          throw Object.assign(new Error('not public'), { status: 409 })
+          throw Object.assign(new Error('not public'), {
+            status: 409,
+            reason: 'not-public',
+          })
         },
         strict: true,
       }),
     ).toEqual({ incomplete: false })
+  })
+
+  it('reads the books again once when they were out of date', async () => {
+    const reads: boolean[] = []
+    const written: string[] = []
+    await writePublicShelves({
+      user: 'me',
+      personas: [{ id: 'me', public: true }],
+      read: async (fresh) => {
+        reads.push(fresh)
+        return {
+          books: fresh ? [] : books,
+          readAt: { ...readAt, version: fresh ? '6' : '5' },
+        }
+      },
+      write: async (_persona, shelf, at) => {
+        if (at.version === '5')
+          throw Object.assign(new Error('stale'), {
+            status: 409,
+            reason: 'stale',
+          })
+        written.push(...titles(shelf))
+      },
+      strict: true,
+    })
+    expect(reads).toEqual([false, true])
+    expect(written).toEqual([])
+    // Always out of date: given up, and thrown when narrowing.
+    await expect(
+      writePublicShelves({
+        user: 'me',
+        personas: [{ id: 'me', public: true }],
+        read,
+        write: async () => {
+          throw Object.assign(new Error('stale'), {
+            status: 409,
+            reason: 'stale',
+          })
+        },
+        strict: true,
+      }),
+    ).rejects.toThrow('stale')
   })
 })

@@ -60,7 +60,22 @@ beforeEach(() => {
       VALUES (?, 'owner', 'work_1', '仕事用', 0, 0)`,
     )
     .run(work)
+  // The owner's library, its index at version 5.
+  sqlite.db
+    .prepare(
+      `INSERT INTO audience (id, owner_id, version, write_epoch,
+      readable_epochs, statement, signature, created_at, updated_at)
+      VALUES ('library', 'owner', 1, 1, '1', 's', 's', 0, 0)`,
+    )
+    .run()
+  sqlite.db
+    .prepare(
+      `INSERT INTO owner_index VALUES ('library', 1, 5, 'n', 'b', 's', 0)`,
+    )
+    .run()
 })
+
+const readAt = { audienceId: 'library', epoch: '1', version: '5' }
 
 function call(
   path: string,
@@ -120,12 +135,17 @@ const setPublic = (id: string, shown: boolean, user = 'owner') =>
     json: { public: shown },
   })
 
-const putShelf = (books: unknown[], persona?: string, user = 'owner') =>
+const putShelf = (
+  books: unknown[],
+  persona?: string,
+  user = 'owner',
+  at: unknown = readAt,
+) =>
   call('/public/me/shelf', {
     method: 'PUT',
     user,
     persona,
-    json: { shelf: 1, books },
+    json: { shelf: 1, books, readAt: at },
   })
 
 describe('public accounts', () => {
@@ -262,5 +282,63 @@ describe('public accounts', () => {
     await putShelf([book], work)
     sqlite.db.prepare(`DELETE FROM persona WHERE id = ?`).run(work)
     expect(sqlite.db.prepare(`SELECT * FROM public_shelf`).all()).toEqual([])
+  })
+
+  it('takes a copy only from books read at the library as it is now', async () => {
+    await setPublic(work, true)
+    // The library changed after these books were read (another tab).
+    sqlite.db.prepare(`UPDATE owner_index SET version = 6`).run()
+    const stale = await putShelf([book], work)
+    expect(stale.status).toBe(409)
+    expect(await stale.json()).toEqual({ error: 'Stale' })
+    expect(sqlite.db.prepare(`SELECT * FROM public_shelf`).all()).toEqual([])
+    const now = { ...readAt, version: '6' }
+    expect((await putShelf([book], work, 'owner', now)).status).toBe(200)
+    // Not another's library, nor an older epoch, nor a missing one.
+    sqlite.db
+      .prepare(
+        `INSERT INTO audience (id, owner_id, version, write_epoch,
+        readable_epochs, statement, signature, created_at, updated_at)
+        VALUES ('theirs', 'friend', 1, 1, '1', 's', 's', 0, 0)`,
+      )
+      .run()
+    sqlite.db
+      .prepare(
+        `INSERT INTO owner_index VALUES ('theirs', 1, 1, 'n', 'b', 's', 0)`,
+      )
+      .run()
+    sqlite.db
+      .prepare(
+        `INSERT INTO owner_index VALUES ('library', 2, 1, 'n', 'b', 's', 0)`,
+      )
+      .run()
+    for (const at of [{ audienceId: 'theirs', epoch: '1', version: '1' }, now])
+      expect((await putShelf([], work, 'owner', at)).status).toBe(409)
+    expect((await putShelf([], work, 'owner', null)).status).toBe(400)
+  })
+
+  it('counts the size in bytes', async () => {
+    await setPublic('owner', true)
+    // Under a million characters, over a million bytes.
+    const title = 'あ'.repeat(400)
+    const many = Array.from({ length: 1000 }, () => ({ ...book, title }))
+    const body = JSON.stringify({ shelf: 1, books: many, readAt })
+    expect(body.length).toBeLessThan(1024 * 1024)
+    const response = await app.request(
+      '/api/v1/public/me/shelf',
+      {
+        method: 'PUT',
+        headers: {
+          'X-Test-User': 'owner',
+          'X-Expected-User': 'owner',
+          Origin: web,
+          'Content-Type': 'application/json',
+        },
+        body: new Blob([body]).stream(),
+        duplex: 'half',
+      } as RequestInit,
+      env,
+    )
+    expect(response.status).toBe(413)
   })
 })

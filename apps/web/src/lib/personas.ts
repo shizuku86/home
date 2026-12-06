@@ -42,6 +42,9 @@ export class PersonaError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    /** Why a public copy was refused: its books were out of date, or the
+     * account is no longer public. */
+    readonly reason?: 'stale' | 'not-public',
   ) {
     super(message)
   }
@@ -178,6 +181,7 @@ export async function putPublicShelf(
   user: string,
   personaId: string,
   shelf: string,
+  readAt: LibraryReadAt,
 ) {
   const response = await fetch(`${apiOrigin}/api/v1/public/me/shelf`, {
     method: 'PUT',
@@ -187,10 +191,28 @@ export async function putPublicShelf(
       'X-Expected-User': user,
       ...(personaId === user ? {} : { 'X-Persona': personaId }),
     },
-    body: shelf,
+    body: JSON.stringify({ ...(JSON.parse(shelf) as object), readAt }),
   })
-  if (!response.ok)
-    throw new PersonaError('公開の本棚を書けませんでした。', response.status)
+  if (response.ok) return
+  const { error } = (await response.json().catch(() => ({}))) as {
+    error?: string
+  }
+  throw new PersonaError(
+    '公開の本棚を書けませんでした。',
+    response.status,
+    error === 'Stale'
+      ? 'stale'
+      : error === 'Not public'
+        ? 'not-public'
+        : undefined,
+  )
+}
+
+/** The library index the books of a copy were read at (A3). */
+export interface LibraryReadAt {
+  audienceId: string
+  epoch: string
+  version: string
 }
 
 /**

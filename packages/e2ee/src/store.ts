@@ -169,6 +169,12 @@ export interface AudienceContent {
    * are left out of `items`.
    */
   problems: { missing: string[]; mismatched: string[]; unlisted: string[] }
+  /**
+   * The newest epoch read and its index version: what the content was read
+   * at, so the server can tell a copy made from it is not out of date (the
+   * version goes up with every write). Absent if no epoch was readable.
+   */
+  latestIndex?: { epoch: string; version: string }
 }
 
 export function createStore(deps: StoreDeps) {
@@ -577,6 +583,11 @@ export function createStore(deps: StoreDeps) {
     for (const epoch of target.statement.readableEpochs) {
       const read = readEpoch(target, epoch, content)
       if (!read) continue
+      if (!result.latestIndex || BigInt(result.latestIndex.epoch) < epoch)
+        result.latestIndex = {
+          epoch: String(epoch),
+          version: String(read.indexVersion),
+        }
       const problems = checkAgainstIndex(sodium, read.entries, read.rows)
       const bad = new Set(
         [...problems.mismatched, ...problems.unlisted].map(uuidString),

@@ -321,7 +321,7 @@ export function SealedLibraryProvider({
           const strict =
             options.books !== undefined || options.required !== undefined
           let published = { incomplete: false }
-          if (books) {
+          if (engine) {
             const personas = await listPersonas(storeUser).catch(
               (cause: unknown) => {
                 if (strict) throw cause
@@ -332,9 +332,17 @@ export function SealedLibraryProvider({
               ? await writePublicShelves({
                   user: storeUser,
                   personas,
-                  books: await books(),
-                  write: (persona, shelf) =>
-                    putPublicShelf(storeUser, persona, shelf),
+                  read: async (fresh) => {
+                    const read = await engine.snapshot(fresh)
+                    return {
+                      books: options.books
+                        ? options.books(read.books)
+                        : read.books,
+                      readAt: read.readAt,
+                    }
+                  },
+                  write: (persona, shelf, readAt) =>
+                    putPublicShelf(storeUser, persona, shelf, readAt),
                   strict,
                 })
               : { incomplete: true }

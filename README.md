@@ -135,8 +135,8 @@
 
 ### 今後の予定
 
-- 公開ページ（portfolio.shizuku86.com/@ID）: 公開の設定と公開用の写しはできています。
-  それを表示するサイトを作ります（[docs/accounts-design.md](docs/accounts-design.md)）。
+- ポートフォリオ: 公開ページ（portfolio.shizuku86.com/@ID）に、本棚のほかイラストや
+  ゲーム、ブログを載せられるようにします（[docs/accounts-design.md](docs/accounts-design.md)）。
 - イラストの依頼やコメント用の、誰でも作れるアカウント（home には入れない）。
 - スマートフォンと Windows のアプリ（睡眠と連動した利用時間の制限）。
 

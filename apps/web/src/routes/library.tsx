@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -63,6 +64,7 @@ import type { BookListView } from '#/lib/book-list'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 import { booksFetch } from '#/lib/sealed-library'
 import { LibraryGate, LibraryMigration } from '#/components/library-gate'
+import { LibraryKindNav } from '#/components/library-kind-nav'
 
 interface BookDraft {
   isbn: string
@@ -202,7 +204,11 @@ function Library() {
     cache.getSnapshot,
     cache.getSnapshot,
   )
-  const books = list.data ?? []
+  // Magazines have their own page (/library/magazines).
+  const books = useMemo(
+    () => (list.data ?? []).filter((book) => !book.magazine),
+    [list.data],
+  )
   const [seriesNames, setSeriesNames] = useState<string[]>([])
   const [tagSuggestions, setTagSuggestions] = useState<string[]>([])
   const [authorNames, setAuthorNames] = useState<string[]>([])
@@ -257,12 +263,12 @@ function Library() {
 
   useEffect(() => {
     if (!list.data) return
-    const suggestions = bookSuggestions(list.data)
+    const suggestions = bookSuggestions(books)
     setSeriesNames(suggestions.series)
     setTagSuggestions(suggestions.tags)
     setLocationNames(suggestions.locations)
     setAuthorNames(suggestions.authors)
-  }, [list.data])
+  }, [list.data, books])
 
   useEffect(() => {
     if (session.data)
@@ -592,6 +598,10 @@ function Library() {
           </Button>
         </div>
       </header>
+
+      <div className="mt-6">
+        <LibraryKindNav current="books" />
+      </div>
 
       <div className="mt-8">
         <LibraryMigration />

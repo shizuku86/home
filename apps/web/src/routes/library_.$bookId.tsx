@@ -1,10 +1,12 @@
 import { PageLoading } from '#/components/loading'
+import type { StoredMagazine } from '#/lib/sealed-books'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ExternalLink, MapPin, Pencil, Trash2 } from 'lucide-react'
 
 import { decodeBookId } from '../../../shared/book-url-id'
+import { printedMagazineCode } from '../../../shared/magazine-code'
 
 import { normalizeAmazonProductUrl } from '../../../shared/amazon-product-url'
 import {
@@ -90,6 +92,8 @@ interface BookCopy {
 
 interface Book {
   id: string
+  /** A magazine issue (雑誌); books have none. */
+  magazine?: StoredMagazine
   isbn13: string | null
   priceCode: string | null
   cCode: string | null
@@ -578,23 +582,30 @@ function BookDetail() {
         <form className="mt-6 rounded-2xl border p-4 sm:p-6" onSubmit={save}>
           <h1 className="text-2xl font-semibold">書誌情報を編集</h1>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <Field label="ISBN">
-              <input
-                className={inputClassName}
-                inputMode="numeric"
-                value={draft.isbn}
-                onChange={(event) => update('isbn', event.target.value)}
-              />
-            </Field>
-            <Field label="価格コード">
-              <input
-                className={inputClassName}
-                inputMode="numeric"
-                maxLength={13}
-                value={draft.priceCode}
-                onChange={(event) => update('priceCode', event.target.value)}
-              />
-            </Field>
+            {/* A magazine has its 雑誌コード, never an ISBN or price code. */}
+            {!book.magazine && (
+              <>
+                <Field label="ISBN">
+                  <input
+                    className={inputClassName}
+                    inputMode="numeric"
+                    value={draft.isbn}
+                    onChange={(event) => update('isbn', event.target.value)}
+                  />
+                </Field>
+                <Field label="価格コード">
+                  <input
+                    className={inputClassName}
+                    inputMode="numeric"
+                    maxLength={13}
+                    value={draft.priceCode}
+                    onChange={(event) =>
+                      update('priceCode', event.target.value)
+                    }
+                  />
+                </Field>
+              </>
+            )}
             <Field as="div" label="購入価格">
               <PriceInput
                 label="購入価格"
@@ -630,7 +641,7 @@ function BookDetail() {
                 onChange={(event) => update('subtitle', event.target.value)}
               />
             </Field>
-            <Field label="シリーズ（任意）">
+            <Field label={book.magazine ? '誌名' : 'シリーズ（任意）'}>
               <input
                 className={inputClassName}
                 list="edit-book-series-options"
@@ -643,10 +654,12 @@ function BookDetail() {
                 ))}
               </datalist>
             </Field>
-            <Field label="巻数・巻名（任意）">
+            <Field label={book.magazine ? '号' : '巻数・巻名（任意）'}>
               <input
                 className={inputClassName}
-                placeholder="1、上、下 など"
+                placeholder={
+                  book.magazine ? '2026年1月号 など' : '1、上、下 など'
+                }
                 value={draft.volumeNumber}
                 onChange={(event) => update('volumeNumber', event.target.value)}
               />
@@ -822,7 +835,11 @@ function BookDetail() {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">
-                {book.isbn13 ? `ISBN ${book.isbn13}` : 'ISBN未登録'}
+                {book.magazine
+                  ? printedMagazineCode(book.magazine)
+                  : book.isbn13
+                    ? `ISBN ${book.isbn13}`
+                    : 'ISBN未登録'}
               </p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight">
                 {book.title}

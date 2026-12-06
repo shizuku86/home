@@ -6,6 +6,7 @@ import {
   Moon,
   Package,
   Plus,
+  Newspaper,
   Settings,
   Users,
   Utensils,
@@ -127,6 +128,10 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
                     >
                       <Plus aria-hidden="true" className="size-4" />
                       本を登録
+                    </Link>
+                    <Link to="/library/magazines" className={subLinkClassName}>
+                      <Newspaper aria-hidden="true" className="size-4" />
+                      雑誌
                     </Link>
                   </div>
                 </nav>

@@ -1807,7 +1807,11 @@ function SeriesCard({
               to="/library/$bookId"
               params={{ bookId: encodeBookId(first.id) }}
             >
-              {first.volumeNumber ? `${first.volumeNumber}巻` : '最初の巻'}
+              {first.magazine
+                ? (first.volumeNumber ?? '最初の号')
+                : first.volumeNumber
+                  ? `${first.volumeNumber}巻`
+                  : '最初の巻'}
               の詳細
             </Link>
           )}

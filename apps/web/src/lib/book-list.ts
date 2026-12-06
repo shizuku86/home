@@ -226,12 +226,22 @@ function volumeOrder(book: Book) {
   return volumeWords[word] ?? Number.NaN
 }
 
+/** A magazine issue's place among the issues: by year, month and week. */
+function issueOrder(book: Book) {
+  const m = book.magazine
+  return m
+    ? m.year * 10000 + m.issue * 100 + (m.week ?? 0) * 10 + (m.extra ? 1 : 0)
+    : undefined
+}
+
 function bySeries(a: Book, b: Book) {
   const sameSeries = collator.compare(
     a.seriesName ?? a.title,
     b.seriesName ?? b.title,
   )
   if (sameSeries) return sameSeries
+  const [p, q] = [issueOrder(a), issueOrder(b)]
+  if (p !== undefined && q !== undefined && p !== q) return p - q
   const [x, y] = [volumeOrder(a), volumeOrder(b)]
   if (!Number.isNaN(x) || !Number.isNaN(y)) {
     if (Number.isNaN(x)) return 1

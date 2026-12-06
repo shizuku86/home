@@ -130,6 +130,129 @@ describe('the encrypted library', () => {
     expect(memory.items.size).toBe(1)
   })
 
+  it('keeps magazine issues without an ISBN, each issue once', async () => {
+    const books = library()
+    const magazine = {
+      code: '09971',
+      jan: '4912099710165',
+      year: 2026,
+      issue: 1,
+      week: null,
+      extra: false,
+    }
+    const created = await json<BookView>(books, 'POST', '', {
+      magazine,
+      title: '雑誌 2026年1月号',
+      seriesName: '雑誌',
+      volumeNumber: '2026年1月号',
+      publishedDate: '2026-01',
+      listPriceExTax: 952,
+    })
+    expect(created.status).toBe(201)
+    expect(created.json).toMatchObject({
+      isbn13: null,
+      magazine,
+      seriesName: '雑誌',
+      listPriceExTax: 952,
+      publishedDate: '2026-01',
+    })
+    // A new copy costs the price on the add-on, as a book's price code.
+    expect(created.json.copies[0]).toMatchObject({ purchasePrice: 952 })
+    // The same issue again; a barcode that is not this 雑誌コード's.
+    expect(
+      (await books.request('POST', '', { magazine, title: 'x' })).status,
+    ).toBe(409)
+    expect(
+      (
+        await books.request('POST', '', {
+          magazine: { ...magazine, code: '09972' },
+          title: 'x',
+        })
+      ).status,
+    ).toBe(400)
+    // A barcode with another year or month than the one sent.
+    for (const wrong of [{ year: 2027 }, { issue: 2 }, { extra: true }])
+      expect(
+        (
+          await books.request('POST', '', {
+            magazine: { ...magazine, ...wrong },
+            title: 'x',
+          })
+        ).status,
+      ).toBe(400)
+    // The same issue typed in without its barcode.
+    expect(
+      (
+        await books.request('POST', '', {
+          magazine: { ...magazine, jan: null },
+          title: 'x',
+        })
+      ).status,
+    ).toBe(409)
+    // An old barcode gives the year's last digit only: 2016 or 2026.
+    const old = { code: '10097', jan: '4910100970164', issue: 1 }
+    expect(
+      (
+        await books.request('POST', '', {
+          magazine: { ...old, year: 2027 },
+          title: 'x',
+        })
+      ).status,
+    ).toBe(400)
+    expect(
+      (
+        await books.request('POST', '', {
+          magazine: { ...old, year: 2026 },
+          title: 'x',
+        })
+      ).status,
+    ).toBe(201)
+    // Typed in without a barcode, and corrected later.
+    const typed = await json<BookView>(books, 'POST', '', {
+      magazine: { code: '09971', jan: null, year: 2016, issue: 2 },
+      title: '雑誌 2016年2月号',
+    })
+    expect(typed.json.magazine).toEqual({
+      code: '09971',
+      jan: null,
+      year: 2016,
+      issue: 2,
+      week: null,
+      extra: false,
+    })
+    const fixed = await json<BookView>(books, 'PATCH', `/${typed.json.id}`, {
+      magazine: { code: '09971', jan: null, year: 2026, issue: 2 },
+    })
+    expect(fixed.json.magazine?.year).toBe(2026)
+    // The detail page sends an empty price code with every save: the price
+    // from the add-on stays.
+    const saved = await json<BookView>(books, 'PATCH', `/${created.json.id}`, {
+      title: '雑誌 2026年1月号',
+      priceCode: null,
+    })
+    expect(saved.json.listPriceExTax).toBe(952)
+    expect(
+      (
+        await books.request('PATCH', `/${created.json.id}`, {
+          priceCode: '1920179004601',
+        })
+      ).status,
+    ).toBe(400)
+    // A magazine takes no ISBN, and a book does not become a magazine.
+    expect(
+      (await books.request('PATCH', `/${typed.json.id}`, { isbn: ISBN }))
+        .status,
+    ).toBe(400)
+    const book = await json<BookView>(books, 'POST', '', {
+      isbn: ISBN,
+      title: '本',
+    })
+    expect(book.json.magazine).toBeUndefined()
+    expect(
+      (await books.request('PATCH', `/${book.json.id}`, { magazine })).status,
+    ).toBe(400)
+  })
+
   it('patches only what is sent, as the API did', async () => {
     const books = library()
     const { json: book } = await json<BookView>(books, 'POST', '', {

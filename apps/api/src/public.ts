@@ -283,8 +283,8 @@ publicApp.get('/:handle/icon', async (c) => {
   return c.body(object.body, 200, {
     'Content-Type': row.icon_type,
     'Content-Disposition': 'inline',
-    // It stops being served the moment the persona is no longer public.
-    'Cache-Control': 'no-cache',
+    // Not kept anywhere: gone the moment the persona is no longer public.
+    'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
   })
 })

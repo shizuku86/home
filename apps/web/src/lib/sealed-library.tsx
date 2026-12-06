@@ -11,7 +11,8 @@ import type { CatalogRecord } from '../../../shared/book-catalog'
 import { apiOrigin, authClient } from './auth-client'
 import { useKeyring } from './keyring'
 import { syncFollowers } from './follows'
-import { personaStore } from './personas'
+import { listPersonas, personaStore, putPublicShelf } from './personas'
+import { writePublicShelves } from './public-shelf'
 import { changeAccountSleep } from './shown-to'
 import { shelfOf } from './shelf'
 import type { ShelfBook } from './shelf'
@@ -315,7 +316,31 @@ export function SealedLibraryProvider({
               ),
             required: options.required,
           })
-          const incomplete = main.incomplete || added.incomplete
+          // Then each public account's copy, in plain text (A3). A sync that
+          // narrows who sees a book must write them all before it is saved.
+          const strict =
+            options.books !== undefined || options.required !== undefined
+          let published = { incomplete: false }
+          if (books) {
+            const personas = await listPersonas(storeUser).catch(
+              (cause: unknown) => {
+                if (strict) throw cause
+                return undefined
+              },
+            )
+            published = personas
+              ? await writePublicShelves({
+                  user: storeUser,
+                  personas,
+                  books: await books(),
+                  write: (persona, shelf) =>
+                    putPublicShelf(storeUser, persona, shelf),
+                  strict,
+                })
+              : { incomplete: true }
+          }
+          const incomplete =
+            main.incomplete || added.incomplete || published.incomplete
           return { incomplete }
         })
       syncing.current = next

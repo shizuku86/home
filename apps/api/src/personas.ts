@@ -93,6 +93,8 @@ const personaSchema = z.object({
   iconUrl: z.string().nullable(),
   /** The first persona: the user's own, which cannot be deleted. */
   first: z.boolean(),
+  /** Shown to anyone at portfolio.shizuku86.com/@handle (A3). */
+  public: z.boolean(),
 })
 
 personasApp.openapi(
@@ -110,7 +112,8 @@ personasApp.openapi(
   async (c) => {
     const me = c.get('personasUserId')
     const { results } = await c.env.DB.prepare(
-      `SELECT id, handle, name, bio, icon_type, icon_version FROM persona
+      `SELECT id, handle, name, bio, icon_type, icon_version, visibility
+      FROM persona
       WHERE user_id = ?1 ORDER BY id <> ?1, created_at, id`,
     )
       .bind(me)
@@ -121,6 +124,7 @@ personasApp.openapi(
         bio: string
         icon_type: string | null
         icon_version: number
+        visibility: number
       }>()
     return c.json(
       {
@@ -131,6 +135,7 @@ personasApp.openapi(
           bio: row.bio,
           iconUrl: iconUrl(c.env, row.id, row),
           first: row.id === me,
+          public: row.visibility === publicVisibility,
         })),
       },
       200,
@@ -254,6 +259,56 @@ personasApp.openapi(
     } catch {
       return c.json({ error: 'The handle is taken' }, 409)
     }
+    return c.json({ ok: true as const }, 200)
+  },
+)
+
+/** `persona.visibility`: 1 followers it allowed only, 2 anyone (A3). */
+export const publicVisibility = 2
+
+personasApp.openapi(
+  createRoute({
+    method: 'put',
+    path: '/{id}/visibility',
+    request: {
+      params: z.object({ id: z.string().min(1).max(64) }),
+      body: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: z.object({ public: z.boolean() }).strict(),
+          },
+        },
+      },
+    },
+    responses: { 200: ok, ...errors },
+  }),
+  async (c) => {
+    const me = c.get('personasUserId')
+    const { id } = c.req.valid('param')
+    const shown = c.req.valid('json').public
+    const db = c.env.DB
+    // No longer public: its public copy goes in the same batch, so nothing
+    // is served once this answers (4章).
+    const [result] = await db.batch([
+      db
+        .prepare(
+          `UPDATE persona SET visibility = ?, updated_at = ?
+          WHERE id = ? AND user_id = ?`,
+        )
+        .bind(shown ? publicVisibility : 1, Date.now(), id, me),
+      ...(shown
+        ? []
+        : [
+            db
+              .prepare(
+                `DELETE FROM public_shelf WHERE persona_id = ? AND EXISTS
+                (SELECT 1 FROM persona WHERE id = ?1 AND user_id = ?)`,
+              )
+              .bind(id, me),
+          ]),
+    ])
+    if (result.meta.changes !== 1) return c.json({ error: 'Not found' }, 404)
     return c.json({ ok: true as const }, 200)
   },
 )

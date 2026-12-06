@@ -166,7 +166,7 @@ export const persona = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    /** For URLs, once its rules are decided (accounts-design.md 8). */
+    /** For URLs; never empty (migration 0047 refuses a missing one). */
     handle: text('handle').unique(),
     name: text('name').notNull(),
     bio: text('bio').notNull().default(''),
@@ -180,3 +180,18 @@ export const persona = sqliteTable(
   },
   (table) => [index('persona_user_idx').on(table.userId)],
 )
+
+/**
+ * A public persona's shelf (docs/accounts-design.md 4, A3): the books it
+ * shows, in plain text, made by the owner's browser and replaced whole on
+ * each sync. Anyone may read it; it goes when the persona stops being
+ * public or is deleted.
+ */
+export const publicShelf = sqliteTable('public_shelf', {
+  personaId: text('persona_id')
+    .primaryKey()
+    .references(() => persona.id, { onDelete: 'cascade' }),
+  /** `{"shelf":1,"books":[...]}`, as checked by the API. */
+  body: text('body').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+})

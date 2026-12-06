@@ -28,7 +28,12 @@ export interface Persona {
   bio: string
   iconUrl: string | null
   first: boolean
+  /** Shown to anyone at portfolio.shizuku86.com/@handle (A3). */
+  public: boolean
 }
+
+/** Where a public account's page is. */
+export const portfolioOrigin = 'https://portfolio.shizuku86.com'
 
 /** Handles: lowercase ASCII letters, digits and `_`, 3 to 20 long. */
 export const handlePattern = /^[a-z0-9_]{3,20}$/
@@ -142,6 +147,50 @@ export async function changeHandle(
     { method: 'PUT', body: { handle } },
   )
   if (!response.ok) throw failure(response.status)
+}
+
+/**
+ * Makes a persona public or not. Made private, the server drops its public
+ * copy in the same step.
+ */
+export async function setPersonaPublic(
+  user: string,
+  personaId: string,
+  shown: boolean,
+) {
+  const response = await request(
+    user,
+    `/personas/${encodeURIComponent(personaId)}/visibility`,
+    { method: 'PUT', body: { public: shown } },
+  )
+  if (!response.ok)
+    throw new PersonaError(
+      '保存できませんでした。時間をおいてもう一度お試しください。',
+      response.status,
+    )
+}
+
+/**
+ * Replaces a public persona's copy of its shelf (`shelf`, as `shelfOf`
+ * makes it). The main persona is sent without `X-Persona`.
+ */
+export async function putPublicShelf(
+  user: string,
+  personaId: string,
+  shelf: string,
+) {
+  const response = await fetch(`${apiOrigin}/api/v1/public/me/shelf`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Expected-User': user,
+      ...(personaId === user ? {} : { 'X-Persona': personaId }),
+    },
+    body: shelf,
+  })
+  if (!response.ok)
+    throw new PersonaError('公開の本棚を書けませんでした。', response.status)
 }
 
 /**

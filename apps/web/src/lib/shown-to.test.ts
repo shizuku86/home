@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { ShownToError, changeAccountSleep, changeShownTo } from './shown-to'
+import {
+  ShownToError,
+  changeAccountSleep,
+  changeShownTo,
+  changeVisibility,
+} from './shown-to'
 import { syncAddedAccounts } from './sealed-library'
 import type { BookView } from './sealed-books'
 import type { SyncOptions } from './sealed-library'
@@ -199,5 +204,52 @@ describe('changing whether an added account shares the sleep records', () => {
     const ok = steps()
     await changeAccountSleep({ persona: work, shared: true, ...ok })
     expect(ok.seen).toEqual(['save true', 'sync'])
+  })
+})
+
+describe('making a book private', () => {
+  function steps(fail: { sync?: boolean; save?: boolean } = {}) {
+    const seen: string[] = []
+    const book = { id: 'b', visibility: 'public' } as unknown as BookView
+    return {
+      seen,
+      sync: async (options?: SyncOptions) => {
+        seen.push(
+          options?.books
+            ? `sync ${String(options.books([book]).at(0)?.visibility)}`
+            : 'sync',
+        )
+        if (fail.sync && options?.books) throw new Error('offline')
+      },
+      save: async () => {
+        seen.push('save')
+        if (fail.save) throw new Error('refused')
+        return 'saved'
+      },
+    }
+  }
+
+  it('takes it off the shelves first, and saves nothing if that fails', async () => {
+    const ok = steps()
+    expect(await changeVisibility({ bookId: 'b', show: false, ...ok })).toBe(
+      'saved',
+    )
+    expect(ok.seen).toEqual(['sync private', 'save', 'sync'])
+    const offline = steps({ sync: true })
+    await expect(
+      changeVisibility({ bookId: 'b', show: false, ...offline }),
+    ).rejects.toEqual(new ShownToError('shelf'))
+    expect(offline.seen).toEqual(['sync private'])
+  })
+
+  it('puts the shelves back when the save fails, and saves first when made public', async () => {
+    const refused = steps({ save: true })
+    await expect(
+      changeVisibility({ bookId: 'b', show: false, ...refused }),
+    ).rejects.toEqual(new ShownToError('save'))
+    expect(refused.seen).toEqual(['sync private', 'save', 'sync'])
+    const shown = steps()
+    await changeVisibility({ bookId: 'b', show: true, ...shown })
+    expect(shown.seen).toEqual(['save', 'sync'])
   })
 })

@@ -42,6 +42,7 @@ async function mockServer(page: Page) {
         bio: '',
         iconUrl: null,
         first: true,
+        public: false,
       },
     ] as Persona[],
     calls: [] as string[],
@@ -110,8 +111,17 @@ async function mockServer(page: Page) {
         bio: '',
         iconUrl: null,
         first: false,
+        public: false,
       })
       return route.fulfill({ status: 201, json: { ok: true } })
+    }
+    const visibility = /^\/([^/]+)\/visibility$/.exec(path)
+    if (visibility) {
+      const { public: shown } = request.postDataJSON() as { public: boolean }
+      server.personas = server.personas.map((p) =>
+        p.id === visibility[1] ? { ...p, public: shown } : p,
+      )
+      return route.fulfill({ json: { ok: true } })
     }
     const handle = /^\/([^/]+)\/handle$/.exec(path)
     if (handle) {
@@ -179,6 +189,7 @@ test('changes an ID, and deletes an added account', async ({ page }) => {
     bio: '',
     iconUrl: null,
     first: false,
+    public: false,
   })
   await open(page)
   const list = page.getByRole('list', { name: 'アカウント' })
@@ -237,6 +248,7 @@ test('edits an added account’s profile as that account', async ({ page }) => {
     bio: '',
     iconUrl: null,
     first: false,
+    public: false,
   })
   const saved: { persona?: string; body: unknown }[] = []
   await page.route('**/api/v1/profiles/me', (route) => {
@@ -282,4 +294,35 @@ test('edits an added account’s profile as that account', async ({ page }) => {
     page.getByRole('heading', { name: 'プロフィール' }),
   ).toBeVisible()
   await expect(page.getByLabel('表示名')).toHaveValue('Me')
+})
+
+test('makes an account public for anyone, and private again', async ({
+  page,
+}) => {
+  const server = await mockServer(page)
+  await open(page)
+  const list = page.getByRole('list', { name: 'アカウント' })
+  await list.getByRole('button', { name: '公開の設定' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Me の公開の設定' })
+  const save = dialog.getByRole('button', { name: '保存する' })
+  // Nothing to save until the choice changes.
+  await expect(save).toBeDisabled()
+  await expect(dialog).toContainText('睡眠の記録は見えません')
+  await expect(dialog).toContainText('「公開」にした本')
+  await dialog.getByRole('radio', { name: '誰でも' }).check()
+  await save.click()
+  await expect(dialog).toBeHidden()
+  await expect(list.getByText('公開中')).toBeVisible()
+  await expect(
+    list.getByRole('link', {
+      name: 'https://portfolio.shizuku86.com/@u0123456789',
+    }),
+  ).toBeVisible()
+  expect(server.calls).toContain(`PUT /${me}/visibility`)
+
+  await list.getByRole('button', { name: '公開の設定' }).click()
+  await dialog.getByRole('radio', { name: '承認したフォロワーだけ' }).check()
+  await save.click()
+  await expect(dialog).toBeHidden()
+  await expect(list.getByText('公開中')).toBeHidden()
 })

@@ -71,17 +71,49 @@ export async function changeVisibility<T>({
   sync: (options?: SyncOptions) => Promise<void>
   save: () => Promise<T>
 }): Promise<T> {
-  if (!show)
+  if (show) {
+    let saved: T
     try {
-      await sync({
-        books: (books: BookView[]) =>
-          books.map((b) =>
-            b.id === bookId ? { ...b, visibility: 'private' as const } : b,
-          ),
-      })
+      saved = await save()
     } catch {
-      throw new ShownToError('shelf')
+      // As before: the shelves are brought in line with what is stored.
+      sync().catch(() => undefined)
+      throw new ShownToError('save')
     }
+    sync().catch(() => undefined)
+    return saved
+  }
+  return narrowFirst({
+    books: (books) =>
+      books.map((b) =>
+        b.id === bookId ? { ...b, visibility: 'private' as const } : b,
+      ),
+    sync,
+    save,
+  })
+}
+
+/**
+ * Saves a change that shows books to fewer people (made private, or
+ * deleted): every shelf, the public copies too, is written as the change
+ * leaves the books first, and the change saved only then. A save that
+ * fails puts the shelves back as stored.
+ */
+export async function narrowFirst<T>({
+  books,
+  sync,
+  save,
+}: {
+  /** The books as the change leaves them. */
+  books: (books: BookView[]) => BookView[]
+  sync: (options?: SyncOptions) => Promise<void>
+  save: () => Promise<T>
+}): Promise<T> {
+  try {
+    await sync({ books })
+  } catch {
+    throw new ShownToError('shelf')
+  }
   let saved: T
   try {
     saved = await save()

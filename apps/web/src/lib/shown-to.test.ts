@@ -5,6 +5,7 @@ import {
   changeAccountSleep,
   changeShownTo,
   changeVisibility,
+  narrowFirst,
 } from './shown-to'
 import { syncAddedAccounts } from './sealed-library'
 import type { BookView } from './sealed-books'
@@ -251,5 +252,71 @@ describe('making a book private', () => {
     const shown = steps()
     await changeVisibility({ bookId: 'b', show: true, ...shown })
     expect(shown.seen).toEqual(['save', 'sync'])
+    const notShown = steps({ save: true })
+    await expect(
+      changeVisibility({ bookId: 'b', show: true, ...notShown }),
+    ).rejects.toEqual(new ShownToError('save'))
+    expect(notShown.seen).toEqual(['save', 'sync'])
+  })
+})
+
+describe('saving a change that shows books to fewer people', () => {
+  const books = [
+    { id: 'a', visibility: 'public' },
+    { id: 'b', visibility: 'public' },
+  ] as unknown as BookView[]
+
+  function steps(fail: { sync?: boolean; save?: boolean } = {}) {
+    const seen: string[] = []
+    return {
+      seen,
+      sync: async (options?: SyncOptions) => {
+        seen.push(
+          options?.books
+            ? `sync ${options
+                .books(books)
+                .map((b) => `${b.id}:${b.visibility}`)
+                .join(',')}`
+            : 'sync',
+        )
+        if (fail.sync && options?.books) throw new Error('offline')
+      },
+      save: async () => {
+        seen.push('save')
+        if (fail.save) throw new Error('refused')
+        return 2
+      },
+    }
+  }
+
+  it('writes the shelves as the change leaves them, then saves (deleting, or many at once)', async () => {
+    const deleting = steps()
+    expect(
+      await narrowFirst({
+        books: (all) => all.filter((b) => b.id !== 'a'),
+        ...deleting,
+      }),
+    ).toBe(2)
+    expect(deleting.seen).toEqual(['sync b:public', 'save', 'sync'])
+    const many = steps()
+    await narrowFirst({
+      books: (all) =>
+        all.map((b) => ({ ...b, visibility: 'private' as const })),
+      ...many,
+    })
+    expect(many.seen[0]).toBe('sync a:private,b:private')
+  })
+
+  it('saves nothing when the shelves cannot be written, and puts them back when the save fails', async () => {
+    const offline = steps({ sync: true })
+    await expect(
+      narrowFirst({ books: (all) => all.slice(1), ...offline }),
+    ).rejects.toEqual(new ShownToError('shelf'))
+    expect(offline.seen).toEqual(['sync b:public'])
+    const refused = steps({ save: true })
+    await expect(
+      narrowFirst({ books: (all) => all.slice(1), ...refused }),
+    ).rejects.toEqual(new ShownToError('save'))
+    expect(refused.seen).toEqual(['sync b:public', 'save', 'sync'])
   })
 })

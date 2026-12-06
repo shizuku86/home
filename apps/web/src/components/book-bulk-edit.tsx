@@ -25,6 +25,7 @@ import type { PriceDraft } from '#/components/price-input'
 import { bookLocations, temporaryPlaces } from '#/lib/book-list'
 import type { Book } from '#/lib/library-cache'
 import { useLibraryCache } from '#/lib/library-cache-provider'
+import { ShownToError, narrowFirst } from '#/lib/shown-to'
 import {
   booksFetch,
   libraryIsSealed,
@@ -341,40 +342,50 @@ function BulkEditForm({
       return
     setSaving(true)
     setMessage(undefined)
-    try {
+    const ids = new Set(selectedIds)
+    const save = async () => {
       const response = await booksFetch(`/bulk`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ids: [...selectedIds],
+          ids: [...ids],
           changes: changesOf(picked, draft),
         }),
       })
       if (!response.ok) throw new Error('Bulk update failed')
-      const { updated } = (await response.json()) as { updated: number }
+      return ((await response.json()) as { updated: number }).updated
+    }
+    try {
+      // Made private: taken off every shelf (the public copies too) first,
+      // and saved only then.
+      const updated =
+        chosen.has('visibility') && !draft.visible
+          ? await narrowFirst({
+              books: (all) =>
+                all.map((b) =>
+                  ids.has(b.id) ? { ...b, visibility: 'private' as const } : b,
+                ),
+              sync: syncShelf,
+              save,
+            })
+          : await save()
       const done = `${updated}冊を更新しました（${picked
         .map((field) => `${fields[field]}：${summary(field, draft)}`)
         .join('、')}）。`
-      // Hidden from followers only once the shelf is written again.
-      if (chosen.has('visibility') && !draft.visible)
-        try {
-          await syncShelf()
-        } catch {
-          setMessage({
-            error: true,
-            text: `${done}ただし、フォロワーの本棚からまだ消せていません。通信できるようになると自動で消します。`,
-          })
-          void cache.refresh()
-          return
-        }
       setMessage({ text: done })
       // Nothing stays chosen, so a second press changes nothing by mistake.
       setChosen(new Set())
       setDraft(emptyDraft)
       void cache.refresh()
-    } catch {
-      setMessage({ error: true, text: 'まとめて設定できませんでした。' })
+    } catch (cause) {
+      setMessage({
+        error: true,
+        text:
+          cause instanceof ShownToError && cause.step === 'shelf'
+            ? 'フォロワーの本棚から外せなかったので、変更していません。通信を確かめて、もう一度お試しください。'
+            : 'まとめて設定できませんでした。',
+      })
     } finally {
       setSaving(false)
     }

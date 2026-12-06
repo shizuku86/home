@@ -68,7 +68,12 @@ import {
 } from '#/lib/sealed-library'
 import { LibraryGate } from '#/components/library-gate'
 import { useActingAccount } from '#/lib/acting-account'
-import { ShownToError, changeShownTo, changeVisibility } from '#/lib/shown-to'
+import {
+  ShownToError,
+  changeShownTo,
+  changeVisibility,
+  narrowFirst,
+} from '#/lib/shown-to'
 
 interface BookCopy {
   id: string
@@ -228,6 +233,7 @@ function GatedBookDetail() {
 }
 
 function BookDetail() {
+  const { syncShelf } = useSealedLibrary()
   const params = Route.useParams()
   const bookId = decodeBookId(params.bookId)
   const navigate = useNavigate()
@@ -494,12 +500,29 @@ function BookDetail() {
   async function remove() {
     setSaving(true)
     setError(undefined)
-    try {
+    const erase = async () => {
       const response = await booksFetch(`/${bookId}`, {
         method: 'DELETE',
         credentials: 'include',
       })
       if (!response.ok) throw new Error('削除できませんでした。')
+    }
+    try {
+      // A book someone sees goes off every shelf (the public copies too)
+      // before it is deleted.
+      if (book?.visibility === 'public' || book?.shownTo?.length)
+        await narrowFirst({
+          books: (books) => books.filter((b) => b.id !== bookId),
+          sync: syncShelf,
+          save: erase,
+        }).catch((cause: unknown) => {
+          throw cause instanceof ShownToError && cause.step === 'shelf'
+            ? new Error(
+                'フォロワーの本棚から外せなかったので、削除していません。通信を確かめて、もう一度お試しください。',
+              )
+            : new Error('削除できませんでした。')
+        })
+      else await erase()
       cache.invalidate()
       if (owner) forgetBook(owner, bookId)
       await navigate({ to: '/library' })

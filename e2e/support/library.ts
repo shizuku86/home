@@ -12,6 +12,7 @@ export class Library {
   ) {}
 
   static async of(owner: Owner) {
+    let last = 0
     const audienceId = await owner.space('library', () =>
       owner.store.privateAudience(),
     )
@@ -20,6 +21,8 @@ export class Library {
         store: owner.store,
         audienceId,
         catalog: async () => null,
+        // Never the same time twice: books added in turn sort in turn.
+        now: () => (last = Math.max(Date.now(), last + 1)),
       }),
     )
   }
@@ -30,6 +33,20 @@ export class Library {
     if (added.status !== 201)
       throw new Error(`add: ${added.status} ${JSON.stringify(added.json)}`)
     return added.json as BookView
+  }
+
+  /** Registers books in turn; their ids, in the same order. */
+  async addAll(books: Record<string, unknown>[]): Promise<string[]> {
+    const ids: string[] = []
+    for (const book of books) ids.push((await this.add(book)).id)
+    return ids
+  }
+
+  /** Changes many books at once, as the bulk editor does. */
+  async editAll(ids: string[], changes: Record<string, unknown>) {
+    await this.books.reload()
+    const edited = await this.books.request('POST', '/bulk', { ids, changes })
+    if (edited.status !== 200) throw new Error(`bulk: ${edited.status}`)
   }
 
   /** Changes a book as the editor does. */

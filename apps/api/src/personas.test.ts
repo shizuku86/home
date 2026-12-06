@@ -107,10 +107,11 @@ describe('personas', () => {
     const list = await (
       await call('/personas', { user: 'owner' })
     ).json<{
-      personas: { id: string; handle: string | null; first: boolean }[]
+      personas: { id: string; handle: string; first: boolean }[]
     }>()
     expect(list.personas.map((p) => [p.id, p.handle, p.first])).toEqual([
-      ['owner', null, true],
+      // A new user's first persona is given a random ID.
+      ['owner', expect.stringMatching(/^u[0-9a-f]{10}$/), true],
       [second, 'work_1', false],
     ])
     expect(

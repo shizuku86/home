@@ -121,7 +121,7 @@ function Accounts() {
                   )}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {persona.handle ? `@${persona.handle}` : 'ID未設定'}
+                  @{persona.handle}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -343,7 +343,7 @@ function HandleDialog({
   // Starts from the account's current ID each time it opens.
   if (persona && shownFor !== persona.id) {
     setShownFor(persona.id)
-    setHandle(persona.handle ?? '')
+    setHandle(persona.handle)
   }
   const close = () => {
     setShownFor(undefined)

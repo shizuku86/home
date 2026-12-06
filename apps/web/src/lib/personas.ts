@@ -23,7 +23,7 @@ export interface PersonaKeyring {
 
 export interface Persona {
   id: string
-  handle: string | null
+  handle: string
   name: string
   bio: string
   iconUrl: string | null

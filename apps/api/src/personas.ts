@@ -87,7 +87,7 @@ personasApp.use('*', async (c, next) => {
 
 const personaSchema = z.object({
   id: z.string(),
-  handle: z.string().nullable(),
+  handle: z.string(),
   name: z.string(),
   bio: z.string(),
   iconUrl: z.string().nullable(),
@@ -116,7 +116,7 @@ personasApp.openapi(
       .bind(me)
       .all<{
         id: string
-        handle: string | null
+        handle: string
         name: string
         bio: string
         icon_type: string | null

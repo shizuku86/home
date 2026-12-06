@@ -330,6 +330,13 @@
       "when": 1796526112384,
       "tag": "0046_a2_persona_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1796534061304,
+      "tag": "0047_handle_required",
+      "breakpoints": true
     }
   ]
 }

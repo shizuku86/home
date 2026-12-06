@@ -56,6 +56,44 @@ export async function changeShownTo<T>({
 }
 
 /**
+ * Makes a book public (shown to the main account's followers, and to
+ * anyone if that account is public) or private. Made private, the shelves
+ * are written without it first, and the book saved only then.
+ */
+export async function changeVisibility<T>({
+  bookId,
+  show,
+  sync,
+  save,
+}: {
+  bookId: string
+  show: boolean
+  sync: (options?: SyncOptions) => Promise<void>
+  save: () => Promise<T>
+}): Promise<T> {
+  if (!show)
+    try {
+      await sync({
+        books: (books: BookView[]) =>
+          books.map((b) =>
+            b.id === bookId ? { ...b, visibility: 'private' as const } : b,
+          ),
+      })
+    } catch {
+      throw new ShownToError('shelf')
+    }
+  let saved: T
+  try {
+    saved = await save()
+  } catch {
+    sync().catch(() => undefined)
+    throw new ShownToError('save')
+  }
+  sync().catch(() => undefined)
+  return saved
+}
+
+/**
  * Whether an added account shares the sleep records (A2-4c). Taking them
  * away narrows who sees them, so the account's shelf is written without
  * them first and the choice saved only then.

@@ -178,6 +178,7 @@ export interface LibraryStore {
       json: string
     }[]
     problems: { missing: string[]; mismatched: string[]; unlisted: string[] }
+    latestIndex?: { epoch: string; version: string }
   }>
   writeItems: (
     audienceId: string,
@@ -468,6 +469,8 @@ export function createSealedBooks(deps: SealedBooksDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
   let books = new Map<string, Entry>()
+  /** The library's index as last read (see `readAt`). */
+  let latestIndex: { epoch: string; version: string } | undefined
   /** Items that are tombstones: their IDs are never used again. */
   let deleted = new Set<string>()
   let loaded: Promise<void> | undefined
@@ -491,6 +494,7 @@ export function createSealedBooks(deps: SealedBooksDeps) {
     }
     books = next
     deleted = gone
+    latestIndex = content.latestIndex
   }
 
   function ensureLoaded() {
@@ -1149,7 +1153,21 @@ export function createSealedBooks(deps: SealedBooksDeps) {
     return list()
   }
 
-  return { request, reload, list, all, importBooks }
+  /**
+   * The books with the library index they were read at: for a public copy,
+   * which the server refuses if the library changed since (A3; a tab open
+   * for long holds older books). `fresh` reads them from the server again.
+   */
+  async function snapshot(fresh = false) {
+    if (fresh) loaded = undefined
+    await ensureLoaded()
+    return {
+      books: list(),
+      readAt: latestIndex && { audienceId: deps.audienceId, ...latestIndex },
+    }
+  }
+
+  return { request, reload, list, all, snapshot, importBooks }
 }
 
 export type SealedBooks = ReturnType<typeof createSealedBooks>

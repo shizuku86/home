@@ -28,7 +28,12 @@ export interface Persona {
   bio: string
   iconUrl: string | null
   first: boolean
+  /** Shown to anyone at portfolio.shizuku86.com/@handle (A3). */
+  public: boolean
 }
+
+/** Where a public account's page is. */
+export const portfolioOrigin = 'https://portfolio.shizuku86.com'
 
 /** Handles: lowercase ASCII letters, digits and `_`, 3 to 20 long. */
 export const handlePattern = /^[a-z0-9_]{3,20}$/
@@ -37,6 +42,9 @@ export class PersonaError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    /** Why a public copy was refused: its books were out of date, or the
+     * account is no longer public. */
+    readonly reason?: 'stale' | 'not-public',
   ) {
     super(message)
   }
@@ -142,6 +150,69 @@ export async function changeHandle(
     { method: 'PUT', body: { handle } },
   )
   if (!response.ok) throw failure(response.status)
+}
+
+/**
+ * Makes a persona public or not. Made private, the server drops its public
+ * copy in the same step.
+ */
+export async function setPersonaPublic(
+  user: string,
+  personaId: string,
+  shown: boolean,
+) {
+  const response = await request(
+    user,
+    `/personas/${encodeURIComponent(personaId)}/visibility`,
+    { method: 'PUT', body: { public: shown } },
+  )
+  if (!response.ok)
+    throw new PersonaError(
+      '保存できませんでした。時間をおいてもう一度お試しください。',
+      response.status,
+    )
+}
+
+/**
+ * Replaces a public persona's copy of its shelf (`shelf`, as `shelfOf`
+ * makes it). The main persona is sent without `X-Persona`.
+ */
+export async function putPublicShelf(
+  user: string,
+  personaId: string,
+  shelf: string,
+  readAt: LibraryReadAt,
+) {
+  const response = await fetch(`${apiOrigin}/api/v1/public/me/shelf`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Expected-User': user,
+      ...(personaId === user ? {} : { 'X-Persona': personaId }),
+    },
+    body: JSON.stringify({ ...(JSON.parse(shelf) as object), readAt }),
+  })
+  if (response.ok) return
+  const { error } = (await response.json().catch(() => ({}))) as {
+    error?: string
+  }
+  throw new PersonaError(
+    '公開の本棚を書けませんでした。',
+    response.status,
+    error === 'Stale'
+      ? 'stale'
+      : error === 'Not public'
+        ? 'not-public'
+        : undefined,
+  )
+}
+
+/** The library index the books of a copy were read at (A3). */
+export interface LibraryReadAt {
+  audienceId: string
+  epoch: string
+  version: string
 }
 
 /**

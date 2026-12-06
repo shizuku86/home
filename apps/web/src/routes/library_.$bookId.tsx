@@ -68,7 +68,7 @@ import {
 } from '#/lib/sealed-library'
 import { LibraryGate } from '#/components/library-gate'
 import { useActingAccount } from '#/lib/acting-account'
-import { ShownToError, changeShownTo } from '#/lib/shown-to'
+import { ShownToError, changeShownTo, changeVisibility } from '#/lib/shown-to'
 
 interface BookCopy {
   id: string
@@ -1298,28 +1298,32 @@ function VisibilitySection({
     setSaving(true)
     setError(undefined)
     try {
-      const response = await booksFetch(`/${book.id}`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ visibility: isPublic ? 'private' : 'public' }),
+      // Made private: taken off the shelves first, then saved.
+      const saved = await changeVisibility({
+        bookId: book.id,
+        show: !isPublic,
+        sync: syncShelf,
+        save: async () => {
+          const response = await booksFetch(`/${book.id}`, {
+            method: 'PATCH',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              visibility: isPublic ? 'private' : 'public',
+            }),
+          })
+          if (!response.ok) throw new Error()
+          return (await response.json()) as Book
+        },
       })
-      if (!response.ok) throw new Error()
-      onChanged((await response.json()) as Book)
-    } catch {
-      setError('公開の設定を保存できませんでした。')
-      setSaving(false)
-      return
+      onChanged(saved)
+    } catch (cause) {
+      setError(
+        cause instanceof ShownToError && cause.step === 'shelf'
+          ? 'フォロワーの本棚から外せなかったので、非公開にしていません。通信を確かめて、もう一度お試しください。'
+          : '公開の設定を保存できませんでした。',
+      )
     }
-    // Hidden from followers only once the shelf is written again.
-    if (isPublic)
-      try {
-        await syncShelf()
-      } catch {
-        setError(
-          '非公開にしましたが、フォロワーの本棚からまだ消せていません。通信できるようになると自動で消します。',
-        )
-      }
     setSaving(false)
   }
 

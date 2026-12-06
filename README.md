@@ -27,7 +27,7 @@
 | サイト                  | 内容                                            | 見られる人             |
 | ----------------------- | ----------------------------------------------- | ---------------------- |
 | home.shizuku86.com      | 蔵書・睡眠・食事などを記録・編集する画面        | 招待した人             |
-| portfolio.shizuku86.com | 公開にしたアカウントのページ（`/@ID`。準備中）  | 誰でも                 |
+| portfolio.shizuku86.com | 公開にしたアカウントのページ（`/@ID`）          | 誰でも                 |
 | admin.shizuku86.com     | Cloudflare の利用状況など、運営者だけが知る情報 | 運営者のアカウントだけ |
 
 アカウントの機能があるのは、次の2つのためです。
@@ -154,12 +154,13 @@ Issue と Pull Request を歓迎します。脆弱性は Issue ではなく
 
 ## Architecture
 
-| Workspace       | Technology                              | Production URL                   |
-| --------------- | --------------------------------------- | -------------------------------- |
-| `apps/web`      | TanStack Start, Tailwind CSS, shadcn/ui | `https://home.shizuku86.com`     |
-| `apps/api`      | Hono, OpenAPI, Cloudflare Workers       | `https://api.shizuku86.com`      |
-| `apps/admin`    | Cloudflare Workers（サーバーで描画）    | `https://admin.shizuku86.com`    |
-| `apps/redirect` | Cloudflare Workers                      | `sizuku86.com` → `shizuku86.com` |
+| Workspace        | Technology                              | Production URL                    |
+| ---------------- | --------------------------------------- | --------------------------------- |
+| `apps/web`       | TanStack Start, Tailwind CSS, shadcn/ui | `https://home.shizuku86.com`      |
+| `apps/api`       | Hono, OpenAPI, Cloudflare Workers       | `https://api.shizuku86.com`       |
+| `apps/admin`     | Cloudflare Workers（サーバーで描画）    | `https://admin.shizuku86.com`     |
+| `apps/portfolio` | Cloudflare Workers（サーバーで描画）    | `https://portfolio.shizuku86.com` |
+| `apps/redirect`  | Cloudflare Workers                      | `sizuku86.com` → `shizuku86.com`  |
 
 データベースには Cloudflare D1 と Drizzle ORM、認証には Better Auth と Passkey
 を使用します。将来の iOS アプリは同じ OpenAPI を利用する Expo アプリとして追加します。
@@ -206,13 +207,19 @@ APIトークンは対象アカウントと `shizuku86.com`、`sizuku86.com` のZ
 `BETTER_AUTH_SECRET` と `AUTH_ALLOWED_EMAIL` に保存します。招待のリンクを作れるのは
 `AUTH_ALLOWED_EMAIL` のアカウントだけで、ほかの人は招待のリンクから、自分の
 メールアドレスで登録します（`AUTH_ALLOWED_EMAIL` を変える必要はありません）。デプロイ時には、
-D1マイグレーション、API、Web、管理サイト、リダイレクトWorkerの順で自動実行されます。
+D1マイグレーション、API、Web、管理サイト、ポートフォリオ、リダイレクトWorkerの順で自動実行されます。
 
 `admin.shizuku86.com`（`apps/admin`）は、ブラウザでスクリプトを動かさず、Worker が
 ページを作って返します。ログインのクッキー（`shizuku86.com` 全体に付く）を
 Service Binding で API へ渡し、API が運営者かどうかを判定します。カスタムドメインは、
 デプロイ用トークンに Workers Routes の権限を持たせないため、Cloudflare のダッシュボードで
 一度だけ設定します。
+
+`portfolio.shizuku86.com`（`apps/portfolio`）も同じく Worker がページを作って返し、
+ブラウザでスクリプトを動かしません。公開しているアカウントのプロフィールと本棚を、
+ログインなしで読める API（`/api/v1/public/{ID}`）から Service Binding で読みます。
+`noindex`・`robots.txt` で検索エンジンを断り、`no-store` でキャッシュさせず、表紙の
+読み込みで閲覧中のページを外部へ伝えません（`no-referrer`）。
 
 ## Authentication bootstrap
 

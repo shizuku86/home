@@ -271,6 +271,7 @@ describe('public accounts', () => {
     const icon = await call('/public/owner_1/icon')
     expect(icon.status).toBe(200)
     expect(icon.headers.get('Content-Type')).toBe('image/png')
+    expect(icon.headers.get('Cache-Control')).toBe('no-store')
     expect(
       (await (await call('/public/owner_1')).json<{ iconVersion: number }>())
         .iconVersion,

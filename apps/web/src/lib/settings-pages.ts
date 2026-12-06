@@ -1,5 +1,4 @@
 import {
-  Cloud,
   Eye,
   Moon,
   ShieldCheck,
@@ -45,11 +44,5 @@ export const settingsPages = [
     label: '招待',
     description: 'アカウントを作るためのリンク',
     icon: UserPlus,
-  },
-  {
-    to: '/settings/cloudflare',
-    label: 'Cloudflare利用状況',
-    description: '無料枠に対する使用量',
-    icon: Cloud,
   },
 ] as const

@@ -12,6 +12,7 @@ import { apiOrigin, authClient } from './auth-client'
 import { useKeyring } from './keyring'
 import { syncFollowers } from './follows'
 import { personaStore } from './personas'
+import { changeAccountSleep } from './shown-to'
 import { shelfOf } from './shelf'
 import type { ShelfBook } from './shelf'
 import { createSealedBooks } from './sealed-books'
@@ -55,6 +56,8 @@ export type LibraryMode =
 export interface SyncOptions {
   /** The books as a change about to be saved leaves them. */
   books?: (books: BookView[]) => BookView[]
+  /** Whether added accounts share the sleep records, as about to be saved. */
+  sleep?: Record<string, boolean>
   /**
    * The added account whose shelf must be written: its failure is thrown,
    * not left for a later try (a book is taken off it before being saved).
@@ -72,17 +75,18 @@ export async function syncAddedAccounts({
   sync,
   required,
 }: {
-  personas: { id: string; hasAudience: boolean }[]
+  personas: { id: string; hasAudience: boolean; sleep?: boolean }[]
   sync: (
     persona: string,
     hasAudience: boolean,
+    sleep: boolean,
   ) => Promise<{ incomplete: boolean }>
   required?: string
 }) {
   let incomplete = false
-  for (const { id, hasAudience } of personas) {
+  for (const { id, hasAudience, sleep } of personas) {
     try {
-      const result = await sync(id, hasAudience)
+      const result = await sync(id, hasAudience, sleep ?? false)
       incomplete ||= result.incomplete
     } catch (cause) {
       if (id === required) throw cause
@@ -126,6 +130,8 @@ interface SealedLibrary {
    * line; made private, it resolves only once the copy is gone.
    */
   setSleepVisibility: (visibility: Visibility) => Promise<void>
+  /** Whether an added account's followers see the sleep records. */
+  setAccountSleep: (persona: string, shared: boolean) => Promise<void>
   /** Whether the shared things can be changed now (the keys open). */
   canShare: boolean
 }
@@ -246,6 +252,10 @@ export function SealedLibraryProvider({
   // only, so a sign-in changed meanwhile cannot send another's records.
   const sharedSleep = useCallback(async (user: string) => {
     if (sleepRef.current !== 'public') return null
+    return sleepShare(user)
+  }, [])
+  /** The sleep records as followers see them, read as `user`'s only. */
+  const sleepShare = useCallback(async (user: string) => {
     const init = { headers: { 'X-Expected-User': user } }
     const [records, settings] = await Promise.all([
       sleepRequest<SleepRecord[]>(`?limit=${SHARED_SLEEPS}`, init),
@@ -284,13 +294,14 @@ export function SealedLibraryProvider({
             personas: Object.entries(
               (readVault()?.personas ?? {}) as Record<
                 string,
-                { followersAudience?: string }
+                { followersAudience?: string; sleepShared?: boolean }
               >,
             ).map(([id, entry]) => ({
               id,
               hasAudience: Boolean(entry.followersAudience),
+              sleep: options.sleep?.[id] ?? entry.sleepShared === true,
             })),
-            sync: async (persona, hasAudience) =>
+            sync: async (persona, hasAudience, sleep) =>
               syncFollowers(
                 await personaStore(
                   { authUserId: storeUser, readVault, updateVault },
@@ -298,8 +309,8 @@ export function SealedLibraryProvider({
                 ),
                 hasAudience,
                 books,
-                // Not shared from an added account (A2-4c adds the choice).
-                async () => null,
+                // Shared only when chosen for this account (A2-4c).
+                sleep ? () => sleepShare(storeUser) : async () => null,
                 persona,
               ),
             required: options.required,
@@ -324,6 +335,7 @@ export function SealedLibraryProvider({
       storeUser,
       hasFollowersAudience,
       sharedSleep,
+      sleepShare,
       readVault,
       updateVault,
     ],
@@ -439,6 +451,35 @@ export function SealedLibraryProvider({
     },
     [keyring, syncShelf],
   )
+  /**
+   * Whether an added account's followers see the sleep records (A2-4c).
+   * Taken away: the account's shelf is written without them first, and the
+   * choice saved only then.
+   */
+  const setAccountSleep = useCallback(
+    (persona: string, shared: boolean) =>
+      changeAccountSleep({
+        persona,
+        shared,
+        sync: syncShelf,
+        save: (value) =>
+          keyring.updateVault((current) => {
+            const personas = current.personas as
+              Record<string, { sleepShared?: boolean }> | undefined
+            const entry = personas?.[persona]
+            if (!entry || (entry.sleepShared === true) === value)
+              return undefined
+            return {
+              ...current,
+              personas: {
+                ...personas,
+                [persona]: { ...entry, sleepShared: value },
+              },
+            }
+          }),
+      }),
+    [keyring, syncShelf],
+  )
   const ownShelf = useCallback(async () => {
     if (!engine) return undefined
     return (JSON.parse(shelfOf(await engine.all())) as { books: ShelfBook[] })
@@ -456,11 +497,13 @@ export function SealedLibraryProvider({
       ownShelf,
       sleepVisibility,
       setSleepVisibility,
+      setAccountSleep,
       canShare: Boolean(fullStore),
     }),
     [
       sleepVisibility,
       setSleepVisibility,
+      setAccountSleep,
       engine,
       fullStore,
       mode,

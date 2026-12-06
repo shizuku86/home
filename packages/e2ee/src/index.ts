@@ -5,6 +5,7 @@ export * from './account'
 export * from './invite'
 export * from './items'
 export * from './store'
+export * from './persona'
 export * from './canonical'
 // The `…Fixed` sealing variants (fixed nonces for test vectors) are left out.
 export {

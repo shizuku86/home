@@ -68,7 +68,8 @@ export interface StoreDeps {
   sodium: Sodium
   transport: StoreTransport
   authUserId: string
-  secrets: BundleSecrets
+  /** The keys it signs and receives with: the user's, or a persona's. */
+  secrets: Pick<BundleSecrets, 'signingSeed' | 'receivingSecretKey'>
   signingPublicKey: string
   readVault: () => Vault
   updateVault: (change: (vault: Vault) => Vault | undefined) => Promise<Vault>

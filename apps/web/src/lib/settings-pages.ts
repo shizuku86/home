@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   UserPlus,
   UserRound,
+  UsersRound,
 } from 'lucide-react'
 
 /** Every page under 設定, in the order shown. */
@@ -14,6 +15,12 @@ export const settingsPages = [
     label: 'プロフィール',
     description: '表示名・自己紹介・アイコン',
     icon: UserRound,
+  },
+  {
+    to: '/settings/accounts',
+    label: 'アカウント',
+    description: 'アカウントの追加・ID',
+    icon: UsersRound,
   },
   {
     to: '/settings/sleep',

@@ -76,6 +76,8 @@ export async function changeVisibility<T>({
     try {
       saved = await save()
     } catch {
+      // As before: the shelves are brought in line with what is stored.
+      sync().catch(() => undefined)
       throw new ShownToError('save')
     }
     sync().catch(() => undefined)

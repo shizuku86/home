@@ -252,6 +252,11 @@ describe('making a book private', () => {
     const shown = steps()
     await changeVisibility({ bookId: 'b', show: true, ...shown })
     expect(shown.seen).toEqual(['save', 'sync'])
+    const notShown = steps({ save: true })
+    await expect(
+      changeVisibility({ bookId: 'b', show: true, ...notShown }),
+    ).rejects.toEqual(new ShownToError('save'))
+    expect(notShown.seen).toEqual(['save', 'sync'])
   })
 })
 

@@ -18,7 +18,7 @@ const me = 'me'
 
 type Persona = {
   id: string
-  handle: string | null
+  handle: string
   name: string
   bio: string
   iconUrl: null

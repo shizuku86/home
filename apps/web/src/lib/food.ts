@@ -1,5 +1,6 @@
 import { SpaceRoute } from './sealed-space/space-route'
 import type { FoodKind, SealedFood } from './sealed-food'
+import { answered } from './sealed-space/answered'
 
 // The meal and cooking records, encrypted and answered in this tab.
 // Opened by the SealedFoodProvider; the meals page sends everything
@@ -27,11 +28,13 @@ export async function foodRequest<T>(
   options?: { method?: string; body?: string; signal?: AbortSignal },
 ): Promise<T> {
   const food = await foodRoute.open()
-  const result = await food.request(
-    kind,
-    options?.method ?? 'GET',
-    path,
-    options?.body === undefined ? undefined : JSON.parse(options.body),
+  const result = await answered(() =>
+    food.request(
+      kind,
+      options?.method ?? 'GET',
+      path,
+      options?.body === undefined ? undefined : JSON.parse(options.body),
+    ),
   )
   options?.signal?.throwIfAborted()
   if (result.status >= 300) throw foodFailure(result.status)

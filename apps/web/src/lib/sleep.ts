@@ -4,6 +4,7 @@ import { defaultSleepSettings } from './sealed-sleep-settings'
 import type { SleepSettingsValue } from './sealed-sleep-settings'
 import { SpaceRoute } from './sealed-space/space-route'
 import { sharedChanged } from './shared-change'
+import { answered } from './sealed-space/answered'
 
 export { defaultSleepSettings }
 
@@ -61,9 +62,11 @@ export async function sleepRequest<T>(
   const engine = await sleepRoute.open()
   const body =
     typeof options?.body === 'string' ? JSON.parse(options.body) : undefined
-  const result = /^\/settings(\?|$)/.test(path)
-    ? await engine.settings(options?.method ?? 'GET', body)
-    : await engine.request(options?.method ?? 'GET', path, body)
+  const result = await answered(() =>
+    /^\/settings(\?|$)/.test(path)
+      ? engine.settings(options?.method ?? 'GET', body)
+      : engine.request(options?.method ?? 'GET', path, body),
+  )
   options?.signal?.throwIfAborted()
   if (result.status >= 300) throw failure(result.status)
   return result.json as T

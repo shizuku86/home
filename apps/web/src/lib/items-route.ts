@@ -1,5 +1,6 @@
 import { SpaceRoute } from './sealed-space/space-route'
 import type { SealedItems } from './sealed-items'
+import { answered } from './sealed-space/answered'
 
 // The items (日用品・食品), encrypted and answered in this tab. Opened by
 // the SealedItemsProvider; the items page sends everything through here.
@@ -25,10 +26,12 @@ export async function itemsRequest<T>(
   options?: { method?: string; body?: string; signal?: AbortSignal },
 ): Promise<T> {
   const items = await itemsRoute.open()
-  const result = await items.request(
-    options?.method ?? 'GET',
-    path,
-    options?.body === undefined ? undefined : JSON.parse(options.body),
+  const result = await answered(() =>
+    items.request(
+      options?.method ?? 'GET',
+      path,
+      options?.body === undefined ? undefined : JSON.parse(options.body),
+    ),
   )
   options?.signal?.throwIfAborted()
   if (result.status >= 300) throw itemsFailure(result.status)

@@ -1,5 +1,6 @@
 import { SpaceRoute } from './sealed-space/space-route'
 import type { SealedBooks } from './sealed-books'
+import { answered } from './sealed-space/answered'
 
 // The library (books and magazines), encrypted and answered in this tab.
 // Opened by the SealedLibraryProvider; the pages send their requests
@@ -30,10 +31,12 @@ export async function booksFetch(
 ): Promise<Response> {
   const library = await libraryRoute.open()
   const method = init.method ?? 'GET'
-  const result = await library.request(
-    method,
-    path,
-    typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+  const result = await answered(() =>
+    library.request(
+      method,
+      path,
+      typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+    ),
   )
   if (method !== 'GET' && result.status < 300) changed?.()
   return new Response(

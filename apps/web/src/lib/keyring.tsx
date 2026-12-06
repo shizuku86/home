@@ -36,6 +36,7 @@ import {
   passkeyFor,
 } from './login-secrets'
 import { useSessionSettled } from './session-check'
+import { OneAtATime } from './one-at-a-time'
 
 // The account keys in this tab (docs/e2ee-design.md stage 2). They open
 // with the login password (2.5): right after a password login without
@@ -684,7 +685,11 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       }
     }, [begin, putBundle, refresh])
 
-  const updateVault = useCallback(
+  // The vault's changes in this tab go one at a time: started together (the
+  // first opening of the library, items, food and sleep), they would only
+  // conflict with each other on the server.
+  const vaultChanges = useRef(new OneAtATime())
+  const writeVault = useCallback(
     async (change: (vault: VaultContents) => VaultContents | undefined) => {
       const op = begin()
       const { e2ee, sodium } = await loadCrypto()
@@ -746,6 +751,11 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       }
     },
     [begin, ensureCurrent, checkpoint, remember, write],
+  )
+  const updateVault = useCallback(
+    (change: (vault: VaultContents) => VaultContents | undefined) =>
+      vaultChanges.current.run(() => writeVault(change)),
+    [writeVault],
   )
 
   const setHolding = useCallback(

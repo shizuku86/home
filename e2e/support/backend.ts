@@ -3,6 +3,7 @@ import type { Page, Route } from '@playwright/test'
 import app from '../../apps/api/src/index'
 import { memoryBucket } from '../../apps/api/src/testing/memory-bucket'
 import { sqliteD1 } from '../../apps/api/src/testing/sqlite-d1'
+import type { CatalogRecord } from '../../apps/shared/book-catalog'
 import { CookieJar } from './cookie-jar'
 
 /** The web app's origin in the E2E runs (vite preview). */
@@ -29,6 +30,17 @@ export class Backend {
   }
   /** The cookies of the page's browser. */
   browser = new CookieJar()
+  /**
+   * What the catalogs say about an ISBN (`/books/catalog`), set by the
+   * test: the real lookup would ask openBD, NDL and Google Books. A function
+   * answers when it resolves; an ISBN not here is not found.
+   */
+  readonly catalog = new Map<
+    string,
+    CatalogRecord | (() => Promise<CatalogRecord>)
+  >()
+  /** The ISBNs the catalog was asked about, in order. */
+  readonly catalogAsked: string[] = []
 
   /** Answers every request of the page to the API. */
   async attach(page: Page) {
@@ -56,6 +68,8 @@ export class Backend {
   private async answer(route: Route) {
     const request = route.request()
     const url = new URL(request.url())
+    if (url.pathname === '/api/v1/books/catalog')
+      return this.answerCatalog(route, url.searchParams.get('isbn') ?? '')
     const headers = { ...request.headers() }
     delete headers.cookie
     const body = request.postDataBuffer()
@@ -73,6 +87,16 @@ export class Backend {
       status: response.status,
       headers: out,
       body: Buffer.from(await response.arrayBuffer()),
+    })
+  }
+
+  private async answerCatalog(route: Route, isbn: string) {
+    this.catalogAsked.push(isbn)
+    const entry = this.catalog.get(isbn)
+    if (!entry)
+      return route.fulfill({ status: 404, json: { error: 'Not found' } })
+    await route.fulfill({
+      json: typeof entry === 'function' ? await entry() : entry,
     })
   }
 }

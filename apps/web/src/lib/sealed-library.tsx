@@ -11,6 +11,7 @@ import type { CatalogRecord } from '../../../shared/book-catalog'
 import { apiOrigin, authClient } from './auth-client'
 import { useKeyring } from './keyring'
 import { syncFollowers } from './follows'
+import { personaStore } from './personas'
 import { shelfOf } from './shelf'
 import type { ShelfBook } from './shelf'
 import { createSealedBooks } from './sealed-books'
@@ -18,7 +19,12 @@ import { onSharedChange } from './shared-change'
 import { sleepShareOf, SHARED_SLEEPS } from './shared-sleep'
 import { loadSleepSettings, sleepRequest } from './sleep'
 import type { SleepRecord } from './sleep'
-import type { LibraryStore, SealedBooks, Visibility } from './sealed-books'
+import type {
+  BookView,
+  LibraryStore,
+  SealedBooks,
+  Visibility,
+} from './sealed-books'
 
 // Where the library is (docs/e2ee-design.md stage 4): the plaintext books
 // API until the user moves it, then the encrypted store, opened with the
@@ -46,6 +52,48 @@ export type LibraryMode =
   /** Encrypted and open in this tab. */
   | 'sealed'
 
+export interface SyncOptions {
+  /** The books as a change about to be saved leaves them. */
+  books?: (books: BookView[]) => BookView[]
+  /**
+   * The added account whose shelf must be written: its failure is thrown,
+   * not left for a later try (a book is taken off it before being saved).
+   */
+  required?: string
+}
+
+/**
+ * Syncs each added account's followers and shelf. A failure is tried again
+ * later (`incomplete`), and an account the server no longer has (403) is
+ * skipped, except for `required`, whose failure is thrown.
+ */
+export async function syncAddedAccounts({
+  personas,
+  sync,
+  required,
+}: {
+  personas: { id: string; hasAudience: boolean }[]
+  sync: (
+    persona: string,
+    hasAudience: boolean,
+  ) => Promise<{ incomplete: boolean }>
+  required?: string
+}) {
+  let incomplete = false
+  for (const { id, hasAudience } of personas) {
+    try {
+      const result = await sync(id, hasAudience)
+      incomplete ||= result.incomplete
+    } catch (cause) {
+      if (id === required) throw cause
+      if ((cause as { status?: number }).status !== 403) incomplete = true
+    }
+  }
+  if (required && !personas.some((p) => p.id === required))
+    throw new Error('the account is not in the vault')
+  return { incomplete }
+}
+
 interface SealedLibrary {
   mode: LibraryMode
   /**
@@ -61,9 +109,11 @@ interface SealedLibrary {
   open: (audienceId: string) => SealedBooks | undefined
   /**
    * Brings the followers and the shelf they see up to date now (4.9).
+   * `books` writes the shelves as a change about to be saved would leave
+   * them, so a book is off a shelf before it is saved as hidden.
    * Runs by itself when the library opens and after it changes.
    */
-  syncShelf: () => Promise<void>
+  syncShelf: (options?: SyncOptions) => Promise<void>
   /** Who sees a newly added book. */
   defaultVisibility: Visibility
   setDefaultVisibility: (visibility: Visibility) => Promise<void>
@@ -207,32 +257,77 @@ export function SealedLibraryProvider({
   // Set by the effect below: try the sync again a while later.
   const retryLater = useRef<() => void>(undefined)
   const storeUser = keyring.authUserId
-  const syncShelf = useCallback(async () => {
-    // The sleep records are shared even before the library is encrypted.
-    if (!fullStore || !storeUser) return
-    // One at a time; a sync asked for meanwhile runs after it.
-    const previous = syncing.current ?? Promise.resolve()
-    const next = previous
-      .catch(() => undefined)
-      .then(() =>
-        syncFollowers(
-          fullStore,
-          hasFollowersAudience,
-          engine && (() => engine.all()),
-          () => sharedSleep(storeUser),
-        ),
-      )
-    syncing.current = next
-    // Whoever asked, a sync that failed or left a follower out is tried
-    // again (the shelf itself may well be written: see `incomplete`).
-    try {
-      const { incomplete } = await next
-      if (incomplete) retryLater.current?.()
-    } catch (cause) {
-      retryLater.current?.()
-      throw cause
-    }
-  }, [engine, fullStore, storeUser, hasFollowersAudience, sharedSleep])
+  const { readVault, updateVault } = keyring
+  const syncShelf = useCallback(
+    async (options: SyncOptions = {}) => {
+      // The sleep records are shared even before the library is encrypted.
+      if (!fullStore || !storeUser) return
+      // One at a time; a sync asked for meanwhile runs after it.
+      const previous = syncing.current ?? Promise.resolve()
+      const next = previous
+        .catch(() => undefined)
+        .then(async () => {
+          const books =
+            engine &&
+            (async () => {
+              const all = await engine.all()
+              return options.books ? options.books(all) : all
+            })
+          const main = await syncFollowers(
+            fullStore,
+            hasFollowersAudience,
+            books,
+            () => sharedSleep(storeUser),
+          )
+          // Then each added account's followers and shelf (A2-4).
+          const added = await syncAddedAccounts({
+            personas: Object.entries(
+              (readVault()?.personas ?? {}) as Record<
+                string,
+                { followersAudience?: string }
+              >,
+            ).map(([id, entry]) => ({
+              id,
+              hasAudience: Boolean(entry.followersAudience),
+            })),
+            sync: async (persona, hasAudience) =>
+              syncFollowers(
+                await personaStore(
+                  { authUserId: storeUser, readVault, updateVault },
+                  persona,
+                ),
+                hasAudience,
+                books,
+                // Not shared from an added account (A2-4c adds the choice).
+                async () => null,
+                persona,
+              ),
+            required: options.required,
+          })
+          const incomplete = main.incomplete || added.incomplete
+          return { incomplete }
+        })
+      syncing.current = next
+      // Whoever asked, a sync that failed or left a follower out is tried
+      // again (the shelf itself may well be written: see `incomplete`).
+      try {
+        const { incomplete } = await next
+        if (incomplete) retryLater.current?.()
+      } catch (cause) {
+        retryLater.current?.()
+        throw cause
+      }
+    },
+    [
+      engine,
+      fullStore,
+      storeUser,
+      hasFollowersAudience,
+      sharedSleep,
+      readVault,
+      updateVault,
+    ],
+  )
   useEffect(() => {
     if (!fullStore) return
     let timer: ReturnType<typeof setTimeout> | undefined

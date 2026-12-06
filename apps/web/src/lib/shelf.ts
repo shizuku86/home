@@ -65,12 +65,21 @@ interface Shelf {
   books: ShelfBook[]
 }
 
-export function shelfOf(books: BookView[]): string {
+/**
+ * Which books a shelf shows: the main account's, those made public (4.9;
+ * a book without the field is private); an added account's, those shown
+ * to it (docs/accounts-design.md A2).
+ */
+export function shownOn(persona?: string) {
+  return (book: BookView) =>
+    persona ? book.shownTo.includes(persona) : book.visibility === 'public'
+}
+
+export function shelfOf(books: BookView[], persona?: string): string {
   const shelf: Shelf = {
     shelf: 1,
-    // Only the books made public (4.9): a book without the field is private.
     books: books
-      .filter((book) => book.visibility === 'public')
+      .filter(shownOn(persona))
       .map((book) => ({
         title: book.title,
         subtitle: book.subtitle,
@@ -135,6 +144,8 @@ export async function syncShelfWith(
    * not given.
    */
   sleep?: () => Promise<string | null>,
+  /** The added account the shelf is for; the main account's when left out. */
+  persona?: string,
 ) {
   // Read first: with nothing to share and no audience yet, none is made.
   const shared = sleep ? await sleep() : undefined
@@ -170,7 +181,7 @@ export async function syncShelfWith(
   for (const member of members)
     if (member.listed && !wanted.has(member.id))
       await store.removeMember(audienceId, member.id)
-  const text = books && shelfOf(await books())
+  const text = books && shelfOf(await books(), persona)
   const { items } = await store.readAudience(audienceId)
   const current = liveItem(items, SHELF)
   if (text !== undefined && current?.json !== text)

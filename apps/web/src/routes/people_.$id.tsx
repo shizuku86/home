@@ -20,6 +20,8 @@ import {
 import type { SharedSleep } from '#/lib/shared-sleep'
 import type { ShelfBook } from '#/lib/follows'
 import { useKeyring } from '#/lib/keyring'
+import { useActingAccount } from '#/lib/acting-account'
+import type { Store } from '@shizuku86/e2ee'
 import {
   bookGenres,
   readingStatuses,
@@ -62,23 +64,45 @@ function Shelf() {
       )}
       {keyring.status === 'locked' && <KeyUnlock />}
       {/* A new person (or login) starts afresh: nothing of the last shows. */}
-      {keyring.status === 'unlocked' && (
-        <Books
-          key={`${keyring.authUserId ?? ''}
-${id}`}
-        />
-      )}
+      {keyring.status === 'unlocked' && <ActingBooks id={id} />}
     </main>
   )
 }
 
-function Books() {
+/** The shelf as the account chosen on the みんな page sees it. */
+function ActingBooks({ id }: { id: string }) {
+  const account = useActingAccount()
+  if (account.failed)
+    return (
+      <p role="alert" className="mt-6 text-sm text-destructive">
+        選んでいたアカウントを確かめられませんでした。通信を確かめて、ページを開き直してください。
+      </p>
+    )
+  if (!account.store) return <PageLoading label="読み込み中…" />
+  // Another account or person starts afresh: nothing of the last shows.
+  return (
+    <Books
+      key={`${account.viewer}
+${id}`}
+      acting={account.acting}
+      store={account.store}
+      viewer={account.viewer}
+    />
+  )
+}
+
+function Books({
+  acting,
+  store,
+  viewer,
+}: {
+  acting: string | undefined
+  store: Store
+  viewer: string
+}) {
   const { id } = Route.useParams()
   const view = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
-  const keyring = useKeyring()
-  const store = keyring.store
-  const viewer = keyring.authUserId ?? ''
   // What this tab read before shows at once; a fresh copy follows.
   const [person, setPerson] = useState(() =>
     cachedPeople(viewer)?.find((p) => p.id === id),
@@ -92,14 +116,14 @@ function Books() {
   const [sleep, setSleep] = useState<SharedSleep>()
 
   useEffect(() => {
-    if (!store || !viewer) return
+    if (!viewer) return
     let current = true
     readSleep(store, id)
       .then((shared) => {
         if (current) setSleep(shared)
       })
       .catch(() => undefined)
-    loadPeople(viewer)
+    loadPeople(viewer, acting)
       .then((people) => {
         if (current) setPerson(people.find((p) => p.id === id))
       })
@@ -114,7 +138,7 @@ function Books() {
     return () => {
       current = false
     }
-  }, [store, viewer, id])
+  }, [store, viewer, acting, id])
 
   const books = useMemo(() => shelf && shelfBooks(shelf), [shelf])
 

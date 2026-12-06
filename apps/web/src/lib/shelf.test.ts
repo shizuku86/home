@@ -40,6 +40,7 @@ function book(title: string, extra: Partial<BookView> = {}): BookView {
     updatedAt: '2026-12-01T00:00:00.000Z',
     temporaryLocation: '鞄の中',
     visibility: 'public',
+    shownTo: [],
     copies: [{ purchasePrice: 1234, locationName: '書斎', notes: 'メモ' }],
     ...extra,
   } as unknown as BookView
@@ -264,6 +265,22 @@ describe('the shelf', () => {
     memory.calls.length = 0
     await syncShelfWith(memory.store, true, async () => books, people)
     expect(memory.calls).toEqual(['pin friend', 'add friend'])
+  })
+
+  it('shows an added account the books chosen for it only (A2-4)', () => {
+    const work = '11111111-1111-4111-8111-111111111111'
+    const books = [
+      book('メインだけ'),
+      book('両方', { shownTo: [work] }),
+      book('仕事だけ', { visibility: 'private', shownTo: [work] }),
+    ]
+    const titles = (persona?: string) =>
+      (
+        JSON.parse(shelfOf(books, persona)) as { books: { title: string }[] }
+      ).books.map((b) => b.title)
+    expect(titles().sort()).toEqual(['メインだけ', '両方'].sort())
+    expect(titles(work).sort()).toEqual(['仕事だけ', '両方'].sort())
+    expect(titles('22222222-2222-4222-8222-222222222222')).toEqual([])
   })
 
   it('becomes books for the list, with nothing but the shelf in them', () => {

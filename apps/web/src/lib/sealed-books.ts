@@ -36,6 +36,20 @@ export type Visibility = 'public' | 'private'
 const visibilityOf = (value: unknown): Visibility | undefined =>
   value === 'public' || value === 'private' ? value : undefined
 
+/** A persona ID, as the API makes them (UUID v4). */
+const personaIdPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+/**
+ * The accounts after the main one a book is shown on (A2), sorted and
+ * without repeats; undefined when not a list of up to 4 persona IDs.
+ */
+export const shownToOf = (value: unknown): string[] | undefined =>
+  Array.isArray(value) &&
+  value.length <= 4 &&
+  value.every((id) => typeof id === 'string' && personaIdPattern.test(id))
+    ? [...new Set(value as string[])].sort()
+    : undefined
+
 type Language = 'ja' | 'ko' | 'en' | 'other'
 type Format = 'paper' | 'ebook' | 'audiobook'
 type CopyStatus = 'owned' | 'loaned' | 'removed'
@@ -97,6 +111,11 @@ export interface StoredBook {
    * this existed have none, and are private.
    */
   visibility?: Visibility
+  /**
+   * The added accounts (personas after the main one) whose followers see
+   * the book too (docs/accounts-design.md A2). None when left out.
+   */
+  shownTo?: string[]
   createdAt: number
   updatedAt: number
 }
@@ -142,6 +161,8 @@ export interface BookView {
   temporaryLocation: string | null
   temporaryLocationAt: string | null
   visibility: Visibility
+  /** The added accounts whose followers see it; `visibility` is the main's. */
+  shownTo: string[]
   createdAt: string
   updatedAt: string
 }
@@ -227,6 +248,7 @@ export function viewOf(id: string, book: StoredBook): BookView {
         ? null
         : isoOf(book.temporaryLocationAt),
     visibility: book.visibility ?? 'private',
+    shownTo: book.shownTo ?? [],
     language: book.language,
     tags: [...book.tags].sort(),
     edition: book.edition,
@@ -315,6 +337,10 @@ export function storedFromView(view: BookView): StoredBook {
         : Date.parse(view.temporaryLocationAt),
     // Books from the plaintext API have none: they start private.
     visibility: (view as Partial<BookView>).visibility ?? 'private',
+    // Left out when empty, so books stored before it compare the same.
+    ...((view as Partial<BookView>).shownTo?.length
+      ? { shownTo: (view as Partial<BookView>).shownTo }
+      : {}),
     createdAt: Date.parse(view.createdAt),
     updatedAt: Date.parse(view.updatedAt),
   }
@@ -755,6 +781,12 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         const visibility = visibilityOf(body.visibility)
         if (!visibility) return refuse(400, 'Invalid visibility')
         book.visibility = visibility
+      }
+      if (has(body, 'shownTo')) {
+        const shownTo = shownToOf(body.shownTo)
+        if (!shownTo) return refuse(400, 'Invalid shownTo')
+        if (shownTo.length) book.shownTo = shownTo
+        else delete book.shownTo
       }
       if (has(body, 'seriesName'))
         book.seriesName = normalizeBookText(str(body, 'seriesName'))

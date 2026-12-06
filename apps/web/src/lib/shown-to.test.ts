@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest'
+
+import { ShownToError, changeShownTo } from './shown-to'
+import { syncAddedAccounts } from './sealed-library'
+import type { BookView } from './sealed-books'
+import type { SyncOptions } from './sealed-library'
+
+const work = '11111111-1111-4111-8111-111111111111'
+const home = '22222222-2222-4222-8222-222222222222'
+
+function harness(fail: { sync?: boolean; save?: boolean } = {}) {
+  const steps: string[] = []
+  const book = { id: 'b', shownTo: [work, home] } as unknown as BookView
+  return {
+    steps,
+    sync: async (options?: SyncOptions) => {
+      const shelf = options?.books
+        ? options.books([book]).at(0)?.shownTo.join(',')
+        : 'stored'
+      steps.push(`sync ${shelf}`)
+      if (fail.sync && options?.books) throw new Error('offline')
+    },
+    save: async (shownTo: string[]) => {
+      steps.push(`save ${shownTo.join(',')}`)
+      if (fail.save) throw new Error('refused')
+      return shownTo
+    },
+  }
+}
+
+describe('showing a book on an added account', () => {
+  it('takes it off the shelf before saving it as hidden', async () => {
+    const h = harness()
+    await changeShownTo({
+      bookId: 'b',
+      current: [work, home],
+      persona: work,
+      show: false,
+      sync: h.sync,
+      save: h.save,
+    })
+    expect(h.steps).toEqual([`sync ${home}`, `save ${home}`, 'sync stored'])
+  })
+
+  it('saves nothing when the shelf could not be written', async () => {
+    const h = harness({ sync: true })
+    await expect(
+      changeShownTo({
+        bookId: 'b',
+        current: [work, home],
+        persona: work,
+        show: false,
+        sync: h.sync,
+        save: h.save,
+      }),
+    ).rejects.toEqual(new ShownToError('shelf'))
+    expect(h.steps).toEqual([`sync ${home}`])
+  })
+
+  it('puts the shelf back as stored when the save fails', async () => {
+    const h = harness({ save: true })
+    await expect(
+      changeShownTo({
+        bookId: 'b',
+        current: [work, home],
+        persona: work,
+        show: false,
+        sync: h.sync,
+        save: h.save,
+      }),
+    ).rejects.toEqual(new ShownToError('save'))
+    expect(h.steps).toEqual([`sync ${home}`, `save ${home}`, 'sync stored'])
+  })
+
+  it('saves first when showing, then syncs', async () => {
+    const h = harness()
+    const saved = await changeShownTo({
+      bookId: 'b',
+      current: [home],
+      persona: work,
+      show: true,
+      sync: h.sync,
+      save: h.save,
+    })
+    expect(saved).toEqual([home, work])
+    expect(h.steps).toEqual([`save ${home},${work}`, 'sync stored'])
+  })
+})
+
+describe('syncing the added accounts', () => {
+  const ok = async () => ({ incomplete: false })
+  const offline = async () => {
+    throw Object.assign(new Error('offline'), { status: 0 })
+  }
+  const gone = async () => {
+    throw Object.assign(new Error('gone'), { status: 403 })
+  }
+
+  it('tries a failed account again later, and skips one the server lost', async () => {
+    expect(
+      await syncAddedAccounts({
+        personas: [{ id: work, hasAudience: true }],
+        sync: offline,
+      }),
+    ).toEqual({ incomplete: true })
+    expect(
+      await syncAddedAccounts({
+        personas: [{ id: work, hasAudience: true }],
+        sync: gone,
+      }),
+    ).toEqual({ incomplete: false })
+  })
+
+  it('throws when the account a book is taken off fails, so nothing is saved', async () => {
+    for (const sync of [offline, gone])
+      await expect(
+        syncAddedAccounts({
+          personas: [
+            { id: home, hasAudience: true },
+            { id: work, hasAudience: true },
+          ],
+          sync: (persona) => (persona === work ? sync() : ok()),
+          required: work,
+        }),
+      ).rejects.toThrow()
+    // Nor when its keys are not in this vault.
+    await expect(
+      syncAddedAccounts({
+        personas: [{ id: home, hasAudience: true }],
+        sync: ok,
+        required: work,
+      }),
+    ).rejects.toThrow()
+    // Another account failing does not stop it.
+    expect(
+      await syncAddedAccounts({
+        personas: [
+          { id: home, hasAudience: true },
+          { id: work, hasAudience: true },
+        ],
+        sync: (persona) => (persona === home ? offline() : ok()),
+        required: work,
+      }),
+    ).toEqual({ incomplete: true })
+  })
+})

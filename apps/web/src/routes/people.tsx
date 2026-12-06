@@ -15,6 +15,9 @@ import {
 import type { Person } from '#/lib/follows'
 import { useKeyring } from '#/lib/keyring'
 import { useSealedLibrary } from '#/lib/sealed-library'
+import { useActingAccount } from '#/lib/acting-account'
+import { SegmentedControl } from '#/components/ui/segmented-control'
+import type { Store } from '@shizuku86/e2ee'
 
 // Everyone, and who follows whom (docs/e2ee-design.md 4.9).
 
@@ -44,13 +47,59 @@ function People() {
         </p>
       )}
       {keyring.status === 'locked' && <KeyUnlock />}
-      {keyring.status === 'unlocked' && (
-        <>
-          <OwnShelfSettings />
-          <List />
-        </>
-      )}
+      {keyring.status === 'unlocked' && <Unlocked />}
     </main>
+  )
+}
+
+function Unlocked() {
+  const account = useActingAccount()
+  const added = account.personas?.filter((p) => !p.first) ?? []
+  const main = account.personas?.find((p) => p.first)
+  return (
+    <>
+      {main && added.length > 0 && (
+        <section className="mt-6" aria-label="使うアカウント">
+          <SegmentedControl
+            label="使うアカウント"
+            options={[main, ...added].map((p) => ({
+              value: p.id,
+              label: p.name,
+            }))}
+            value={account.acting ?? main.id}
+            onChange={(id) => account.choose(id === main.id ? undefined : id)}
+          />
+          <p className="mt-2 text-xs text-muted-foreground">
+            フォローや許可は、選んだアカウントで行います。ほかの人には、選んだアカウントだけが見えます。
+          </p>
+        </section>
+      )}
+      {account.failed && (
+        <p role="alert" className="mt-6 text-sm text-destructive">
+          選んでいたアカウントを確かめられませんでした。通信を確かめて、ページを開き直してください。
+        </p>
+      )}
+      {account.acting ? <AddedShelfNote /> : <OwnShelfSettings />}
+      {/* Another account starts afresh: nothing of the last one shows. */}
+      <List
+        key={account.viewer}
+        persona={account.acting}
+        store={account.store}
+        viewer={account.viewer}
+      />
+    </>
+  )
+}
+
+/** For an added account: which books its followers see. */
+function AddedShelfNote() {
+  return (
+    <section className="mt-8 rounded-lg border p-4">
+      <h2 className="font-medium">このアカウントの本棚</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        このアカウントのフォロワーに見えるのは、本の詳細でこのアカウントを選んだ本だけです。新しく登録した本は見えません。睡眠の記録は見えません。
+      </p>
+    </section>
   )
 }
 
@@ -112,29 +161,38 @@ function OwnShelfSettings() {
   )
 }
 
-function List() {
+function List({
+  persona,
+  store,
+  viewer,
+}: {
+  /** The added account acted as; undefined for the main one. */
+  persona: string | undefined
+  store: Store | undefined
+  viewer: string
+}) {
   const keyring = useKeyring()
   const { syncShelf } = useSealedLibrary()
   const user = keyring.authUserId
-  const store = keyring.store
   const [people, setPeople] = useState<Person[]>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string>()
 
   const load = useCallback(async () => {
     try {
-      const list = await loadPeople(user ?? '')
+      // Not before the account acted as is settled (its store made).
+      if (!store) return
+      const list = await loadPeople(viewer, persona)
       setPeople(list)
       // Read the shelves of those followed now, so opening one is instant.
       const followed = list
         .filter((p) => p.following === 'accepted')
         .map((p) => p.id)
-      if (store && user)
-        loadShelves(store, user, followed).catch(() => undefined)
+      if (viewer) loadShelves(store, viewer, followed).catch(() => undefined)
     } catch (cause) {
       setMessage(messageOf(cause))
     }
-  }, [user, store])
+  }, [viewer, persona, store])
   useEffect(() => {
     void load()
   }, [load])
@@ -181,7 +239,7 @@ function List() {
                     size="sm"
                     disabled={busy}
                     onClick={() =>
-                      void run(() => accept(store, user, person), true)
+                      void run(() => accept(store, user, person, persona), true)
                     }
                   >
                     許可する
@@ -191,7 +249,7 @@ function List() {
                     variant="outline"
                     disabled={busy}
                     onClick={() =>
-                      void run(() => removeFollower(user, person.id))
+                      void run(() => removeFollower(user, person.id, persona))
                     }
                   >
                     断る
@@ -241,7 +299,9 @@ function List() {
                   <Button
                     size="sm"
                     disabled={busy}
-                    onClick={() => void run(() => follow(store, user, person))}
+                    onClick={() =>
+                      void run(() => follow(store, user, person, persona))
+                    }
                   >
                     フォローする
                   </Button>
@@ -251,7 +311,9 @@ function List() {
                     size="sm"
                     variant="outline"
                     disabled={busy}
-                    onClick={() => void run(() => unfollow(user, person.id))}
+                    onClick={() =>
+                      void run(() => unfollow(user, person.id, persona))
+                    }
                   >
                     申請中（取り消す）
                   </Button>
@@ -267,7 +329,9 @@ function List() {
                       size="sm"
                       variant="outline"
                       disabled={busy}
-                      onClick={() => void run(() => unfollow(user, person.id))}
+                      onClick={() =>
+                        void run(() => unfollow(user, person.id, persona))
+                      }
                     >
                       フォローをやめる
                     </Button>
@@ -279,7 +343,10 @@ function List() {
                     variant="outline"
                     disabled={busy}
                     onClick={() =>
-                      void run(() => removeFollower(user, person.id), true)
+                      void run(
+                        () => removeFollower(user, person.id, persona),
+                        true,
+                      )
                     }
                   >
                     フォロワーから外す

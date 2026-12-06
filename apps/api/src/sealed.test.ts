@@ -497,6 +497,7 @@ describe('the library in encrypted storage (stage 4)', () => {
     label: null,
     labelNumber: null,
     visibility: 'private',
+    shownTo: [],
     language: 'ja',
     tags: ['タグ'],
     edition: null,

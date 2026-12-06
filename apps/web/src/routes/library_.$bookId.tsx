@@ -67,6 +67,8 @@ import {
   useSealedLibrary,
 } from '#/lib/sealed-library'
 import { LibraryGate } from '#/components/library-gate'
+import { useActingAccount } from '#/lib/acting-account'
+import { ShownToError, changeShownTo } from '#/lib/shown-to'
 
 interface BookCopy {
   id: string
@@ -97,6 +99,8 @@ interface Book {
   temporaryLocationAt?: string | null
   /** Only in the encrypted library (4.9). */
   visibility?: 'public' | 'private'
+  /** The added accounts whose followers see it too (encrypted only). */
+  shownTo?: string[]
   language: 'ja' | 'ko' | 'en' | 'other'
   tags: string[]
   edition: string | null
@@ -868,6 +872,16 @@ function BookDetail() {
                   }}
                 />
               )}
+              {book.shownTo && (
+                <ShownToSection
+                  book={book}
+                  onChanged={(updated) => {
+                    cache.invalidate()
+                    setBook(updated)
+                    setDraft(toDraft(updated))
+                  }}
+                />
+              )}
               <dl className="mt-6 grid grid-cols-[6rem_1fr] gap-y-2 text-sm">
                 <dt className="text-muted-foreground">ジャンル</dt>
                 <dd>{formatGenres(book.genres) || '未設定'}</dd>
@@ -1341,6 +1355,89 @@ function VisibilitySection({
         </p>
       )}
     </section>
+  )
+}
+
+/**
+ * Which added accounts' followers see this book (docs/accounts-design.md
+ * A2-4): a checkbox each, shown only when there are added accounts. A
+ * book taken off an account leaves its shelf before it is saved.
+ */
+function ShownToSection({
+  book,
+  onChanged,
+}: {
+  book: Book
+  onChanged: (book: Book) => void
+}) {
+  const { syncShelf } = useSealedLibrary()
+  const { personas } = useActingAccount()
+  const added = personas?.filter((p) => !p.first) ?? []
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string>()
+  if (!added.length) return null
+  const shownTo = book.shownTo ?? []
+
+  async function change(persona: string, show: boolean) {
+    setSaving(true)
+    setError(undefined)
+    try {
+      onChanged(
+        await changeShownTo({
+          bookId: book.id,
+          current: shownTo,
+          persona,
+          show,
+          sync: syncShelf,
+          save: async (next) => {
+            const response = await booksFetch(`/${book.id}`, {
+              method: 'PATCH',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ shownTo: next }),
+            })
+            if (!response.ok) throw new Error()
+            return (await response.json()) as Book
+          },
+        }),
+      )
+    } catch (cause) {
+      setError(
+        cause instanceof ShownToError && cause.step === 'shelf'
+          ? 'このアカウントの本棚から外せませんでした。通信を確かめて、もう一度お試しください。'
+          : '設定を保存できませんでした。',
+      )
+    }
+    setSaving(false)
+  }
+
+  return (
+    <fieldset className="mt-5">
+      <legend className="text-sm font-medium text-muted-foreground">
+        ほかのアカウントのフォロワーにも見せる
+      </legend>
+      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+        {added.map((persona) => (
+          <label key={persona.id} className="flex items-center gap-2 text-sm">
+            <input
+              checked={shownTo.includes(persona.id)}
+              className="size-4"
+              disabled={saving}
+              type="checkbox"
+              onChange={(event) =>
+                void change(persona.id, event.target.checked)
+              }
+            />
+            {persona.name}
+          </label>
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="mt-1 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </fieldset>
   )
 }
 

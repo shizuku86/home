@@ -23,7 +23,6 @@ import { Route as PeopleIdRouteImport } from './routes/people_.$id'
 import { Route as PeopleMeRouteImport } from './routes/people_.me'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAccountsRouteImport } from './routes/settings.accounts'
-import { Route as SettingsCloudflareRouteImport } from './routes/settings.cloudflare'
 import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
@@ -99,11 +98,6 @@ const SettingsAccountsRoute = SettingsAccountsRouteImport.update({
   path: '/settings/accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsCloudflareRoute = SettingsCloudflareRouteImport.update({
-  id: '/settings/cloudflare',
-  path: '/settings/cloudflare',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SettingsInvitesRoute = SettingsInvitesRouteImport.update({
   id: '/settings/invites',
   path: '/settings/invites',
@@ -139,7 +133,6 @@ export interface FileRoutesByFullPath {
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
-  '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -160,7 +153,6 @@ export interface FileRoutesByTo {
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
-  '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -182,7 +174,6 @@ export interface FileRoutesById {
   '/people_/$id': typeof PeopleIdRoute
   '/people_/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
-  '/settings/cloudflare': typeof SettingsCloudflareRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -205,7 +196,6 @@ export interface FileRouteTypes {
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
-    | '/settings/cloudflare'
     | '/settings/invites'
     | '/settings/profile'
     | '/settings/security'
@@ -226,7 +216,6 @@ export interface FileRouteTypes {
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
-    | '/settings/cloudflare'
     | '/settings/invites'
     | '/settings/profile'
     | '/settings/security'
@@ -247,7 +236,6 @@ export interface FileRouteTypes {
     | '/people_/$id'
     | '/people_/me'
     | '/settings/accounts'
-    | '/settings/cloudflare'
     | '/settings/invites'
     | '/settings/profile'
     | '/settings/security'
@@ -269,7 +257,6 @@ export interface RootRouteChildren {
   PeopleIdRoute: typeof PeopleIdRoute
   PeopleMeRoute: typeof PeopleMeRoute
   SettingsAccountsRoute: typeof SettingsAccountsRoute
-  SettingsCloudflareRoute: typeof SettingsCloudflareRoute
   SettingsInvitesRoute: typeof SettingsInvitesRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
@@ -377,13 +364,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/cloudflare': {
-      id: '/settings/cloudflare'
-      path: '/settings/cloudflare'
-      fullPath: '/settings/cloudflare'
-      preLoaderRoute: typeof SettingsCloudflareRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/settings/invites': {
       id: '/settings/invites'
       path: '/settings/invites'
@@ -429,7 +409,6 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleIdRoute: PeopleIdRoute,
   PeopleMeRoute: PeopleMeRoute,
   SettingsAccountsRoute: SettingsAccountsRoute,
-  SettingsCloudflareRoute: SettingsCloudflareRoute,
   SettingsInvitesRoute: SettingsInvitesRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,

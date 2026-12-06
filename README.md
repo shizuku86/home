@@ -18,8 +18,17 @@
 
 1. **home.shizuku86.com で、自分の人生を管理すること。** 読んだ本、食べたもの、
    眠った時間などを記録し、自分の生活を自分で把握できるようにします。
-2. **shizuku86.com に、ポートフォリオのサイトを作ること。** 自分で描いたイラストや
-   作ったゲームを載せたり、人に読んでもらうためのブログを書いたりする場所にする予定です。
+2. **portfolio.shizuku86.com に、ポートフォリオのサイトを作ること。** 自分で描いた
+   イラストや作ったゲームを載せたり、人に読んでもらうためのブログを書いたりする場所に
+   する予定です。home を使える人は、誰でも自分のポートフォリオを作れるようにします。
+
+サイトは3つに分けます。
+
+| サイト                  | 内容                                            | 見られる人             |
+| ----------------------- | ----------------------------------------------- | ---------------------- |
+| home.shizuku86.com      | 蔵書・睡眠・食事などを記録・編集する画面        | 招待した人             |
+| portfolio.shizuku86.com | 公開にしたアカウントのページ（`/@ID`。準備中）  | 誰でも                 |
+| admin.shizuku86.com     | Cloudflare の利用状況など、運営者だけが知る情報 | 運営者のアカウントだけ |
 
 アカウントの機能があるのは、次の2つのためです。
 
@@ -149,6 +158,7 @@ Issue と Pull Request を歓迎します。脆弱性は Issue ではなく
 | --------------- | --------------------------------------- | -------------------------------- |
 | `apps/web`      | TanStack Start, Tailwind CSS, shadcn/ui | `https://home.shizuku86.com`     |
 | `apps/api`      | Hono, OpenAPI, Cloudflare Workers       | `https://api.shizuku86.com`      |
+| `apps/admin`    | Cloudflare Workers（サーバーで描画）    | `https://admin.shizuku86.com`    |
 | `apps/redirect` | Cloudflare Workers                      | `sizuku86.com` → `shizuku86.com` |
 
 データベースには Cloudflare D1 と Drizzle ORM、認証には Better Auth と Passkey
@@ -196,7 +206,13 @@ APIトークンは対象アカウントと `shizuku86.com`、`sizuku86.com` のZ
 `BETTER_AUTH_SECRET` と `AUTH_ALLOWED_EMAIL` に保存します。招待のリンクを作れるのは
 `AUTH_ALLOWED_EMAIL` のアカウントだけで、ほかの人は招待のリンクから、自分の
 メールアドレスで登録します（`AUTH_ALLOWED_EMAIL` を変える必要はありません）。デプロイ時には、
-D1マイグレーション、API、Web、リダイレクトWorkerの順で自動実行されます。
+D1マイグレーション、API、Web、管理サイト、リダイレクトWorkerの順で自動実行されます。
+
+`admin.shizuku86.com`（`apps/admin`）は、ブラウザでスクリプトを動かさず、Worker が
+ページを作って返します。ログインのクッキー（`shizuku86.com` 全体に付く）を
+Service Binding で API へ渡し、API が運営者かどうかを判定します。カスタムドメインは、
+デプロイ用トークンに Workers Routes の権限を持たせないため、Cloudflare のダッシュボードで
+一度だけ設定します。
 
 ## Authentication bootstrap
 

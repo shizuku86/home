@@ -6,19 +6,24 @@ import {
   text,
 } from 'drizzle-orm/sqlite-core'
 import { user } from './auth-schema'
+import { persona } from './sealed-schema'
 
 // End-to-end encryption keys (docs/e2ee-design.md 5章). The server stores
 // public keys and opaque ciphertext only: byte strings are unpadded
 // base64url text and versions are decimal integers. It cannot read or
 // change any secret, and its checks here are defence in depth.
 
-/** Public keys per key version, with the self-signed certificate (A.2 user-key). */
+/**
+ * Public keys per key version, with the self-signed certificate (A.2
+ * user-key). Keys belong to a persona (docs/accounts-design.md 3.2): the
+ * column keeps its name, and the first persona has the user's own ID.
+ */
 export const userKey = sqliteTable(
   'user_key',
   {
     userId: text('user_id')
       .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+      .references(() => persona.id, { onDelete: 'cascade' }),
     keyVersion: integer('key_version').notNull(),
     signingPublicKey: text('signing_public').notNull(),
     receivingPublicKey: text('receiving_public').notNull(),

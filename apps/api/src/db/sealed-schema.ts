@@ -1,3 +1,4 @@
+import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import {
   index,
   integer,
@@ -21,6 +22,18 @@ export const audience = sqliteTable(
     ownerId: text('owner_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    /**
+     * The persona whose audience it is (docs/accounts-design.md 7.2): the
+     * ID signed into statements and shown to others. The owner's own
+     * audience belongs to the first persona, which has the user's ID. Set
+     * from `owner_id` by a trigger when left out.
+     */
+    personaId: text('persona_id').references(
+      (): AnySQLiteColumn => persona.id,
+      {
+        onDelete: 'cascade',
+      },
+    ),
     version: integer('version').notNull(),
     writeEpoch: integer('write_epoch').notNull(),
     // The readable epochs, comma separated (one, or two while rotating).
@@ -30,7 +43,10 @@ export const audience = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
   },
-  (table) => [index('audience_owner_idx').on(table.ownerId)],
+  (table) => [
+    index('audience_owner_idx').on(table.ownerId),
+    index('audience_persona_idx').on(table.personaId),
+  ],
 )
 
 /** An audience key of one epoch, sealed for one member (A.2 `audience-key`). */
@@ -41,9 +57,10 @@ export const audienceMember = sqliteTable(
       .notNull()
       .references(() => audience.id, { onDelete: 'cascade' }),
     epoch: integer('epoch').notNull(),
+    /** A persona (docs/accounts-design.md 6.1). */
     memberId: text('member_id')
       .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+      .references((): AnySQLiteColumn => persona.id, { onDelete: 'cascade' }),
     wrappedKey: text('wrapped_key').notNull(),
     signature: text('signature').notNull(),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
@@ -117,12 +134,13 @@ export const writeGuard = sqliteTable('write_guard', {
 export const follow = sqliteTable(
   'follow',
   {
+    // Personas, not users (docs/accounts-design.md 6.1).
     followerId: text('follower_id')
       .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+      .references((): AnySQLiteColumn => persona.id, { onDelete: 'cascade' }),
     followeeId: text('followee_id')
       .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
+      .references((): AnySQLiteColumn => persona.id, { onDelete: 'cascade' }),
     status: integer('status').notNull(),
     createdAt: integer('created_at').notNull(),
     acceptedAt: integer('accepted_at'),

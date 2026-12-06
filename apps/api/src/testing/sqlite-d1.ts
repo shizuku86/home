@@ -18,17 +18,31 @@ function plain(values: unknown[]): Value[] {
   )
 }
 
-export function sqliteD1() {
+/**
+ * With `before`, the migrations from that file on (e.g. `0046`) are left
+ * for `migrateRest`, so a test can put rows in the older tables first.
+ */
+export function sqliteD1(options: { before?: string } = {}) {
   const db = new DatabaseSync(':memory:')
   db.exec('PRAGMA foreign_keys = ON')
   const dir = join(import.meta.dirname, '..', '..', 'migrations')
-  for (const file of readdirSync(dir)
+  const files = readdirSync(dir)
     .filter((name) => name.endsWith('.sql'))
-    .sort())
-    for (const sql of readFileSync(join(dir, file), 'utf8').split(
-      '--> statement-breakpoint',
-    ))
-      if (sql.trim()) db.exec(sql)
+    .sort()
+  const cut = options.before
+    ? files.findIndex((name) => name >= options.before!)
+    : -1
+  const apply = (names: string[]) => {
+    for (const file of names)
+      for (const sql of readFileSync(join(dir, file), 'utf8').split(
+        '--> statement-breakpoint',
+      ))
+        if (sql.trim()) db.exec(sql)
+  }
+  apply(cut < 0 ? files : files.slice(0, cut))
+  const migrateRest = () => {
+    if (cut >= 0) apply(files.slice(cut))
+  }
 
   function statement(sql: string, values: Value[] = []) {
     return {
@@ -64,5 +78,5 @@ export function sqliteD1() {
       }
     },
   }
-  return { d1: d1 as unknown as D1Database, db }
+  return { d1: d1 as unknown as D1Database, db, migrateRest }
 }

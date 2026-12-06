@@ -34,6 +34,8 @@ export async function changeShownTo<T>({
   if (!show)
     try {
       await sync({
+        // This account's shelf must be written, or nothing is saved.
+        required: persona,
         books: (books: BookView[]) =>
           books.map((b) => (b.id === bookId ? { ...b, shownTo: next } : b)),
       })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ShownToError, changeShownTo } from './shown-to'
+import { syncAddedAccounts } from './sealed-library'
 import type { BookView } from './sealed-books'
 import type { SyncOptions } from './sealed-library'
 
@@ -83,5 +84,63 @@ describe('showing a book on an added account', () => {
     })
     expect(saved).toEqual([home, work])
     expect(h.steps).toEqual([`save ${home},${work}`, 'sync stored'])
+  })
+})
+
+describe('syncing the added accounts', () => {
+  const ok = async () => ({ incomplete: false })
+  const offline = async () => {
+    throw Object.assign(new Error('offline'), { status: 0 })
+  }
+  const gone = async () => {
+    throw Object.assign(new Error('gone'), { status: 403 })
+  }
+
+  it('tries a failed account again later, and skips one the server lost', async () => {
+    expect(
+      await syncAddedAccounts({
+        personas: [{ id: work, hasAudience: true }],
+        sync: offline,
+      }),
+    ).toEqual({ incomplete: true })
+    expect(
+      await syncAddedAccounts({
+        personas: [{ id: work, hasAudience: true }],
+        sync: gone,
+      }),
+    ).toEqual({ incomplete: false })
+  })
+
+  it('throws when the account a book is taken off fails, so nothing is saved', async () => {
+    for (const sync of [offline, gone])
+      await expect(
+        syncAddedAccounts({
+          personas: [
+            { id: home, hasAudience: true },
+            { id: work, hasAudience: true },
+          ],
+          sync: (persona) => (persona === work ? sync() : ok()),
+          required: work,
+        }),
+      ).rejects.toThrow()
+    // Nor when its keys are not in this vault.
+    await expect(
+      syncAddedAccounts({
+        personas: [{ id: home, hasAudience: true }],
+        sync: ok,
+        required: work,
+      }),
+    ).rejects.toThrow()
+    // Another account failing does not stop it.
+    expect(
+      await syncAddedAccounts({
+        personas: [
+          { id: home, hasAudience: true },
+          { id: work, hasAudience: true },
+        ],
+        sync: (persona) => (persona === home ? offline() : ok()),
+        required: work,
+      }),
+    ).toEqual({ incomplete: true })
   })
 })

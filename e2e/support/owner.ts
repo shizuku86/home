@@ -174,7 +174,9 @@ export class Owner {
   }
 
   /** The audience a kind of records is kept in, made the first time. */
-  space(space: SpaceName, make = () => this.store.createAudience()) {
+  async space(space: SpaceName, make = () => this.store.createAudience()) {
+    // The page may have changed the vault since (made the space itself).
+    await this.updateVault(() => undefined)
     return openSpace({
       space,
       user: this.id,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ShownToError, changeShownTo } from './shown-to'
+import { ShownToError, changeAccountSleep, changeShownTo } from './shown-to'
 import { syncAddedAccounts } from './sealed-library'
 import type { BookView } from './sealed-books'
 import type { SyncOptions } from './sealed-library'
@@ -142,5 +142,62 @@ describe('syncing the added accounts', () => {
         required: work,
       }),
     ).toEqual({ incomplete: true })
+  })
+})
+
+describe('the sleep records of added accounts', () => {
+  it('are shared only by the accounts chosen', async () => {
+    const seen: string[] = []
+    await syncAddedAccounts({
+      personas: [
+        { id: work, hasAudience: true, sleep: true },
+        { id: home, hasAudience: false },
+      ],
+      sync: async (persona, _audience, sleep) => {
+        seen.push(`${persona === work ? 'work' : 'home'} ${String(sleep)}`)
+        return { incomplete: false }
+      },
+    })
+    expect(seen).toEqual(['work true', 'home false'])
+  })
+})
+
+describe('changing whether an added account shares the sleep records', () => {
+  function steps(fail = false) {
+    const seen: string[] = []
+    return {
+      seen,
+      sync: async (options?: SyncOptions) => {
+        seen.push(
+          options
+            ? `sync ${JSON.stringify(options.sleep)} required ${options.required ?? ''}`
+            : 'sync',
+        )
+        if (fail && options) throw new Error('offline')
+      },
+      save: async (shared: boolean) => {
+        seen.push(`save ${String(shared)}`)
+      },
+    }
+  }
+
+  it('takes them off the account’s shelf before saving, and saves nothing if that fails', async () => {
+    const ok = steps()
+    await changeAccountSleep({ persona: work, shared: false, ...ok })
+    expect(ok.seen).toEqual([
+      `sync {"${work}":false} required ${work}`,
+      'save false',
+    ])
+    const offline = steps(true)
+    await expect(
+      changeAccountSleep({ persona: work, shared: false, ...offline }),
+    ).rejects.toThrow()
+    expect(offline.seen).toEqual([`sync {"${work}":false} required ${work}`])
+  })
+
+  it('saves first when sharing, then syncs', async () => {
+    const ok = steps()
+    await changeAccountSleep({ persona: work, shared: true, ...ok })
+    expect(ok.seen).toEqual(['save true', 'sync'])
   })
 })

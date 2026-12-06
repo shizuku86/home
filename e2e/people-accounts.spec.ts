@@ -45,6 +45,9 @@ async function mockServer(page: Page) {
     follows: [] as { path: string; method: string; persona?: string }[],
     following: new Map<string, string>(),
     personasFail: false,
+    /** The added account's people list fails (as offline). */
+    workPeopleFail: false,
+    vaultWrites: 0,
   }
   await page.addInitScript(() =>
     localStorage.setItem('shizuku86-e2ee-nohold:me', '1'),
@@ -69,6 +72,7 @@ async function mockServer(page: Page) {
     if (server.account.vault.version !== body.expectedVersion)
       return route.fulfill({ status: 409, json: { error: 'changed' } })
     server.account = { ...server.account, vault: body.vault }
+    server.vaultWrites++
     return route.fulfill({ json: { ok: true } })
   })
   await page.route('**/api/v1/personas', (route) =>
@@ -102,6 +106,8 @@ async function mockServer(page: Page) {
     const request = route.request()
     const path = new URL(request.url()).pathname.replace('/api/v1/follows', '')
     const acting = actingOf(request)
+    if (path === '/people' && acting === work && server.workPeopleFail)
+      return route.fulfill({ status: 500, json: { error: 'down' } })
     if (path === '/people')
       return route.fulfill({
         json: {
@@ -210,4 +216,29 @@ test('an account chosen in the tab that cannot be confirmed acts as none', async
     0,
   )
   expect(server.follows).toEqual([])
+})
+
+test('shares the sleep records with an added account only when chosen', async ({
+  page,
+}) => {
+  const server = await mockServer(page)
+  await page.route('**/api/v1/sleep/settings', (route) =>
+    route.fulfill({
+      json: { dayStartHour: 5, prompt: false, bedtimeLock: false },
+    }),
+  )
+  await page.goto('/settings/sleep')
+  await page.getByLabel('パスワード', { exact: true }).fill(password)
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
+  const box = page
+    .getByRole('group', { name: 'ほかのアカウントのフォロワーにも見せる' })
+    .getByRole('checkbox', { name: '仕事用' })
+  await expect(box).not.toBeChecked()
+  await box.click()
+  await expect(page.getByRole('status')).toContainText('見せます')
+  await expect(box).toBeChecked()
+  // Taken away: nothing was shared yet (no follower), so it just goes.
+  await box.click()
+  await expect(page.getByRole('status')).toContainText('見えなくなりました')
+  await expect(box).not.toBeChecked()
 })

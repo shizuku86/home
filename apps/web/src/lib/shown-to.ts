@@ -54,3 +54,24 @@ export async function changeShownTo<T>({
   sync().catch(() => undefined)
   return saved
 }
+
+/**
+ * Whether an added account shares the sleep records (A2-4c). Taking them
+ * away narrows who sees them, so the account's shelf is written without
+ * them first and the choice saved only then.
+ */
+export async function changeAccountSleep({
+  persona,
+  shared,
+  sync,
+  save,
+}: {
+  persona: string
+  shared: boolean
+  sync: (options?: SyncOptions) => Promise<void>
+  save: (shared: boolean) => Promise<unknown>
+}) {
+  if (!shared) await sync({ sleep: { [persona]: false }, required: persona })
+  await save(shared)
+  if (shared) sync().catch(() => undefined)
+}

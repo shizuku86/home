@@ -22,13 +22,22 @@ import type { Profile } from '#/lib/profile'
 // The display name, self-introduction and icon that every signed-in user
 // sees (docs/e2ee-design.md 4.10).
 
+const uuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
 export const Route = createFileRoute('/settings/profile')({
+  // `account`: an added account (A2) whose profile is edited instead.
+  validateSearch: (search: Record<string, unknown>): { account?: string } =>
+    typeof search.account === 'string' && uuid.test(search.account)
+      ? { account: search.account }
+      : {},
   component: ProfileSettings,
 })
 
 function ProfileSettings() {
   const session = authClient.useSession()
   const user = session.data?.user.id
+  const { account } = Route.useSearch()
   if (session.isPending) return <PageLoading label="確認中…" />
   if (!user)
     return (
@@ -41,17 +50,23 @@ function ProfileSettings() {
     )
   return (
     <main className="mx-auto max-w-xl px-6 py-12">
-      <BackLink to="/settings">設定へ戻る</BackLink>
-      <h1 className="text-3xl font-semibold tracking-tight">プロフィール</h1>
+      {account ? (
+        <BackLink to="/settings/accounts">アカウントへ戻る</BackLink>
+      ) : (
+        <BackLink to="/settings">設定へ戻る</BackLink>
+      )}
+      <h1 className="text-3xl font-semibold tracking-tight">
+        {account ? '追加したアカウントのプロフィール' : 'プロフィール'}
+      </h1>
       <p className="mt-3 text-sm text-muted-foreground">
         「みんな」や本棚の画面で、ログインしているほかの人に表示されます。蔵書や睡眠などの記録と違って暗号化はしません。
       </p>
-      <Form key={user} user={user} />
+      <Form key={`${user}\n${account ?? ''}`} persona={account} user={user} />
     </main>
   )
 }
 
-function Form({ user }: { user: string }) {
+function Form({ user, persona }: { user: string; persona?: string }) {
   const [profile, setProfile] = useState<Profile>()
   const [name, setName] = useState('')
   const [bio, setBio] = useState('')
@@ -61,7 +76,7 @@ function Form({ user }: { user: string }) {
 
   useEffect(() => {
     let current = true
-    myProfile()
+    myProfile(persona)
       .then((loaded) => {
         if (!current) return
         setProfile(loaded)
@@ -78,7 +93,13 @@ function Form({ user }: { user: string }) {
     return () => {
       current = false
     }
-  }, [])
+  }, [persona])
+
+  /** The account menu shows the main account only. */
+  function remember(next: Profile) {
+    setProfile(next)
+    if (!persona) rememberProfile(next)
+  }
 
   async function run(task: () => Promise<void>, done: string) {
     setBusy(true)
@@ -134,10 +155,12 @@ function Form({ user }: { user: string }) {
               event.target.value = ''
               if (!chosen) return
               void run(async () => {
-                const iconUrl = await saveIcon(user, await squareIcon(chosen))
-                const next = { ...profile, iconUrl }
-                setProfile(next)
-                rememberProfile(next)
+                const iconUrl = await saveIcon(
+                  user,
+                  await squareIcon(chosen),
+                  persona,
+                )
+                remember({ ...profile, iconUrl })
               }, 'アイコンを変えました。')
             }}
           />
@@ -156,10 +179,8 @@ function Form({ user }: { user: string }) {
               variant="ghost"
               onClick={() =>
                 void run(async () => {
-                  await removeIcon(user)
-                  const next = { ...profile, iconUrl: null }
-                  setProfile(next)
-                  rememberProfile(next)
+                  await removeIcon(user, persona)
+                  remember({ ...profile, iconUrl: null })
                 }, 'アイコンを外しました。')
               }
             >
@@ -178,10 +199,8 @@ function Form({ user }: { user: string }) {
           event.preventDefault()
           if (invalid) return
           void run(async () => {
-            await saveProfile(user, { name: trimmed, bio })
-            const next = { ...profile, name: trimmed, bio }
-            setProfile(next)
-            rememberProfile(next)
+            await saveProfile(user, { name: trimmed, bio }, persona)
+            remember({ ...profile, name: trimmed, bio })
           }, '保存しました。')
         }}
       >

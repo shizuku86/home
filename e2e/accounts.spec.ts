@@ -219,3 +219,60 @@ test('a change that went through closes its window, even if the list does not lo
   await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(page.getByText('@work_2')).toBeVisible()
 })
+
+test('edits an added account’s profile as that account', async ({ page }) => {
+  const server = await mockServer(page)
+  const work = '11111111-1111-4111-8111-111111111111'
+  server.personas.push({
+    id: work,
+    handle: 'work',
+    name: '仕事用',
+    bio: '',
+    iconUrl: null,
+    first: false,
+  })
+  const saved: { persona?: string; body: unknown }[] = []
+  await page.route('**/api/v1/profiles/me', (route) => {
+    const request = route.request()
+    const persona = request.headers()['x-persona']
+    if (request.method() === 'PUT') {
+      saved.push({ persona, body: request.postDataJSON() })
+      return route.fulfill({ json: { ok: true } })
+    }
+    return route.fulfill({
+      json:
+        persona === work
+          ? { id: work, name: '仕事用', bio: '', iconUrl: null }
+          : { id: me, name: 'Me', bio: '', iconUrl: null },
+    })
+  })
+  await open(page)
+  const list = page.getByRole('list', { name: 'アカウント' })
+  await list
+    .getByRole('listitem')
+    .filter({ hasText: '仕事用' })
+    .getByRole('link', { name: 'プロフィール' })
+    .click()
+  await expect(
+    page.getByRole('heading', { name: '追加したアカウントのプロフィール' }),
+  ).toBeVisible()
+  await expect(page.getByLabel('表示名')).toHaveValue('仕事用')
+  await page.getByLabel('表示名').fill('仕事の顔')
+  await page.getByLabel('自己紹介').fill('本の話')
+  await page.getByRole('button', { name: '保存する' }).click()
+  await expect(page.getByRole('status')).toHaveText('保存しました。')
+  expect(saved).toEqual([
+    { persona: work, body: { name: '仕事の顔', bio: '本の話' } },
+  ])
+  // The main account's own page edits it, not the added one.
+  await page.getByRole('link', { name: 'アカウントへ戻る' }).click()
+  await list
+    .getByRole('listitem')
+    .filter({ hasText: 'メイン' })
+    .getByRole('link', { name: 'プロフィール' })
+    .click()
+  await expect(
+    page.getByRole('heading', { name: 'プロフィール' }),
+  ).toBeVisible()
+  await expect(page.getByLabel('表示名')).toHaveValue('Me')
+})

@@ -125,6 +125,14 @@ function Accounts() {
                 </p>
               </div>
               <div className="flex gap-2">
+                <Button size="sm" variant="outline" asChild>
+                  <Link
+                    search={persona.first ? {} : { account: persona.id }}
+                    to="/settings/profile"
+                  >
+                    プロフィール
+                  </Link>
+                </Button>
                 <Button
                   size="sm"
                   variant="outline"

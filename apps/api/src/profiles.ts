@@ -3,14 +3,16 @@ import { Hono } from 'hono'
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
 import { trustedOrigins } from './origins'
+import { actingPersona } from './personas'
 import { apiOrigin, sniffPhotoType } from './record-photos'
 import type { PhotoBindings } from './record-photos'
 
 // Profiles (docs/e2ee-design.md 4.10): the display name, a short
 // self-introduction and an icon, shown to every signed-in user (the
 // accounts are few and invited). Not encrypted, as the name never was.
-// Each is a persona's (docs/accounts-design.md); `/me` is the user's first
-// persona, which has the user's own ID.
+// Each is a persona's (docs/accounts-design.md); `/me` is the persona the
+// `X-Persona` header names, one of the user's own, or else the first one,
+// which has the user's own ID.
 
 /** The longest display name and self-introduction, in characters. */
 export const maxNameLength = 40
@@ -18,7 +20,10 @@ export const maxBioLength = 400
 /** The web app sends a 256-pixel square; this leaves room to spare. */
 export const maxIconBytes = 256 * 1024
 
-type Env = { Bindings: PhotoBindings; Variables: { profileUserId: string } }
+type Env = {
+  Bindings: PhotoBindings
+  Variables: { profileUserId: string; profilePersonaId: string }
+}
 
 export const profilesApp = new Hono<Env>()
 
@@ -38,7 +43,14 @@ profilesApp.use('*', async (c, next) => {
     if (expected !== session.user.id)
       return c.json({ error: 'The signed-in user changed' }, 409)
   }
+  const persona = await actingPersona(
+    c.env.DB,
+    session.user.id,
+    c.req.header('X-Persona'),
+  )
+  if (!persona) return c.json({ error: 'Not your persona' }, 403)
   c.set('profileUserId', session.user.id)
+  c.set('profilePersonaId', persona)
   return next()
 })
 
@@ -70,7 +82,7 @@ export function cleanText(value: unknown, keepLines: boolean) {
 }
 
 profilesApp.get('/me', async (c) => {
-  const me = c.get('profileUserId')
+  const me = c.get('profilePersonaId')
   const row = await c.env.DB.prepare(
     `SELECT name, bio, icon_type, icon_version FROM persona WHERE id = ?`,
   )
@@ -87,7 +99,8 @@ profilesApp.get('/me', async (c) => {
 })
 
 profilesApp.put('/me', async (c) => {
-  const me = c.get('profileUserId')
+  const user = c.get('profileUserId')
+  const me = c.get('profilePersonaId')
   const body = await c.req.json<unknown>().catch(() => null)
   const input = (body ?? {}) as { name?: unknown; bio?: unknown }
   const name = cleanText(input.name, false)
@@ -100,16 +113,22 @@ profilesApp.put('/me', async (c) => {
   )
     return c.json({ error: 'Invalid request' }, 400)
   const at = Date.now()
-  // The sign-in keeps the name too (the account menu shows it).
-  await c.env.DB.batch([
-    c.env.DB.prepare(
-      `UPDATE user SET name = ?, updated_at = ? WHERE id = ?`,
-    ).bind(name, at, me),
-    c.env.DB.prepare(
-      `UPDATE persona SET name = ?, bio = ?, updated_at = ?
-      WHERE id = ? AND user_id = ?`,
-    ).bind(name, bio, at, me, me),
-  ])
+  const update = c.env.DB.prepare(
+    `UPDATE persona SET name = ?, bio = ?, updated_at = ?
+    WHERE id = ? AND user_id = ?`,
+  ).bind(name, bio, at, me, user)
+  // The sign-in keeps the first persona's name too (the account menu
+  // shows it); an added persona's name is its own.
+  await c.env.DB.batch(
+    me === user
+      ? [
+          c.env.DB.prepare(
+            `UPDATE user SET name = ?, updated_at = ? WHERE id = ?`,
+          ).bind(name, at, user),
+          update,
+        ]
+      : [update],
+  )
   return c.json({ ok: true as const })
 })
 
@@ -144,7 +163,7 @@ async function switchIcon(
 }
 
 profilesApp.put('/me/icon', async (c) => {
-  const me = c.get('profileUserId')
+  const me = c.get('profilePersonaId')
   const declared = c.req.header('Content-Length')
   if (declared && Number(declared) > maxIconBytes)
     return c.json({ error: 'Icon too large' }, 413)
@@ -172,7 +191,7 @@ profilesApp.put('/me/icon', async (c) => {
 })
 
 profilesApp.delete('/me/icon', async (c) => {
-  const me = c.get('profileUserId')
+  const me = c.get('profilePersonaId')
   // The row first: should removing the image then fail, nothing points to
   // it any more.
   const { previous } = await switchIcon(c.env.DB, me, null)

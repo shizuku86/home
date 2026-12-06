@@ -19,10 +19,18 @@ export class ProfileError extends Error {}
 
 async function call(
   path: string,
-  init: { method?: string; user?: string; json?: unknown; body?: Blob } = {},
+  init: {
+    method?: string
+    user?: string
+    json?: unknown
+    body?: Blob
+    /** An added account to act as (A2); the main one without it. */
+    persona?: string
+  } = {},
 ) {
   const headers: Record<string, string> = {}
   if (init.user) headers['X-Expected-User'] = init.user
+  if (init.persona) headers['X-Persona'] = init.persona
   if (init.json !== undefined) headers['Content-Type'] = 'application/json'
   if (init.body) headers['Content-Type'] = init.body.type
   const response = await fetch(`${apiOrigin}/api/v1/profiles${path}`, {
@@ -36,31 +44,39 @@ async function call(
     throw new ProfileError(
       response.status === 409
         ? '別の画面でログインが変わりました。ページを開き直してください。'
-        : response.status === 413 || response.status === 415
-          ? 'この画像は使えません。JPEG・PNG・WebPの画像を選んでください。'
-          : '保存できませんでした。通信を確かめて、もう一度お試しください。',
+        : response.status === 403
+          ? 'このアカウントは見つかりませんでした。削除されたかもしれません。'
+          : response.status === 413 || response.status === 415
+            ? 'この画像は使えません。JPEG・PNG・WebPの画像を選んでください。'
+            : '保存できませんでした。通信を確かめて、もう一度お試しください。',
     )
   return response
 }
 
-export async function myProfile() {
-  return (await (await call('/me')).json()) as Profile
+export async function myProfile(persona?: string) {
+  return (await (await call('/me', { persona })).json()) as Profile
 }
 
 export async function saveProfile(
   user: string,
   input: { name: string; bio: string },
+  persona?: string,
 ) {
-  await call('/me', { method: 'PUT', user, json: input })
+  await call('/me', { method: 'PUT', user, json: input, persona })
 }
 
-export async function saveIcon(user: string, icon: Blob) {
-  const response = await call('/me/icon', { method: 'PUT', user, body: icon })
+export async function saveIcon(user: string, icon: Blob, persona?: string) {
+  const response = await call('/me/icon', {
+    method: 'PUT',
+    user,
+    body: icon,
+    persona,
+  })
   return ((await response.json()) as { iconUrl: string }).iconUrl
 }
 
-export async function removeIcon(user: string) {
-  await call('/me/icon', { method: 'DELETE', user })
+export async function removeIcon(user: string, persona?: string) {
+  await call('/me/icon', { method: 'DELETE', user, persona })
 }
 
 // The signed-in user's own profile, shared by the account menu and the

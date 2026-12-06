@@ -4,7 +4,7 @@ import { defaultSleepSettings } from './sealed-sleep-settings'
 import type { SleepSettingsValue } from './sealed-sleep-settings'
 import { SpaceRoute } from './sealed-space/space-route'
 import { sharedChanged } from './shared-change'
-import { answered } from './sealed-space/answered'
+import { answered, unavailable } from './sealed-space/answered'
 
 export { defaultSleepSettings }
 
@@ -50,7 +50,9 @@ function failure(status: number) {
         ? '記録が見つかりません。一覧を更新してください。'
         : status === 409
           ? '別の画面で記録が変わりました。一覧を更新してください。'
-          : '保存に失敗しました。もう一度お試しください。',
+          : status === unavailable.status
+            ? '通信に失敗しました。もう一度お試しください。'
+            : '保存に失敗しました。もう一度お試しください。',
   )
 }
 

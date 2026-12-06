@@ -1,54 +1,24 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './support/fixtures'
+
+// Sleep records, against the real API: what the page saves is encrypted
+// with the owner's keys, and read back from them.
 
 for (const width of [390, 1280]) {
   test(`sleep records can be created and edited at ${width}px`, async ({
     page,
+    owner,
+    sleep,
   }) => {
     await page.setViewportSize({ width, height: 800 })
-    await page.route('**/api/auth/get-session*', (route) =>
-      route.fulfill({
-        json: {
-          user: { id: 'owner', name: 'Test', email: 'test@example.invalid' },
-          session: {
-            id: 'session',
-            userId: 'owner',
-            expiresAt: '2099-01-01T00:00:00Z',
-          },
-        },
-      }),
-    )
-    const records: Record<string, unknown>[] = []
+    // The list read fails once when asked to.
     let failNextList = false
-    await page.route('**/api/v1/sleep**', async (route) => {
-      const method = route.request().method()
-      if (
-        method === 'GET' &&
-        failNextList &&
-        // The list itself, not the analysis or the buttons' state.
-        route.request().url().includes('limit=50')
-      ) {
-        failNextList = false
-        return route.fulfill({ status: 500, json: { error: 'temporary' } })
-      }
-      if (route.request().url().endsWith('/wake')) {
-        const { wokeAt } = route.request().postDataJSON() as {
-          wokeAt: string
-        }
-        records[0].wokeAt = wokeAt
-        return route.fulfill({
-          json: { kind: 'completed', record: records[0] },
-        })
-      }
-      if (method === 'POST')
-        records.push({ id: 'sleep', ...route.request().postDataJSON() })
-      if (method === 'PATCH')
-        Object.assign(records[0], route.request().postDataJSON())
-      await route.fulfill({
-        status: method === 'POST' ? 201 : 200,
-        json: method === 'GET' ? records : records[0],
-      })
+    await page.route(/\/api\/v1\/audiences\/[^/]+\/content/, (route) => {
+      if (!failNextList) return route.fallback()
+      failNextList = false
+      return route.fulfill({ status: 500, json: { error: 'temporary' } })
     })
-    await page.goto('/sleep')
+    const records = () => sleep.list()
+    await owner.enter(page, '/sleep')
     await expect(
       page.getByRole('navigation').getByRole('link', { name: '睡眠DB' }),
     ).toHaveAttribute('aria-current', 'page')
@@ -71,8 +41,8 @@ for (const width of [390, 1280]) {
       '07:00に起きたと記録しました。',
     )
     // おはよう completed the night instead of starting another record.
-    expect(records).toHaveLength(1)
-    expect(records[0]).toMatchObject({
+    expect(await records()).toHaveLength(1)
+    expect((await records())[0]).toMatchObject({
       sleptAt: new Date(2026, 10, 5, 23).toISOString(),
       wokeAt: new Date(2026, 10, 6, 7).toISOString(),
     })
@@ -108,7 +78,7 @@ for (const width of [390, 1280]) {
     await form.getByLabel('おはようの時刻').fill('08:00')
     await form.getByRole('button', { name: '保存', exact: true }).click()
     await expect(page.locator('article')).toContainText('おやすみが未記録')
-    expect(records[0]?.sleptAt).toBeNull()
+    expect((await records())[0]?.sleptAt).toBeNull()
     await expect(page.locator('article')).toContainText('11/6（金）08:00')
     failNextList = true
     await page.getByRole('button', { name: '一覧を更新' }).click()
@@ -126,10 +96,11 @@ for (const width of [390, 1280]) {
     ).toBe(true)
   })
 }
-test('sleep page asks anonymous visitors to log in', async ({ page }) => {
-  await page.route('**/api/auth/get-session*', (route) =>
-    route.fulfill({ json: null }),
-  )
+test('sleep page asks anonymous visitors to log in', async ({
+  page,
+  backend,
+}) => {
+  expect(backend).toBeDefined()
   await page.goto('/sleep')
   await expect(
     page.getByRole('heading', { name: 'ログインが必要です' }),
@@ -137,28 +108,12 @@ test('sleep page asks anonymous visitors to log in', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'おはよう' })).toHaveCount(0)
 })
 
-test('a sleep is recorded from おやすみ and its length', async ({ page }) => {
-  await page.route('**/api/auth/get-session*', (route) =>
-    route.fulfill({
-      json: {
-        user: { id: 'owner', name: 'Test', email: 'test@example.invalid' },
-        session: {
-          id: 's',
-          userId: 'owner',
-          expiresAt: '2099-01-01T00:00:00Z',
-        },
-      },
-    }),
-  )
-  const posted: unknown[] = []
-  await page.route('**/api/v1/sleep**', async (route) => {
-    if (route.request().method() === 'POST') {
-      posted.push(route.request().postDataJSON())
-      return route.fulfill({ status: 201, json: { id: 'new' } })
-    }
-    return route.fulfill({ json: [] })
-  })
-  await page.goto('/sleep')
+test('a sleep is recorded from おやすみ and its length', async ({
+  page,
+  owner,
+  sleep,
+}) => {
+  await owner.enter(page, '/sleep')
   const open = page.getByRole('button', {
     name: '睡眠時間で記録する',
   })
@@ -179,49 +134,35 @@ test('a sleep is recorded from おやすみ and its length', async ({ page }) =>
   await form.getByRole('button', { name: '記録する' }).click()
   await expect(page.getByText('記録しました。')).toBeVisible()
   await expect(form).toHaveCount(0)
-  expect(posted).toEqual([
-    {
+  expect(await sleep.list()).toEqual([
+    expect.objectContaining({
       sleptAt: new Date(2026, 10, 7, 23, 30).toISOString(),
       wokeAt: new Date(2026, 10, 8, 6, 45).toISOString(),
-    },
+    }),
   ])
 })
 
-test('a record longer than a day can still be edited', async ({ page }) => {
-  await page.route('**/api/auth/get-session*', (route) =>
-    route.fulfill({
-      json: {
-        user: { id: 'owner', name: 'Test', email: 'test@example.invalid' },
-        session: {
-          id: 's',
-          userId: 'owner',
-          expiresAt: '2099-01-01T00:00:00Z',
-        },
-      },
-    }),
-  )
+test('a record longer than a day can still be edited', async ({
+  page,
+  owner,
+  sleep,
+}) => {
   const record = {
-    id: 'long',
     sleptAt: new Date(2026, 10, 1, 22).toISOString(),
     wokeAt: new Date(2026, 10, 3, 4).toISOString(),
   }
-  let patched: unknown
-  await page.route('**/api/v1/sleep**', async (route) => {
-    if (route.request().method() === 'PATCH') {
-      patched = route.request().postDataJSON()
-      return route.fulfill({ json: record })
-    }
-    return route.fulfill({ json: [record] })
-  })
-  await page.goto('/sleep')
+  await sleep.add(record)
+  await owner.enter(page, '/sleep')
   await page.getByRole('button', { name: /の睡眠記録を編集/ }).click()
   const form = page.getByRole('region', { name: '記録を編集' })
   await expect(form.getByLabel('睡眠時間（時間）')).toHaveValue('30')
   await form.getByLabel('おやすみの時刻').fill('23:00')
   await form.getByRole('button', { name: '保存', exact: true }).click()
   await expect(page.getByText('保存しました。')).toBeVisible()
-  expect(patched).toMatchObject({
-    sleptAt: new Date(2026, 10, 1, 23).toISOString(),
-    wokeAt: record.wokeAt,
-  })
+  expect(await sleep.list()).toEqual([
+    expect.objectContaining({
+      sleptAt: new Date(2026, 10, 1, 23).toISOString(),
+      wokeAt: record.wokeAt,
+    }),
+  ])
 })

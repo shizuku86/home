@@ -1,6 +1,6 @@
 import { SpaceRoute } from './sealed-space/space-route'
 import type { SealedItems } from './sealed-items'
-import { answered } from './sealed-space/answered'
+import { answered, unavailable } from './sealed-space/answered'
 
 // The items (日用品・食品), encrypted and answered in this tab. Opened by
 // the SealedItemsProvider; the items page sends everything through here.
@@ -16,7 +16,9 @@ export function itemsFailure(status: number) {
       ? '入力内容を確認してください。'
       : status === 404
         ? '対象が見つからないか、通知対象ではなくなりました。一覧を更新してください。'
-        : '保存に失敗しました。もう一度お試しください。',
+        : status === unavailable.status
+          ? '通信に失敗しました。もう一度お試しください。'
+          : '保存に失敗しました。もう一度お試しください。',
   )
 }
 

@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '#/components/avatar'
 import { BackLink } from '#/components/back-link'
-import { BookList } from '#/components/book-list'
+import { SharedShelfList } from '#/components/shared-shelf-list'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
 import { SleepAnalysis } from '#/components/sleep-analysis'
@@ -189,9 +189,8 @@ function Books({
           公開されている本はまだありません。
         </p>
       ) : (
-        <BookList
+        <SharedShelfList
           books={books}
-          shared
           view={view}
           onViewChange={(next: BookListView) =>
             void navigate({ search: next, replace: true, resetScroll: false })

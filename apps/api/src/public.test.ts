@@ -126,6 +126,7 @@ const book = {
   language: 'ja',
   publishedDate: '2020-01-01',
   addedOn: '2026-12-06',
+  magazine: null,
 }
 
 const setPublic = (id: string, shown: boolean, user = 'owner') =>
@@ -232,6 +233,8 @@ describe('public accounts', () => {
       { ...book, rating: 11 },
       { ...book, authors: 'x' },
       { ...book, addedOn: 'yesterday' },
+      { ...book, magazine: { code: '1234', year: 2026, issue: 1 } },
+      { ...book, magazine: { code: '09971', year: 2026, issue: 100 } },
       'a book',
     ])
       expect((await putShelf([bad])).status).toBe(400)
@@ -255,7 +258,24 @@ describe('public accounts', () => {
           },
         ],
       })?.books[0],
-    ).toMatchObject({ isbn13: null, genres: [], addedOn: null })
+    ).toMatchObject({
+      isbn13: null,
+      genres: [],
+      addedOn: null,
+      magazine: null,
+    })
+    // A magazine issue keeps its 雑誌コード and 号, nothing more.
+    expect(
+      shelfOf({
+        shelf: 1,
+        books: [
+          {
+            ...book,
+            magazine: { code: '09971', year: 2026, issue: 1, jan: 'x' },
+          },
+        ],
+      })?.books[0].magazine,
+    ).toEqual({ code: '09971', year: 2026, issue: 1, week: null, extra: false })
   })
 
   it('serves the icon of a public persona only', async () => {

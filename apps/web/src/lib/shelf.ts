@@ -1,7 +1,8 @@
 import type { Store, WirePublicKey } from '@shizuku86/e2ee'
 import { bookGenres } from '../../../shared/book-classification'
 import type { Book } from './library-cache'
-import type { BookView } from './sealed-books'
+import { magazineOf } from './sealed-books'
+import type { BookView, StoredMagazine } from './sealed-books'
 import { parseSleepShare } from './shared-sleep'
 import type { SharedSleep } from './shared-sleep'
 
@@ -58,6 +59,22 @@ export interface ShelfBook {
   publishedDate?: string | null
   /** The day it was added (`2026-12-03`), for 登録が新しい順. */
   addedOn?: string
+  /** A magazine issue (雑誌): its 雑誌コード and 号, not its barcode. */
+  magazine?: ShelfMagazine
+}
+
+export type ShelfMagazine = Omit<StoredMagazine, 'jan'>
+
+/** A shelf's magazine issue, checked; undefined if it is not one. */
+export function shelfMagazineOf(value: unknown): ShelfMagazine | undefined {
+  const magazine = magazineOf(
+    typeof value === 'object' && value !== null
+      ? { ...value, jan: null }
+      : value,
+  )
+  if (!magazine) return undefined
+  const { jan: _jan, ...shared } = magazine
+  return shared
 }
 
 interface Shelf {
@@ -98,6 +115,7 @@ export function shelfOf(books: BookView[], persona?: string): string {
         language: book.language,
         publishedDate: book.publishedDate,
         addedOn: book.createdAt.slice(0, 10),
+        ...(book.magazine ? { magazine: shelfMagazineOf(book.magazine) } : {}),
       }))
       .sort(
         (a, b) =>
@@ -320,6 +338,12 @@ const languages = new Set(['ja', 'ko', 'en', 'other'])
  * A shelf as books for the library's list (search, filters, sorts). Built
  * from the shelf alone, so nothing the owner kept private can be in it.
  */
+/** A shelf's issue as a book of the list: no barcode is ever shared. */
+function withMagazine(value: unknown): Pick<Book, 'magazine'> {
+  const magazine = shelfMagazineOf(value)
+  return magazine ? { magazine: { ...magazine, jan: null } } : {}
+}
+
 export function shelfBooks(shelf: ShelfBook[]): Book[] {
   const text = (value: unknown) =>
     typeof value === 'string' && value ? value : null
@@ -351,5 +375,6 @@ export function shelfBooks(shelf: ShelfBook[]): Book[] {
     rating: typeof book.rating === 'number' ? book.rating : null,
     publishedDate: text(book.publishedDate),
     createdAt: text(book.addedOn) ?? undefined,
+    ...withMagazine(book.magazine),
   }))
 }

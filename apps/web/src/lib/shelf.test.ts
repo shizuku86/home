@@ -319,6 +319,31 @@ describe('the shelf', () => {
     ).toMatchObject({ title: '古い', genres: [], isbn13: null })
   })
 
+  it('shares a magazine issue’s 雑誌コード and 号, never its barcode', () => {
+    const magazine = {
+      code: '09971',
+      jan: '4912099710165',
+      year: 2026,
+      issue: 1,
+      week: null,
+      extra: false,
+    }
+    const text = shelfOf([book('雑誌 2026年1月号', { magazine }), book('本')])
+    expect(text).not.toContain('4912099710165')
+    const shelf = JSON.parse(text) as {
+      books: Parameters<typeof shelfBooks>[0]
+    }
+    const listed = shelfBooks(shelf.books)
+    const issue = listed.find((b) => b.title === '雑誌 2026年1月号')!
+    const other = listed.find((b) => b.title === '本')!
+    expect(issue.magazine).toEqual({ ...magazine, jan: null })
+    expect(other).not.toHaveProperty('magazine')
+    // Something else in its place is not an issue.
+    expect(
+      shelfBooks([{ ...shelf.books[0], magazine: { code: 'x' } as never }])[0],
+    ).not.toHaveProperty('magazine')
+  })
+
   it('keeps no shelf of someone unfollowed while it was being read', async () => {
     const cache = createShelfCache()
     const shelf = [{ title: '本' }] as never

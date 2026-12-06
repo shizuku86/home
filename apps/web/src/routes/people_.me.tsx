@@ -5,7 +5,7 @@ import { BackLink } from '#/components/back-link'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
 import { SleepAnalysis } from '#/components/sleep-analysis'
-import { BookList } from '#/components/book-list'
+import { SharedShelfList } from '#/components/shared-shelf-list'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { useKeyring } from '#/lib/keyring'
@@ -112,9 +112,8 @@ function Books() {
           公開している本はまだありません。本の詳細で「公開する」を押すか、本を選んで「まとめて設定」から公開できます。
         </p>
       ) : (
-        <BookList
+        <SharedShelfList
           books={books}
-          shared
           view={view}
           onViewChange={(next: BookListView) =>
             void navigate({ search: next, replace: true, resetScroll: false })

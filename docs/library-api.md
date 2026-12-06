@@ -2,24 +2,21 @@
 
 > Since 2026-12-07 the library exists only encrypted: the browser keeps it
 > (`apps/web/src/lib/sealed-books.ts`) and answers the requests below itself.
-> The D1 tables named here are left from before and no longer used.
+> The old D1 tables (`book`, `book_copy`, …) are left from before and no
+> longer used.
 
-The library separates bibliographic records from owned copies:
+Each book is one encrypted record in the user's private audience, opened only
+with the user's keys. A record holds the bibliographic data (ISBN, title,
+publication metadata, series and volume, language, edition, cover URL,
+metadata provenance, an Amazon ISBN search URL, and an optional Amazon
+product-page URL), the ordered contributors, the tags, and the owned copies
+(format, quantity, status, acquisition date, condition, price, notes, and
+where they are kept). Series, tags, and locations are names, offered again as
+suggestions from the user's own books.
 
-- `book`: ISBN, title, publication metadata, series/volume, language,
-  edition, cover URL, metadata provenance, an Amazon ISBN search URL, and an
-  optional Amazon product-page URL;
-- `book_series`: reusable, account-owned series names;
-- `book_tag` and `book_tag_assignment`: reusable tags and their many-to-many book
-  assignments;
-- `book_author`: ordered contributor names and roles;
-- `book_copy`: format, quantity, status, acquisition date, notes, and location;
-- `library_location`: user-owned shelves or storage locations.
-
-All records belong to the authenticated account. A valid ISBN-13 is required when
-registering a book. It is normalized by removing spaces and hyphens and is accepted
-only when its check digit is valid. The same account cannot register the same ISBN-13
-twice.
+A valid ISBN-13 is required when registering a book (magazines use their own
+code instead). It is normalized by removing spaces and hyphens and is accepted
+only when its check digit is valid. The same ISBN-13 cannot be registered twice.
 
 The web registration flow accepts keyboard-wedge barcode scanners (including their
 Enter suffix) and provides camera scanning for EAN-13 ISBN barcodes beginning with
@@ -43,10 +40,9 @@ lookup suggests it with `inferGenre` (`apps/shared/book-classification.ts`) from
 the C-code (target, form, and content digits), NDL's NDC, and the series label,
 and returns those clues as `classification` so the form can refine the genre when
 a price code arrives after the lookup, unless the user already picked one. The
-storage location is a free-form name (`locationName`) such as `リビングの本棚`;
-it is created on first use in `library_location`, applied to every copy of the
-book, and offered again as a suggestion. Client-supplied location ids are ignored
-so a copy can only point at the user's own locations. The form keeps the last
+storage location is a free-form name (`locationName`) such as `リビングの本棚`,
+applied to every copy of the book and offered again as a suggestion. The form
+keeps the last
 location for the next registration because books are usually shelved together.
 
 Publication pricing is kept separate from acquisition data. Each owned copy records

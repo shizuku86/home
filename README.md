@@ -218,8 +218,9 @@ Service Binding で API へ渡し、API が運営者かどうかを判定しま�
 `portfolio.shizuku86.com`（`apps/portfolio`）も同じく Worker がページを作って返し、
 ブラウザでスクリプトを動かしません。公開しているアカウントのプロフィールと本棚を、
 ログインなしで読める API（`/api/v1/public/{ID}`）から Service Binding で読みます。
-`noindex`・`robots.txt` で検索エンジンを断り、`no-store` でキャッシュさせず、表紙の
-読み込みで閲覧中のページを外部へ伝えません（`no-referrer`）。
+`noindex`・`robots.txt` で検索エンジンを断り、`no-store` でキャッシュさせません。
+表紙は home と同じく表紙の配信元（Amazon など）から直接読み込むので、配信元には
+閲覧者の IP アドレスなどが届きます（どのページから読んだかは `no-referrer` で伝えません）。
 
 ## Authentication bootstrap
 

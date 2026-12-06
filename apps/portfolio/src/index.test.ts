@@ -97,6 +97,8 @@ describe('the portfolio site', () => {
     const icon = await open(fetcher, '/@shizuku/icon')
     expect(icon.status).toBe(200)
     expect(icon.headers.get('Content-Type')).toBe('image/png')
+    // Not kept: gone the moment the account stops being public.
+    expect(icon.headers.get('Cache-Control')).toBe('no-store')
     expect(new Uint8Array(await icon.arrayBuffer())).toEqual(png)
     expect((await open(fetcher, '/@other_1/icon')).status).toBe(404)
     expect((await open(fetcher, '/@nobody/icon')).status).toBe(404)

@@ -78,8 +78,6 @@ export default {
         headers: {
           ...common,
           'Content-Type': type,
-          // Shown here only while the account is public.
-          'Cache-Control': 'no-cache',
           'Content-Security-Policy': "default-src 'none'",
         },
       })

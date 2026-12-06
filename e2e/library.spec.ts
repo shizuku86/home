@@ -49,6 +49,11 @@ test('library keeps its list when returning while refresh is delayed', async ({
     .getByRole('link', { name: '食事・自炊', exact: true })
     .click()
   await expect(page).toHaveURL(/\/meals$/)
+  // Left only once the other page is on screen: clicked back before it
+  // renders, the library never unmounts and has no reason to read again.
+  await expect(
+    page.getByRole('heading', { name: '食事・自炊記録' }),
+  ).toBeVisible()
   await navigation.getByRole('link', { name: '蔵書', exact: true }).click()
   // Read again on return (a slow machine may read once more).
   await expect.poll(() => reads).toBeGreaterThanOrEqual(2)

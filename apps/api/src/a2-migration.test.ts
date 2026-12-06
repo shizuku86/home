@@ -100,8 +100,8 @@ describe('migration 0046: keys, follows and audiences of personas', () => {
     seed(sqlite.db)
     sqlite.db
       .prepare(
-        `INSERT INTO persona (id, user_id, name, created_at, updated_at)
-        VALUES ('second', 'owner', 'second', 1, 1)`,
+        `INSERT INTO persona (id, user_id, handle, name, created_at, updated_at)
+        VALUES ('second', 'owner', 'second', 'second', 1, 1)`,
       )
       .run()
     sqlite.db
@@ -113,5 +113,46 @@ describe('migration 0046: keys, follows and audiences of personas', () => {
       audience: 2,
       sealed_item: 1,
     })
+  })
+})
+
+describe('migration 0047: every persona has an ID', () => {
+  it('gives one to those without, keeps the others, and refuses none', () => {
+    const sqlite = sqliteD1({ before: '0047' })
+    for (const id of ['owner', 'friend'])
+      sqlite.db
+        .prepare(`INSERT INTO user (id, name, email) VALUES (?, ?, ?)`)
+        .run(id, id, `${id}@example.invalid`)
+    sqlite.db
+      .prepare(`UPDATE persona SET handle = 'kept_1' WHERE id = 'friend'`)
+      .run()
+    sqlite.migrateRest()
+    const rows = sqlite.db
+      .prepare(`SELECT id, handle FROM persona ORDER BY id`)
+      .all() as { id: string; handle: string }[]
+    expect(rows).toEqual([
+      { id: 'friend', handle: 'kept_1' },
+      { id: 'owner', handle: expect.stringMatching(/^u[0-9a-f]{10}$/) },
+    ])
+    // A new user's first persona gets one too.
+    sqlite.db
+      .prepare(`INSERT INTO user (id, name, email) VALUES ('new', 'n', 'n@x')`)
+      .run()
+    expect(
+      sqlite.db.prepare(`SELECT handle FROM persona WHERE id = 'new'`).get(),
+    ).toEqual({ handle: expect.stringMatching(/^u[0-9a-f]{10}$/) })
+    expect(() =>
+      sqlite.db
+        .prepare(`UPDATE persona SET handle = NULL WHERE id = 'owner'`)
+        .run(),
+    ).toThrow(/handle is required/)
+    expect(() =>
+      sqlite.db
+        .prepare(
+          `INSERT INTO persona (id, user_id, name, created_at, updated_at)
+          VALUES ('x', 'owner', 'x', 1, 1)`,
+        )
+        .run(),
+    ).toThrow(/handle is required/)
   })
 })

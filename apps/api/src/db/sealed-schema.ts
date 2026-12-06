@@ -195,3 +195,24 @@ export const publicShelf = sqliteTable('public_shelf', {
   body: text('body').notNull(),
   updatedAt: integer('updated_at').notNull(),
 })
+
+/**
+ * Where each of a user's kinds of records is kept: the audience the
+ * browser made for them (the books, the items, the meals and the sleep
+ * records). The first one recorded stays, so two devices starting at once
+ * end in the same place; the vault keeps the same, encrypted.
+ */
+export const sealedSpace = sqliteTable(
+  'sealed_space',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    space: text('space', {
+      enum: ['library', 'items', 'food', 'sleep'],
+    }).notNull(),
+    audienceId: text('audience_id').notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.space] })],
+)

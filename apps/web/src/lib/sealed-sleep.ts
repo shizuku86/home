@@ -509,23 +509,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
     return fail(404, 'Not found')
   }
 
-  /** Every record, for the move's check (no API shape). */
-  async function everything() {
-    await refresh()
-    return new Map([...records].map(([id, e]) => [id, e.record]))
-  }
-
-  /** Reads the records again on the next request. */
-  function forget() {
-    loaded = undefined
-  }
-
-  return {
-    request,
-    all: everything,
-    forget,
-    isDeleted: (id: string) => deleted.has(id),
-  }
+  return { request }
 }
 
 export type SealedSleep = ReturnType<typeof createSealedSleep>

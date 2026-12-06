@@ -11,7 +11,7 @@ import {
   foodPhotoUrl,
   foodRemovePhoto,
   foodRequest,
-  useFoodRoute,
+  foodRoute,
 } from '#/lib/food'
 import { photosPerRecord, shrinkPhoto } from '#/lib/photo'
 
@@ -43,7 +43,7 @@ interface PhotoChanges {
 type Kind = 'meals' | 'cooking'
 const yen = (value: number) =>
   `${value.toLocaleString('ja-JP', { maximumFractionDigits: 2 })}円`
-/** The records API, wherever the records are (see lib/food.ts). */
+/** The records, answered in this tab (see lib/food.ts). */
 function request(
   kind: Kind,
   path: string,
@@ -55,7 +55,7 @@ function Meals() {
   const session = authClient.useSession()
   const userId = session.data?.user.id
   // Where the records are: read again when they move or the keys open.
-  const where = useFoodRoute()
+  const where = foodRoute.useStatus()
   const [kind, setKind] = useState<Kind>('meals')
   const [records, setRecords] = useState<FoodRecord[]>([])
   const [offset, setOffset] = useState(0)

@@ -359,76 +359,6 @@ export function viewOf(id: string, book: StoredBook): BookView {
   }
 }
 
-/** A book from the plaintext books API, as it is stored once encrypted. */
-export function storedFromView(view: BookView): StoredBook {
-  return {
-    schema: 1,
-    isbn13: view.isbn13,
-    priceCode: view.priceCode,
-    cCode: view.cCode,
-    listPriceExTax: view.listPriceExTax,
-    seriesName: view.seriesName,
-    volumeNumber: view.volumeNumber,
-    label: view.label,
-    labelNumber: view.labelNumber,
-    language: view.language,
-    tags: [...view.tags].sort(),
-    edition: view.edition,
-    title: view.title,
-    subtitle: view.subtitle,
-    publisher: view.publisher,
-    publishedDate: view.publishedDate,
-    description: view.description,
-    readingNote: view.readingNote,
-    coverImageUrl: view.coverImageUrl,
-    coverApprovedUrl: view.coverApproved ? view.coverImageUrl : null,
-    metadataSource: view.metadataSource,
-    metadataSourceId: view.metadataSourceId,
-    amazonUrl: view.amazonUrl,
-    amazonProductUrl: view.amazonProductUrl,
-    authors: view.authors.map((a) => ({ name: a.name, role: a.role ?? null })),
-    copies: view.copies.map((copy) => ({
-      id: copy.id,
-      format: copy.format,
-      quantity: copy.quantity,
-      status: copy.status,
-      acquisitionCondition: copy.acquisitionCondition,
-      purchasePrice: copy.purchasePrice,
-      priceStatus: copy.priceStatus,
-      locationName: copy.locationName,
-      acquiredDate: copy.acquiredDate,
-      notes: copy.notes,
-    })),
-    readingStatus: view.readingStatus,
-    genres: [...view.genres],
-    // The stored score, which `rating` hides while the book is 積読.
-    ratingTenths: toTenths(
-      view.keptRating === undefined ? view.rating : view.keptRating,
-    ),
-    temporaryLocation: view.temporaryLocation,
-    temporaryLocationAt:
-      view.temporaryLocationAt === null
-        ? null
-        : Date.parse(view.temporaryLocationAt),
-    // Books from the plaintext API have none: they start private.
-    visibility: (view as Partial<BookView>).visibility ?? 'private',
-    // Left out when empty, so books stored before it compare the same.
-    ...((view as Partial<BookView>).shownTo?.length
-      ? { shownTo: (view as Partial<BookView>).shownTo }
-      : {}),
-    createdAt: Date.parse(view.createdAt),
-    updatedAt: Date.parse(view.updatedAt),
-  }
-}
-
-/** Whether two views hold the same stored book (the move's check). */
-export function sameBook(a: BookView, b: BookView) {
-  return (
-    a.id === b.id &&
-    JSON.stringify(storedFromView(a)) === JSON.stringify(storedFromView(b))
-  )
-}
-
 /** Reads a stored book, refusing a format this version does not know. */
 export function parseStored(json: string): StoredBook {
   const value = JSON.parse(json) as Partial<StoredBook>
@@ -1255,28 +1185,6 @@ export function createSealedBooks(deps: SealedBooksDeps) {
     }
   }
 
-  /**
-   * Makes the encrypted books exactly `views`, under the IDs they had in
-   * the plaintext library: a move run again after an interruption sends
-   * only what changed, and drops books deleted meanwhile.
-   */
-  async function importBooks(views: BookView[]) {
-    await reload()
-    const planned: Change[] = []
-    const keep = new Set(views.map((view) => view.id))
-    for (const [id, entry] of books)
-      if (!keep.has(id)) planned.push({ id, expectedVersion: entry.version })
-    for (const view of views) {
-      const book = storedFromView(view)
-      const entry = books.get(view.id)
-      // Resumed after an interruption: what is already there stays.
-      if (entry && JSON.stringify(entry.book) === JSON.stringify(book)) continue
-      if (deleted.has(view.id)) throw new Error('a deleted book came back')
-      planned.push({ id: view.id, expectedVersion: entry?.version ?? 0n, book })
-    }
-    await change(() => ({ changes: planned, result: () => undefined }))
-  }
-
   /** Every book, once the library is loaded (for the shelf, 4.9). */
   async function all() {
     await ensureLoaded()
@@ -1297,7 +1205,7 @@ export function createSealedBooks(deps: SealedBooksDeps) {
     }
   }
 
-  return { request, reload, list, all, snapshot, importBooks }
+  return { request, reload, list, all, snapshot }
 }
 
 export type SealedBooks = ReturnType<typeof createSealedBooks>

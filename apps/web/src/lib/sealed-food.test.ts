@@ -8,8 +8,6 @@ import type {
   PhotoCipher,
   StoredFood,
 } from './sealed-food'
-import { FoodMoveConflict, moveFood } from './sealed-food-move'
-import type { PlainFood } from './sealed-food-move'
 
 // The meal and cooking records' rules over an in-memory store with the
 // encrypted store's versioning, and a cipher that only marks its bytes.
@@ -215,90 +213,5 @@ describe('sealed food records', () => {
       content: 'y',
     })
     expect(patched.json).toMatchObject({ content: 'y', amount: 5 })
-  })
-})
-
-describe('moving the plaintext records', () => {
-  const plain = (photos: string[]): PlainFood => ({
-    id: 'p1',
-    photos: photos.map((id) => ({ id, url: `https://api/photos/${id}` })),
-    content: 'カレー',
-    amount: 800,
-    recordedOn: '2026-11-01',
-    createdAt: '2026-11-01T12:00:00.000Z',
-    updatedAt: '2026-11-01T12:00:01.000Z',
-  })
-  const deps = (
-    m: ReturnType<typeof memory>,
-    meals: PlainFood[],
-    accept = true,
-  ) => ({
-    store: m.store,
-    blobs: m.blobStore,
-    cipher,
-    state: async () => ({
-      sealed: false,
-      audienceId: null,
-      revision: 3,
-      finished: false,
-    }),
-    page: async (kind: string, offset: number) =>
-      kind === 'meals' ? meals.slice(offset, offset + 100) : [],
-    photo: async () => ({ bytes: png, type: 'image/png' }),
-    audience: async () => 'a',
-    markSealed: async () => accept,
-  })
-
-  it('sends each photo once, even when run again', async () => {
-    const m = memory()
-    await expect(
-      moveFood(deps(m, [plain(['f1', 'f2'])], false)),
-    ).rejects.toBeInstanceOf(FoodMoveConflict)
-    expect(m.puts()).toBe(2)
-    // Run again: the record gained a photo meanwhile.
-    expect(await moveFood(deps(m, [plain(['f1', 'f2', 'f3'])]))).toBe('a')
-    expect(m.puts()).toBe(3)
-    const { food } = foodOver(m)
-    const [record] = views((await food.request('meals', 'GET', '')).json)
-    expect(record).toMatchObject({ id: 'p1', content: 'カレー' })
-    expect(record.photos).toHaveLength(3)
-  })
-
-  it('finishes a move recorded before its images were deleted', async () => {
-    const m = memory()
-    const marked: unknown[] = []
-    expect(
-      await moveFood({
-        ...deps(m, [plain(['f1'])]),
-        state: async () => ({
-          sealed: true,
-          audienceId: 'b',
-          revision: 9,
-          finished: false,
-        }),
-        markSealed: async (move: unknown) => {
-          marked.push(move)
-          return true
-        },
-      }),
-    ).toBe('b')
-    expect(marked).toEqual([{ audienceId: 'b', revision: 9 }])
-    expect(m.puts()).toBe(0)
-  })
-
-  it('does nothing once the server says the records moved', async () => {
-    const m = memory()
-    expect(
-      await moveFood({
-        ...deps(m, [plain([])]),
-        state: async () => ({
-          sealed: true,
-          audienceId: 'b',
-          revision: 0,
-          finished: true,
-        }),
-      }),
-    ).toBe('b')
-    expect(m.items.size).toBe(0)
   })
 })

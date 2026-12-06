@@ -10,7 +10,7 @@ import {
   nightsOf,
   sleepDayStart,
   sleepRequest,
-  useSleepRoute,
+  sleepRoute,
 } from '#/lib/sleep'
 import type { Night, SleepInput } from '#/lib/sleep'
 
@@ -69,7 +69,7 @@ export function SleepAnalysis({
   const records = shared ?? own
   const [failed, setFailed] = useState(false)
   const [period, setPeriod] = useState<Period>('7')
-  const where = useSleepRoute()
+  const where = sleepRoute.useStatus()
 
   useEffect(() => {
     if (shared) return

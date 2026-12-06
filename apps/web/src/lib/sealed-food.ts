@@ -23,8 +23,6 @@ export interface StoredPhoto {
   /** The blob's key, base64. */
   key: string
   type: string
-  /** The plaintext photo it was moved from, so a second move reuses it. */
-  from?: string
 }
 
 export interface StoredFood {
@@ -233,7 +231,8 @@ export function parseStoredFood(json: string, cooking: boolean): StoredFood {
         typeof p.key === 'string' &&
         typeof p.type === 'string' &&
         photoTypes.has(p.type) &&
-        (p.from === undefined || typeof p.from === 'string'),
+        // Photos moved from plaintext name the one they came from.
+        ['undefined', 'string'].includes(typeof (p as { from?: unknown }).from),
     ) ||
     typeof value.createdAt !== 'number' ||
     typeof value.updatedAt !== 'number'
@@ -246,7 +245,6 @@ export function parseStoredFood(json: string, cooking: boolean): StoredFood {
       id: p.id,
       key: p.key,
       type: p.type,
-      ...(p.from === undefined ? {} : { from: p.from }),
     })),
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
@@ -598,19 +596,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
     return notFound()
   }
 
-  /** Every record, for the move's check. */
-  async function everything() {
-    await refresh()
-    return new Map([...records].map(([id, e]) => [id, e]))
-  }
-
-  return {
-    request,
-    addPhoto,
-    removePhoto,
-    photoUrl,
-    all: everything,
-  }
+  return { request, addPhoto, removePhoto, photoUrl }
 }
 
 export type SealedFood = ReturnType<typeof createSealedFood>

@@ -12,7 +12,7 @@ import app from './index'
 import { decimal } from './sealed'
 import { sqliteD1 } from './testing/sqlite-d1'
 // The browser's encrypted library, run here against the real API.
-import { createSealedBooks, sameBook } from '../../web/src/lib/sealed-books'
+import { createSealedBooks } from '../../web/src/lib/sealed-books'
 import type { BookView } from '../../web/src/lib/sealed-books'
 import { readShelves, shelfBooks, syncShelfWith } from '../../web/src/lib/shelf'
 
@@ -485,68 +485,16 @@ describe('versions and epochs', () => {
 })
 
 describe('the library in encrypted storage (stage 4)', () => {
-  const book = (id: string, isbn: string, title: string): BookView => ({
-    id,
-    isbn13: isbn,
-    priceCode: null,
-    cCode: null,
-    listPriceExTax: null,
-    seriesId: 'series-uuid',
-    seriesName: 'シリーズ',
-    volumeNumber: '1',
-    label: null,
-    labelNumber: null,
-    visibility: 'private',
-    shownTo: [],
-    language: 'ja',
-    tags: ['タグ'],
-    edition: null,
-    title,
-    subtitle: null,
-    publisher: '出版社',
-    publishedDate: '2024-01',
-    description: null,
-    readingNote: '# 読書メモ',
-    coverImageUrl: null,
-    coverApproved: false,
-    metadataSource: 'manual',
-    metadataSourceId: null,
-    amazonUrl: null,
-    amazonProductUrl: null,
-    authors: [{ name: '著者', role: null }],
-    copies: [
-      {
-        id: `${id}-copy`,
-        format: 'paper',
-        quantity: 1,
-        status: 'owned',
-        acquisitionCondition: 'new',
-        purchasePrice: 700,
-        priceStatus: null,
-        locationId: 'location-uuid',
-        locationName: '本棚',
-        acquiredDate: null,
-        notes: null,
-      },
-    ],
-    readingStatus: 'finished',
-    genres: ['manga'],
-    rating: 4,
-    locationName: '本棚',
-    temporaryLocation: null,
-    temporaryLocationAt: null,
-    createdAt: '2025-01-01T00:00:00.000Z',
-    updatedAt: '2025-01-02T00:00:00.000Z',
-  })
-
-  it('moves the plaintext books, keeps them exact, and edits them', async () => {
-    const plain = Array.from({ length: 23 }, (_, i) =>
-      book(
-        `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
-        `97840000000${String(i).padStart(2, '0')}`,
-        `本 ${i}`,
-      ),
+  /** The ISBN-13 of 12 digits, with its check digit. */
+  const isbn = (body: string) => {
+    const sum = [...body].reduce(
+      (t, d, i) => t + Number(d) * (i % 2 ? 3 : 1),
+      0,
     )
+    return `${body}${(10 - (sum % 10)) % 10}`
+  }
+
+  it('keeps the books in another tab exactly, and edits them', async () => {
     const audience = await owner.store.privateAudience()
     const library = () =>
       createSealedBooks({
@@ -555,13 +503,28 @@ describe('the library in encrypted storage (stage 4)', () => {
         catalog: async () => null,
       })
     const books = library()
-    await books.importBooks(plain)
+    const plain: BookView[] = []
+    for (let i = 0; i < 23; i++) {
+      const added = await books.request('POST', '', {
+        isbn: isbn(`978400000${String(i).padStart(3, '0')}`),
+        title: `本 ${i}`,
+        tags: ['タグ'],
+        copies: [{ purchasePrice: 500, locationName: '本棚' }],
+      })
+      expect(added.status).toBe(201)
+      const id = (added.json as BookView).id
+      const noted = await books.request('PATCH', `/${id}`, {
+        readingNote: '# 読書メモ',
+      })
+      expect(noted.status).toBe(200)
+      plain.push(noted.json as BookView)
+    }
     // Another tab of the same user reads it from the server.
     const other = library()
     await other.reload()
     const back = new Map(other.list().map((b) => [b.id, b]))
     for (const original of plain)
-      expect(sameBook(original, back.get(original.id) as BookView)).toBe(true)
+      expect(back.get(original.id)).toEqual(original)
     // Only ciphertext on the server.
     expect(
       JSON.stringify(sqlite.db.prepare(`SELECT * FROM sealed_item`).all()),

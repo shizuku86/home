@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import {
   useCallback,
   useEffect,
@@ -34,7 +34,7 @@ import type {
   ReadingStatus,
 } from '../../../shared/book-classification'
 
-import { Loading, PageLoading } from '#/components/loading'
+import { Loading } from '#/components/loading'
 import { BackLink } from '#/components/back-link'
 import { AuthorInput, authorsForRequest } from '#/components/author-input'
 import {
@@ -52,7 +52,6 @@ import { Button } from '#/components/ui/button'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import { authClient } from '#/lib/auth-client'
 import { BookList } from '#/components/book-list'
-import { useSessionSettled } from '#/lib/session-check'
 import { readStored, writeStored } from '#/lib/stored'
 import { bookSuggestions, parseBookListView } from '#/lib/book-list'
 import {
@@ -62,8 +61,8 @@ import {
 } from '#/lib/library-view-memory'
 import type { BookListView } from '#/lib/book-list'
 import { useLibraryCache } from '#/lib/library-cache-provider'
-import { booksFetch } from '#/lib/sealed-library'
-import { LibraryGate, LibraryMigration } from '#/components/library-gate'
+import { booksFetch } from '#/lib/library-route'
+import { LibraryGate } from '#/components/library-gate'
 import { LibraryKindNav } from '#/components/library-kind-nav'
 
 interface BookDraft {
@@ -168,7 +167,6 @@ function Library() {
   const barcodeInputRef = useRef<HTMLInputElement>(null)
   const session = authClient.useSession()
   // Until the sign-in check has really run, it is not a signed-out user.
-  const settled = useSessionSettled(session)
   const cache = useLibraryCache()
   const view = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -567,18 +565,6 @@ function Library() {
     }
   }
 
-  // The list kept from the last visit shows while the sign-in is checked.
-  if (!settled && !list.data) return <PageLoading label="確認中…" />
-  if (settled && !session.data)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
-
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12">
       <BackLink to="/">ホームへ戻る</BackLink>
@@ -601,10 +587,6 @@ function Library() {
 
       <div className="mt-6">
         <LibraryKindNav current="books" />
-      </div>
-
-      <div className="mt-8">
-        <LibraryMigration />
       </div>
 
       <section

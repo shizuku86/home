@@ -522,13 +522,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
     return notFound()
   }
 
-  /** Every item, for the move's check. */
-  async function everything() {
-    await refresh()
-    return new Map([...entries].map(([id, e]) => [id, e.item]))
-  }
-
-  return { request, all: everything }
+  return { request }
 }
 
 export type SealedItems = ReturnType<typeof createSealedItems>

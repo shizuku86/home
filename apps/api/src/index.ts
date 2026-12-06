@@ -5,27 +5,23 @@ import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
 
 import { createAuth, isOwner } from './auth'
+import { spacesApp } from './spaces'
 import type { AuthBindings } from './auth'
-import { sleepApp } from './sleep'
-import { booksApp } from './books'
-import { itemsApp } from './items'
+import { catalogApp } from './catalog'
 import { followsApp } from './follows'
 import { invitesApp } from './invites'
 import { keysApp } from './keys'
 import { audiencesApp, sealedItemsApp } from './sealed'
-import { mealsApp, cookingApp } from './meals'
 import { getCloudflareUsage } from './cloudflare-usage'
 import { trustedOrigins } from './origins'
 import { loginSchemeApp } from './login-scheme'
-import { photosApp } from './record-photos'
 import { profilesApp } from './profiles'
-import type { PhotoBindings } from './record-photos'
-import { blobsApp, foodSealedApp } from './food-sealed'
-import { itemsSealedApp } from './items-sealed'
+import type { ApiBindings } from './bindings'
+import { blobsApp } from './blobs'
 import { personasApp } from './personas'
 import { publicApp } from './public'
 
-type Bindings = PhotoBindings
+type Bindings = ApiBindings
 
 const app = new OpenAPIHono<{ Bindings: Bindings }>()
 
@@ -79,25 +75,18 @@ app.use('/api/v1/*', async (c, next) => {
   }
   return next()
 })
-app.route('/api/v1/sleep', sleepApp)
-app.route('/api/v1/books', booksApp)
-// Before the items, whose `/{id}` would take `sealed` for an id.
-app.route('/api/v1/items/sealed', itemsSealedApp)
-app.route('/api/v1/items', itemsApp)
+app.route('/api/v1/books', catalogApp)
 app.route('/api/v1/keys', keysApp)
 app.route('/api/v1/login-scheme', loginSchemeApp)
 app.route('/api/v1/invites', invitesApp)
 app.route('/api/v1/follows', followsApp)
 app.route('/api/v1/audiences', audiencesApp)
 app.route('/api/v1/sealed-items', sealedItemsApp)
-app.route('/api/v1/food/sealed', foodSealedApp)
 app.route('/api/v1/blobs', blobsApp)
-app.route('/api/v1/meals', mealsApp)
-app.route('/api/v1/cooking', cookingApp)
-app.route('/api/v1/photos', photosApp)
 app.route('/api/v1/profiles', profilesApp)
 app.route('/api/v1/personas', personasApp)
 app.route('/api/v1/public', publicApp)
+app.route('/api/v1/spaces', spacesApp)
 
 const healthRoute = createRoute({
   method: 'get',

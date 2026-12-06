@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   createSealedSleepSettings,
+  defaultSleepSettings,
   SLEEP_SETTINGS_KIND,
 } from './sealed-sleep-settings'
 import type { SettingsStore } from './sealed-sleep-settings'
@@ -35,43 +36,33 @@ function memory() {
   return { store, rows }
 }
 
-function settings(m: ReturnType<typeof memory>, legacy: unknown) {
-  const calls = { read: 0, forget: 0 }
+function settings(m: ReturnType<typeof memory>) {
   let ids = 0
-  const engine = createSealedSleepSettings({
+  return createSealedSleepSettings({
     store: m.store,
     audienceId: 'a',
-    legacy: {
-      read: async () => {
-        calls.read++
-        return legacy
-      },
-      forget: async () => {
-        calls.forget++
-      },
-    },
     now: () => 1000 + ids,
     newId: () => `s${++ids}`,
   })
-  return { engine, calls }
 }
 
 const mine = { dayStartHour: 4, prompt: false, bedtimeLock: true }
 
 describe('the encrypted sleep settings', () => {
-  it('copies the server settings once, then deletes them there', async () => {
+  it('gives the defaults until the settings are saved', async () => {
     const m = memory()
-    const { engine, calls } = settings(m, mine)
-    expect(await engine.request('GET')).toEqual({ status: 200, json: mine })
-    expect(calls).toEqual({ read: 1, forget: 1 })
+    const engine = settings(m)
+    expect(await engine.request('GET')).toEqual({
+      status: 200,
+      json: defaultSleepSettings,
+    })
+    expect(m.rows.size).toBe(0)
+    await engine.request('PUT', mine)
     expect(m.rows.get('s1')).toMatchObject({
       kind: SLEEP_SETTINGS_KIND,
       state: 1,
     })
-    expect(m.rows.get('s1')?.json).not.toContain('"user')
-    // Read again: from the item, the server is not asked.
     expect(await engine.request('GET')).toEqual({ status: 200, json: mine })
-    expect(calls).toEqual({ read: 1, forget: 1 })
   })
 
   it('saves as the API does, and keeps one item', async () => {
@@ -93,7 +84,7 @@ describe('the encrypted sleep settings', () => {
           updatedAt: at,
         }),
       })
-    const { engine, calls } = settings(m, null)
+    const engine = settings(m)
     expect(
       ((await engine.request('GET')).json as { dayStartHour: number })
         .dayStartHour,
@@ -104,7 +95,6 @@ describe('the encrypted sleep settings', () => {
     })
     expect(m.rows.get('t2')).toMatchObject({ state: 1, version: 2n })
     expect(m.rows.get('t1')).toMatchObject({ state: 2 })
-    expect(calls.read).toBe(0)
     for (const body of [
       {},
       { ...mine, dayStartHour: 24 },

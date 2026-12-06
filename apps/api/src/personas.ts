@@ -1,7 +1,7 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 
 import { createAuth } from './auth'
-import type { PhotoBindings } from './record-photos'
+import type { ApiBindings } from './bindings'
 import { base64url, decimal } from './keys'
 import { trustedOrigins } from './origins'
 import { cleanText, iconUrl, maxNameLength } from './profiles'
@@ -57,7 +57,7 @@ export async function actingPersona(
   return row?.id
 }
 
-type Env = { Bindings: PhotoBindings; Variables: { personasUserId: string } }
+type Env = { Bindings: ApiBindings; Variables: { personasUserId: string } }
 
 export const personasApp = new OpenAPIHono<Env>({
   defaultHook: (result, c) => {

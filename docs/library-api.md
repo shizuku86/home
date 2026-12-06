@@ -54,27 +54,28 @@ purchase-price field and can be replaced with the amount actually paid.
 
 ## Endpoints
 
-All endpoints require the Better Auth session cookie.
+Since 2026-12-07 the library is only kept encrypted: the server has none of
+the endpoints below except `/catalog`. The browser answers the same requests
+itself from the encrypted library (`apps/web/src/lib/sealed-books.ts`), so the
+table and the rules in this document describe that engine. The server keeps
+the encrypted records (`/api/v1/sealed-items`) and where they are
+(`/api/v1/spaces/library`); see `docs/e2ee-design.md` 5.1.7.
 
-| Method   | Path                             | Purpose                                        |
-| -------- | -------------------------------- | ---------------------------------------------- |
-| `GET`    | `/api/v1/books`                  | List or search by title, ISBN, author          |
-| `GET`    | `/api/v1/books/lookup?isbn=...`  | Look up metadata for an ISBN-13                |
-| `GET`    | `/api/v1/books/series`           | List previously used series                    |
-| `GET`    | `/api/v1/books/tags`             | List previously used tags                      |
-| `GET`    | `/api/v1/books/locations`        | List previously used locations                 |
-| `POST`   | `/api/v1/books`                  | Register a book and owned copies               |
-| `GET`    | `/api/v1/books/{id}`             | Read one book                                  |
-| `PATCH`  | `/api/v1/books/{id}`             | Update metadata and contributors               |
-| `DELETE` | `/api/v1/books/{id}`             | Delete the book and its owned copies           |
-| `GET`    | `/api/v1/books/catalog?isbn=...` | Catalog record only, for the encrypted library |
-| `GET`    | `/api/v1/books/sealed`           | Whether the library is encrypted now           |
-| `POST`   | `/api/v1/books/sealed`           | Record that the library moved                  |
+| Method   | Path                             | Purpose                               |
+| -------- | -------------------------------- | ------------------------------------- |
+| `GET`    | `/api/v1/books`                  | List or search by title, ISBN, author |
+| `GET`    | `/api/v1/books/lookup?isbn=...`  | Look up metadata for an ISBN-13       |
+| `GET`    | `/api/v1/books/series`           | List previously used series           |
+| `GET`    | `/api/v1/books/tags`             | List previously used tags             |
+| `GET`    | `/api/v1/books/locations`        | List previously used locations        |
+| `POST`   | `/api/v1/books`                  | Register a book and owned copies      |
+| `GET`    | `/api/v1/books/{id}`             | Read one book                         |
+| `PATCH`  | `/api/v1/books/{id}`             | Update metadata and contributors      |
+| `DELETE` | `/api/v1/books/{id}`             | Delete the book and its owned copies  |
+| `GET`    | `/api/v1/books/catalog?isbn=...` | Catalog record only (on the server)   |
 
-Once a user's library moved to encrypted storage (`docs/e2ee-design.md` 5.1.2),
-every other endpoint above answers `410` for them: the browser holds the library
-and answers the same requests itself (`apps/web/src/lib/sealed-books.ts`), with
-the series suggestion of `apps/shared/book-catalog.ts` run on its own books.
+The series suggestion of `apps/shared/book-catalog.ts` runs on the browser's
+own books.
 
 Metadata lookup queries openBD and the NDL Search OpenSearch API in parallel, plus
 Google Books when the Worker secret `GOOGLE_BOOKS_API_KEY` is configured. Each field

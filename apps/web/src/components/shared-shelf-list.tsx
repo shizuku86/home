@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { BookList } from '#/components/book-list'
+import { BookList } from '#/components/book-list/book-list'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import type { BookListView } from '#/lib/book-list'
 import type { Book } from '#/lib/library-cache'

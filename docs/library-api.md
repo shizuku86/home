@@ -1,6 +1,10 @@
 # Library API
 
-The first library domain separates bibliographic records from owned copies:
+> Since 2026-12-07 the library exists only encrypted: the browser keeps it
+> (`apps/web/src/lib/sealed-books.ts`) and answers the requests below itself.
+> The D1 tables named here are left from before and no longer used.
+
+The library separates bibliographic records from owned copies:
 
 - `book`: ISBN, title, publication metadata, series/volume, language,
   edition, cover URL, metadata provenance, an Amazon ISBN search URL, and an
@@ -111,7 +115,7 @@ Series and volume are optional. A series name may be selected from previously us
 names or entered to create a new series. Volume accepts values such as `1`, `上`, or
 `下`. Language defaults to Japanese and also supports Korean, English, and other.
 Each book can have multiple reusable free-form tags such as `技術書`, `新書`, or
-`小説`. Edition is still accepted by the API and shown when stored, but the web
+`小説`. Edition is still accepted and shown when stored, but the web
 forms no longer ask for it.
 
 The registration form shows only the title, contributors, price code, acquisition
@@ -162,14 +166,14 @@ In registration and editing, recognized Amazon Japan product URLs (`/dp/{ASIN}`,
 `/gp/product/{ASIN}`, `/gp/aw/d/{ASIN}`, and `/exec/obidos/ASIN/{ASIN}`) are
 normalized to `https://www.amazon.co.jp/dp/{ASIN}/` when the field loses focus
 and when saving. Extra paths, query parameters (including `ref` and affiliate tags),
-and fragments are removed. The API applies the same normalization after URL
+and fragments are removed. The encrypted library applies the same normalization after URL
 validation for both POST and PATCH. Unrecognized URLs retain their existing behavior;
 the separate Amazon search URL is unchanged. PATCH omission leaves the stored value
 unchanged, and `null` clears it. Existing records are normalized when their product
 URL is submitted again, without a bulk data migration.
 
-The generated OpenAPI document is available at `/api/v1/openapi.json`. Location and
-copy-specific editing endpoints will be added in a later library iteration.
+The server's OpenAPI document (`/api/v1/openapi.json`) lists only `/catalog`
+of the library; the rest is answered in the browser.
 
 ### 蔵書詳細の短縮URL
 
@@ -178,9 +182,7 @@ Web の一覧からのリンクは `/library/<22文字のBase64url>` を使用�
 36文字のID部分を22文字に短縮する。切り詰めやハッシュではなく、
 `crypto.randomUUID()` の122ビットのランダム性と一意性を維持する。
 
-詳細画面では元のUUIDに復元して GET・PATCH・DELETE のすべてに使用する。
+詳細画面では元のUUIDに復元して、ブラウザの中の GET・PATCH・DELETE のすべてに使用する。
 既存の `/library/<UUID>` も引き続き直接表示でき、一覧のキャッシュがなくても動作する。
-既存データにも同じ変換を適用するため、DBの主キー・外部キー・APIレスポンスの変更、
-追加の対応表、データ移行は不要。UUID v4 以外のIDはそのまま扱う。
-APIは従来どおりUUIDを受け取り、短縮IDを直接APIに送る仕様には変更しない。
-URLはアクセス権の代わりにはならず、既存のセッション認証とユーザー単位の照合を維持する。
+記録のIDそのものは変えないため、対応表やデータ移行は不要。UUID v4 以外のIDはそのまま扱う。
+URLはアクセス権の代わりにはならない。本は本人の鍵でしか開けない。

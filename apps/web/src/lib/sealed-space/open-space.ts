@@ -1,5 +1,3 @@
-import { apiOrigin } from '../auth-client'
-
 /** The kinds of records, each kept in an audience of its own. */
 export type SpaceName = 'library' | 'items' | 'food' | 'sleep'
 
@@ -27,15 +25,8 @@ export interface OpenSpaceDeps {
   /** Makes a new audience for the space (the first time only). */
   make: () => Promise<string>
   /** Sends a request to the API (`path` below `/api/v1`). */
-  fetch?: (path: string, init?: RequestInit) => Promise<Response>
+  fetch: (path: string, init?: RequestInit) => Promise<Response>
 }
-
-const send = (path: string, init?: RequestInit) =>
-  fetch(`${apiOrigin}/api/v1${path}`, {
-    credentials: 'include',
-    cache: 'no-store',
-    ...init,
-  })
 
 /** The openings under way in this tab: one per user and space. */
 const opening = new Map<string, Promise<string>>()
@@ -64,7 +55,7 @@ async function find({
   readVault,
   updateVault,
   make,
-  fetch: request = send,
+  fetch: request,
 }: OpenSpaceDeps): Promise<string> {
   const read = await request(`/spaces/${space}`, {
     headers: { 'X-Expected-User': user },

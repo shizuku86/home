@@ -80,6 +80,12 @@ interface Keyring {
   updateVault: (
     change: (vault: VaultContents) => VaultContents | undefined,
   ) => Promise<VaultContents>
+  /**
+   * The newest vault contents this tab holds, read at the moment of the
+   * call (unlike `vault`, already the result of an `updateVault` that has
+   * just returned); undefined while locked.
+   */
+  readVault: () => VaultContents | undefined
   refresh: () => Promise<void>
   /**
    * Creates the keys, guarded by the login password: the one this tab
@@ -163,7 +169,7 @@ function readCheckpoint(authUserId: string) {
 }
 
 /** The store's checkpoints (8.5), kept like the keyring's own. */
-const storeCheckpoints: E2eeModule.CheckpointStore = {
+export const storeCheckpoints: E2eeModule.CheckpointStore = {
   get: (key) => {
     try {
       return BigInt(
@@ -858,6 +864,11 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     }
   }, [unlocked, authUserId, account, updateVault])
 
+  const readVault = useCallback(
+    () => (secrets.current ? latestVault.current : undefined),
+    [],
+  )
+
   const value = useMemo<Keyring>(
     () => ({
       status,
@@ -869,6 +880,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       account,
       vault,
       updateVault,
+      readVault,
       refresh,
       prepareSetup,
       unlock,
@@ -889,6 +901,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       authUserId,
       vault,
       updateVault,
+      readVault,
       refresh,
       prepareSetup,
       unlock,

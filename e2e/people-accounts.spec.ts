@@ -44,6 +44,7 @@ async function mockServer(page: Page) {
     },
     follows: [] as { path: string; method: string; persona?: string }[],
     following: new Map<string, string>(),
+    personasFail: false,
   }
   await page.addInitScript(() =>
     localStorage.setItem('shizuku86-e2ee-nohold:me', '1'),
@@ -71,28 +72,30 @@ async function mockServer(page: Page) {
     return route.fulfill({ json: { ok: true } })
   })
   await page.route('**/api/v1/personas', (route) =>
-    route.fulfill({
-      json: {
-        personas: [
-          {
-            id: me,
-            handle: 'me',
-            name: 'メイン',
-            bio: '',
-            iconUrl: null,
-            first: true,
+    server.personasFail
+      ? route.fulfill({ status: 500, json: { error: 'down' } })
+      : route.fulfill({
+          json: {
+            personas: [
+              {
+                id: me,
+                handle: 'me',
+                name: 'メイン',
+                bio: '',
+                iconUrl: null,
+                first: true,
+              },
+              {
+                id: work,
+                handle: 'work',
+                name: '仕事用',
+                bio: '',
+                iconUrl: null,
+                first: false,
+              },
+            ],
           },
-          {
-            id: work,
-            handle: 'work',
-            name: '仕事用',
-            bio: '',
-            iconUrl: null,
-            first: false,
-          },
-        ],
-      },
-    }),
+        }),
   )
   const actingOf = (request: Request) => request.headers()['x-persona'] ?? me
   await page.route(/\/api\/v1\/follows\/.*/, (route) => {
@@ -185,4 +188,26 @@ test('follows as the account chosen, and as the main one again', async ({
     method: 'PUT',
     persona: undefined,
   })
+})
+
+test('an account chosen in the tab that cannot be confirmed acts as none', async ({
+  page,
+}) => {
+  const server = await mockServer(page)
+  server.personasFail = true
+  // Chosen earlier in this tab.
+  await page.addInitScript((id) => {
+    sessionStorage.setItem('shizuku86:acting-account:me', JSON.stringify(id))
+  }, work)
+  await page.goto('/people')
+  await page.getByLabel('パスワード', { exact: true }).fill(password)
+  await page.getByRole('button', { name: '続ける', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText(
+    '選んでいたアカウントを確かめられませんでした',
+  )
+  // Not the main account meanwhile: nobody listed, nothing to press.
+  await expect(page.getByRole('button', { name: 'フォローする' })).toHaveCount(
+    0,
+  )
+  expect(server.follows).toEqual([])
 })

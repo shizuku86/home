@@ -74,6 +74,11 @@ function Unlocked() {
           </p>
         </section>
       )}
+      {account.failed && (
+        <p role="alert" className="mt-6 text-sm text-destructive">
+          選んでいたアカウントを確かめられませんでした。通信を確かめて、ページを開き直してください。
+        </p>
+      )}
       {account.acting ? <AddedShelfNote /> : <OwnShelfSettings />}
       {/* Another account starts afresh: nothing of the last one shows. */}
       <List
@@ -175,14 +180,15 @@ function List({
 
   const load = useCallback(async () => {
     try {
+      // Not before the account acted as is settled (its store made).
+      if (!store) return
       const list = await loadPeople(viewer, persona)
       setPeople(list)
       // Read the shelves of those followed now, so opening one is instant.
       const followed = list
         .filter((p) => p.following === 'accepted')
         .map((p) => p.id)
-      if (store && viewer)
-        loadShelves(store, viewer, followed).catch(() => undefined)
+      if (viewer) loadShelves(store, viewer, followed).catch(() => undefined)
     } catch (cause) {
       setMessage(messageOf(cause))
     }

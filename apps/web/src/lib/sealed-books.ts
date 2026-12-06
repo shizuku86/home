@@ -85,19 +85,38 @@ export function magazineOf(value: unknown): StoredMagazine | undefined {
     !(m.extra === undefined || typeof m.extra === 'boolean')
   )
     return undefined
-  // A barcode kept must be one, and say the same issue.
-  if (jan !== null) {
-    const read = typeof jan === 'string' ? parseMagazineCode(jan) : null
-    if (read?.code !== m.code || read.jan !== jan) return undefined
-  }
-  return {
+  const magazine: StoredMagazine = {
     code: m.code,
-    jan,
+    jan: null,
     year: m.year as number,
     issue: m.issue as number,
     week: (m.week as number | null | undefined) ?? null,
     extra: m.extra ?? false,
   }
+  // A barcode kept must be one, and say the same issue. An old one (no
+  // tens digit of the year) gives only the year's last digit: the year can
+  // be corrected within it.
+  if (jan !== null) {
+    const read = typeof jan === 'string' ? parseMagazineCode(jan) : null
+    if (
+      read?.jan !== jan ||
+      read.code !== magazine.code ||
+      read.issue !== magazine.issue ||
+      read.week !== magazine.week ||
+      read.extra !== magazine.extra ||
+      (read.jan[3] === '0'
+        ? read.year % 10 !== magazine.year % 10
+        : read.year !== magazine.year)
+    )
+      return undefined
+    magazine.jan = read.jan
+  }
+  return magazine
+}
+
+/** Whether two records are the same issue: the same 雑誌コード, year and 号. */
+export function sameIssue(a: StoredMagazine, b: StoredMagazine) {
+  return a.code === b.code && a.year === b.year && a.issue === b.issue
 }
 
 type Language = 'ja' | 'ko' | 'en' | 'other'
@@ -686,9 +705,13 @@ export function createSealedBooks(deps: SealedBooksDeps) {
     return live().some(([id, e]) => id !== except && e.book.isbn13 === isbn13)
   }
 
-  function duplicateIssue(jan: string, except?: string) {
+  // One record per issue, read from a barcode or typed in.
+  function duplicateIssue(magazine: StoredMagazine, except?: string) {
     return live().some(
-      ([id, e]) => id !== except && e.book.magazine?.jan === jan,
+      ([id, e]) =>
+        id !== except &&
+        !!e.book.magazine &&
+        sameIssue(e.book.magazine, magazine),
     )
   }
 
@@ -712,7 +735,7 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         : undefined
       if (isbn13 && duplicateIsbn(isbn13))
         return refuse(409, 'ISBN already registered')
-      if (magazine?.jan && duplicateIssue(magazine.jan))
+      if (magazine && duplicateIssue(magazine))
         return refuse(409, 'Issue already registered')
       const readingStatus = statusOf(body.readingStatus) ?? 'unread'
       const rating = ratingOf(body.rating)
@@ -893,7 +916,7 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         const magazine = magazineOf(body.magazine)
         if (!magazine || !existing.magazine)
           return refuse(400, 'Invalid magazine')
-        if (magazine.jan && duplicateIssue(magazine.jan, id))
+        if (duplicateIssue(magazine, id))
           return refuse(409, 'Issue already registered')
         book.magazine = magazine
       }

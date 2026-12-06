@@ -170,6 +170,43 @@ describe('the encrypted library', () => {
         })
       ).status,
     ).toBe(400)
+    // A barcode with another year or month than the one sent.
+    for (const wrong of [{ year: 2027 }, { issue: 2 }, { extra: true }])
+      expect(
+        (
+          await books.request('POST', '', {
+            magazine: { ...magazine, ...wrong },
+            title: 'x',
+          })
+        ).status,
+      ).toBe(400)
+    // The same issue typed in without its barcode.
+    expect(
+      (
+        await books.request('POST', '', {
+          magazine: { ...magazine, jan: null },
+          title: 'x',
+        })
+      ).status,
+    ).toBe(409)
+    // An old barcode gives the year's last digit only: 2016 or 2026.
+    const old = { code: '10097', jan: '4910100970164', issue: 1 }
+    expect(
+      (
+        await books.request('POST', '', {
+          magazine: { ...old, year: 2027 },
+          title: 'x',
+        })
+      ).status,
+    ).toBe(400)
+    expect(
+      (
+        await books.request('POST', '', {
+          magazine: { ...old, year: 2026 },
+          title: 'x',
+        })
+      ).status,
+    ).toBe(201)
     // Typed in without a barcode, and corrected later.
     const typed = await json<BookView>(books, 'POST', '', {
       magazine: { code: '09971', jan: null, year: 2016, issue: 2 },

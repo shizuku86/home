@@ -41,6 +41,7 @@ import {
   withListPrice,
 } from '#/lib/magazine-draft'
 import type { IssueDraft } from '#/lib/magazine-draft'
+import { sameIssue } from '#/lib/sealed-books'
 import { booksFetch, useSealedLibrary } from '#/lib/sealed-library'
 import { useSessionSettled } from '#/lib/session-check'
 
@@ -130,7 +131,7 @@ function Magazines() {
         )
         return
       }
-      if (magazines.some((m) => m.magazine?.jan === read.jan)) {
+      if (magazines.some((m) => m.magazine && sameIssue(m.magazine, read))) {
         setError(
           `この号（${printedMagazineCode(read)}）はすでに登録されています。`,
         )
@@ -356,6 +357,8 @@ function Magazines() {
                   className={inputClassName}
                   inputMode="numeric"
                   required
+                  // A new barcode says the year; an old one only its last digit.
+                  readOnly={!!draft.jan && draft.jan[3] !== '0'}
                   value={draft.year}
                   onChange={(event) => update({ year: event.target.value })}
                 />
@@ -365,6 +368,7 @@ function Magazines() {
                   className={inputClassName}
                   inputMode="numeric"
                   required
+                  readOnly={!!draft.jan}
                   value={draft.issue}
                   onChange={(event) => update({ issue: event.target.value })}
                 />

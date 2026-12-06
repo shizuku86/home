@@ -19,6 +19,7 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SleepRouteImport } from './routes/sleep'
 import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
+import { Route as LibraryMagazinesRouteImport } from './routes/library_.magazines'
 import { Route as PeopleIdRouteImport } from './routes/people_.$id'
 import { Route as PeopleMeRouteImport } from './routes/people_.me'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
@@ -78,6 +79,11 @@ const LibraryBookIdRoute = LibraryBookIdRouteImport.update({
   path: '/library/$bookId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LibraryMagazinesRoute = LibraryMagazinesRouteImport.update({
+  id: '/library_/magazines',
+  path: '/library/magazines',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PeopleIdRoute = PeopleIdRouteImport.update({
   id: '/people_/$id',
   path: '/people/$id',
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/sleep': typeof SleepRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
+  '/library/magazines': typeof LibraryMagazinesRoute
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/sleep': typeof SleepRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
+  '/library/magazines': typeof LibraryMagazinesRoute
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/sleep': typeof SleepRoute
   '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
+  '/library_/magazines': typeof LibraryMagazinesRoute
   '/people_/$id': typeof PeopleIdRoute
   '/people_/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -193,6 +202,7 @@ export interface FileRouteTypes {
     | '/sleep'
     | '/i/$id'
     | '/library/$bookId'
+    | '/library/magazines'
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/sleep'
     | '/i/$id'
     | '/library/$bookId'
+    | '/library/magazines'
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/sleep'
     | '/i/$id'
     | '/library_/$bookId'
+    | '/library_/magazines'
     | '/people_/$id'
     | '/people_/me'
     | '/settings/accounts'
@@ -254,6 +266,7 @@ export interface RootRouteChildren {
   SleepRoute: typeof SleepRoute
   IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
+  LibraryMagazinesRoute: typeof LibraryMagazinesRoute
   PeopleIdRoute: typeof PeopleIdRoute
   PeopleMeRoute: typeof PeopleMeRoute
   SettingsAccountsRoute: typeof SettingsAccountsRoute
@@ -336,6 +349,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryBookIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/library_/magazines': {
+      id: '/library_/magazines'
+      path: '/library/magazines'
+      fullPath: '/library/magazines'
+      preLoaderRoute: typeof LibraryMagazinesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/people_/$id': {
       id: '/people_/$id'
       path: '/people/$id'
@@ -406,6 +426,7 @@ const rootRouteChildren: RootRouteChildren = {
   SleepRoute: SleepRoute,
   IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
+  LibraryMagazinesRoute: LibraryMagazinesRoute,
   PeopleIdRoute: PeopleIdRoute,
   PeopleMeRoute: PeopleMeRoute,
   SettingsAccountsRoute: SettingsAccountsRoute,

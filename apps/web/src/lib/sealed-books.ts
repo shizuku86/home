@@ -21,6 +21,7 @@ import {
 } from '../../../shared/book-metadata'
 import type { Contributor } from '../../../shared/book-metadata'
 import { parsePriceCode } from '../../../shared/price-code'
+import { parseMagazineCode } from '../../../shared/magazine-code'
 
 // The library in encrypted storage (docs/e2ee-design.md stage 4). Each book
 // is one item of the user's private audience, holding everything about it;
@@ -49,6 +50,55 @@ export const shownToOf = (value: unknown): string[] | undefined =>
   value.every((id) => typeof id === 'string' && personaIdPattern.test(id))
     ? [...new Set(value as string[])].sort()
     : undefined
+
+/**
+ * What makes a book a magazine issue (雑誌, see shared/magazine-code): it
+ * has no ISBN; its 誌名 is the series name and its 号 the volume.
+ */
+export interface StoredMagazine {
+  /** The 5-digit 雑誌コード. */
+  code: string
+  /** The 13 digits of its barcode, when it was read. */
+  jan: string | null
+  year: number
+  /** The month (or number) of the issue. */
+  issue: number
+  /** The week of the month of a weekly magazine. */
+  week: number | null
+  /** 増刊・別冊. */
+  extra: boolean
+}
+
+/** A magazine issue as sent, checked; undefined if anything is off. */
+export function magazineOf(value: unknown): StoredMagazine | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const m = value as Record<string, unknown>
+  const int = (v: unknown, min: number, max: number) =>
+    typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
+  const jan = m.jan === undefined || m.jan === null ? null : m.jan
+  if (
+    typeof m.code !== 'string' ||
+    !/^\d{5}$/.test(m.code) ||
+    !int(m.year, 1900, 2099) ||
+    !int(m.issue, 0, 99) ||
+    !(m.week === undefined || m.week === null || int(m.week, 1, 5)) ||
+    !(m.extra === undefined || typeof m.extra === 'boolean')
+  )
+    return undefined
+  // A barcode kept must be one, and say the same issue.
+  if (jan !== null) {
+    const read = typeof jan === 'string' ? parseMagazineCode(jan) : null
+    if (read?.code !== m.code || read.jan !== jan) return undefined
+  }
+  return {
+    code: m.code,
+    jan,
+    year: m.year as number,
+    issue: m.issue as number,
+    week: (m.week as number | null | undefined) ?? null,
+    extra: m.extra ?? false,
+  }
+}
 
 type Language = 'ja' | 'ko' | 'en' | 'other'
 type Format = 'paper' | 'ebook' | 'audiobook'
@@ -116,6 +166,8 @@ export interface StoredBook {
    * the book too (docs/accounts-design.md A2). None when left out.
    */
   shownTo?: string[]
+  /** A magazine issue; books have none. */
+  magazine?: StoredMagazine
   createdAt: number
   updatedAt: number
 }
@@ -163,6 +215,8 @@ export interface BookView {
   visibility: Visibility
   /** The added accounts whose followers see it; `visibility` is the main's. */
   shownTo: string[]
+  /** A magazine issue (雑誌); books have none. */
+  magazine?: StoredMagazine
   createdAt: string
   updatedAt: string
 }
@@ -280,6 +334,7 @@ export function viewOf(id: string, book: StoredBook): BookView {
         : null,
     keptRating: book.ratingTenths === null ? null : book.ratingTenths / 10,
     locationName: book.copies.map((c) => c.locationName).find(Boolean) ?? null,
+    ...(book.magazine ? { magazine: { ...book.magazine } } : {}),
     createdAt: isoOf(book.createdAt),
     updatedAt: isoOf(book.updatedAt),
   }
@@ -445,6 +500,19 @@ function authorsOf(value: unknown) {
       role: typeof a?.role === 'string' ? a.role : null,
     })),
   )
+}
+
+/** A list price as sent: whole yen, or none. */
+function listPriceOf(value: unknown): number | null {
+  if (value === undefined || value === null) return null
+  if (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 100_000_000
+  )
+    return value
+  return refuse(400, 'Invalid request')
 }
 
 const urlOf = (value: unknown, normalize?: (url: string) => string) => {
@@ -618,17 +686,34 @@ export function createSealedBooks(deps: SealedBooksDeps) {
     return live().some(([id, e]) => id !== except && e.book.isbn13 === isbn13)
   }
 
+  function duplicateIssue(jan: string, except?: string) {
+    return live().some(
+      ([id, e]) => id !== except && e.book.magazine?.jan === jan,
+    )
+  }
+
   function create(body: Body) {
     return change(() => {
-      const isbn13 = normalizeIsbn(str(body, 'isbn'))
-      if (!isbn13) return refuse(400, 'Invalid ISBN-13')
+      // A magazine issue has its 雑誌コード in place of an ISBN.
+      const magazine = has(body, 'magazine')
+        ? (magazineOf(body.magazine) ?? refuse(400, 'Invalid magazine'))
+        : undefined
+      const isbn13 = magazine ? null : normalizeIsbn(str(body, 'isbn'))
+      if (!magazine && !isbn13) return refuse(400, 'Invalid ISBN-13')
       const title = normalizeTitleText(str(body, 'title'))
       if (!title) return refuse(400, 'Title is required')
-      const priceCode = str(body, 'priceCode')
+      const priceCode = magazine ? null : str(body, 'priceCode')
       const price = priceFields(priceCode)
       if (priceCode && !price)
         return refuse(400, 'Invalid Japanese book price code')
-      if (duplicateIsbn(isbn13)) return refuse(409, 'ISBN already registered')
+      // A magazine's price before tax is sent as it is (its add-on).
+      const magazinePrice = magazine
+        ? listPriceOf(body.listPriceExTax)
+        : undefined
+      if (isbn13 && duplicateIsbn(isbn13))
+        return refuse(409, 'ISBN already registered')
+      if (magazine?.jan && duplicateIssue(magazine.jan))
+        return refuse(409, 'Issue already registered')
       const readingStatus = statusOf(body.readingStatus) ?? 'unread'
       const rating = ratingOf(body.rating)
       if (rating != null && !canRate(readingStatus))
@@ -657,7 +742,9 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         isbn13,
         priceCode: price?.priceCode ?? null,
         cCode: price?.cCode ?? null,
-        listPriceExTax: price?.listPriceExTax ?? null,
+        listPriceExTax: magazine
+          ? (magazinePrice ?? null)
+          : (price?.listPriceExTax ?? null),
         seriesName,
         volumeNumber: normalizeBookText(str(body, 'volumeNumber')),
         label: normalizeBookText(str(body, 'label')),
@@ -682,13 +769,15 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         copies: copiesInput.map((copy) => {
           const condition = (copy.acquisitionCondition ?? 'new') as Condition
           // A new copy sent without a price costs what the price code
-          // says; an explicit null stays 未入力.
+          // (a magazine's add-on) says; an explicit null stays 未入力.
           const paid =
             copy.purchasePrice === undefined
               ? {
                   purchasePrice:
                     condition === 'new'
-                      ? (parsePriceCode(priceCode)?.price ?? null)
+                      ? magazine
+                        ? (magazinePrice ?? null)
+                        : (parsePriceCode(priceCode)?.price ?? null)
                       : null,
                   priceStatus: null,
                 }
@@ -714,6 +803,7 @@ export function createSealedBooks(deps: SealedBooksDeps) {
           visibilityOf(body.visibility) ??
           deps.defaultVisibility?.() ??
           'private',
+        ...(magazine ? { magazine } : {}),
         createdAt: at,
         updatedAt: at,
       }
@@ -755,6 +845,8 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         const isbn = str(body, 'isbn')
         const isbn13 = isbn === null ? null : normalizeIsbn(isbn)
         if (isbn !== null && !isbn13) return refuse(400, 'Invalid ISBN-13')
+        // A magazine has its 雑誌コード, never an ISBN.
+        if (isbn13 && existing.magazine) return refuse(400, 'Invalid request')
         if (isbn13 && duplicateIsbn(isbn13, id))
           return refuse(409, 'ISBN already registered')
         book.isbn13 = isbn13
@@ -763,7 +855,10 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         price: null,
         previous: null,
       }
-      if (has(body, 'priceCode')) {
+      // A magazine has no price code: its price before tax is its own field.
+      if (existing.magazine && str(body, 'priceCode'))
+        return refuse(400, 'Invalid request')
+      if (has(body, 'priceCode') && !existing.magazine) {
         const priceCode = str(body, 'priceCode')
         const price = priceFields(priceCode)
         if (priceCode && !price)
@@ -792,6 +887,18 @@ export function createSealedBooks(deps: SealedBooksDeps) {
         if (shownTo.length) book.shownTo = shownTo
         else delete book.shownTo
       }
+      // An issue's 号 can be corrected (an old code only gave the year's
+      // last digit); a book does not become a magazine, nor the reverse.
+      if (has(body, 'magazine')) {
+        const magazine = magazineOf(body.magazine)
+        if (!magazine || !existing.magazine)
+          return refuse(400, 'Invalid magazine')
+        if (magazine.jan && duplicateIssue(magazine.jan, id))
+          return refuse(409, 'Issue already registered')
+        book.magazine = magazine
+      }
+      if (existing.magazine && has(body, 'listPriceExTax'))
+        book.listPriceExTax = listPriceOf(body.listPriceExTax)
       if (has(body, 'seriesName'))
         book.seriesName = normalizeBookText(str(body, 'seriesName'))
       if (has(body, 'volumeNumber'))

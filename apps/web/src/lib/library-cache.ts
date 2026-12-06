@@ -1,3 +1,4 @@
+import type { StoredMagazine } from './sealed-books'
 import type {
   BookGenre,
   ReadingStatus,
@@ -7,6 +8,8 @@ export interface Book {
   id: string
   /** Only in the encrypted library (4.9). */
   visibility?: 'public' | 'private'
+  /** A magazine issue (雑誌), only in the encrypted library; books have none. */
+  magazine?: StoredMagazine
   isbn13: string | null
   title: string
   publisher: string | null

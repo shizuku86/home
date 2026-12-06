@@ -386,4 +386,41 @@ describe('personas', () => {
     expect(deleted.status).toBe(200)
     expect(objects.size).toBe(0)
   })
+
+  it('does not change an icon whose persona another user took meanwhile', async () => {
+    const work = '4f1c2a3b-5d6e-4f70-8a9b-0c1d2e3f4a5b'
+    sqlite.db
+      .prepare(
+        `INSERT INTO persona (id, user_id, handle, name, created_at, updated_at)
+        VALUES (?, 'owner', 'work_1', '仕事用', 0, 0)`,
+      )
+      .run(work)
+    // Between the check and the change, the persona is deleted and made
+    // again with the same ID by another user.
+    const put = env.MEDIA as {
+      put: (k: string, v: Uint8Array) => Promise<void>
+    }
+    const original = put.put
+    put.put = async (key, value) => {
+      await original(key, value)
+      sqlite.db.prepare(`DELETE FROM persona WHERE id = ?`).run(work)
+      sqlite.db
+        .prepare(
+          `INSERT INTO persona (id, user_id, handle, name, created_at, updated_at)
+          VALUES (?, 'friend', 'taken_1', '他人', 0, 0)`,
+        )
+        .run(work)
+    }
+    const response = await call('/me/icon', {
+      method: 'PUT',
+      user: 'owner',
+      persona: work,
+      body: png,
+    })
+    expect(response.status).toBe(500)
+    expect(
+      sqlite.db.prepare(`SELECT icon_key FROM persona WHERE id = ?`).get(work),
+    ).toEqual({ icon_key: null })
+    expect(objects.size).toBe(0)
+  })
 })

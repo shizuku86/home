@@ -139,13 +139,15 @@ profilesApp.put('/me', async (c) => {
  */
 async function switchIcon(
   db: D1Database,
-  userId: string,
+  owner: { user: string; persona: string },
   next: { key: string; type: string } | null,
 ) {
   for (;;) {
     const current = await db
-      .prepare(`SELECT icon_key FROM persona WHERE id = ?`)
-      .bind(userId)
+      // Still the user's: a persona deleted meanwhile, and its ID taken
+      // again by another user, is not theirs to change.
+      .prepare(`SELECT icon_key FROM persona WHERE id = ? AND user_id = ?`)
+      .bind(owner.persona, owner.user)
       .first<{ icon_key: string | null }>()
     if (!current) throw new Error('The persona is missing')
     const previous = current.icon_key
@@ -153,10 +155,17 @@ async function switchIcon(
       .prepare(
         `UPDATE persona SET icon_key = ?, icon_type = ?,
           icon_version = icon_version + 1, updated_at = ?
-        WHERE id = ? AND icon_key IS ?
+        WHERE id = ? AND user_id = ? AND icon_key IS ?
         RETURNING icon_type, icon_version`,
       )
-      .bind(next?.key ?? null, next?.type ?? null, Date.now(), userId, previous)
+      .bind(
+        next?.key ?? null,
+        next?.type ?? null,
+        Date.now(),
+        owner.persona,
+        owner.user,
+        previous,
+      )
       .first<ProfileRow>()
     if (row) return { previous, row }
   }
@@ -180,7 +189,11 @@ profilesApp.put('/me/icon', async (c) => {
   await c.env.MEDIA.put(key, bytes, { httpMetadata: { contentType: type } })
   let switched
   try {
-    switched = await switchIcon(c.env.DB, me, { key, type })
+    switched = await switchIcon(
+      c.env.DB,
+      { user: c.get('profileUserId'), persona: me },
+      { key, type },
+    )
   } catch (error) {
     await c.env.MEDIA.delete(key)
     throw error
@@ -194,7 +207,11 @@ profilesApp.delete('/me/icon', async (c) => {
   const me = c.get('profilePersonaId')
   // The row first: should removing the image then fail, nothing points to
   // it any more.
-  const { previous } = await switchIcon(c.env.DB, me, null)
+  const { previous } = await switchIcon(
+    c.env.DB,
+    { user: c.get('profileUserId'), persona: me },
+    null,
+  )
   if (previous) await c.env.MEDIA.delete(previous).catch(() => undefined)
   return c.body(null, 204)
 })

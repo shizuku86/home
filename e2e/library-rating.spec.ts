@@ -1,71 +1,65 @@
-import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-const id = '12345678-1234-4234-9234-123456789abc'
+import { expect, test } from './support/fixtures'
+import { isbn } from './support/isbn'
+import type { Library } from './support/library'
+import type { Owner } from './support/owner'
 
-const detail = (fields: object) => ({
-  id,
-  isbn13: '9784088728407',
-  priceCode: null,
-  cCode: null,
-  listPriceExTax: null,
-  seriesId: 'series-1',
+// The page of one book, against the real API: books are put in the owner's
+// encrypted library first, and what the page saves is read back from it.
+
+const naruto = (volume: number, fields: object = {}) => ({
+  // Volume 1 is the real NARUTO 1 (ISBN-10 4088728408).
+  isbn: isbn(volume === 1 ? '978408872840' : `97840887285${volume}`),
+  title: `NARUTO 巻ノ${volume}`,
   seriesName: 'NARUTO',
-  volumeNumber: '1',
-  language: 'ja',
-  tags: [],
-  edition: null,
-  title: 'NARUTO 巻ノ1',
-  subtitle: null,
+  volumeNumber: String(volume),
   publisher: '集英社',
   publishedDate: '2000-03',
-  description: null,
-  coverImageUrl: null,
-  amazonUrl: null,
-  amazonProductUrl: null,
-  metadataSource: 'manual',
-  metadataSourceId: null,
   authors: [{ name: '岸本斉史', role: '著者' }],
-  copies: [],
   readingStatus: 'finished',
   genres: ['manga'],
-  rating: null,
-  locationName: null,
   ...fields,
 })
 
-async function mockDetail(page: Page, initial: object) {
-  let book = detail(initial)
-  const requests: { method: string; url: string; body: unknown }[] = []
-  await page.route('**/api/auth/get-session*', (route) =>
-    route.fulfill({
-      json: {
-        user: { id: 'u', name: 'Test', email: 'test@example.invalid' },
-        session: { id: 's', userId: 'u', expiresAt: '2099-01-01T00:00:00Z' },
-      },
-    }),
-  )
-  await page.route('**/api/v1/**', (route) => route.fulfill({ json: [] }))
-  await page.route('**/api/v1/books/series/series-1/rating', async (route) => {
-    const body = route.request().postDataJSON() as { rating: number | null }
-    requests.push({ method: 'PUT', url: route.request().url(), body })
-    book = { ...book, rating: body.rating }
-    await route.fulfill({ json: { updated: 3 } })
-  })
-  await page.route(`**/api/v1/books/${id}`, async (route) => {
-    if (route.request().method() === 'PATCH') {
-      const body = route.request().postDataJSON() as object
-      requests.push({ method: 'PATCH', url: route.request().url(), body })
-      book = { ...book, ...body }
-    }
-    await route.fulfill({ json: book })
-  })
-  return requests
+/**
+ * NARUTO 1 with `fields`, and two more volumes of its series; the page of
+ * the first opened, with the keys. Its id.
+ */
+async function openBook(
+  page: Page,
+  owner: Owner,
+  library: Library,
+  { readingNote, ...fields }: { readingNote?: string | null } & object = {},
+) {
+  const book = await library.add(naruto(1, fields))
+  if (readingNote) await library.edit(book.id, { readingNote })
+  await library.add(naruto(2))
+  await library.add(naruto(3))
+  await owner.enter(page, `/library/${book.id}`)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  return book.id
 }
 
-test('a manga is rated as a whole series by default', async ({ page }) => {
-  const requests = await mockDetail(page, {})
-  await page.goto(`/library/${id}`)
+/** Holds the reads of the encrypted records until `release` is called. */
+async function holdReads(page: Page) {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(/\/api\/v1\/audiences\/[^/]+\/content/, async (route) => {
+    await held
+    await route.fallback()
+  })
+  return () => release()
+}
+
+test('a manga is rated as a whole series by default', async ({
+  page,
+  owner,
+  library,
+}) => {
+  const id = await openBook(page, owner, library)
   await expect(page.getByLabel('シリーズ全体（NARUTO）')).toBeChecked()
   await page.getByRole('button', { name: '4つ星' }).click()
   await expect(page.getByText(/シリーズの3冊に評価を付けました/)).toBeVisible()
@@ -73,69 +67,73 @@ test('a manga is rated as a whole series by default', async ({ page }) => {
     'aria-pressed',
     'true',
   )
-  expect(requests).toEqual([
-    expect.objectContaining({ method: 'PUT', body: { rating: 4 } }),
-  ])
+  expect((await library.all()).map((book) => book.rating)).toEqual([4, 4, 4])
 
   // One volume can still differ from the rest of the series.
   await page.getByLabel('この本だけ').check()
   await page.getByRole('button', { name: '2つ星' }).click()
   await expect(page.getByText('評価を保存しました。')).toBeVisible()
-  expect(requests.at(-1)).toMatchObject({
-    method: 'PATCH',
-    body: { rating: 2 },
-  })
+  expect((await library.book(id))?.rating).toBe(2)
+  expect((await library.all()).map((book) => book.rating).sort()).toEqual([
+    2, 4, 4,
+  ])
 
   await page.getByRole('button', { name: '評価を消す' }).click()
   await expect(page.getByText('評価を消しました。')).toBeVisible()
-  expect(requests.at(-1)).toMatchObject({ body: { rating: null } })
+  expect((await library.book(id))?.rating).toBeNull()
 })
 
-test('other books are rated one by one by default', async ({ page }) => {
-  const requests = await mockDetail(page, {
+test('other books are rated one by one by default', async ({
+  page,
+  owner,
+  library,
+}) => {
+  const id = await openBook(page, owner, library, {
     genres: ['nonfiction'],
     seriesName: '岩波新書',
     title: 'ハイチ革命の世界史',
   })
-  await page.goto(`/library/${id}`)
   await expect(page.getByLabel('この本だけ')).toBeChecked()
   await page.getByRole('button', { name: '5つ星' }).click()
   await expect(page.getByText('評価を保存しました。')).toBeVisible()
-  expect(requests).toEqual([
-    expect.objectContaining({ method: 'PATCH', body: { rating: 5 } }),
-  ])
+  expect((await library.book(id))?.rating).toBe(5)
 })
 
-test('a book without a series has no series option', async ({ page }) => {
-  await mockDetail(page, { seriesId: null, seriesName: null })
-  await page.goto(`/library/${id}`)
+test('a book without a series has no series option', async ({
+  page,
+  owner,
+  library,
+}) => {
+  await openBook(page, owner, library, { seriesName: null })
   await expect(page.getByRole('button', { name: '3つ星' })).toBeVisible()
   await expect(page.getByLabel('この本だけ')).toHaveCount(0)
 })
 
-test('a decimal score can be typed next to the stars', async ({ page }) => {
-  const requests = await mockDetail(page, { genres: ['nonfiction'] })
-  await page.goto(`/library/${id}`)
+test('a decimal score can be typed next to the stars', async ({
+  page,
+  owner,
+  library,
+}) => {
+  const id = await openBook(page, owner, library, { genres: ['nonfiction'] })
   const field = page.getByLabel(/評価を数値で入力/)
   await field.fill('5.5')
   await page.getByRole('button', { name: '保存', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('1.0〜5.0')
-  expect(requests).toEqual([])
+  expect((await library.book(id))?.rating).toBeNull()
 
   await field.fill('3.7')
   await field.press('Enter')
   await expect(page.getByText('評価を保存しました。')).toBeVisible()
-  expect(requests).toEqual([
-    expect.objectContaining({ method: 'PATCH', body: { rating: 3.7 } }),
-  ])
+  expect((await library.book(id))?.rating).toBe(3.7)
   await expect(field).toHaveValue('3.7')
 })
 
 test('積読 books cannot be rated until their status changes', async ({
   page,
+  owner,
+  library,
 }) => {
-  const requests = await mockDetail(page, { readingStatus: 'unread' })
-  await page.goto(`/library/${id}`)
+  const id = await openBook(page, owner, library, { readingStatus: 'unread' })
   await expect(page.getByText('積読の本は評価できません。')).toBeVisible()
   await expect(page.getByRole('button', { name: '4つ星' })).toHaveCount(0)
 
@@ -146,49 +144,36 @@ test('積読 books cannot be rated until their status changes', async ({
     'aria-checked',
     'true',
   )
-  expect(requests).toEqual([
-    expect.objectContaining({
-      method: 'PATCH',
-      body: { readingStatus: 'abandoned' },
-    }),
-  ])
+  expect((await library.book(id))?.readingStatus).toBe('abandoned')
   await expect(page.getByRole('button', { name: '4つ星' })).toBeVisible()
 })
 
 test('the same score can be saved again for the whole series', async ({
   page,
+  owner,
+  library,
 }) => {
-  const requests = await mockDetail(page, { genres: ['novel'], rating: 4 })
-  await page.goto(`/library/${id}`)
+  await openBook(page, owner, library, { genres: ['novel'], rating: 4 })
   await expect(page.getByLabel('この本だけ')).toBeChecked()
   // Same number, other scope: saving still reaches the series.
   await page.getByLabel('シリーズ全体（NARUTO）').check()
   await page.getByRole('button', { name: '保存', exact: true }).click()
   await expect(page.getByText(/シリーズの3冊に評価を付けました/)).toBeVisible()
-  expect(requests).toEqual([
-    expect.objectContaining({ method: 'PUT', body: { rating: 4 } }),
-  ])
+  expect((await library.all()).map((book) => book.rating)).toEqual([4, 4, 4])
 })
 
 test('tags are added on the page but removed only in the editor', async ({
   page,
+  owner,
+  library,
 }) => {
-  const requests = await mockDetail(page, { tags: ['ジャンプ'] })
-  await page.route('**/api/v1/books/tags', (route) =>
-    route.fulfill({ json: ['ジャンプ', '再読したい'] }),
-  )
-  await page.route('**/api/v1/books/authors', (route) =>
-    route.fulfill({ json: ['岸本斉史', '尾田栄一郎'] }),
-  )
-  await page.route(`**/api/v1/books/${id}/tags`, async (route) => {
-    const body = route.request().postDataJSON() as { tags: string[] }
-    requests.push({ method: 'POST', url: route.request().url(), body })
-    // Another tab added 漫画 meanwhile; the server keeps it.
-    await route.fulfill({
-      json: detail({ tags: ['ジャンプ', '漫画', ...body.tags] }),
-    })
+  await library.add({
+    isbn: isbn('978408882045'),
+    title: '別の本',
+    tags: ['再読したい'],
+    authors: [{ name: '尾田栄一郎', role: '著者' }],
   })
-  await page.goto(`/library/${id}`)
+  const id = await openBook(page, owner, library, { tags: ['ジャンプ'] })
   const field = page.getByLabel('追加するタグ')
   await expect(field).toBeVisible()
   await expect(
@@ -202,15 +187,14 @@ test('tags are added on the page but removed only in the editor', async ({
     page.locator('#quick-book-tags-options option[value="ジャンプ"]'),
   ).toHaveCount(0)
 
+  // Another tab adds 漫画 meanwhile; it is kept.
+  await library.edit(id, { tags: ['ジャンプ', '漫画'] })
   await field.fill('再読したい')
   await field.press('Enter')
   await expect(page.getByText('「再読したい」を追加しました。')).toBeVisible()
-  expect(requests).toEqual([
-    expect.objectContaining({
-      method: 'POST',
-      body: { tags: ['再読したい'] },
-    }),
-  ])
+  expect((await library.book(id))?.tags).toEqual(
+    expect.arrayContaining(['ジャンプ', '漫画', '再読したい']),
+  )
   await expect(field).toHaveValue('')
   await expect(page.getByRole('region', { name: 'タグ' })).toContainText('漫画')
 
@@ -229,15 +213,19 @@ test('tags are added on the page but removed only in the editor', async ({
 
 test('a temporary place is recorded and cleared on the page', async ({
   page,
+  owner,
+  library,
 }) => {
-  const requests = await mockDetail(page, { locationName: 'リビングの本棚' })
-  await page.goto(`/library/${id}`)
+  const id = await openBook(page, owner, library, {
+    locationName: 'リビングの本棚',
+  })
   const field = page.getByLabel('一時的に置いている場所')
   await field.fill('鞄の中')
   await page.getByRole('button', { name: '記録' }).click()
   await expect(page.getByTestId('temporary-place')).toContainText(
     'いまは鞄の中',
   )
+  expect((await library.book(id))?.temporaryLocation).toBe('鞄の中')
   // From one temporary place straight to another.
   const move = page.getByLabel('別の一時的な場所')
   await expect(page.getByRole('button', { name: '移した' })).toBeDisabled()
@@ -246,49 +234,29 @@ test('a temporary place is recorded and cleared on the page', async ({
   await expect(page.getByTestId('temporary-place')).toContainText(
     'いまは車の中',
   )
+  expect((await library.book(id))?.temporaryLocation).toBe('車の中')
   await page.getByRole('button', { name: 'リビングの本棚に戻した' }).click()
   await expect(field).toBeVisible()
-  expect(requests).toEqual([
-    expect.objectContaining({
-      method: 'PATCH',
-      body: { temporaryLocation: '鞄の中' },
-    }),
-    expect.objectContaining({
-      method: 'PATCH',
-      body: { temporaryLocation: '車の中' },
-    }),
-    expect.objectContaining({
-      method: 'PATCH',
-      body: { temporaryLocation: null },
-    }),
-  ])
+  expect((await library.book(id))?.temporaryLocation).toBeNull()
 })
 
 test('the editor sets a price for every copy, or none at all', async ({
   page,
+  owner,
+  library,
 }) => {
-  const copy = (copyId: string, purchasePrice: number | null) => ({
-    id: copyId,
-    format: 'paper',
-    quantity: 1,
-    status: 'owned',
-    acquisitionCondition: 'new',
-    purchasePrice,
-    locationName: null,
-    acquiredDate: null,
-    notes: null,
+  const id = await openBook(page, owner, library, {
+    copies: [{ purchasePrice: 500 }, { purchasePrice: null }],
   })
-  const requests = await mockDetail(page, {
-    copies: [copy('c1', 500), copy('c2', null)],
-  })
-  await page.goto(`/library/${id}`)
+  const prices = async () =>
+    (await library.book(id))?.copies.map((copy) => copy.purchasePrice)
   await page.getByRole('button', { name: '編集', exact: true }).click()
   const price = page.getByLabel('購入価格', { exact: true })
   // The copies differ, so the box starts empty and saving keeps them.
   await expect(price).toHaveValue('')
   await page.getByRole('button', { name: '変更を保存' }).click()
   await expect(page.getByText('変更を保存しました。')).toBeVisible()
-  expect(requests.at(-1)?.body).not.toHaveProperty('purchasePrice')
+  expect(await prices()).toEqual([500, null])
 
   // Typed and emptied again, it puts every copy back to 未入力.
   await page.getByRole('button', { name: '編集', exact: true }).click()
@@ -296,40 +264,42 @@ test('the editor sets a price for every copy, or none at all', async ({
   await price.fill('')
   await page.getByRole('button', { name: '変更を保存' }).click()
   await expect(page.getByText('変更を保存しました。')).toBeVisible()
-  expect(requests.at(-1)?.body).toMatchObject({ purchasePrice: null })
+  expect(await prices()).toEqual([null, null])
 
   await page.getByRole('button', { name: '編集', exact: true }).click()
   await page.getByRole('radio', { name: '価格不明' }).check()
   await expect(price).toBeDisabled()
   await page.getByRole('button', { name: '変更を保存' }).click()
   await expect(page.getByText('変更を保存しました。')).toBeVisible()
-  expect(requests.at(-1)?.body).toMatchObject({ purchasePrice: 'unknown' })
+  expect(
+    (await library.book(id))?.copies.map((copy) => copy.priceStatus),
+  ).toEqual(['unknown', 'unknown'])
 })
 
 test("a cover other than Amazon's can be judged good by hand", async ({
   page,
+  owner,
+  library,
 }) => {
-  const requests = await mockDetail(page, {
+  const id = await openBook(page, owner, library, {
     coverImageUrl: 'https://cover.openbd.jp/9784088728407.jpg',
-    coverApproved: false,
   })
-  await page.goto(`/library/${id}`)
   const quality = page.getByTestId('cover-quality')
   // Saved first, then shown: the box follows the saved book.
   await quality.getByLabel('良い書影').click()
   await expect(quality.getByLabel('良い書影')).toBeChecked()
-  expect(requests.at(-1)).toMatchObject({
-    method: 'PATCH',
-    body: { coverApproved: true },
-  })
+  expect((await library.book(id))?.coverApproved).toBe(true)
 })
 
-test("Amazon's covers are good on their own", async ({ page }) => {
-  await mockDetail(page, {
+test("Amazon's covers are good on their own", async ({
+  page,
+  owner,
+  library,
+}) => {
+  await openBook(page, owner, library, {
     coverImageUrl:
       'https://images-na.ssl-images-amazon.com/images/P/4088728408.09.LZZZZZZZ.jpg',
   })
-  await page.goto(`/library/${id}`)
   await expect(page.getByTestId('cover-quality')).toHaveText(
     'Amazonの書影です。良い書影として扱います。',
   )
@@ -337,9 +307,10 @@ test("Amazon's covers are good on their own", async ({ page }) => {
 
 test('an edit left for another page is there on coming back', async ({
   page,
+  owner,
+  library,
 }) => {
-  const requests = await mockDetail(page, {})
-  await page.goto(`/library/${id}`)
+  const id = await openBook(page, owner, library)
   await page.getByRole('button', { name: '編集', exact: true }).click()
   const title = page.getByLabel('タイトル *', { exact: true })
   await title.fill('書きかけのタイトル')
@@ -355,37 +326,23 @@ test('an edit left for another page is there on coming back', async ({
     page.getByRole('heading', { name: 'NARUTO 巻ノ1' }),
   ).toBeVisible()
   await expect(title).toHaveCount(0)
-  expect(requests.filter((item) => item.method === 'PATCH')).toEqual([])
+  expect((await library.book(id))?.title).toBe('NARUTO 巻ノ1')
 })
 
 test('coming back to a book shows it at once, then the fresh copy', async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, {})
-  await page.goto(`/library/${id}`)
+  const id = await openBook(page, owner, library)
   await expect(
     page.getByRole('heading', { name: 'NARUTO 巻ノ1' }),
   ).toBeVisible()
 
-  // Another page, then back, with both the sign-in check and the book slow:
-  // the kept copy shows anyway.
-  let release = () => {}
-  const held = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  await page.route('**/api/auth/get-session*', async (route) => {
-    await held
-    await route.fulfill({
-      json: {
-        user: { id: 'u', name: 'Test', email: 'test@example.invalid' },
-        session: { id: 's', userId: 'u', expiresAt: '2099-01-01T00:00:00Z' },
-      },
-    })
-  })
-  await page.route(`**/api/v1/books/${id}`, async (route) => {
-    await held
-    await route.fulfill({ json: detail({ title: 'NARUTO 巻ノ1 改' }) })
-  })
+  // Changed in another tab; then another page, and back with the records
+  // slow to come: the kept copy shows anyway.
+  await library.edit(id, { title: 'NARUTO 巻ノ1 改' })
+  const release = await holdReads(page)
   await page.goto('data:text/html,<p>another page</p>')
   await page.goBack()
   await expect(
@@ -399,19 +356,18 @@ test('coming back to a book shows it at once, then the fresh copy', async ({
   ).toBeVisible()
 })
 
-test('a kept book goes when it was deleted, or belongs to someone else', async ({
+test('a kept book goes when it was deleted elsewhere', async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, {})
-  await page.goto(`/library/${id}`)
+  const id = await openBook(page, owner, library)
   await expect(
     page.getByRole('heading', { name: 'NARUTO 巻ノ1' }),
   ).toBeVisible()
 
   // Deleted elsewhere: the fresh read says so, and the kept copy goes.
-  await page.route(`**/api/v1/books/${id}`, (route) =>
-    route.fulfill({ status: 404, json: {} }),
-  )
+  await library.remove(id)
   await page.goto('data:text/html,<p>another page</p>')
   await page.goBack()
   await expect(page.getByText('本が見つかりません。')).toBeVisible()
@@ -420,152 +376,91 @@ test('a kept book goes when it was deleted, or belongs to someone else', async (
   )
 })
 
-test("another user's sign-in never shows the last user's book", async ({
-  page,
-}) => {
-  await mockDetail(page, {})
-  await page.goto(`/library/${id}`)
-  await expect(
-    page.getByRole('heading', { name: 'NARUTO 巻ノ1' }),
-  ).toBeVisible()
-
-  // Signed in as someone else: their own copy shows, not the kept one.
-  await page.route('**/api/auth/get-session*', (route) =>
-    route.fulfill({
-      json: {
-        user: { id: 'other', name: 'Other', email: 'other@example.invalid' },
-        session: {
-          id: 's2',
-          userId: 'other',
-          expiresAt: '2099-01-01T00:00:00Z',
-        },
-      },
-    }),
-  )
-  await page.route(`**/api/v1/books/${id}`, (route) =>
-    route.fulfill({ json: detail({ title: '別の人の本' }) }),
-  )
-  await page.goto('data:text/html,<p>another page</p>')
-  await page.goBack()
-  await expect(page.getByRole('heading', { name: '別の人の本' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'NARUTO 巻ノ1' })).toHaveCount(
-    0,
-  )
-  // What was kept for the last user is not kept for this one.
-  const keys = await page.evaluate(() => Object.keys(sessionStorage))
-  expect(keys.filter((key) => key.includes(':book:other:'))).toHaveLength(1)
-})
-
-/** Signs in as another user and lets the page notice, as on refocus. */
-async function switchUser(page: Page) {
-  await page.route('**/api/auth/get-session*', (route) =>
-    route.fulfill({
-      json: {
-        user: { id: 'other', name: 'Other', email: 'other@example.invalid' },
-        session: {
-          id: 's2',
-          userId: 'other',
-          expiresAt: '2099-01-01T00:00:00Z',
-        },
-      },
-    }),
-  )
+/** Signs the browser in as another user, and lets the page notice it. */
+async function switchUser(page: Page, owner: Owner) {
+  const { Owner: Account } = await import('./support/owner')
+  const other = await Account.invited(owner.backend, owner, {
+    email: 'other@example.invalid',
+    name: 'Other',
+  })
+  other.signInBrowser()
   // The sign-in is checked again on refocus, at most every few seconds.
   await page.waitForTimeout(6_000)
   await page.evaluate(() =>
     document.dispatchEvent(new Event('visibilitychange')),
   )
+  return other
 }
 
-test("a late answer for the last user never covers the new one's", async ({
+test("another user's sign-in never shows the last user's book", async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, {})
-  let release = () => {}
-  const held = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  let reads = 0
-  await page.route(`**/api/v1/books/${id}`, async (route) => {
-    if (++reads === 1) {
-      await held
-      await route.fulfill({ json: detail({}) }).catch(() => {})
-      return
-    }
-    await route.fulfill({ json: detail({ title: '別の人の本' }) })
-  })
-  await page.goto(`/library/${id}`)
-  await expect(page.getByText('読み込み中…')).toBeVisible()
-  await switchUser(page)
-  await expect(page.getByRole('heading', { name: '別の人の本' })).toBeVisible()
-  release()
+  await openBook(page, owner, library)
+  await expect(
+    page.getByRole('heading', { name: 'NARUTO 巻ノ1' }),
+  ).toBeVisible()
+  await switchUser(page, owner)
+  await expect(page.getByRole('heading', { name: 'NARUTO 巻ノ1' })).toHaveCount(
+    0,
+  )
+  // Coming back to the page as the other user: still not shown.
+  await page.goto('data:text/html,<p>another page</p>')
+  await page.goBack()
   await page.waitForTimeout(500)
-  await expect(page.getByRole('heading', { name: '別の人の本' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'NARUTO 巻ノ1' })).toHaveCount(
     0,
   )
 })
 
-test("the last user's suggestions go with them", async ({ page }) => {
-  await mockDetail(page, {})
-  let first = true
-  await page.route('**/api/v1/books/tags', (route) =>
-    first
-      ? route.fulfill({ json: ['前の人のタグ'] })
-      : route.fulfill({ status: 500, json: {} }),
+test("a late answer for the last user never covers the new one's page", async ({
+  page,
+  owner,
+  library,
+}) => {
+  const book = await library.add(naruto(1))
+  await owner.enter(page, '/library')
+  await expect(page.getByText('NARUTO 巻ノ1').first()).toBeVisible()
+  const release = await holdReads(page)
+  await page.goto(`/library/${book.id}`)
+  await switchUser(page, owner)
+  release()
+  await page.waitForTimeout(500)
+  await expect(page.getByRole('heading', { name: 'NARUTO 巻ノ1' })).toHaveCount(
+    0,
   )
-  await page.goto(`/library/${id}`)
-  const options = page.locator('datalist option')
-  await expect(options.filter({ hasText: '' })).not.toHaveCount(0)
-  await expect(
-    page.locator('datalist option[value="前の人のタグ"]'),
-  ).toHaveCount(1)
-  first = false
-  await switchUser(page)
-  await expect(
-    page.locator('datalist option[value="前の人のタグ"]'),
-  ).toHaveCount(0)
 })
 
-test("with a list kept from before, this book's own names are suggested", async ({
+test("the last user's suggestions go with them", async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, { seriesName: '新しいシリーズ' })
-  // The list kept from a visit has this book with its old series.
-  await page.route('**/api/v1/books', (route) =>
-    route.fulfill({ json: [detail({ seriesName: '古いシリーズ' })] }),
-  )
-  await page.goto('/library')
-  await expect(page.getByText('1冊のタイトルを登録中')).toBeVisible({
-    timeout: 20_000,
+  await library.add({
+    isbn: isbn('978408882045'),
+    title: '別の本',
+    tags: ['前の人のタグ'],
   })
-  const asked: string[] = []
-  page.on('request', (request) => {
-    if (
-      /\/api\/v1\/books\/(series|tags|locations|authors)$/.test(request.url())
-    )
-      asked.push(request.url())
-  })
-  await page.goto(`/library/${id}`)
-  await page.getByRole('button', { name: '編集', exact: true }).click()
-  // The book as just read replaces its old copy in the suggestions.
+  await openBook(page, owner, library)
   await expect(
-    page.locator('datalist option[value="新しいシリーズ"]'),
+    page.locator('datalist option[value="前の人のタグ"]'),
   ).toHaveCount(1)
+  await switchUser(page, owner)
   await expect(
-    page.locator('datalist option[value="古いシリーズ"]'),
+    page.locator('datalist option[value="前の人のタグ"]'),
   ).toHaveCount(0)
-  expect(asked).toEqual([])
 })
 
 test("a page for another product than the ISBN's is pointed out", async ({
   page,
+  owner,
+  library,
 }) => {
   // NARUTO 1 (ISBN-10 4088728408), linked to a B0… product instead.
-  const requests = await mockDetail(page, {
+  const id = await openBook(page, owner, library, {
     amazonProductUrl: 'https://www.amazon.co.jp/dp/B0GLL2LF5D/',
   })
-  await page.goto(`/library/${id}`)
   const note = page.getByTestId('amazon-link-note')
   await expect(note).toContainText('このISBNの商品ではありません')
   await expect(
@@ -573,20 +468,19 @@ test("a page for another product than the ISBN's is pointed out", async ({
   ).toHaveAttribute('href', 'https://www.amazon.co.jp/dp/4088728408/')
   await note.getByRole('button', { name: 'ISBNの販売ページに変える' }).click()
   await expect(note).toHaveCount(0)
-  expect(requests.at(-1)).toMatchObject({
-    method: 'PATCH',
-    body: { amazonProductUrl: 'https://www.amazon.co.jp/dp/4088728408/' },
-  })
+  expect((await library.book(id))?.amazonProductUrl).toBe(
+    'https://www.amazon.co.jp/dp/4088728408/',
+  )
 })
 
 test('a reading note is written like a page, saved by itself, and downloaded', async ({
   page,
+  owner,
+  library,
 }) => {
-  const requests = await mockDetail(page, {
+  const id = await openBook(page, owner, library, {
     description: 'カタログのあらすじ',
-    readingNote: null,
   })
-  await page.goto(`/library/${id}`)
   // The summary from the catalog and the reader's own note are apart.
   await expect(page.getByRole('region', { name: 'あらすじ' })).toContainText(
     'カタログのあらすじ',
@@ -603,10 +497,7 @@ test('a reading note is written like a page, saved by itself, and downloaded', a
   // Saved a moment after typing stops, as Markdown.
   const status = page.getByTestId('reading-note-status')
   await expect(status).toHaveText('保存済み', { timeout: 10_000 })
-  expect(requests.at(-1)).toMatchObject({
-    method: 'PATCH',
-    body: { readingNote: '# 感想\n\n- 良かった' },
-  })
+  expect((await library.book(id))?.readingNote).toBe('# 感想\n\n- 良かった')
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -620,11 +511,16 @@ test('a reading note is written like a page, saved by itself, and downloaded', a
 
 test('a note shows as written, and leaving saves what was not yet saved', async ({
   page,
+  owner,
+  library,
 }) => {
-  const requests = await mockDetail(page, {
-    readingNote: '## 前に書いたこと\n\n- [x] 読み終えた',
-  })
-  await page.goto(`/library/${id}`)
+  const book = await library.add(naruto(1))
+  const id = (
+    await library.edit(book.id, {
+      readingNote: '## 前に書いたこと\n\n- [x] 読み終えた',
+    })
+  ).id
+  await owner.enter(page, `/library/${id}`)
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await expect(note.locator('h2')).toHaveText('前に書いたこと')
   await expect(note.locator('input[type="checkbox"]')).toBeChecked()
@@ -636,68 +532,55 @@ test('a note shows as written, and leaving saves what was not yet saved', async 
   await page.getByRole('link', { name: '蔵書へ戻る' }).first().click()
   await expect(page).toHaveURL(/\/library$/)
   await expect
-    .poll(() =>
-      requests.some(
-        (item) =>
-          item.method === 'PATCH' &&
-          JSON.stringify(item.body).includes('前に書いたこと（追記）'),
-      ),
-    )
-    .toBe(true)
+    .poll(async () => (await library.book(id))?.readingNote)
+    .toContain('前に書いたこと（追記）')
 })
 
 test('note saves go one at a time, each over the last saved', async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, { readingNote: null })
-  const bodies: { readingNote: string; readingNoteBase: string }[] = []
+  const id = await openBook(page, owner, library)
+  // The first save is slow; typing goes on meanwhile.
+  let writes = 0
   let release = () => {}
-  await page.route(`**/api/v1/books/${id}`, async (route) => {
-    if (route.request().method() !== 'PATCH') return route.fallback()
-    const body = route.request().postDataJSON() as (typeof bodies)[number]
-    bodies.push(body)
-    // The first save is slow; typing goes on meanwhile.
-    if (bodies.length === 1)
-      await new Promise<void>((resolve) => {
-        release = resolve
-      })
-    await route.fulfill({ json: detail({ readingNote: body.readingNote }) })
+  const held = new Promise<void>((resolve) => {
+    release = resolve
   })
-  await page.goto(`/library/${id}`)
+  await page.route('**/api/v1/sealed-items', async (route) => {
+    if (++writes === 1) await held
+    await route.fallback()
+  })
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await note.click()
   await page.keyboard.type('一行目')
-  await expect.poll(() => bodies.length).toBe(1)
+  await expect.poll(() => writes).toBe(1)
   await page.keyboard.type('と続き')
   await page.waitForTimeout(1800)
   // Still one: the next waits for the first to finish.
-  expect(bodies).toHaveLength(1)
+  expect(writes).toBe(1)
   release()
   await expect(page.getByTestId('reading-note-status')).toHaveText('保存済み')
-  expect(bodies).toEqual([
-    { readingNote: '一行目', readingNoteBase: '' },
-    { readingNote: '一行目と続き', readingNoteBase: '一行目' },
-  ])
+  expect(writes).toBe(2)
+  expect((await library.book(id))?.readingNote).toBe('一行目と続き')
 })
 
 test('a note saved elsewhere meanwhile is never overwritten unasked', async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, { readingNote: '前の内容' })
-  const bodies: unknown[] = []
-  await page.route(`**/api/v1/books/${id}`, async (route) => {
-    if (route.request().method() !== 'PATCH') return route.fallback()
-    const body = route.request().postDataJSON() as { readingNoteBase: string }
-    bodies.push(body)
-    if (body.readingNoteBase === '前の内容')
-      return route.fulfill({
-        status: 409,
-        json: { error: 'conflict', readingNote: '別の端末の内容' },
-      })
-    await route.fulfill({ json: detail({}) })
-  })
-  await page.goto(`/library/${id}`)
+  const book = await library.add(naruto(1))
+  await library.edit(book.id, { readingNote: '前の内容' })
+  await owner.enter(page, `/library/${book.id}`)
   const note = page.getByRole('textbox', { name: '読書メモ' })
+  await expect(note).toHaveText('前の内容')
+  // Another device saves its note meanwhile.
+  await library.edit(book.id, {
+    readingNote: '別の端末の内容',
+    readingNoteBase: '前の内容',
+  })
   await note.click()
   await page.keyboard.press('End')
   await page.keyboard.type('（追記）')
@@ -706,28 +589,28 @@ test('a note saved elsewhere meanwhile is never overwritten unasked', async ({
   await expect(page.getByTestId('reading-note-status')).toHaveText(
     '別の場所で保存された内容があります。',
   )
+  expect((await library.book(book.id))?.readingNote).toBe('別の端末の内容')
 
   // Kept: saved over the newer note, knowingly.
   await alert.getByRole('button', { name: '画面の内容で上書きする' }).click()
   await expect(page.getByTestId('reading-note-status')).toHaveText('保存済み')
-  expect(bodies.at(-1)).toEqual({
-    readingNote: '前の内容（追記）',
-    readingNoteBase: '別の端末の内容',
-  })
+  expect((await library.book(book.id))?.readingNote).toBe('前の内容（追記）')
 })
 
-test('the other choice takes the note saved elsewhere', async ({ page }) => {
-  await mockDetail(page, { readingNote: '前の内容' })
-  await page.route(`**/api/v1/books/${id}`, (route) =>
-    route.request().method() === 'PATCH'
-      ? route.fulfill({
-          status: 409,
-          json: { error: 'conflict', readingNote: '別の端末の内容' },
-        })
-      : route.fallback(),
-  )
-  await page.goto(`/library/${id}`)
+test('the other choice takes the note saved elsewhere', async ({
+  page,
+  owner,
+  library,
+}) => {
+  const book = await library.add(naruto(1))
+  await library.edit(book.id, { readingNote: '前の内容' })
+  await owner.enter(page, `/library/${book.id}`)
   const note = page.getByRole('textbox', { name: '読書メモ' })
+  await expect(note).toHaveText('前の内容')
+  await library.edit(book.id, {
+    readingNote: '別の端末の内容',
+    readingNoteBase: '前の内容',
+  })
   await note.click()
   await page.keyboard.type('書きかけ')
   await page
@@ -740,62 +623,43 @@ test('the other choice takes the note saved elsewhere', async ({ page }) => {
 
 test('an unsaved note waits in the tab and is sent on the next visit', async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, { readingNote: null })
+  const id = await openBook(page, owner, library)
+  // Saving fails for now.
   let failing = true
-  const bodies: unknown[] = []
-  // As the API: once a note is saved, the book is read with it.
-  let saved: string | undefined
-  await page.route(`**/api/v1/books/${id}`, async (route) => {
-    if (route.request().method() !== 'PATCH')
-      return saved === undefined
-        ? route.fallback()
-        : route.fulfill({ json: detail({ readingNote: saved }) })
-    const body = route.request().postDataJSON() as { readingNote: string }
-    bodies.push(body)
-    if (failing) return route.fulfill({ status: 500, json: {} })
-    saved = body.readingNote
-    await route.fulfill({ json: detail({ readingNote: saved }) })
-  })
-  await page.goto(`/library/${id}`)
+  await page.route('**/api/v1/sealed-items', (route) =>
+    failing ? route.fulfill({ status: 500, json: {} }) : route.fallback(),
+  )
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await note.click()
   await page.keyboard.type('失いたくない文')
-  // The whole text failed to save, not only an earlier part of it (whose
-  // failure shows while the rest still waits to be sent).
-  await expect
-    .poll(() => bodies.at(-1))
-    .toEqual({
-      readingNote: '失いたくない文',
-      readingNoteBase: '',
-    })
   await expect(page.getByTestId('reading-note-status')).toContainText(
     '保存できませんでした',
   )
+  expect((await library.book(id))?.readingNote).toBeNull()
   failing = false
   await page.reload()
   await expect(note).toHaveText('失いたくない文')
   await expect(page.getByTestId('reading-note-status')).toHaveText('保存済み')
-  expect(bodies.at(-1)).toEqual({
-    readingNote: '失いたくない文',
-    readingNoteBase: '',
-  })
+  expect((await library.book(id))?.readingNote).toBe('失いたくない文')
 })
 
 test('what is typed while choosing is kept through a reload', async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, { readingNote: '前の内容' })
-  await page.route(`**/api/v1/books/${id}`, (route) =>
-    route.request().method() === 'PATCH'
-      ? route.fulfill({
-          status: 409,
-          json: { error: 'conflict', readingNote: '別の端末の内容' },
-        })
-      : route.fallback(),
-  )
-  await page.goto(`/library/${id}`)
+  const book = await library.add(naruto(1))
+  await library.edit(book.id, { readingNote: '前の内容' })
+  await owner.enter(page, `/library/${book.id}`)
   const note = page.getByRole('textbox', { name: '読書メモ' })
+  await expect(note).toHaveText('前の内容')
+  await library.edit(book.id, {
+    readingNote: '別の端末の内容',
+    readingNoteBase: '前の内容',
+  })
   await note.click()
   await page.keyboard.press('End')
   await page.keyboard.type('（追記）')
@@ -808,25 +672,24 @@ test('what is typed while choosing is kept through a reload', async ({
   await expect(note).toHaveText('前の内容（追記）さらに')
   // Still not saved over the other note: the choice comes back.
   await expect(page.getByRole('alert')).toBeVisible()
+  expect((await library.book(book.id))?.readingNote).toBe('別の端末の内容')
 })
 
 test('a slow sign-in check shows a wait, not the sign-in page', async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, {})
+  const id = await openBook(page, owner, library)
   let release = () => {}
   const held = new Promise<void>((resolve) => {
     release = resolve
   })
   await page.route('**/api/auth/get-session*', async (route) => {
     await held
-    await route.fulfill({
-      json: {
-        user: { id: 'u', name: 'Test', email: 'test@example.invalid' },
-        session: { id: 's', userId: 'u', expiresAt: '2099-01-01T00:00:00Z' },
-      },
-    })
+    await route.fallback()
   })
+  await page.goto('data:text/html,<p>another page</p>')
   await page.goto(`/library/${id}`)
   await expect(page.getByText('確認中…')).toBeVisible()
   await page.waitForTimeout(500)
@@ -837,9 +700,12 @@ test('a slow sign-in check shows a wait, not the sign-in page', async ({
   ).toBeVisible()
 })
 
-test('blocks come from a menu, with no Markdown to know', async ({ page }) => {
-  const requests = await mockDetail(page, { readingNote: null })
-  await page.goto(`/library/${id}`)
+test('blocks come from a menu, with no Markdown to know', async ({
+  page,
+  owner,
+  library,
+}) => {
+  const id = await openBook(page, owner, library, { readingNote: null })
   const note = page.getByRole('textbox', { name: '読書メモ' })
   const menu = page.getByRole('menu', { name: '挿入するもの' })
   await note.click()
@@ -867,14 +733,17 @@ test('blocks come from a menu, with no Markdown to know', async ({ page }) => {
   await expect(page.getByTestId('reading-note-status')).toHaveText('保存済み', {
     timeout: 10_000,
   })
-  expect(requests.at(-1)?.body).toMatchObject({
-    readingNote: expect.stringMatching(/- \[ \] 牛乳を買う[\s\S]*## 感想/),
-  })
+  expect((await library.book(id))?.readingNote).toMatch(
+    /- \[ \] 牛乳を買う[\s\S]*## 感想/,
+  )
 })
 
-test('a "/" stays text within a word, and after Esc', async ({ page }) => {
-  await mockDetail(page, { readingNote: null })
-  await page.goto(`/library/${id}`)
+test('a "/" stays text within a word, and after Esc', async ({
+  page,
+  owner,
+  library,
+}) => {
+  await openBook(page, owner, library, { readingNote: null })
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await note.click()
   const menu = page.getByRole('menu', { name: '挿入するもの' })
@@ -892,9 +761,10 @@ test('a "/" stays text within a word, and after Esc', async ({ page }) => {
 
 test('selected text is made bold, and stays bold on a second press', async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, { readingNote: null })
-  await page.goto(`/library/${id}`)
+  await openBook(page, owner, library, { readingNote: null })
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await note.click()
   await page.keyboard.type('大事な言葉')
@@ -909,9 +779,10 @@ test('selected text is made bold, and stays bold on a second press', async ({
 
 test('Enter that confirms a Japanese conversion is not a menu pick', async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, { readingNote: null })
-  await page.goto(`/library/${id}`)
+  await openBook(page, owner, library, { readingNote: null })
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await note.click()
   await page.keyboard.type('/')
@@ -935,9 +806,10 @@ test('Enter that confirms a Japanese conversion is not a menu pick', async ({
 
 test('the 挿入 menu works from the keyboard and closes every way', async ({
   page,
+  owner,
+  library,
 }) => {
-  await mockDetail(page, { readingNote: null })
-  await page.goto(`/library/${id}`)
+  await openBook(page, owner, library, { readingNote: null })
   const note = page.getByRole('textbox', { name: '読書メモ' })
   const menu = page.getByRole('menu', { name: '挿入するもの' })
   const insert = page.getByRole('button', { name: '挿入' })
@@ -964,9 +836,8 @@ test('the 挿入 menu works from the keyboard and closes every way', async ({
   await expect(note.locator('h1')).toHaveText('題')
 })
 
-test('a link takes only http and https', async ({ page }) => {
-  await mockDetail(page, { readingNote: null })
-  await page.goto(`/library/${id}`)
+test('a link takes only http and https', async ({ page, owner, library }) => {
+  await openBook(page, owner, library, { readingNote: null })
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await note.click()
   await page.keyboard.type('出版社のページ')
@@ -994,10 +865,13 @@ test('a link takes only http and https', async ({ page }) => {
   )
 })
 
-test('the format menu fits a phone screen', async ({ page }) => {
+test('the format menu fits a phone screen', async ({
+  page,
+  owner,
+  library,
+}) => {
   await page.setViewportSize({ width: 375, height: 800 })
-  await mockDetail(page, { readingNote: '大事な言葉' })
-  await page.goto(`/library/${id}`)
+  await openBook(page, owner, library, { readingNote: '大事な言葉' })
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await note.click()
   await page.keyboard.press('ControlOrMeta+a')

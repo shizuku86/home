@@ -35,7 +35,14 @@ async function mockServer(page: Page) {
       bundles: created.wire.bundles.map((b) => ({ ...b, revision: '1' })),
     },
     personas: [
-      { id: me, handle: null, name: 'Me', bio: '', iconUrl: null, first: true },
+      {
+        id: me,
+        handle: 'u0123456789',
+        name: 'Me',
+        bio: '',
+        iconUrl: null,
+        first: true,
+      },
     ] as Persona[],
     calls: [] as string[],
     taken: new Set(['taken_id']),
@@ -175,7 +182,7 @@ test('changes an ID, and deletes an added account', async ({ page }) => {
   })
   await open(page)
   const list = page.getByRole('list', { name: 'アカウント' })
-  await expect(list.getByText('ID未設定')).toBeVisible()
+  await expect(list.getByText('@u0123456789')).toBeVisible()
 
   await list.getByRole('button', { name: 'IDを変える' }).first().click()
   const change = page.getByRole('dialog', { name: 'Me のIDを変える' })

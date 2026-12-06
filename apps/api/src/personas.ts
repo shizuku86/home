@@ -116,7 +116,7 @@ personasApp.openapi(
       .bind(me)
       .all<{
         id: string
-        handle: string | null
+        handle: string
         name: string
         bio: string
         icon_type: string | null

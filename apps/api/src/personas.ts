@@ -1,7 +1,7 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
 
 import { createAuth } from './auth'
-import type { AuthBindings } from './auth'
+import type { PhotoBindings } from './record-photos'
 import { base64url, decimal } from './keys'
 import { trustedOrigins } from './origins'
 import { cleanText, iconUrl, maxNameLength } from './profiles'
@@ -57,7 +57,7 @@ export async function actingPersona(
   return row?.id
 }
 
-type Env = { Bindings: AuthBindings; Variables: { personasUserId: string } }
+type Env = { Bindings: PhotoBindings; Variables: { personasUserId: string } }
 
 export const personasApp = new OpenAPIHono<Env>({
   defaultHook: (result, c) => {
@@ -271,12 +271,15 @@ personasApp.openapi(
     // The first persona is the user (6.1): it stays.
     if (id === me) return c.json({ error: 'The first persona stays' }, 403)
     // Its keys, follows, audiences and their items go with it (cascade).
-    const result = await c.env.DB.prepare(
-      `DELETE FROM persona WHERE id = ? AND user_id = ?`,
+    const removed = await c.env.DB.prepare(
+      `DELETE FROM persona WHERE id = ? AND user_id = ? RETURNING icon_key`,
     )
       .bind(id, me)
-      .run()
-    if (result.meta.changes !== 1) return c.json({ error: 'Not found' }, 404)
+      .first<{ icon_key: string | null }>()
+    if (!removed) return c.json({ error: 'Not found' }, 404)
+    // Its icon too, once nothing points to it.
+    if (removed.icon_key)
+      await c.env.MEDIA.delete(removed.icon_key).catch(() => undefined)
     return c.json({ ok: true as const }, 200)
   },
 )

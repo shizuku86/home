@@ -41,6 +41,7 @@ function call(
     origin?: string | null
     json?: unknown
     body?: Uint8Array
+    persona?: string
   } = {},
 ) {
   const method = options.method ?? 'GET'
@@ -53,6 +54,7 @@ function call(
   if (method !== 'GET' && options.origin !== null)
     headers.Origin = options.origin ?? web
   if (options.json !== undefined) headers['Content-Type'] = 'application/json'
+  if (options.persona) headers['X-Persona'] = options.persona
   return app.request(
     `/api/v1/profiles${path}`,
     {
@@ -303,5 +305,122 @@ describe('personas', () => {
     expect(sqlite.db.prepare(`SELECT id FROM persona`).all()).toEqual([
       { id: 'owner' },
     ])
+  })
+
+  it('edits an added persona as itself, apart from the sign-in', async () => {
+    const work = '4f1c2a3b-5d6e-4f70-8a9b-0c1d2e3f4a5b'
+    sqlite.db
+      .prepare(
+        `INSERT INTO persona (id, user_id, handle, name, created_at, updated_at)
+        VALUES (?, 'owner', 'work_1', '仕事用', 0, 0)`,
+      )
+      .run(work)
+    expect(
+      await (await call('/me', { user: 'owner', persona: work })).json(),
+    ).toEqual({ id: work, name: '仕事用', bio: '', iconUrl: null })
+    expect(
+      (
+        await call('/me', {
+          method: 'PUT',
+          user: 'owner',
+          persona: work,
+          json: { name: '仕事の顔', bio: '本の話' },
+        })
+      ).status,
+    ).toBe(200)
+    expect(
+      sqlite.db
+        .prepare(
+          `SELECT p.id, p.name, p.bio, u.name AS user_name FROM persona p
+          JOIN user u ON u.id = p.user_id WHERE u.id = 'owner'
+          ORDER BY p.id = 'owner'`,
+        )
+        .all(),
+    ).toEqual([
+      { id: work, name: '仕事の顔', bio: '本の話', user_name: 'Owner' },
+      { id: 'owner', name: 'Owner', bio: '', user_name: 'Owner' },
+    ])
+    // Its icon is its own, kept under its ID, and goes when it is deleted.
+    const saved = await call('/me/icon', {
+      method: 'PUT',
+      user: 'owner',
+      persona: work,
+      body: png,
+    })
+    expect(saved.status).toBe(200)
+    expect((await saved.json<{ iconUrl: string }>()).iconUrl).toContain(
+      `/profiles/${work}/icon?v=1`,
+    )
+    expect([...objects.keys()]).toEqual([
+      expect.stringMatching(new RegExp(`^icons/${work}/`)),
+    ])
+    expect(
+      await (await call('/me', { user: 'owner' })).json<object>(),
+    ).toMatchObject({ id: 'owner', iconUrl: null })
+
+    // Another user cannot act as it.
+    for (const method of ['GET', 'PUT'])
+      expect(
+        (
+          await call('/me', {
+            method,
+            user: 'friend',
+            persona: work,
+            json: method === 'PUT' ? { name: 'x', bio: '' } : undefined,
+          })
+        ).status,
+      ).toBe(403)
+
+    const deleted = await app.request(
+      `/api/v1/personas/${work}`,
+      {
+        method: 'DELETE',
+        headers: {
+          'X-Test-User': 'owner',
+          'X-Expected-User': 'owner',
+          Origin: web,
+        },
+      },
+      env,
+    )
+    expect(deleted.status).toBe(200)
+    expect(objects.size).toBe(0)
+  })
+
+  it('does not change an icon whose persona another user took meanwhile', async () => {
+    const work = '4f1c2a3b-5d6e-4f70-8a9b-0c1d2e3f4a5b'
+    sqlite.db
+      .prepare(
+        `INSERT INTO persona (id, user_id, handle, name, created_at, updated_at)
+        VALUES (?, 'owner', 'work_1', '仕事用', 0, 0)`,
+      )
+      .run(work)
+    // Between the check and the change, the persona is deleted and made
+    // again with the same ID by another user.
+    const put = env.MEDIA as {
+      put: (k: string, v: Uint8Array) => Promise<void>
+    }
+    const original = put.put
+    put.put = async (key, value) => {
+      await original(key, value)
+      sqlite.db.prepare(`DELETE FROM persona WHERE id = ?`).run(work)
+      sqlite.db
+        .prepare(
+          `INSERT INTO persona (id, user_id, handle, name, created_at, updated_at)
+          VALUES (?, 'friend', 'taken_1', '他人', 0, 0)`,
+        )
+        .run(work)
+    }
+    const response = await call('/me/icon', {
+      method: 'PUT',
+      user: 'owner',
+      persona: work,
+      body: png,
+    })
+    expect(response.status).toBe(500)
+    expect(
+      sqlite.db.prepare(`SELECT icon_key FROM persona WHERE id = ?`).get(work),
+    ).toEqual({ icon_key: null })
+    expect(objects.size).toBe(0)
   })
 })

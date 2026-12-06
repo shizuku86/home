@@ -17,7 +17,7 @@ const NO_KDF = 2
 const ZERO_SALT = 'AAAAAAAAAAAAAAAAAAAAAA' // 16 zero bytes
 
 /** Unpadded base64url of exactly `bytes` bytes, or of at most `max` bytes. */
-function base64url(limits: { bytes?: number; max?: number }) {
+export function base64url(limits: { bytes?: number; max?: number }) {
   return z
     .string()
     .regex(/^[A-Za-z0-9_-]+$/)
@@ -28,7 +28,7 @@ function base64url(limits: { bytes?: number; max?: number }) {
       return length <= (limits.max ?? 0)
     })
 }
-const decimal = z.string().regex(/^(0|[1-9][0-9]{0,15})$/)
+export const decimal = z.string().regex(/^(0|[1-9][0-9]{0,15})$/)
 
 const bundleFields = z.object({
   kind: z.union([z.literal(PASSWORD), z.literal(RECOVERY)]),

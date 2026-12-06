@@ -22,6 +22,7 @@ import { profilesApp } from './profiles'
 import type { PhotoBindings } from './record-photos'
 import { blobsApp, foodSealedApp } from './food-sealed'
 import { itemsSealedApp } from './items-sealed'
+import { personasApp } from './personas'
 
 type Bindings = PhotoBindings
 
@@ -94,6 +95,7 @@ app.route('/api/v1/meals', mealsApp)
 app.route('/api/v1/cooking', cookingApp)
 app.route('/api/v1/photos', photosApp)
 app.route('/api/v1/profiles', profilesApp)
+app.route('/api/v1/personas', personasApp)
 
 const healthRoute = createRoute({
   method: 'get',

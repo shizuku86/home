@@ -4,6 +4,7 @@ import type { Context } from 'hono'
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
 import { currentKey } from './keys'
+import { actingPersona } from './personas'
 import { iconUrl } from './profiles'
 
 // Follows (docs/e2ee-design.md 4.9). Someone asks to follow; the person
@@ -32,7 +33,14 @@ const ok = json(z.object({ ok: z.literal(true) }), 'Done')
 const userId = z.string().min(1).max(64)
 const relation = z.enum(['none', 'asked', 'accepted'])
 
-type Env = { Bindings: AuthBindings; Variables: { followUserId: string } }
+/**
+ * `followUserId` is the persona the request acts as (follows are between
+ * personas, docs/accounts-design.md 6.1); `followOwnerId` is the user.
+ */
+type Env = {
+  Bindings: AuthBindings
+  Variables: { followUserId: string; followOwnerId: string }
+}
 
 export const followsApp = new OpenAPIHono<Env>({
   defaultHook: (result, c) => {
@@ -51,7 +59,14 @@ followsApp.use('*', async (c, next) => {
     if (expected !== session.user.id)
       return c.json({ error: 'The signed-in user changed' }, 409)
   }
-  c.set('followUserId', session.user.id)
+  const persona = await actingPersona(
+    c.env.DB,
+    session.user.id,
+    c.req.header('X-Persona'),
+  )
+  if (!persona) return c.json({ error: 'Not your persona' }, 403)
+  c.set('followUserId', persona)
+  c.set('followOwnerId', session.user.id)
   c.header('Cache-Control', 'no-store')
   return next()
 })
@@ -66,7 +81,7 @@ const statusName = (status: number | null): z.infer<typeof relation> =>
 function revokeGrants(c: Context<Env>, followerId: string, followeeId: string) {
   return c.env.DB.prepare(
     `DELETE FROM audience_member WHERE member_id = ? AND audience_id IN
-      (SELECT id FROM audience WHERE owner_id = ?)`,
+      (SELECT id FROM audience WHERE persona_id = ?)`,
   ).bind(followerId, followeeId)
 }
 
@@ -105,9 +120,9 @@ followsApp.openapi(
       LEFT JOIN follow mine ON mine.follower_id = ?1 AND mine.followee_id = u.id
       LEFT JOIN follow theirs
         ON theirs.follower_id = u.id AND theirs.followee_id = ?1
-      WHERE u.user_id <> ?1 ORDER BY u.name, u.id`,
+      WHERE u.user_id <> ?2 ORDER BY u.name, u.id`,
     )
-      .bind(me)
+      .bind(me, c.get('followOwnerId'))
       .all<{
         id: string
         name: string
@@ -180,11 +195,14 @@ followsApp.openapi(
     const { id } = c.req.valid('param')
     if (id === me) return c.json({ error: 'Invalid request' }, 400)
     try {
+      // Not one's own other persona: the people list leaves them out too.
       await c.env.DB.prepare(
         `INSERT INTO follow (follower_id, followee_id, status, created_at)
-        VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+        SELECT ?, ?, ?, ? WHERE NOT EXISTS
+          (SELECT 1 FROM persona WHERE id = ? AND user_id = ?)
+        ON CONFLICT DO NOTHING`,
       )
-        .bind(me, id, ASKED, Date.now())
+        .bind(me, id, ASKED, Date.now(), id, c.get('followOwnerId'))
         .run()
     } catch {
       return c.json({ error: 'Not found' }, 404)

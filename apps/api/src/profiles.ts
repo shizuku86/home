@@ -60,7 +60,7 @@ export function iconUrl(
 }
 
 /** Trims, folds line breaks to `\n` and drops control characters. */
-function cleanText(value: unknown, keepLines: boolean) {
+export function cleanText(value: unknown, keepLines: boolean) {
   if (typeof value !== 'string') return undefined
   const text = value
     .replace(/\r\n?/g, '\n')

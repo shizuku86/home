@@ -32,6 +32,45 @@ export interface PublicBook {
   language: string | null
   publishedDate: string | null
   addedOn: string | null
+  /** A magazine issue (雑誌): its 雑誌コード and 号. Books have none. */
+  magazine: PublicMagazine | null
+}
+
+export interface PublicMagazine {
+  code: string
+  year: number
+  issue: number
+  week: number | null
+  extra: boolean
+}
+
+const whole = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' &&
+  Number.isInteger(value) &&
+  value >= min &&
+  value <= max
+
+/** A magazine issue, or null for a book: undefined if it is off. */
+function magazineOf(value: unknown): PublicMagazine | null | undefined {
+  if (value === undefined || value === null) return null
+  if (typeof value !== 'object') return undefined
+  const m = value as Record<string, unknown>
+  if (
+    typeof m.code !== 'string' ||
+    !/^\d{5}$/.test(m.code) ||
+    !whole(m.year, 1900, 2099) ||
+    !whole(m.issue, 0, 99) ||
+    !(m.week === null || m.week === undefined || whole(m.week, 1, 5)) ||
+    !(m.extra === undefined || typeof m.extra === 'boolean')
+  )
+    return undefined
+  return {
+    code: m.code,
+    year: m.year,
+    issue: m.issue,
+    week: m.week ?? null,
+    extra: m.extra ?? false,
+  }
 }
 
 const isText = (value: unknown, max: number): value is string =>
@@ -97,6 +136,7 @@ function bookOf(value: unknown): PublicBook | undefined {
         : typeof b.addedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.addedOn)
           ? b.addedOn
           : undefined,
+    magazine: magazineOf(b.magazine),
   }
   return Object.values(book).includes(undefined)
     ? undefined

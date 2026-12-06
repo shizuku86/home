@@ -18,6 +18,8 @@ export interface PublicBook {
   readingStatus: string
   rating: number | null
   genres: string[]
+  /** A magazine issue (雑誌); books have none. */
+  magazine?: { year: number; issue: number; week: number | null } | null
 }
 
 export interface PublicAccount {
@@ -101,8 +103,21 @@ ${body}
 </html>`
 }
 
+/** Magazine issues by magazine, then by year, month and week. */
+function byIssue(a: PublicBook, b: PublicBook) {
+  const order = (m: NonNullable<PublicBook['magazine']>) =>
+    m.year * 1000 + m.issue * 10 + (m.week ?? 0)
+  return (
+    (a.seriesName ?? a.title).localeCompare(b.seriesName ?? b.title, 'ja') ||
+    order(a.magazine!) - order(b.magazine!)
+  )
+}
+
 export function accountPage(account: PublicAccount, nonce: string) {
   const handle = escapeHtml(account.handle)
+  // Books and magazines apart, as in the owner's library.
+  const books = account.books.filter((b) => !b.magazine)
+  const magazines = account.books.filter((b) => b.magazine).sort(byIssue)
   const icon =
     account.iconVersion !== null
       ? `<img class="icon" src="/@${handle}/icon?v=${account.iconVersion}" alt="">`
@@ -117,12 +132,18 @@ ${icon}
 ${account.bio ? `<p class="bio">${escapeHtml(account.bio)}</p>` : ''}
 </div>
 </header>
-<h2>本棚（${account.books.length}冊）</h2>
+<h2>本棚（${books.length}冊）</h2>
 ${
-  account.books.length
-    ? `<ul class="books">${account.books.map(book).join('')}</ul>`
+  books.length
+    ? `<ul class="books">${books.map(book).join('')}</ul>`
     : '<p class="sub">まだ本はありません。</p>'
-}`,
+}${
+      magazines.length
+        ? `
+<h2>雑誌（${magazines.length}冊）</h2>
+<ul class="books">${magazines.map(book).join('')}</ul>`
+        : ''
+    }`,
     nonce,
   )
 }

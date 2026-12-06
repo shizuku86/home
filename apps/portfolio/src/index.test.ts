@@ -75,6 +75,38 @@ describe('the portfolio site', () => {
     expect(html).toContain(`<style nonce="${nonce}">`)
   })
 
+  it('shows magazines apart from the books, issue by issue', async () => {
+    const issue = (n: number) => ({
+      ...account.books[0],
+      title: `雑誌 2026年${n}月号`,
+      seriesName: '雑誌',
+      volumeNumber: `2026年${n}月号`,
+      magazine: { year: 2026, issue: n, week: null },
+    })
+    const { fetcher } = api({
+      [`${base}/shizuku`]: () =>
+        Response.json({
+          ...account,
+          books: [issue(12), ...account.books, issue(2)],
+        }),
+    })
+    const html = await (await open(fetcher, '/@shizuku')).text()
+    expect(html).toContain('本棚（1冊）')
+    expect(html).toContain('雑誌（2冊）')
+    const magazines = html.slice(html.indexOf('雑誌（2冊）'))
+    expect(magazines).not.toContain('本の&lt;題名&gt;')
+    expect(magazines.indexOf('2026年2月号')).toBeLessThan(
+      magazines.indexOf('2026年12月号'),
+    )
+    // No section for magazines when there are none.
+    const { fetcher: books } = api({
+      [`${base}/shizuku`]: () => Response.json(account),
+    })
+    expect(await (await open(books, '/@shizuku')).text()).not.toContain(
+      '雑誌（',
+    )
+  })
+
   it('says not found for an account that is not public, or a bad ID', async () => {
     const { fetcher, seen } = api({})
     expect((await open(fetcher, '/@hidden')).status).toBe(404)

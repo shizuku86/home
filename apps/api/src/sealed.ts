@@ -4,6 +4,7 @@ import type { Context } from 'hono'
 import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
 import { currentKey } from './keys'
+import { actingPersona } from './personas'
 
 // Audiences and encrypted items (docs/e2ee-design.md 4.4, 4.5, 5.1, 8.5).
 //
@@ -92,7 +93,8 @@ const sealedRow = z
 
 type Env = {
   Bindings: AuthBindings
-  Variables: { sealedUserId: string }
+  /** The signed-in user, and the persona the request acts as. */
+  Variables: { sealedUserId: string; sealedPersonaId: string }
 }
 
 function app() {
@@ -114,6 +116,14 @@ function app() {
         return c.json({ error: 'The signed-in user changed' }, 409)
     }
     c.set('sealedUserId', session.user.id)
+    // Audiences belong to personas (docs/accounts-design.md 7.2).
+    const persona = await actingPersona(
+      c.env.DB,
+      session.user.id,
+      c.req.header('X-Persona'),
+    )
+    if (!persona) return c.json({ error: 'Not your persona' }, 403)
+    c.set('sealedPersonaId', persona)
     c.header('Cache-Control', 'no-store')
     return next()
   })
@@ -176,15 +186,15 @@ audiencesApp.openapi(
     },
   }),
   async (c) => {
-    const me = c.get('sealedUserId')
+    const me = c.get('sealedPersonaId')
     const [audiences, grants, members] = await c.env.DB.batch<
       Record<string, unknown>
     >([
       c.env.DB.prepare(
-        `SELECT a.id, a.owner_id, u.name AS owner_name, a.version,
-          a.write_epoch, a.readable_epochs, a.statement, a.signature
-        FROM audience a JOIN persona u ON u.id = a.owner_id
-        WHERE a.owner_id = ?1 OR a.id IN
+        `SELECT a.id, a.persona_id AS owner_id, u.name AS owner_name,
+          a.version, a.write_epoch, a.readable_epochs, a.statement, a.signature
+        FROM audience a JOIN persona u ON u.id = a.persona_id
+        WHERE a.persona_id = ?1 OR a.id IN
           (SELECT audience_id FROM audience_member WHERE member_id = ?1)
         ORDER BY a.created_at`,
       ).bind(me),
@@ -194,7 +204,7 @@ audiencesApp.openapi(
       ).bind(me),
       c.env.DB.prepare(
         `SELECT m.audience_id, m.member_id, m.epoch FROM audience_member m
-        JOIN audience a ON a.id = m.audience_id WHERE a.owner_id = ?`,
+        JOIN audience a ON a.id = m.audience_id WHERE a.persona_id = ?`,
       ).bind(me),
     ])
     const grantRows = grants.results as {
@@ -250,7 +260,7 @@ audiencesApp.openapi(
     responses: { 201: ok, ...errors },
   }),
   async (c) => {
-    const me = c.get('sealedUserId')
+    const me = c.get('sealedPersonaId')
     const input = c.req.valid('json')
     if (
       input.version !== '1' ||
@@ -262,12 +272,14 @@ audiencesApp.openapi(
     const now = Date.now()
     try {
       await c.env.DB.prepare(
-        `INSERT INTO audience (id, owner_id, version, write_epoch,
-          readable_epochs, statement, signature, created_at, updated_at)
-        VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO audience (id, owner_id, persona_id, version,
+          write_epoch, readable_epochs, statement, signature, created_at,
+          updated_at)
+        VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
       )
         .bind(
           input.id,
+          c.get('sealedUserId'),
           me,
           Number(input.writeEpoch),
           input.readableEpochs.join(','),
@@ -297,7 +309,7 @@ audiencesApp.openapi(
     responses: { 200: ok, ...errors },
   }),
   async (c) => {
-    const me = c.get('sealedUserId')
+    const me = c.get('sealedPersonaId')
     const input = c.req.valid('json')
     if (
       BigInt(input.version) !== BigInt(input.expectedVersion) + 1n ||
@@ -307,7 +319,7 @@ audiencesApp.openapi(
     const result = await c.env.DB.prepare(
       `UPDATE audience SET version = ?, write_epoch = ?, readable_epochs = ?,
         statement = ?, signature = ?, updated_at = ?
-      WHERE id = ? AND owner_id = ? AND version = ?`,
+      WHERE id = ? AND persona_id = ? AND version = ?`,
     )
       .bind(
         Number(input.version),
@@ -340,13 +352,13 @@ audiencesApp.openapi(
     responses: { 200: ok, ...errors },
   }),
   async (c) => {
-    const me = c.get('sealedUserId')
+    const me = c.get('sealedPersonaId')
     const params = c.req.valid('param')
     const input = c.req.valid('json')
     if (params.memberId === me)
       return c.json({ error: 'The owner needs no grant' }, 400)
     const audience = await c.env.DB.prepare(
-      `SELECT readable_epochs FROM audience WHERE id = ? AND owner_id = ?`,
+      `SELECT readable_epochs FROM audience WHERE id = ? AND persona_id = ?`,
     )
       .bind(params.id, me)
       .first<{ readable_epochs: string }>()
@@ -462,11 +474,12 @@ audiencesApp.openapi(
     },
   }),
   async (c) => {
-    const me = c.get('sealedUserId')
+    const me = c.get('sealedPersonaId')
     const audienceId = c.req.valid('param').id
     const { only } = c.req.valid('query')
     const audience = await c.env.DB.prepare(
-      `SELECT owner_id, readable_epochs FROM audience WHERE id = ?`,
+      `SELECT persona_id AS owner_id, readable_epochs FROM audience
+      WHERE id = ?`,
     )
       .bind(audienceId)
       .first<{ owner_id: string; readable_epochs: string }>()
@@ -511,7 +524,9 @@ audiencesApp.openapi(
         })),
         items: (items.results as ItemRow[]).map((row) => ({
           id: row.id,
-          ownerId: row.owner_id,
+          // The audience's persona: the row's owner is the user, whom
+          // other users must not learn (docs/accounts-design.md 3.3).
+          ownerId: audience.owner_id,
           kind: row.kind,
           audienceId: row.audience_id,
           epoch: String(row.epoch),
@@ -549,6 +564,7 @@ type ItemWrite = {
 async function writeSealed(
   db: D1Database,
   me: string,
+  persona: string,
   writes: ItemWrite[],
   index: z.infer<typeof sealedIndex>,
 ) {
@@ -570,9 +586,9 @@ async function writeSealed(
   const audienceId = first.item.audienceId
   const now = Date.now()
   // The owner writes only in the audience's current write epoch (8.5).
-  const writable = `EXISTS (SELECT 1 FROM audience WHERE id = ? AND owner_id = ?
-    AND write_epoch = ?)`
-  const placement = [audienceId, me, Number(index.epoch)]
+  const writable = `EXISTS (SELECT 1 FROM audience WHERE id = ?
+    AND persona_id = ? AND write_epoch = ?)`
+  const placement = [audienceId, persona, Number(index.epoch)]
   const statements = writes.flatMap(({ id: itemId, expectedVersion, item }) => {
     const columns = [
       Number(item.epoch),
@@ -685,6 +701,7 @@ sealedItemsApp.openapi(
       await writeSealed(
         c.env.DB,
         c.get('sealedUserId'),
+        c.get('sealedPersonaId'),
         [{ id: c.req.valid('param').id, expectedVersion, item }],
         index,
       ),
@@ -719,7 +736,13 @@ sealedItemsApp.openapi(
     const { items, index } = c.req.valid('json')
     return answer(
       c,
-      await writeSealed(c.env.DB, c.get('sealedUserId'), items, index),
+      await writeSealed(
+        c.env.DB,
+        c.get('sealedUserId'),
+        c.get('sealedPersonaId'),
+        items,
+        index,
+      ),
     )
   },
 )

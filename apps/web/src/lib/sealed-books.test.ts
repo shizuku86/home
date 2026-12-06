@@ -291,6 +291,23 @@ describe('the encrypted library', () => {
       (await books.request('PATCH', `/${a.id}`, { visibility: 'all' })).status,
     ).toBe(400)
 
+    // The added accounts it is shown on (A2-4): sorted, once each.
+    const work = '11111111-1111-4111-8111-111111111111'
+    const home = '22222222-2222-4222-8222-222222222222'
+    expect(a.shownTo).toEqual([])
+    const shown = await json<BookView>(books, 'PATCH', `/${a.id}`, {
+      shownTo: [work, home, work],
+    })
+    expect(shown.json.shownTo).toEqual([work, home].sort())
+    for (const bad of [[...'abcde'].map(() => work), ['main'], 'x', [1]])
+      expect(
+        (await books.request('PATCH', `/${a.id}`, { shownTo: bad })).status,
+      ).toBe(400)
+    const cleared = await json<BookView>(books, 'PATCH', `/${a.id}`, {
+      shownTo: [],
+    })
+    expect(cleared.json.shownTo).toEqual([])
+
     // The default the owner chose applies to new books only.
     const withDefault = createSealedBooks({
       store: memory.store,

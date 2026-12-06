@@ -11,6 +11,7 @@ import type { CatalogRecord } from '../../../shared/book-catalog'
 import { apiOrigin, authClient } from './auth-client'
 import { useKeyring } from './keyring'
 import { syncFollowers } from './follows'
+import { personaStore } from './personas'
 import { shelfOf } from './shelf'
 import type { ShelfBook } from './shelf'
 import { createSealedBooks } from './sealed-books'
@@ -207,6 +208,7 @@ export function SealedLibraryProvider({
   // Set by the effect below: try the sync again a while later.
   const retryLater = useRef<() => void>(undefined)
   const storeUser = keyring.authUserId
+  const { readVault, updateVault } = keyring
   const syncShelf = useCallback(async () => {
     // The sleep records are shared even before the library is encrypted.
     if (!fullStore || !storeUser) return
@@ -214,14 +216,45 @@ export function SealedLibraryProvider({
     const previous = syncing.current ?? Promise.resolve()
     const next = previous
       .catch(() => undefined)
-      .then(() =>
-        syncFollowers(
+      .then(async () => {
+        const books = engine && (() => engine.all())
+        const main = await syncFollowers(
           fullStore,
           hasFollowersAudience,
-          engine && (() => engine.all()),
+          books,
           () => sharedSleep(storeUser),
-        ),
-      )
+        )
+        // Then each added account's followers and shelf (A2-4).
+        let incomplete = main.incomplete
+        const added = Object.entries(
+          (readVault()?.personas ?? {}) as Record<
+            string,
+            { followersAudience?: string }
+          >,
+        )
+        for (const [persona, entry] of added) {
+          try {
+            const its = await personaStore(
+              { authUserId: storeUser, readVault, updateVault },
+              persona,
+            )
+            const result = await syncFollowers(
+              its,
+              Boolean(entry.followersAudience),
+              books,
+              // Not shared from an added account (A2-4c adds the choice).
+              async () => null,
+              persona,
+            )
+            incomplete ||= result.incomplete
+          } catch (cause) {
+            // An account the server no longer has (deleted elsewhere, or
+            // never added): nothing to sync. Anything else is tried again.
+            if ((cause as { status?: number }).status !== 403) incomplete = true
+          }
+        }
+        return { incomplete }
+      })
     syncing.current = next
     // Whoever asked, a sync that failed or left a follower out is tried
     // again (the shelf itself may well be written: see `incomplete`).
@@ -232,7 +265,15 @@ export function SealedLibraryProvider({
       retryLater.current?.()
       throw cause
     }
-  }, [engine, fullStore, storeUser, hasFollowersAudience, sharedSleep])
+  }, [
+    engine,
+    fullStore,
+    storeUser,
+    hasFollowersAudience,
+    sharedSleep,
+    readVault,
+    updateVault,
+  ])
   useEffect(() => {
     if (!fullStore) return
     let timer: ReturnType<typeof setTimeout> | undefined

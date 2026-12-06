@@ -20,6 +20,7 @@ import {
 import type { SharedSleep } from '#/lib/shared-sleep'
 import type { ShelfBook } from '#/lib/follows'
 import { useKeyring } from '#/lib/keyring'
+import { useActingAccount } from '#/lib/acting-account'
 import {
   bookGenres,
   readingStatuses,
@@ -76,9 +77,8 @@ function Books() {
   const { id } = Route.useParams()
   const view = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
-  const keyring = useKeyring()
-  const store = keyring.store
-  const viewer = keyring.authUserId ?? ''
+  // As the account chosen on the みんな page (A2-4).
+  const { store, viewer, acting } = useActingAccount()
   // What this tab read before shows at once; a fresh copy follows.
   const [person, setPerson] = useState(() =>
     cachedPeople(viewer)?.find((p) => p.id === id),
@@ -99,7 +99,7 @@ function Books() {
         if (current) setSleep(shared)
       })
       .catch(() => undefined)
-    loadPeople(viewer)
+    loadPeople(viewer, acting)
       .then((people) => {
         if (current) setPerson(people.find((p) => p.id === id))
       })
@@ -114,7 +114,7 @@ function Books() {
     return () => {
       current = false
     }
-  }, [store, viewer, id])
+  }, [store, viewer, acting, id])
 
   const books = useMemo(() => shelf && shelfBooks(shelf), [shelf])
 

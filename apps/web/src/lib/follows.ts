@@ -13,29 +13,46 @@ import type { Person } from './shelf'
 export type { Person, Relation, ShelfBook } from './shelf'
 export { readShelf, readSleep, shelfBooks, shelfOf } from './shelf'
 
-export class FollowError extends Error {}
+export class FollowError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message)
+  }
+}
+
+/**
+ * The account a request acts as: an added account's ID (sent as
+ * `X-Persona`), or undefined for the main account.
+ */
+export type Acting = string | undefined
 
 async function api<T>(
   path: string,
-  init: { method?: string; user?: string } = {},
+  init: { method?: string; user?: string; persona?: Acting } = {},
 ): Promise<T> {
   const response = await fetch(`${apiOrigin}/api/v1/follows${path}`, {
     method: init.method ?? 'GET',
     credentials: 'include',
     cache: 'no-store',
-    headers: init.user ? { 'X-Expected-User': init.user } : {},
+    headers: {
+      ...(init.user ? { 'X-Expected-User': init.user } : {}),
+      ...(init.persona ? { 'X-Persona': init.persona } : {}),
+    },
   })
   if (!response.ok)
     throw new FollowError(
       response.status === 409
         ? '別の画面でログインが変わりました。ページを開き直してください。'
         : '処理できませんでした。通信を確かめて、もう一度お試しください。',
+      response.status,
     )
   return (await response.json()) as T
 }
 
-export async function listPeople() {
-  return (await api<{ people: Person[] }>('/people')).people
+export async function listPeople(persona?: Acting) {
+  return (await api<{ people: Person[] }>('/people', { persona })).people
 }
 
 export function fetchKey(id: string) {
@@ -43,36 +60,51 @@ export function fetchKey(id: string) {
 }
 
 /** Asks to follow `person`, keeping their keys as first seen (4.0). */
-export async function follow(store: Store, user: string, person: Person) {
+export async function follow(
+  store: Store,
+  user: string,
+  person: Person,
+  persona?: Acting,
+) {
   await store.pinContact(person.id, person.name, await fetchKey(person.id))
   await api(`/following/${encodeURIComponent(person.id)}`, {
     method: 'PUT',
     user,
+    persona,
   })
 }
 
-export async function unfollow(user: string, id: string) {
+export async function unfollow(user: string, id: string, persona?: Acting) {
   // Before and after: a read already under way must not bring it back.
-  shelves.forget(user, id)
+  const viewer = persona ?? user
+  shelves.forget(viewer, id)
   await api(`/following/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     user,
+    persona,
   })
-  shelves.forget(user, id)
+  shelves.forget(viewer, id)
 }
 
-export async function accept(store: Store, user: string, person: Person) {
+export async function accept(
+  store: Store,
+  user: string,
+  person: Person,
+  persona?: Acting,
+) {
   await store.pinContact(person.id, person.name, await fetchKey(person.id))
   await api(`/followers/${encodeURIComponent(person.id)}`, {
     method: 'PUT',
     user,
+    persona,
   })
 }
 
-export function removeFollower(user: string, id: string) {
+export function removeFollower(user: string, id: string, persona?: Acting) {
   return api(`/followers/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     user,
+    persona,
   })
 }
 
@@ -82,13 +114,16 @@ export function syncFollowers(
   hasAudience: boolean,
   books: (() => Promise<BookView[]>) | undefined,
   sleep?: () => Promise<string | null>,
+  /** An added account: its store, followers and shelf. */
+  persona?: Acting,
 ) {
   return syncShelfWith(
     store,
     hasAudience,
     books,
-    { listPeople, fetchKey },
+    { listPeople: () => listPeople(persona), fetchKey },
     sleep,
+    persona,
   )
 }
 
@@ -107,9 +142,12 @@ export function cachedPeople(viewer: string) {
   return people?.viewer === viewer ? people.list : undefined
 }
 
-/** `listPeople`, remembered for the shelf pages. */
-export async function loadPeople(viewer: string) {
-  const list = await listPeople()
+/**
+ * `listPeople`, remembered for the shelf pages. `viewer` is the account
+ * looking: the user's ID for the main one, else the added account's.
+ */
+export async function loadPeople(viewer: string, persona?: Acting) {
+  const list = await listPeople(persona)
   people = { viewer, list }
   return list
 }

@@ -37,6 +37,8 @@ export function LinkDialog({
         id={formId}
         onSubmit={(event) => {
           event.preventDefault()
+          // Drawn where the editor is: a form around it must not submit.
+          event.stopPropagation()
           const address = url.trim()
           if (!/^https?:\/\/\S+$/i.test(address)) {
             setError('http:// か https:// で始まるURLを入れてください。')

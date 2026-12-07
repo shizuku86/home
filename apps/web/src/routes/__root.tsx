@@ -10,7 +10,6 @@ import { SealedLibraryProvider } from '../lib/sealed-library/sealed-library-prov
 import { SealedFoodProvider } from '#/lib/sealed-food-provider'
 import { SealedItemsProvider } from '#/lib/sealed-items-provider'
 import { SealedSleepProvider } from '../lib/sealed-sleep-provider'
-import { useReloadOnNewBuild } from '../lib/new-build/use-reload-on-new-build'
 
 import appCss from '../styles.css?url'
 
@@ -46,7 +45,6 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  useReloadOnNewBuild()
   return (
     <html lang="ja">
       <head>

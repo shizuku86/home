@@ -211,6 +211,11 @@ export class Owner {
   }
 
   /** Changes the vault on the server, as the keyring does. */
+  /** The vault as the server keeps it now (read again). */
+  readVaultNow() {
+    return this.updateVault(() => undefined)
+  }
+
   private async updateVault(change: (vault: Vault) => Vault | undefined) {
     for (;;) {
       const { account } = (await (await this.api('/keys/me')).json()) as {

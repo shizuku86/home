@@ -627,8 +627,12 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
   // conflict with each other on the server.
   const vaultChanges = useRef(new OneAtATime())
   const writeVault = useCallback(
-    async (change: (vault: VaultContents) => VaultContents | undefined) => {
-      const op = begin()
+    async (
+      op: Operation,
+      change: (vault: VaultContents) => VaultContents | undefined,
+    ) => {
+      // Waited behind other changes: still for the user it was asked for.
+      ensureCurrent(op)
       const { e2ee, sodium } = await loadCrypto()
       for (let attempt = 1; ; attempt++) {
         const held = secrets.current
@@ -687,12 +691,17 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         return next
       }
     },
-    [begin, ensureCurrent, checkpoint, remember, write],
+    [ensureCurrent, checkpoint, remember, write],
   )
   const updateVault = useCallback(
-    (change: (vault: VaultContents) => VaultContents | undefined) =>
-      vaultChanges.current.run(() => writeVault(change)),
-    [writeVault],
+    async (change: (vault: VaultContents) => VaultContents | undefined) => {
+      // The user is fixed when the change is asked for, not when its turn
+      // comes: a sign-out meanwhile drops it instead of giving it to the
+      // next user's vault.
+      const op = begin()
+      return vaultChanges.current.run(() => writeVault(op, change))
+    },
+    [begin, writeVault],
   )
 
   const setHolding = useCallback(

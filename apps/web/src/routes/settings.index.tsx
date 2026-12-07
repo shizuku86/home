@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 
 import { PageLoading } from '#/components/loading'
-import { Button } from '#/components/ui/button'
+import { SignInRequired } from '#/components/sign-in-required'
 import { authClient } from '#/lib/auth-client'
 import { settingsPages } from '#/lib/settings-pages'
 
@@ -11,15 +11,7 @@ export const Route = createFileRoute('/settings/')({ component: Settings })
 function Settings() {
   const session = authClient.useSession()
   if (session.isPending) return <PageLoading label="確認中…" />
-  if (!session.data)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
+  if (!session.data) return <SignInRequired />
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
       <h1 className="text-3xl font-semibold tracking-tight">設定</h1>

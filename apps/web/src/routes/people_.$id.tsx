@@ -1,12 +1,12 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '#/components/avatar'
+import { SignInRequired } from '#/components/sign-in-required'
 import { BackLink } from '#/components/back-link'
 import { SharedShelfList } from '#/components/shared-shelf-list'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
 import { SleepAnalysis } from '#/components/sleep-analysis'
-import { Button } from '#/components/ui/button'
 import { parseBookListView, sharedView } from '#/lib/book-list'
 import type { BookListView } from '#/lib/book-list'
 import {
@@ -45,15 +45,7 @@ function Shelf() {
   const keyring = useKeyring()
   const { id } = Route.useParams()
   if (keyring.status === 'loading') return <PageLoading label="確認中…" />
-  if (keyring.status === 'signed-out')
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
+  if (keyring.status === 'signed-out') return <SignInRequired />
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <BackLink to="/people">みんなへ戻る</BackLink>

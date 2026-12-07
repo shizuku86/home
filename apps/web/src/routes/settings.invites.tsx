@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Copy, UserPlus } from 'lucide-react'
 import { BackLink } from '#/components/back-link'
+import { SignInRequired } from '#/components/sign-in-required'
 import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
@@ -44,15 +45,7 @@ function Invites() {
   }, [user, load])
 
   if (session.isPending) return <PageLoading label="確認中…" />
-  if (!user)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
+  if (!user) return <SignInRequired />
 
   async function create() {
     if (!user) return

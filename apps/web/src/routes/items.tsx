@@ -1,17 +1,29 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Package, Plus } from 'lucide-react'
-import { Loading, PageLoading } from '#/components/loading'
+import { Loading } from '#/components/loading'
 import { BackLink } from '#/components/back-link'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
-import { KeyUnlock } from '#/components/key-forms'
+import { SpaceGate } from '#/components/space-gate'
 import { itemsRequest, itemsRoute } from '#/lib/items-route'
 import { changedFields, localDateTime } from '#/lib/items'
 import type { Item, ItemInput } from '#/lib/items'
 
-export const Route = createFileRoute('/items')({ component: Items })
+export const Route = createFileRoute('/items')({ component: GatedItems })
+
+function GatedItems() {
+  return (
+    <SpaceGate
+      route={itemsRoute}
+      title="日用品・食品"
+      opening="品目を開いています…"
+    >
+      <Items />
+    </SpaceGate>
+  )
+}
 const statuses = { active: '使用中', consumed: '使い切り', discarded: '廃棄' }
 const pageSize = 50
 const dateLabel = (value: string | null) =>
@@ -36,9 +48,8 @@ function Items() {
   const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState<{ item?: Item } | null>(null)
   const [revision, setRevision] = useState(0)
-  const where = itemsRoute.useStatus()
   useEffect(() => {
-    if (!userId || where === 'opening' || where === 'locked') return
+    if (!userId) return
     const controller = new AbortController()
     setLoading(true)
     setError('')
@@ -64,7 +75,7 @@ function Items() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [userId, filter, offset, revision, where])
+  }, [userId, filter, offset, revision])
 
   async function mutate(action: () => Promise<unknown>, message: string) {
     setBusy(true)
@@ -82,24 +93,6 @@ function Items() {
       setBusy(false)
     }
   }
-  if (session.isPending) return <PageLoading label="確認中…" />
-  if (!session.data)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
-  if (where === 'opening') return <PageLoading label="品目を開いています…" />
-  if (where === 'locked')
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">日用品・食品</h1>
-        <KeyUnlock />
-      </main>
-    )
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12">
       <BackLink to="/">ホームへ戻る</BackLink>

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Avatar } from '#/components/avatar'
+import { SignInRequired } from '#/components/sign-in-required'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
@@ -26,15 +27,7 @@ export const Route = createFileRoute('/people')({ component: People })
 function People() {
   const keyring = useKeyring()
   if (keyring.status === 'loading') return <PageLoading label="確認中…" />
-  if (keyring.status === 'signed-out')
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
+  if (keyring.status === 'signed-out') return <SignInRequired />
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
       <h1 className="text-3xl font-semibold tracking-tight">みんな</h1>

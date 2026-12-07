@@ -4,7 +4,7 @@ import { Loading, PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
 import { SleepButtons } from '#/components/sleep-buttons'
 import { authClient } from '#/lib/auth-client'
-import { KeyUnlock } from '#/components/key-forms'
+import { SpaceGate } from '#/components/space-gate'
 import { SleepAnalysis } from '#/components/sleep-analysis'
 import { SleepSessionForm } from '#/components/sleep-session-form'
 import {
@@ -20,7 +20,19 @@ import {
 } from '#/lib/sleep'
 import type { SleepInput, SleepRecord } from '#/lib/sleep'
 
-export const Route = createFileRoute('/sleep')({ component: Sleep })
+export const Route = createFileRoute('/sleep')({ component: GatedSleep })
+
+function GatedSleep() {
+  return (
+    <SpaceGate
+      route={sleepRoute}
+      title="睡眠"
+      opening="睡眠の記録を開いています…"
+    >
+      <Sleep />
+    </SpaceGate>
+  )
+}
 const request = sleepRequest
 function Sleep() {
   const session = authClient.useSession()
@@ -35,8 +47,6 @@ function Sleep() {
   const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState<{ record: SleepRecord } | null>(null)
   const today = useSleepToday(userId)
-  // Where the records are: read again when they move or the keys open.
-  const where = sleepRoute.useStatus()
   const [adding, setAdding] = useState(false)
   const [addedCount, setAddedCount] = useState(0)
   useEffect(() => {
@@ -72,24 +82,8 @@ function Sleep() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [userId, offset, revision, where])
-  if (session.isPending) return <PageLoading label="確認中…" />
-  if (!session.data)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button asChild className="mt-6">
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
-  if (owner !== userId || where === 'opening') return <PageLoading />
-  if (where === 'locked')
-    return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8">
-        <KeyUnlock />
-      </main>
-    )
+  }, [userId, offset, revision])
+  if (!userId || owner !== userId) return <PageLoading />
   async function save(input: SleepInput) {
     setBusy(true)
     setError('')
@@ -175,7 +169,7 @@ function Sleep() {
           {today ? (
             <SleepButtons
               dayStartHour={today.settings.dayStartHour}
-              user={session.data.user.id}
+              user={userId}
               onChange={() => {
                 setOffset(0)
                 setRevision((value) => value + 1)

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 
 import { BackLink } from '#/components/back-link'
+import { SignInRequired } from '#/components/sign-in-required'
 import { KeyUnlock } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
@@ -63,15 +64,7 @@ function Accounts() {
   }, [load])
 
   if (keyring.status === 'loading') return <PageLoading label="確認中…" />
-  if (keyring.status === 'signed-out' || !user)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
+  if (keyring.status === 'signed-out' || !user) return <SignInRequired />
 
   const lender =
     keyring.status === 'unlocked'

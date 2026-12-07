@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { errorText } from './account-error'
+import { errorText } from '#/lib/error-text'
 
 /** Runs `action`, keeping the window open (and shut to closing) meanwhile. */
 export function useAccountAction(onDone: () => void) {

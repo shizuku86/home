@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '#/components/avatar'
 import { SignInRequired } from '#/components/sign-in-required'
 import { BackLink } from '#/components/back-link'
-import { KeyUnlock, messageOf } from '#/components/key-forms'
+import { KeyUnlock } from '#/components/key-forms/key-unlock'
+import { errorText } from '#/lib/error-text'
 import { PageLoading } from '#/components/loading'
 import { SleepAnalysis } from '#/components/sleep-analysis'
 import { SharedShelfList } from '#/components/shared-shelf-list'
@@ -78,7 +79,7 @@ function Books() {
         if (current) setBooks(own ?? null)
       })
       .catch((cause: unknown) => {
-        if (current) setMessage(messageOf(cause))
+        if (current) setMessage(errorText(cause))
       })
     return () => {
       current = false

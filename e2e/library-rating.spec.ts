@@ -843,26 +843,25 @@ test('a link takes only http and https', async ({ page, owner, library }) => {
   await page.keyboard.type('出版社のページ')
   await page.keyboard.press('ControlOrMeta+a')
 
-  const answers = ['javascript:alert(1)', 'https://example.com/']
-  const alerts: string[] = []
-  page.on('dialog', (dialog) => {
-    if (dialog.type() === 'prompt') void dialog.accept(answers.shift())
-    else {
-      alerts.push(dialog.message())
-      void dialog.accept()
-    }
-  })
+  const linking = page.getByRole('dialog', { name: 'リンクを入れる' })
+  const address = linking.getByRole('textbox', { name: 'リンク先のURL' })
   await page.getByRole('button', { name: 'リンク' }).click()
-  await expect.poll(() => alerts.length).toBe(1)
+  await address.fill('javascript:alert(1)')
+  await linking.getByRole('button', { name: 'リンクにする' }).click()
+  await expect(linking.getByRole('alert')).toHaveText(
+    'http:// か https:// で始まるURLを入れてください。',
+  )
   await expect(note.locator('a')).toHaveCount(0)
 
-  await note.click()
-  await page.keyboard.press('ControlOrMeta+a')
-  await page.getByRole('button', { name: 'リンク' }).click()
+  // The words chosen before asking become the link.
+  await address.fill('https://example.com/')
+  await linking.getByRole('button', { name: 'リンクにする' }).click()
+  await expect(linking).toBeHidden()
   await expect(note.locator('a')).toHaveAttribute(
     'href',
     'https://example.com/',
   )
+  await expect(note.locator('a')).toHaveText('出版社のページ')
 })
 
 test('the format menu fits a phone screen', async ({

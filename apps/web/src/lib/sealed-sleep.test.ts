@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { SleepTampered, createSealedSleep } from './sealed-sleep'
-import type { SleepStore, SleepView } from './sealed-sleep'
+import { createSealedSleep } from './sealed-sleep'
+import { SleepTampered } from './sleep-records/sleep-tampered'
+import type { SleepStore, SleepView } from './sleep-records/sleep-types'
 
 // The sleep records' rules over an in-memory store with the encrypted
 // store's versioning: each write names the version it replaces.

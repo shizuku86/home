@@ -4,6 +4,7 @@ import { Package, Plus } from 'lucide-react'
 
 import { inputClassName } from '#/components/auth-card'
 import { BackLink } from '#/components/back-link'
+import { ConfirmDialog } from '#/components/confirm-dialog'
 import { ItemCard } from '#/components/items/item-card'
 import { ItemForm } from '#/components/items/item-form'
 import { statuses } from '#/components/items/item-statuses'
@@ -61,14 +62,24 @@ function Items() {
     read: readItems,
   })
   const [editor, setEditor] = useState<{ item?: Item } | null>(null)
+  /** The item asked about, before it is deleted. */
+  const [deleting, setDeleting] = useState<Item | null>(null)
   // Nothing typed for one account is left open for the next.
-  useEffect(() => setEditor(null), [userId])
+  useEffect(() => {
+    setEditor(null)
+    setDeleting(null)
+  }, [userId])
 
   async function mutate(action: () => Promise<unknown>, done: string) {
-    if (await list.run(action, { done, failed: '操作に失敗しました。' })) {
+    const changed = await list.run(action, {
+      done,
+      failed: '操作に失敗しました。',
+    })
+    if (changed) {
       setEditor(null)
       list.showFirst()
     }
+    return changed
   }
 
   return (
@@ -181,15 +192,8 @@ function Items() {
                   )
                 }
                 onDelete={() => {
-                  if (
-                    window.confirm(
-                      `「${item.name}」を削除しますか？元に戻せません。`,
-                    )
-                  )
-                    void mutate(
-                      () => change(itemPath(item), 'DELETE'),
-                      '削除しました。',
-                    )
+                  list.clearMessages()
+                  setDeleting(item)
                 }}
               />
             ))}
@@ -197,6 +201,26 @@ function Items() {
         )}
         <RecordPager list={list} />
       </section>
+      <ConfirmDialog
+        open={!!deleting}
+        title="この品目を削除しますか？"
+        confirmLabel="削除する"
+        workingLabel="削除中…"
+        working={list.busy}
+        error={list.error}
+        onConfirm={() => {
+          if (!deleting) return
+          void mutate(
+            () => change(itemPath(deleting), 'DELETE'),
+            '削除しました。',
+          ).then((deleted) => {
+            if (deleted) setDeleting(null)
+          })
+        }}
+        onClose={() => setDeleting(null)}
+      >
+        <p>「{deleting?.name}」を削除します。この操作は元に戻せません。</p>
+      </ConfirmDialog>
     </main>
   )
 }

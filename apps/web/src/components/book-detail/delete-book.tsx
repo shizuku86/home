@@ -1,12 +1,9 @@
 import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
+import { ConfirmDialog } from '#/components/confirm-dialog'
 import { Button } from '#/components/ui/button'
-import { Dialog } from '#/components/ui/dialog'
 
-/**
- * Deleting the book, confirmed in a window that covers the page, so the
- * button cannot be pressed twice into a deletion.
- */
+/** Deleting the book, confirmed in a window that covers the page. */
 export function DeleteBook({
   title,
   deleting,
@@ -33,28 +30,22 @@ export function DeleteBook({
       >
         <Trash2 /> この本を削除
       </Button>
-      <Dialog
-        footer={
-          <Button variant="destructive" onClick={onConfirm} disabled={deleting}>
-            <Trash2 /> {deleting ? '削除中…' : '削除する'}
-          </Button>
-        }
+      <ConfirmDialog
         open={open}
         title="この本を削除しますか？"
-        onClose={() => {
-          if (!deleting) setOpen(false)
-        }}
+        confirmLabel="削除する"
+        workingLabel="削除中…"
+        working={deleting}
+        error={error}
+        icon={<Trash2 />}
+        onConfirm={onConfirm}
+        onClose={() => setOpen(false)}
       >
-        <p className="text-sm leading-6">
+        <p>
           「{title}
           」の書誌情報と所持情報が削除されます。この操作は元に戻せません。
         </p>
-        {error && (
-          <p className="mt-3 text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        )}
-      </Dialog>
+      </ConfirmDialog>
     </section>
   )
 }

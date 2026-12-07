@@ -15,6 +15,7 @@ import type {
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { Dialog } from '#/components/ui/dialog'
+import { ConfirmDialog } from '#/components/confirm-dialog'
 import {
   PriceInput,
   emptyPrice,
@@ -260,6 +261,8 @@ function BulkEditForm({
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ error?: boolean; text: string }>()
+  /** The fields that would be emptied, asked about before applying. */
+  const [emptying, setEmptying] = useState<Field[]>([])
   const listId = useId()
   const count = selectedIds.size
   const picked = available.filter((field) => chosen.has(field))
@@ -320,13 +323,14 @@ function BulkEditForm({
             field !== 'removeTags' &&
             !draft.text[field as TextField].trim(),
     )
-    if (
-      emptied.length &&
-      !window.confirm(
-        `${count}冊の${emptied.map((field) => fields[field]).join('・')}を空にします。よろしいですか？`,
-      )
-    )
+    if (emptied.length) {
+      setEmptying(emptied)
       return
+    }
+    await commit()
+  }
+
+  async function commit() {
     setSaving(true)
     setMessage(undefined)
     const ids = new Set(selectedIds)
@@ -582,6 +586,21 @@ function BulkEditForm({
               : '項目を選んでください'}
         </Button>
       </div>
+      <ConfirmDialog
+        open={emptying.length > 0}
+        title="空にしますか？"
+        confirmLabel="空にして適用"
+        onConfirm={() => {
+          setEmptying([])
+          void commit()
+        }}
+        onClose={() => setEmptying([])}
+      >
+        <p>
+          {count}冊の{emptying.map((field) => fields[field]).join('・')}
+          を空にします。
+        </p>
+      </ConfirmDialog>
     </form>
   )
 }

@@ -336,13 +336,11 @@ test('no price and an unknown price are not a price still to enter', async ({
   const apply = edit.getByRole('button', { name: '1冊に1項目を適用' })
   await price.check()
   // Left empty, the price would be cleared on every copy: asked first.
-  let asked = ''
-  page.once('dialog', (dialog) => {
-    asked = dialog.message()
-    void dialog.dismiss()
-  })
+  const confirm = page.getByRole('dialog', { name: '空にしますか？' })
   await apply.click()
-  expect(asked).toBe('1冊の購入価格を空にします。よろしいですか？')
+  await expect(confirm).toContainText('1冊の購入価格を空にします。')
+  await confirm.getByRole('button', { name: '閉じる' }).click()
+  await expect(confirm).toBeHidden()
   await edit.getByRole('radio', { name: '価格なし' }).check()
   await expect(edit.getByLabel('新しい購入価格')).toBeDisabled()
   await apply.click()
@@ -797,11 +795,14 @@ test('emptying a setting on chosen books asks first', async ({
     .click()
   const edit = page.getByRole('dialog', { name: 'まとめて設定' })
   await edit.getByRole('checkbox', { name: '出版社' }).check()
-  page.once('dialog', (dialog) => void dialog.dismiss())
+  const confirm = page.getByRole('dialog', { name: '空にしますか？' })
   await edit.getByRole('button', { name: '1冊に1項目を適用' }).click()
+  await expect(confirm).toContainText('1冊の出版社を空にします。')
+  await confirm.getByRole('button', { name: '閉じる' }).click()
+  await expect(confirm).toBeHidden()
   expect((await library.book(ids[0]))?.publisher).toBe('出版社')
-  page.once('dialog', (dialog) => void dialog.accept())
   await edit.getByRole('button', { name: '1冊に1項目を適用' }).click()
+  await confirm.getByRole('button', { name: '空にして適用' }).click()
   await expect(edit.getByRole('status')).toHaveText(
     '1冊を更新しました（出版社：空）。',
   )

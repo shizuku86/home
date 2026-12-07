@@ -140,6 +140,8 @@ test('the day boundary and the prompt are set in the settings', async ({
   await page.getByLabel('記録するまで、ほかの機能を使えなくする').uncheck()
   await expect(page.getByText('保存しました。')).toBeVisible()
   await page.getByLabel('おやすみのあとは、おはようまで使えなくする').check()
+  // Saved before the page is read again: a reload meanwhile drops the save.
+  await expect(page.getByText('保存しました。')).toBeVisible()
   await expect(prompt(page)).toHaveCount(0)
   await expect(page.getByTestId('app-body')).toHaveCSS('opacity', '1')
   // Kept: read again on the next visit.

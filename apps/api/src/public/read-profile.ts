@@ -1,4 +1,4 @@
-import { handlePattern, publicVisibility } from '../personas'
+import { handlePattern, publicVisibility } from '../personas/persona-rules'
 import type { PublicApp } from './public-app'
 import type { PublicBook } from './public-book'
 

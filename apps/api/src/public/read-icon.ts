@@ -1,4 +1,4 @@
-import { handlePattern, publicVisibility } from '../personas'
+import { handlePattern, publicVisibility } from '../personas/persona-rules'
 import type { PublicApp } from './public-app'
 
 export function routeReadIcon(publicApp: PublicApp) {

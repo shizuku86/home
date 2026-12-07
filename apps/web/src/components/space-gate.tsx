@@ -2,7 +2,7 @@ import { KeySetup, KeyUnlock } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
 import { SignInRequired } from '#/components/sign-in-required'
 import { authClient } from '#/lib/auth-client'
-import { useKeyring } from '#/lib/keyring'
+import { useKeyring } from '#/lib/keys/keyring-context'
 import { useSessionSettled } from '#/lib/session-check'
 import type { SpaceRoute } from '#/lib/sealed-space/space-route'
 

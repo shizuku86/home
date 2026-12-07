@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Store } from '@shizuku86/e2ee'
 
-import { useKeyring } from './keyring'
+import { useKeyring } from '#/lib/keys/keyring-context'
 import { listPersonas, personaStore } from './personas'
 import type { Persona } from './personas'
 import { readStored, writeStored } from './stored'

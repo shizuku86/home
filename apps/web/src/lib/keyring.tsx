@@ -1,19 +1,9 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
-import type * as E2eeModule from '@shizuku86/e2ee'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   BundleSecrets,
   Checkpoint,
   LoginSecrets,
   Store,
-  UnlockedAccount,
   WireAccount,
   WireBundle,
   WirePasskeyUnlock,
@@ -37,183 +27,28 @@ import {
 } from './login-secrets'
 import { useSessionSettled } from './session-check'
 import { OneAtATime } from './one-at-a-time'
+import {
+  readCheckpoint,
+  storeCheckpoints,
+  writeCheckpoint,
+} from './keys/checkpoints'
+import { declineHolding, holdingDeclined } from './keys/holding-choice'
+import { KeyringContext } from './keys/keyring-context'
+import { KeyringError } from './keys/keyring-error'
+import type {
+  Keyring,
+  KeyringStatus,
+  PendingSecret,
+  VaultContents,
+} from './keys/keyring-types'
+import { api } from './keys/keys-api'
+import { unlockMessage } from './keys/unlock-message'
 
 // The account keys in this tab (docs/e2ee-design.md stage 2). They open
 // with the login password (2.5): right after a password login without
 // asking, otherwise (a passkey login on a new device) by asking for it
 // once. They are then kept on this device until sign-out, unless the user
 // chose not to.
-
-export { loadCrypto }
-
-export type KeyringStatus =
-  'signed-out' | 'loading' | 'not-set-up' | 'locked' | 'unlocked' | 'error'
-
-/** The vault contents (A.4): JSON only the owner can read. */
-export type VaultContents = UnlockedAccount['vault']
-
-export interface PendingSecret {
-  /** Shown once (4.8). */
-  recoveryKey: string
-  /** Saves it after the user confirmed keeping the recovery key. */
-  commit: () => Promise<void>
-}
-
-interface Keyring {
-  status: KeyringStatus
-  error?: string
-  /** The signing key fingerprint, in groups for reading out. */
-  fingerprint?: string
-  keyVersion?: string
-  holding: boolean
-  /** The signed-in user the keys belong to. */
-  authUserId?: string
-  /** The public keys and stored ciphertext as the server returned them. */
-  account?: WireAccount
-  /** The vault contents while unlocked. */
-  vault?: VaultContents
-  /**
-   * Changes the vault: reads the newest version from the server, applies
-   * `change` to a copy (return undefined to leave it), and stores it as the
-   * next version. Retried when another tab or device wrote meanwhile, so
-   * `change` must only depend on its argument and what it closes over.
-   */
-  updateVault: (
-    change: (vault: VaultContents) => VaultContents | undefined,
-  ) => Promise<VaultContents>
-  /**
-   * The newest vault contents this tab holds, read at the moment of the
-   * call (unlike `vault`, already the result of an `updateVault` that has
-   * just returned); undefined while locked.
-   */
-  readVault: () => VaultContents | undefined
-  refresh: () => Promise<void>
-  /**
-   * Creates the keys, guarded by the login password: the one this tab
-   * signed in with, or `password`, checked with the server first.
-   */
-  prepareSetup: (password?: string) => Promise<PendingSecret>
-  /** Opens the keys with the login password. */
-  unlock: (password: string) => Promise<void>
-  /** Opens them with the recovery key, then guards them with `password`. */
-  recover: (recoveryKey: string, password: string) => Promise<void>
-  lock: () => void
-  prepareNewRecoveryKey: () => Promise<PendingSecret>
-  setHolding: (hold: boolean) => Promise<void>
-  /**
-   * The encrypted store (docs/e2ee-design.md stage 3) while unlocked: the
-   * audiences and items this user owns or shares in.
-   */
-  store?: Store
-}
-
-const KeyringContext = createContext<Keyring | null>(null)
-
-class KeyringError extends Error {
-  constructor(
-    message: string,
-    readonly status?: number,
-  ) {
-    super(message)
-  }
-}
-
-async function api(path: string, init?: RequestInit) {
-  const response = await fetch(`${apiOrigin}/api/v1/keys${path}`, {
-    credentials: 'include',
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  })
-  if (response.status === 409)
-    throw new KeyringError(
-      '別の画面や端末で状態が変わりました。ページを開き直してください。',
-      409,
-    )
-  if (!response.ok) throw new KeyringError('保存または読み込みに失敗しました。')
-  return response.json() as Promise<unknown>
-}
-
-/**
- * The rollback checkpoint (8.5) is kept outside the `shizuku86:` storage
- * that sign-out clears: forgetting it would let a server serve an older
- * key or vault state to this device after the next sign-in. It holds only
- * version numbers.
- */
-const CHECKPOINT_PREFIX = 'shizuku86-e2ee-checkpoint:'
-
-function readCheckpoint(authUserId: string) {
-  try {
-    const text = window.localStorage.getItem(CHECKPOINT_PREFIX + authUserId)
-    return text
-      ? (JSON.parse(text) as { keyVersion: string; vaultVersion: string })
-      : undefined
-  } catch {
-    return undefined
-  }
-}
-
-/** The store's checkpoints (8.5), kept like the keyring's own. */
-export const storeCheckpoints: E2eeModule.CheckpointStore = {
-  get: (key) => {
-    try {
-      return BigInt(
-        window.localStorage.getItem(STORE_CHECKPOINT_PREFIX + key) ?? '0',
-      )
-    } catch {
-      return 0n
-    }
-  },
-  raise: (key, value) => {
-    try {
-      if (value > storeCheckpoints.get(key))
-        window.localStorage.setItem(
-          STORE_CHECKPOINT_PREFIX + key,
-          value.toString(),
-        )
-    } catch {
-      // Storage blocked: this device simply cannot detect rollbacks.
-    }
-  },
-}
-const STORE_CHECKPOINT_PREFIX = 'shizuku86-e2ee-store:'
-
-function writeCheckpoint(
-  authUserId: string,
-  value: { keyVersion: string; vaultVersion: string },
-) {
-  try {
-    window.localStorage.setItem(
-      CHECKPOINT_PREFIX + authUserId,
-      JSON.stringify(value),
-    )
-  } catch {
-    // Storage blocked: this device simply cannot detect rollbacks.
-  }
-}
-
-/**
- * Set when the user chose not to keep the keys on this device: they then
- * ask for the login password on every visit. Kept across sign-out, like
- * the checkpoint.
- */
-const NO_HOLD_PREFIX = 'shizuku86-e2ee-nohold:'
-
-function holdingDeclined(authUserId: string) {
-  try {
-    return window.localStorage.getItem(NO_HOLD_PREFIX + authUserId) !== null
-  } catch {
-    return false
-  }
-}
-
-function declineHolding(authUserId: string, decline: boolean) {
-  try {
-    if (decline) window.localStorage.setItem(NO_HOLD_PREFIX + authUserId, '1')
-    else window.localStorage.removeItem(NO_HOLD_PREFIX + authUserId)
-  } catch {
-    // Storage blocked: nothing is kept on this device anyway.
-  }
-}
 
 export function KeyringProvider({ children }: { children: React.ReactNode }) {
   const session = authClient.useSession()
@@ -356,7 +191,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
             setError(
               /rolled back/.test(message)
                 ? unlockMessage(cause)
-                : 'サーバーにある鍵の保管庫が壊れているか、書き換えられています。安全のため開けません。',
+                : 'サーバーにある保管庫が壊れているか、書き換えられています。安全のため開けません。',
             )
             return setStatus('error')
           }
@@ -456,7 +291,10 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
    * it if the session has switched meanwhile (another tab signing in).
    */
   const begin = useCallback(() => {
-    if (!authUserId || !account) throw new KeyringError('鍵が見つかりません。')
+    if (!authUserId || !account)
+      throw new KeyringError(
+        'アカウントの情報が見つかりません。ページを開き直してください。',
+      )
     return { user: authUserId, started: generation.current, wire: account }
   }, [authUserId, account])
 
@@ -639,7 +477,10 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         if (!held) throw new KeyringError('先にパスワードを入力してください。')
         const body = (await api('/me')) as { account: WireAccount | null }
         ensureCurrent(op)
-        if (!body.account) throw new KeyringError('鍵が見つかりません。')
+        if (!body.account)
+          throw new KeyringError(
+            'アカウントの情報が見つかりません。ページを開き直してください。',
+          )
         let current
         try {
           current = e2ee.readVault(
@@ -870,23 +711,3 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     <KeyringContext.Provider value={value}>{children}</KeyringContext.Provider>
   )
 }
-
-function unlockMessage(cause: unknown, what = 'パスワード') {
-  const message = cause instanceof Error ? cause.message : ''
-  if (/decryption failed/.test(message)) return `${what}が違います。`
-  if (/rolled back/.test(message))
-    return 'サーバーが以前より古い状態を返しました。安全のため開けません。'
-  if (/certificate|public keys/.test(message))
-    return '証明が正しくありません。安全のため開けません。'
-  if (/out of range|recovery key/.test(message))
-    return `${what}の形式が正しくありません。`
-  return '開けませんでした。'
-}
-
-export function useKeyring() {
-  const keyring = useContext(KeyringContext)
-  if (!keyring) throw new Error('KeyringProvider is required')
-  return keyring
-}
-
-export { KeyringError }

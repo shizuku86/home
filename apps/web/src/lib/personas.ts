@@ -2,7 +2,7 @@ import type { Store } from '@shizuku86/e2ee'
 
 import { apiOrigin } from './auth-client'
 import { loadCrypto } from './crypto'
-import { storeCheckpoints } from './keyring'
+import { storeCheckpoints } from './keys/checkpoints'
 
 // Personas (顔, docs/accounts-design.md A2) in the browser: a persona after
 // the first gets keys of its own, kept in the user's vault before the

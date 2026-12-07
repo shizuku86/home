@@ -9,7 +9,7 @@ import { Button } from '#/components/ui/button'
 import { Dialog } from '#/components/ui/dialog'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import { useSealedLibrary } from '#/lib/sealed-library'
-import { useKeyring } from '#/lib/keyring'
+import { useKeyring } from '#/lib/keys/keyring-context'
 import {
   changeHandle,
   createPersona,

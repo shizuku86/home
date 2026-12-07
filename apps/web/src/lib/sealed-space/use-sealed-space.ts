@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Store } from '@shizuku86/e2ee'
 
 import { apiOrigin, authClient } from '../auth-client'
-import { useKeyring } from '../keyring'
+import { useKeyring } from '#/lib/keys/keyring-context'
 import { openSpace } from './open-space'
 import type { SpaceName, SpaceVault } from './open-space'
 import type { SpaceRoute } from './space-route'

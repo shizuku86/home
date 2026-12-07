@@ -19,7 +19,7 @@ import {
 } from '#/lib/follows'
 import type { SharedSleep } from '#/lib/shared-sleep'
 import type { ShelfBook } from '#/lib/follows'
-import { useKeyring } from '#/lib/keyring'
+import { useKeyring } from '#/lib/keys/keyring-context'
 import { useActingAccount } from '#/lib/acting-account'
 import type { Store } from '@shizuku86/e2ee'
 import {

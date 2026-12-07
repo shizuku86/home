@@ -3,8 +3,8 @@ import type { FormEvent } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import { useKeyring } from '#/lib/keyring'
-import type { PendingSecret } from '#/lib/keyring'
+import { useKeyring } from '#/lib/keys/keyring-context'
+import type { PendingSecret } from '#/lib/keys/keyring-types'
 import { loginFor } from '#/lib/login-secrets'
 
 // The forms behind the encryption (docs/e2ee-design.md stage 2). The user

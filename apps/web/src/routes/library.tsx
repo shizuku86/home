@@ -51,7 +51,7 @@ import { TagInput } from '#/components/tag-input'
 import { Button } from '#/components/ui/button'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import { authClient } from '#/lib/auth-client'
-import { BookList } from '#/components/book-list'
+import { BookList } from '#/components/book-list/book-list'
 import { readStored, writeStored } from '#/lib/stored'
 import { bookSuggestions, parseBookListView } from '#/lib/book-list'
 import {

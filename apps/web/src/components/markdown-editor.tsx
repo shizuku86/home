@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+
+import { LinkDialog } from '#/components/link-dialog'
 import { EditorContent, useEditor } from '@tiptap/react'
 import type { Editor } from '@tiptap/react'
 import { BubbleMenu } from '@tiptap/react/menus'
@@ -180,6 +182,8 @@ export default function MarkdownEditor({
   const frame = useRef<HTMLDivElement>(null)
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [active, setActive] = useState(0)
+  /** Asking for a link's address. */
+  const [linking, setLinking] = useState(false)
   // Read by the editor's key handler, which is set up once.
   const menuRef = useRef(menu)
   menuRef.current = menu
@@ -335,14 +339,7 @@ export default function MarkdownEditor({
   }
 
   function addLink() {
-    if (!editor) return
-    const url = window.prompt('リンク先のURL（https://…）')?.trim()
-    if (!url) return
-    if (!/^https?:\/\//i.test(url)) {
-      window.alert('http:// か https:// で始まるURLを入れてください。')
-      return
-    }
-    editor.chain().focus().setLink({ href: url }).run()
+    if (editor) setLinking(true)
   }
 
   const found = menu ? findCommands(menu.query) : []
@@ -469,6 +466,17 @@ export default function MarkdownEditor({
           )}
         </div>
       )}
+      <LinkDialog
+        open={linking}
+        onClose={() => {
+          setLinking(false)
+          editor?.commands.focus()
+        }}
+        onLink={(href) => {
+          setLinking(false)
+          editor?.chain().focus().setLink({ href }).run()
+        }}
+      />
     </div>
   )
 }

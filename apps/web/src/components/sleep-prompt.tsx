@@ -3,7 +3,8 @@ import { useState } from 'react'
 
 import { SleepButtons } from '#/components/sleep-buttons'
 import { Button } from '#/components/ui/button'
-import { lockedNight, needsRecord, useSleepToday } from '#/lib/sleep'
+import { useSleepToday } from '#/lib/sleep/sleep-today'
+import { lockedNight, needsRecord } from '#/lib/sleep/today-checks'
 
 const clock = (value: Date) =>
   value.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })

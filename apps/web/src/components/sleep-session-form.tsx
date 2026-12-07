@@ -2,8 +2,8 @@ import { useId, useState } from 'react'
 
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import { dateValue, joinDateTime, timeValue } from '#/lib/sleep'
-import type { SleepInput, SleepRecord } from '#/lib/sleep'
+import { dateValue, joinDateTime, timeValue } from '#/lib/sleep/moment-input'
+import type { SleepInput, SleepRecord } from '#/lib/sleep/sleep-types'
 
 const hour = 3_600_000
 const minute = 60_000

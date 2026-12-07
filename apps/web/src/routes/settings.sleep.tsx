@@ -10,8 +10,10 @@ import { useKeyring } from '#/lib/keys/keyring-context'
 import { useActingAccount } from '#/lib/acting-account'
 import { KeyUnlock } from '#/components/key-forms'
 import { SpaceGate } from '#/components/space-gate'
-import { loadSleepSettings, saveSleepSettings, sleepRoute } from '#/lib/sleep'
-import type { SleepSettings } from '#/lib/sleep'
+import { sleepRoute } from '#/lib/sleep/sleep-route'
+import { loadSleepSettings } from '#/lib/sleep/sleep-settings'
+import { saveSleepSettings } from '#/lib/sleep/sleep-today'
+import type { SleepSettings } from '#/lib/sleep/sleep-types'
 
 export const Route = createFileRoute('/settings/sleep')({
   component: SleepSettingsPage,

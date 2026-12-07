@@ -74,14 +74,17 @@ export function Dialog({
       }}
       // Esc asks the parent like 閉じる does, which may keep the window
       // open (while deleting, for one); it only closes once `open` is false.
+      // A window opened inside this one (a confirmation) sends its events
+      // up through React too: only this window's own are heard.
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         onClose()
       }}
       // Browsers may still close on a repeated Esc. Ask the parent, and
       // show the window again if it is to stay open.
-      onClose={() => {
-        if (!openRef.current) return
+      onClose={(event) => {
+        if (event.target !== event.currentTarget || !openRef.current) return
         onClose()
         setTimeout(() => {
           const dialog = ref.current

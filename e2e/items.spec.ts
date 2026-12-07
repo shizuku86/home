@@ -44,8 +44,11 @@ test('items can be created, edited, acknowledged and deleted from the web', asyn
     page.getByRole('button', { name: '通知を確認済みにする' }),
   ).toHaveCount(0)
 
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: '削除', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: 'この品目を削除しますか？' })
+    .getByRole('button', { name: '削除する' })
+    .click()
   await expect(page.getByText('該当する品目はありません。')).toBeVisible()
   await page.reload()
   await expect(page.getByText('該当する品目はありません。')).toBeVisible()

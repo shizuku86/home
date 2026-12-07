@@ -39,6 +39,12 @@ export class Sleep {
     return added.json as { id: string }
   }
 
+  /** Changes a record, as another tab would. */
+  async edit(id: string, changes: Record<string, unknown>) {
+    const edited = await this.records.request('PATCH', `/${id}`, changes)
+    if (edited.status !== 200) throw new Error(`sleep: ${edited.status}`)
+  }
+
   /** The records, newest first. */
   async list() {
     return (await this.records.request('GET', '')).json as {

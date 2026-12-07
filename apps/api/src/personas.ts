@@ -1,9 +1,10 @@
-import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import { createRoute, z } from '@hono/zod-openapi'
+import { errorResponse, json, okResponse } from './http/openapi-responses'
+import { createApiApp } from './http/api-app'
 
-import { createAuth } from './auth'
 import type { ApiBindings } from './bindings'
 import { base64url, decimal } from './keys'
-import { trustedOrigins } from './origins'
+import { isWrite, signedInUser } from './http/signed-in-user'
 import { cleanText, iconUrl, maxNameLength } from './profiles'
 
 // Personas (顔, docs/accounts-design.md 3章): a user has one or more, and
@@ -19,19 +20,13 @@ export const maxPersonas = 5
 /** Handles: lowercase ASCII letters, digits and `_`, 3 to 20 long (8章). */
 export const handlePattern = /^[a-z0-9_]{3,20}$/
 
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { 'application/json': { schema } },
-  description,
-})
-const error = z.object({ error: z.string() })
 const errors = {
-  400: json(error, 'Invalid request'),
-  401: json(error, 'Unauthorized'),
-  403: json(error, 'Forbidden'),
-  404: json(error, 'Not found'),
-  409: json(error, 'Conflict'),
+  400: errorResponse('Invalid request'),
+  401: errorResponse('Unauthorized'),
+  403: errorResponse('Forbidden'),
+  404: errorResponse('Not found'),
+  409: errorResponse('Conflict'),
 }
-const ok = json(z.object({ ok: z.literal(true) }), 'Done')
 const uuid = z
   .string()
   .regex(
@@ -39,48 +34,15 @@ const uuid = z
   )
 const handle = z.string().regex(handlePattern)
 
-/**
- * The persona a request acts as: the `X-Persona` header, when it names one
- * of the signed-in user's personas; the first persona (the user's own ID)
- * without it. Undefined when it names a persona that is not theirs.
- */
-export async function actingPersona(
-  db: D1Database,
-  userId: string,
-  header: string | undefined,
-) {
-  if (!header || header === userId) return userId
-  const row = await db
-    .prepare(`SELECT id FROM persona WHERE id = ? AND user_id = ?`)
-    .bind(header, userId)
-    .first<{ id: string }>()
-  return row?.id
-}
-
 type Env = { Bindings: ApiBindings; Variables: { personasUserId: string } }
 
-export const personasApp = new OpenAPIHono<Env>({
-  defaultHook: (result, c) => {
-    if (!result.success) return c.json({ error: 'Invalid request' }, 400)
-  },
-})
+export const personasApp = createApiApp<Env>()
 
 personasApp.use('*', async (c, next) => {
-  const session = await createAuth(c.env).api.getSession({
-    headers: c.req.raw.headers,
-  })
-  if (!session) return c.json({ error: 'Unauthorized' }, 401)
-  if (c.req.method !== 'GET') {
-    // As in profiles.ts: only the web app, for the user it prepared it for.
-    const origin = c.req.header('Origin')
-    if (!origin || !trustedOrigins(c.env).includes(origin))
-      return c.json({ error: 'Untrusted origin' }, 403)
-    const expected = c.req.header('X-Expected-User')
-    if (!expected) return c.json({ error: 'Invalid request' }, 400)
-    if (expected !== session.user.id)
-      return c.json({ error: 'The signed-in user changed' }, 409)
-  }
-  c.set('personasUserId', session.user.id)
+  // Only the web app changes personas, for the user it prepared it for.
+  const user = await signedInUser(c, { write: isWrite(c), webAppOnly: true })
+  if (user instanceof Response) return user
+  c.set('personasUserId', user.id)
   c.header('Cache-Control', 'no-store')
   return next()
 })
@@ -173,7 +135,7 @@ personasApp.openapi(
         },
       },
     },
-    responses: { 201: ok, ...errors },
+    responses: { 201: okResponse, ...errors },
   }),
   async (c) => {
     const me = c.get('personasUserId')
@@ -238,7 +200,7 @@ personasApp.openapi(
         },
       },
     },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const me = c.get('personasUserId')
@@ -281,7 +243,7 @@ personasApp.openapi(
         },
       },
     },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const me = c.get('personasUserId')
@@ -318,7 +280,7 @@ personasApp.openapi(
     method: 'delete',
     path: '/{id}',
     request: { params: z.object({ id: z.string().min(1).max(64) }) },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const me = c.get('personasUserId')

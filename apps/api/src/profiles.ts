@@ -1,9 +1,8 @@
 import { Hono } from 'hono'
 
-import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
-import { trustedOrigins } from './origins'
-import { actingPersona } from './personas'
+import { actingPersonaOf } from './http/acting-persona'
+import { isWrite, signedInUser } from './http/signed-in-user'
 import { apiOrigin } from './api-origin'
 import { sniffPhotoType } from './photo-type'
 import type { ApiBindings } from './bindings'
@@ -29,28 +28,12 @@ type Env = {
 export const profilesApp = new Hono<Env>()
 
 profilesApp.use('*', async (c, next) => {
-  const session = await createAuth(c.env).api.getSession({
-    headers: c.req.raw.headers,
-  })
-  if (!session) return c.json({ error: 'Unauthorized' }, 401)
-  if (c.req.method !== 'GET') {
-    // Only the web app changes a profile (a request without an Origin was
-    // not sent by a browser page), and for the user it was prepared for.
-    const origin = c.req.header('Origin')
-    if (!origin || !trustedOrigins(c.env).includes(origin))
-      return c.json({ error: 'Untrusted origin' }, 403)
-    const expected = c.req.header('X-Expected-User')
-    if (!expected) return c.json({ error: 'Invalid request' }, 400)
-    if (expected !== session.user.id)
-      return c.json({ error: 'The signed-in user changed' }, 409)
-  }
-  const persona = await actingPersona(
-    c.env.DB,
-    session.user.id,
-    c.req.header('X-Persona'),
-  )
-  if (!persona) return c.json({ error: 'Not your persona' }, 403)
-  c.set('profileUserId', session.user.id)
+  // Only the web app changes a profile, for the user it prepared it for.
+  const user = await signedInUser(c, { write: isWrite(c), webAppOnly: true })
+  if (user instanceof Response) return user
+  const persona = await actingPersonaOf(c, user.id)
+  if (persona instanceof Response) return persona
+  c.set('profileUserId', user.id)
   c.set('profilePersonaId', persona)
   return next()
 })

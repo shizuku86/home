@@ -1,10 +1,12 @@
-import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import { createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
+import { errorResponse, json, okResponse } from './http/openapi-responses'
+import { createApiApp } from './http/api-app'
 
-import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
 import { currentKey } from './keys'
-import { actingPersona } from './personas'
+import { actingPersonaOf } from './http/acting-persona'
+import { isWrite, signedInUser } from './http/signed-in-user'
 import { iconUrl } from './profiles'
 
 // Follows (docs/e2ee-design.md 4.9). Someone asks to follow; the person
@@ -18,18 +20,12 @@ import { iconUrl } from './profiles'
 export const ASKED = 1
 export const ACCEPTED = 2
 
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { 'application/json': { schema } },
-  description,
-})
-const error = z.object({ error: z.string() })
 const errors = {
-  400: json(error, 'Invalid request'),
-  401: json(error, 'Unauthorized'),
-  404: json(error, 'Not found'),
-  409: json(error, 'The signed-in user changed'),
+  400: errorResponse('Invalid request'),
+  401: errorResponse('Unauthorized'),
+  404: errorResponse('Not found'),
+  409: errorResponse('The signed-in user changed'),
 }
-const ok = json(z.object({ ok: z.literal(true) }), 'Done')
 const userId = z.string().min(1).max(64)
 const relation = z.enum(['none', 'asked', 'accepted'])
 
@@ -42,31 +38,14 @@ type Env = {
   Variables: { followUserId: string; followOwnerId: string }
 }
 
-export const followsApp = new OpenAPIHono<Env>({
-  defaultHook: (result, c) => {
-    if (!result.success) return c.json({ error: 'Invalid request' }, 400)
-  },
-})
+export const followsApp = createApiApp<Env>()
 followsApp.use('*', async (c, next) => {
-  const session = await createAuth(c.env).api.getSession({
-    headers: c.req.raw.headers,
-  })
-  if (!session) return c.json({ error: 'Unauthorized' }, 401)
-  // As in keys.ts: a write names the user it was prepared for.
-  if (c.req.method !== 'GET') {
-    const expected = c.req.header('X-Expected-User')
-    if (!expected) return c.json({ error: 'Invalid request' }, 400)
-    if (expected !== session.user.id)
-      return c.json({ error: 'The signed-in user changed' }, 409)
-  }
-  const persona = await actingPersona(
-    c.env.DB,
-    session.user.id,
-    c.req.header('X-Persona'),
-  )
-  if (!persona) return c.json({ error: 'Not your persona' }, 403)
+  const user = await signedInUser(c, { write: isWrite(c) })
+  if (user instanceof Response) return user
+  const persona = await actingPersonaOf(c, user.id)
+  if (persona instanceof Response) return persona
   c.set('followUserId', persona)
-  c.set('followOwnerId', session.user.id)
+  c.set('followOwnerId', user.id)
   c.header('Cache-Control', 'no-store')
   return next()
 })
@@ -188,7 +167,7 @@ followsApp.openapi(
     method: 'put',
     path: '/following/{id}',
     request: { params: z.object({ id: userId }) },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const me = c.get('followUserId')
@@ -216,7 +195,7 @@ followsApp.openapi(
     method: 'delete',
     path: '/following/{id}',
     request: { params: z.object({ id: userId }) },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const me = c.get('followUserId')
@@ -236,7 +215,7 @@ followsApp.openapi(
     method: 'put',
     path: '/followers/{id}',
     request: { params: z.object({ id: userId }) },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const me = c.get('followUserId')
@@ -263,7 +242,7 @@ followsApp.openapi(
     method: 'delete',
     path: '/followers/{id}',
     request: { params: z.object({ id: userId }) },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const me = c.get('followUserId')

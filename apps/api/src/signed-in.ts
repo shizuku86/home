@@ -1,6 +1,6 @@
 import type { Context, Next } from 'hono'
 
-import { createAuth } from './auth'
+import { signedInUser } from './http/signed-in-user'
 import type { ApiBindings } from './bindings'
 
 /** The environment of routes that need a signed-in user. */
@@ -14,11 +14,9 @@ export type SignedInEnv = {
  * answers are never kept by a cache.
  */
 export async function signedIn(c: Context<SignedInEnv>, next: Next) {
-  const session = await createAuth(c.env).api.getSession({
-    headers: c.req.raw.headers,
-  })
-  if (!session) return c.json({ error: 'Unauthorized' }, 401)
-  c.set('userId', session.user.id)
+  const user = await signedInUser(c, { write: false })
+  if (user instanceof Response) return user
+  c.set('userId', user.id)
   c.header('Cache-Control', 'no-store')
   await next()
 }

@@ -1,6 +1,8 @@
-import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import { createRoute, z } from '@hono/zod-openapi'
+import { errorResponse, json } from './http/openapi-responses'
+import { createApiApp } from './http/api-app'
 
-import { createAuth } from './auth'
+import { isWrite, signedInUser } from './http/signed-in-user'
 import type { AuthBindings } from './auth'
 
 // Account keys for end-to-end encryption (docs/e2ee-design.md stage 2).
@@ -84,15 +86,10 @@ const storedAccountSchema = accountSchema.extend({
   bundles: z.array(bundleFields.extend({ revision: decimal })),
 })
 
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { 'application/json': { schema } },
-  description,
-})
-const error = z.object({ error: z.string() })
 const errors = {
-  400: json(error, 'Invalid request'),
-  401: json(error, 'Unauthorized'),
-  409: json(error, 'The stored state changed or already exists'),
+  400: errorResponse('Invalid request'),
+  401: errorResponse('Unauthorized'),
+  409: errorResponse('The stored state changed or already exists'),
 }
 
 type UserKeyRow = {
@@ -114,29 +111,16 @@ type BundleRow = {
 }
 type VaultRow = { version: number; nonce: string; ciphertext: string }
 
-export const keysApp = new OpenAPIHono<{
+export const keysApp = createApiApp<{
   Bindings: AuthBindings
   Variables: { keysUserId: string }
-}>({
-  defaultHook: (result, c) => {
-    if (!result.success) return c.json({ error: 'Invalid request' }, 400)
-  },
-})
+}>()
 keysApp.use('*', async (c, next) => {
-  const session = await createAuth(c.env).api.getSession({
-    headers: c.req.raw.headers,
-  })
-  if (!session) return c.json({ error: 'Unauthorized' }, 401)
-  // Every write names the user the browser prepared it for. If the session
-  // switched to someone else in between (another tab), the write would put
-  // one user's keys on another account: refuse it.
-  if (c.req.method !== 'GET') {
-    const expected = c.req.header('X-Expected-User')
-    if (!expected) return c.json({ error: 'Invalid request' }, 400)
-    if (expected !== session.user.id)
-      return c.json({ error: 'The signed-in user changed' }, 409)
-  }
-  c.set('keysUserId', session.user.id)
+  // A write names the user it was prepared for: one user's keys never land
+  // on another account.
+  const user = await signedInUser(c, { write: isWrite(c) })
+  if (user instanceof Response) return user
+  c.set('keysUserId', user.id)
   // Key material is never cached by the browser or a proxy.
   c.header('Cache-Control', 'no-store')
   return next()
@@ -419,7 +403,7 @@ keysApp.openapi(
     request: { params: z.object({ credentialId }) },
     responses: {
       200: json(passkeyUnlockSchema, 'The keys wrapped by this passkey'),
-      404: json(error, 'Not wrapped by this passkey (yet)'),
+      404: errorResponse('Not wrapped by this passkey (yet)'),
       ...errors,
     },
   }),
@@ -461,7 +445,7 @@ keysApp.openapi(
     },
     responses: {
       200: json(z.object({ ok: z.literal(true) }), 'Stored'),
-      404: json(error, 'Not one of this user’s passkeys'),
+      404: errorResponse('Not one of this user’s passkeys'),
       ...errors,
     },
   }),

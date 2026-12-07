@@ -1,8 +1,10 @@
 import type { Store, WirePublicKey } from '@shizuku86/e2ee'
 import { apiOrigin } from './auth-client'
 import type { BookView } from './books/book-view'
-import { createShelfCache, readShelves, syncShelfWith } from './shelf'
-import type { Person } from './shelf'
+import type { Person } from './shelf/person'
+import { readShelves } from './shelf/read-shelves'
+import { createShelfCache } from './shelf/shelf-cache'
+import { syncShelfWith } from './shelf/sync-shelf'
 
 // Follows and shelves (docs/e2ee-design.md 4.9). Following asks; the
 // person followed accepts. Accepted followers can read the followee's
@@ -10,8 +12,12 @@ import type { Person } from './shelf'
 // encrypted in the followee's followers audience. Reading notes, prices,
 // places and notes stay in the private library.
 
-export type { Person, Relation, ShelfBook } from './shelf'
-export { readShelf, readSleep, shelfBooks, shelfOf } from './shelf'
+export type { Person, Relation } from './shelf/person'
+export type { ShelfBook } from './shelf/shelf-book'
+export { readShelf } from './shelf/read-shelves'
+export { readSleep } from './shelf/read-sleep'
+export { shelfBooks } from './shelf/shelf-books'
+export { shelfOf } from './shelf/shelf-of'
 
 export class FollowError extends Error {
   constructor(

@@ -16,8 +16,8 @@ import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import { loadSleepSettings } from '#/lib/sleep/sleep-settings'
 import { parseBookListView, sharedView } from '#/lib/book-list/book-list-view'
 import type { BookListView } from '#/lib/book-list/book-list-view'
-import { shelfBooks } from '#/lib/shelf'
-import type { ShelfBook } from '#/lib/shelf'
+import { shelfBooks } from '#/lib/shelf/shelf-books'
+import type { ShelfBook } from '#/lib/shelf/shelf-book'
 import {
   bookGenres,
   readingStatuses,

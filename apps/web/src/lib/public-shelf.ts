@@ -1,6 +1,6 @@
 import type { LibraryReadAt } from './personas'
 import type { BookView } from './books/book-view'
-import { shelfOf } from './shelf'
+import { shelfOf } from './shelf/shelf-of'
 
 // Public accounts (docs/accounts-design.md 4, A3): each public persona's
 // shelf is copied in plain text for anyone to read, made here from the

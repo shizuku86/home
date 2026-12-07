@@ -1,0 +1,151 @@
+import {
+  bookGenreLabels,
+  readingStatusLabels,
+} from '../../../../shared/book-classification'
+import type {
+  BookGenre,
+  ReadingStatus,
+} from '../../../../shared/book-classification'
+import { emptyPrice, formatPrice, priceValue } from '#/components/price-input'
+import type { PriceDraft } from '#/components/price-input'
+import { languages, textFields } from './bulk-fields'
+import type { Field, Language, TextField } from './bulk-fields'
+
+/** What the chosen settings become, as typed so far. */
+export interface Draft {
+  text: Record<TextField, string>
+  status: ReadingStatus
+  price: PriceDraft
+  approve: boolean
+  visible: boolean
+  genres: BookGenre[]
+  language: Language
+}
+
+export const emptyDraft: Draft = {
+  text: {
+    locationName: '',
+    temporaryLocation: '',
+    seriesName: '',
+    publisher: '',
+    label: '',
+    addTags: '',
+    removeTags: '',
+  },
+  status: 'finished',
+  price: emptyPrice,
+  approve: true,
+  visible: true,
+  genres: [],
+  language: 'ja',
+}
+
+/** `漫画, 少年` or `漫画、少年`: several tags at once. */
+export function tagList(text: string) {
+  return [
+    ...new Set(
+      text
+        .split(/[,、，]/)
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    ),
+  ]
+}
+
+/** What one field becomes, in words: `読書状態：読了`. */
+export function summary(field: Field, draft: Draft) {
+  const text = textFields.has(field)
+    ? draft.text[field as TextField].trim()
+    : ''
+  switch (field) {
+    case 'readingStatus':
+      return readingStatusLabels[draft.status]
+    case 'visibility':
+      return draft.visible ? '公開' : '非公開'
+    case 'coverApproved':
+      return draft.approve ? '良い書影' : '要確認'
+    case 'purchasePrice': {
+      const value = priceValue(draft.price)
+      return value == null ? '未入力' : formatPrice(value)
+    }
+    case 'genres':
+      return (
+        draft.genres.map((genre) => bookGenreLabels[genre]).join('・') || 'なし'
+      )
+    case 'language':
+      return languages[draft.language]
+    case 'addTags':
+      return `${tagList(text)
+        .map((tag) => `「${tag}」`)
+        .join('')}を追加`
+    case 'removeTags':
+      return `${tagList(text)
+        .map((tag) => `「${tag}」`)
+        .join('')}を外す`
+    case 'temporaryLocation':
+      return text ? `「${text}」` : '元の場所に戻す'
+    default:
+      return text ? `「${text}」` : '空'
+  }
+}
+
+/** The request's `changes` for the chosen fields. */
+export function changesOf(chosen: Field[], draft: Draft) {
+  const changes: Record<string, unknown> = {}
+  for (const field of chosen) {
+    switch (field) {
+      case 'readingStatus':
+        changes.readingStatus = draft.status
+        break
+      case 'visibility':
+        changes.visibility = draft.visible ? 'public' : 'private'
+        break
+      case 'coverApproved':
+        changes.coverApproved = draft.approve
+        break
+      case 'purchasePrice':
+        changes.purchasePrice = priceValue(draft.price)
+        break
+      case 'genres':
+        changes.genres = draft.genres
+        break
+      case 'language':
+        changes.language = draft.language
+        break
+      case 'addTags':
+      case 'removeTags':
+        changes[field] = tagList(draft.text[field])
+        break
+      default:
+        changes[field] = draft.text[field].trim() || null
+    }
+  }
+  return changes
+}
+
+/**
+ * The chosen fields the draft would empty on every book: easy to do by
+ * mistake, so asked about first. A tag change or 元の場所に戻す empties
+ * nothing.
+ */
+export function emptiedFields(chosen: Field[], draft: Draft) {
+  return chosen.filter((field) =>
+    field === 'purchasePrice'
+      ? priceValue(draft.price) === null
+      : field === 'genres'
+        ? draft.genres.length === 0
+        : textFields.has(field) &&
+          field !== 'temporaryLocation' &&
+          field !== 'addTags' &&
+          field !== 'removeTags' &&
+          !draft.text[field as TextField].trim(),
+  )
+}
+
+/** A tag field chosen without any tag typed: nothing to apply yet. */
+export const missingTags = (chosen: Field[], draft: Draft) =>
+  chosen.some(
+    (field) =>
+      (field === 'addTags' || field === 'removeTags') &&
+      tagList(draft.text[field]).length === 0,
+  )

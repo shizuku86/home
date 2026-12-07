@@ -1,3 +1,4 @@
+import { isoOf } from '../sealed-records/record-times'
 import { canRate } from '../../../../shared/book-classification'
 import type {
   BookGenre,
@@ -64,8 +65,6 @@ export interface BookView {
 
 /** `id` is the series name: series exist only as names in the books. */
 export const seriesIdOf = (name: string | null) => name
-
-const isoOf = (ms: number) => new Date(ms).toISOString()
 
 export function viewOf(id: string, book: StoredBook): BookView {
   return {

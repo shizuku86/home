@@ -5,6 +5,8 @@
 // API the pages were written against (docs/sleep.md); they are answered
 // here.
 
+import { recordPage } from './sealed-records/record-page'
+import { isoOf, nextUpdated } from './sealed-records/record-times'
 import { SealedEntries } from './sealed-records/sealed-entries'
 import type { SealedChange, SealedPlan } from './sealed-records/sealed-entries'
 import {
@@ -46,8 +48,6 @@ export class SleepTampered extends Error {}
 
 /** The longest a night is taken to last (as the API). */
 const day = 24 * 3_600_000
-
-const isoOf = (ms: number) => new Date(ms).toISOString()
 
 export function viewOf(id: string, record: StoredSleep): SleepView {
   return {
@@ -171,25 +171,13 @@ export function createSealedSleep(deps: SealedSleepDeps) {
     })
   }
 
-  /** Later than before, so a change in the same millisecond still counts. */
-  const nextUpdated = (previous: number) => Math.max(now(), previous + 1)
-
   function list(query: URLSearchParams) {
-    const limit = Number(query.get('limit') ?? 50)
-    const offset = Number(query.get('offset') ?? 0)
-    if (
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 100 ||
-      !Number.isInteger(offset) ||
-      offset < 0 ||
-      offset > 1_000_000
-    )
-      return invalid()
+    const page = recordPage(query)
+    if (!page) return invalid()
     return answer(
       200,
       sorted()
-        .slice(offset, offset + limit)
+        .slice(page.offset, page.offset + page.limit)
         .map(([id, e]) => viewOf(id, e.record)),
     )
   }
@@ -249,7 +237,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
         const record: StoredSleep = {
           ...entry.record,
           wokeAt,
-          updatedAt: nextUpdated(entry.record.updatedAt),
+          updatedAt: nextUpdated(now(), entry.record.updatedAt),
         }
         return {
           changes: [write(nightId, entry.version, record)],
@@ -326,7 +314,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
       const record: StoredSleep = {
         ...n,
         wokeAt: w.wokeAt,
-        updatedAt: nextUpdated(n.updatedAt),
+        updatedAt: nextUpdated(now(), n.updatedAt),
       }
       return {
         changes: [
@@ -368,7 +356,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
         ...entry.record,
         sleptAt,
         wokeAt,
-        updatedAt: nextUpdated(entry.record.updatedAt),
+        updatedAt: nextUpdated(now(), entry.record.updatedAt),
       }
       return {
         changes: [write(id, entry.version, record)],

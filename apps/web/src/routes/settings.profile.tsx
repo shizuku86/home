@@ -7,6 +7,8 @@ import { Avatar } from '#/components/avatar'
 import { BackLink } from '#/components/back-link'
 import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
+import { StatusMessage } from '#/components/status-message'
+import type { Notice } from '#/components/status-message'
 import { authClient } from '#/lib/auth-client'
 import { squareIcon } from '#/lib/photo'
 import {
@@ -64,7 +66,7 @@ function Form({ user, persona }: { user: string; persona?: string }) {
   const [name, setName] = useState('')
   const [bio, setBio] = useState('')
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<{ error?: boolean; text: string }>()
+  const [message, setMessage] = useState<Notice>()
   const file = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -227,14 +229,7 @@ function Form({ user, persona }: { user: string; persona?: string }) {
           </Button>
         </div>
       </form>
-      {message && (
-        <p
-          className={`text-sm ${message.error ? 'text-destructive' : 'text-muted-foreground'}`}
-          role={message.error ? 'alert' : 'status'}
-        >
-          {message.text}
-        </p>
-      )}
+      <StatusMessage message={message} />
     </div>
   )
 }

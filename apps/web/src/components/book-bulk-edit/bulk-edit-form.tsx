@@ -2,6 +2,8 @@ import { useId, useMemo, useState } from 'react'
 
 import { ConfirmDialog } from '#/components/confirm-dialog'
 import { Button } from '#/components/ui/button'
+import { StatusMessage } from '#/components/status-message'
+import type { Notice } from '#/components/status-message'
 import type { ListedBook } from '#/lib/library-cache'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
@@ -29,7 +31,7 @@ export function BulkEditForm({
   const [chosen, setChosen] = useState<ReadonlySet<Field>>(new Set())
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState<{ error?: boolean; text: string }>()
+  const [message, setMessage] = useState<Notice>()
   /** The fields that would be emptied, asked about before applying. */
   const [emptying, setEmptying] = useState<Field[]>([])
   const listId = useId()
@@ -133,14 +135,7 @@ export function BulkEditForm({
           </fieldset>
         ))}
       </div>
-      {message && (
-        <p
-          className={`text-sm ${message.error ? 'text-destructive' : 'text-muted-foreground'}`}
-          role={message.error ? 'alert' : 'status'}
-        >
-          {message.text}
-        </p>
-      )}
+      <StatusMessage message={message} />
       <div className="flex justify-end">
         <Button
           disabled={saving || count === 0 || !picked.length || untagged}

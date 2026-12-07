@@ -1,0 +1,34 @@
+import type { SleepSettingsValue } from '../sealed-sleep-settings'
+
+// Sleep records, the one-press おはよう／おやすみ, and the sleep day that
+// starts at a chosen hour (05:00 by default) instead of midnight.
+
+export interface SleepInput {
+  sleptAt: string | null
+  wokeAt: string | null
+}
+export interface SleepRecord extends SleepInput {
+  id: string
+  /** Sent back with a change, so one made elsewhere is not overwritten. */
+  updatedAt?: string
+}
+export type SleepSettings = SleepSettingsValue
+
+/** The sleep records and their settings, open in this tab. */
+export interface SleepEngine {
+  request: (
+    method: string,
+    path: string,
+    body?: unknown,
+  ) => Promise<{ status: number; json?: unknown }>
+  /** GET and PUT `/settings`, kept encrypted too. */
+  settings: (
+    method: string,
+    body?: unknown,
+  ) => Promise<{ status: number; json?: unknown }>
+}
+
+/** What one press did, so it can be taken back. */
+export type Pressed =
+  | { kind: 'created'; record: SleepRecord }
+  | { kind: 'completed'; record: SleepRecord }

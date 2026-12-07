@@ -9,10 +9,10 @@ import type { StoredBook } from './stored-book'
 // them, and what a new book would repeat.
 
 const byUpdated = (a: [string, Entry], b: [string, Entry]) =>
-  b[1].book.updatedAt - a[1].book.updatedAt || (a[0] < b[0] ? -1 : 1)
+  b[1].value.updatedAt - a[1].value.updatedAt || (a[0] < b[0] ? -1 : 1)
 
 export function listBooks(live: [string, Entry][]) {
-  return [...live].sort(byUpdated).map(([id, entry]) => viewOf(id, entry.book))
+  return [...live].sort(byUpdated).map(([id, entry]) => viewOf(id, entry.value))
 }
 
 /** Names used in the books, most recently updated book first. */
@@ -21,7 +21,7 @@ export function namesBy(
   pick: (book: StoredBook) => (string | null)[],
 ) {
   const latest = new Map<string, number>()
-  for (const [, { book }] of live)
+  for (const [, { value: book }] of live)
     for (const name of pick(book))
       if (name && (latest.get(name) ?? -1) < book.updatedAt)
         latest.set(name, book.updatedAt)
@@ -45,7 +45,7 @@ export function seriesAuthors(
       ? parseInt(book.volumeNumber as string, 10)
       : null
   const latest = live
-    .map(([, e]) => e.book)
+    .map(([, e]) => e.value)
     .filter((b) => b.seriesName === name && b.authors.length > 0)
     .sort(
       (a, b) =>
@@ -64,7 +64,7 @@ export function seriesRatingTenths(
   exclude = '',
 ) {
   const counts = new Map<number, { count: number; latest: number }>()
-  for (const [id, { book }] of live) {
+  for (const [id, { value: book }] of live) {
     if (
       id === exclude ||
       book.seriesName !== seriesName ||
@@ -90,7 +90,7 @@ export function duplicateIsbn(
   isbn13: string,
   except?: string,
 ) {
-  return live.some(([id, e]) => id !== except && e.book.isbn13 === isbn13)
+  return live.some(([id, e]) => id !== except && e.value.isbn13 === isbn13)
 }
 
 // One record per issue, read from a barcode or typed in.
@@ -102,7 +102,7 @@ export function duplicateIssue(
   return live.some(
     ([id, e]) =>
       id !== except &&
-      !!e.book.magazine &&
-      sameIssue(e.book.magazine, magazine),
+      !!e.value.magazine &&
+      sameIssue(e.value.magazine, magazine),
   )
 }

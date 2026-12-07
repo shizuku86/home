@@ -1,4 +1,14 @@
 import type { Sodium } from '@shizuku86/e2ee'
+import { SealedEntries } from './sealed-records/sealed-entries'
+import type { SealedPlan } from './sealed-records/sealed-entries'
+import {
+  answer,
+  fail,
+  invalid,
+  notFound,
+} from './sealed-records/record-response'
+import type { RecordResponse } from './sealed-records/record-response'
+import type { SealedStore } from './sealed-records/sealed-store'
 
 // Meal and cooking records, encrypted (docs/e2ee-design.md stage 7). Each
 // record is one encrypted item, of kind `meal` or `cooking`, in an audience
@@ -55,27 +65,7 @@ export interface FoodView {
   costPerMeal?: number | null
 }
 
-export interface FoodStore {
-  readAudience: (audienceId: string) => Promise<{
-    items: {
-      id: string
-      kind: number
-      version: bigint
-      state: number
-      json: string
-    }[]
-    problems: { missing: string[]; mismatched: string[]; unlisted: string[] }
-  }>
-  writeItems: (
-    audienceId: string,
-    writes: {
-      kind: KindCode
-      id?: string
-      json?: string
-      expectedVersion?: bigint
-    }[],
-  ) => Promise<string[]>
-}
+export type FoodStore = SealedStore<KindCode>
 
 /** The encrypted photos on the server (`/api/v1/blobs`). */
 export interface FoodBlobs {
@@ -93,7 +83,7 @@ export interface PhotoCipher {
 /** What the server altered or held back (8.5): the records are not used. */
 export class FoodTampered extends Error {}
 
-export type FoodResponse = { status: number; json?: unknown }
+export type FoodResponse = RecordResponse
 
 /** Binds a blob to its id and type: the server cannot swap or relabel it. */
 export const photoAd = (id: string, type: string) =>
@@ -281,21 +271,7 @@ export function foodViewOf(
   }
 }
 
-const answer = (status: number, json?: unknown): FoodResponse => ({
-  status,
-  json,
-})
-const fail = (status: number, error: string) => answer(status, { error })
-const invalid = () => fail(400, 'Invalid request')
-const notFound = () => fail(404, 'Not found')
-
-type Entry = { version: bigint; kind: KindCode; record: StoredFood }
-type Change = {
-  id: string
-  kind: KindCode
-  expectedVersion: bigint
-  record: StoredFood
-}
+type Plan = SealedPlan<StoredFood, KindCode, FoodResponse>
 
 export interface SealedFoodDeps {
   store: FoodStore
@@ -309,83 +285,39 @@ export interface SealedFoodDeps {
 export function createSealedFood(deps: SealedFoodDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
-  let records = new Map<string, Entry>()
-  let loaded: Promise<void> | undefined
-  let reading: Promise<void> | undefined
-
-  async function reload() {
-    const content = await deps.store.readAudience(deps.audienceId)
-    const { missing, mismatched, unlisted } = content.problems
-    if (missing.length || mismatched.length || unlisted.length)
-      throw new FoodTampered(
+  const store = new SealedEntries(deps.store, deps.audienceId, {
+    kinds: [MEAL_KIND, COOKING_KIND],
+    parse: (json, kind) => parseStoredFood(json, kind === COOKING_KIND),
+    tampered: () =>
+      new FoodTampered(
         'the stored food records do not match their signed index',
+      ),
+  })
+  const change = (plan: () => Plan) => store.change(plan)
+  const refresh = () => store.refresh()
+  const ensureLoaded = () => store.ensureLoaded()
+  const records = {
+    /** The records, each with its kind and version, as requests read them. */
+    all: () =>
+      store
+        .live()
+        .map(
+          ([id, e]) =>
+            [
+              id,
+              { version: e.version, kind: e.kind, record: e.value },
+            ] as const,
+        ),
+    get: (id: string) => {
+      const entry = store.get(id)
+      return (
+        entry && {
+          version: entry.version,
+          kind: entry.kind,
+          record: entry.value,
+        }
       )
-    const next = new Map<string, Entry>()
-    for (const item of content.items) {
-      if (item.kind !== MEAL_KIND && item.kind !== COOKING_KIND) continue
-      if (item.state !== 1) continue
-      next.set(item.id, {
-        version: item.version,
-        kind: item.kind,
-        record: parseStoredFood(item.json, item.kind === COOKING_KIND),
-      })
-    }
-    records = next
-  }
-
-  function ensureLoaded() {
-    loaded ??= reload().catch((cause: unknown) => {
-      loaded = undefined
-      throw cause
-    })
-    return loaded
-  }
-
-  /** Reads again before each request: another tab may have written. */
-  function refresh() {
-    if (!reading) {
-      loaded = undefined
-      const current = ensureLoaded().finally(() => {
-        if (reading === current) reading = undefined
-      })
-      reading = current
-    }
-    return reading
-  }
-
-  /** Writes what `plan` returns; on a conflict, reads and plans again. */
-  async function change(
-    plan: () => { changes: Change[]; result: () => FoodResponse },
-  ): Promise<FoodResponse> {
-    await ensureLoaded()
-    for (let attempt = 1; ; attempt++) {
-      const { changes, result } = plan()
-      if (changes.length === 0) return result()
-      try {
-        await deps.store.writeItems(
-          deps.audienceId,
-          changes.map((c) => ({
-            kind: c.kind,
-            id: c.id,
-            json: JSON.stringify(c.record),
-            expectedVersion: c.expectedVersion,
-          })),
-        )
-      } catch (cause) {
-        loaded = undefined
-        const conflict = (cause as { status?: number }).status === 409
-        await ensureLoaded()
-        if (conflict && attempt < 3) continue
-        throw cause
-      }
-      for (const c of changes)
-        records.set(c.id, {
-          version: c.expectedVersion + 1n,
-          kind: c.kind,
-          record: c.record,
-        })
-      return result()
-    }
+    },
   }
 
   const nextUpdated = (previous: number) => Math.max(now(), previous + 1)
@@ -409,7 +341,8 @@ export function createSealedFood(deps: SealedFoodDeps) {
     )
       return invalid()
     const code = codeOf(kind)
-    const sorted = [...records.entries()]
+    const sorted = records
+      .all()
       .filter(([, e]) => e.kind === code)
       .sort(([aId, a], [bId, b]) => {
         const byDay = b.record.recordedOn.localeCompare(a.record.recordedOn)
@@ -441,7 +374,9 @@ export function createSealedFood(deps: SealedFoodDeps) {
         updatedAt: at,
       }
       return {
-        changes: [{ id, kind: codeOf(kind), expectedVersion: 0n, record }],
+        changes: [
+          { id, kind: codeOf(kind), expectedVersion: 0n, value: record },
+        ],
         result: () => answer(201, foodViewOf(id, record, cooking)),
       }
     })
@@ -461,7 +396,12 @@ export function createSealedFood(deps: SealedFoodDeps) {
       }
       return {
         changes: [
-          { id, kind: entry.kind, expectedVersion: entry.version, record },
+          {
+            id,
+            kind: entry.kind,
+            expectedVersion: entry.version,
+            value: record,
+          },
         ],
         result: () => answer(200, foodViewOf(id, record, cooking)),
       }
@@ -495,7 +435,12 @@ export function createSealedFood(deps: SealedFoodDeps) {
       }
       return {
         changes: [
-          { id, kind: entry.kind, expectedVersion: entry.version, record },
+          {
+            id,
+            kind: entry.kind,
+            expectedVersion: entry.version,
+            value: record,
+          },
         ],
         result: () =>
           answer(201, { id: photoId, url: `sealed-photo:${id}/${photoId}` }),
@@ -523,7 +468,12 @@ export function createSealedFood(deps: SealedFoodDeps) {
       }
       return {
         changes: [
-          { id, kind: entry.kind, expectedVersion: entry.version, record },
+          {
+            id,
+            kind: entry.kind,
+            expectedVersion: entry.version,
+            value: record,
+          },
         ],
         result: () => answer(204),
       }

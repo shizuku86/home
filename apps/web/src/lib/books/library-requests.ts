@@ -67,7 +67,7 @@ export async function answerRequest(
       if (parts.length === 1) {
         const entry = entries.get(parts[0])
         return entry
-          ? answer(200, viewOf(parts[0], entry.book))
+          ? answer(200, viewOf(parts[0], entry.value))
           : fail(404, 'Not found')
       }
     }

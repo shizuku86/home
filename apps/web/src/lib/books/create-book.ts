@@ -11,6 +11,7 @@ import { parsePriceCode } from '../../../../shared/price-code'
 import type { BookContext } from './book-context'
 import { normalizeIsbn, priceFields } from './book-codes'
 import { viewOf } from './book-view'
+import { writeBook } from './library-entries'
 import type { Plan } from './library-entries'
 import {
   duplicateIsbn,
@@ -162,7 +163,7 @@ export function planCreate(
   }
   const id = newId()
   return {
-    changes: [{ id, expectedVersion: 0n, book }],
+    changes: [writeBook(id, 0n, book)],
     result: () => answer(201, viewOf(id, book)),
   }
 }

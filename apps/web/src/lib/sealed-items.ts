@@ -3,6 +3,17 @@
 // owner reads. `createSealedItems` answers the items page's requests
 // (docs/items-api.md) from the encrypted items, here in the browser.
 
+import { SealedEntries } from './sealed-records/sealed-entries'
+import type { SealedChange, SealedPlan } from './sealed-records/sealed-entries'
+import {
+  answer,
+  fail,
+  invalid,
+  notFound,
+} from './sealed-records/record-response'
+import type { RecordResponse } from './sealed-records/record-response'
+import type { SealedStore } from './sealed-records/sealed-store'
+
 export const ITEM_KIND = 7
 
 const statuses = ['active', 'consumed', 'discarded'] as const
@@ -41,32 +52,12 @@ export interface ItemView {
   updatedAt: string
 }
 
-export interface ItemsStore {
-  readAudience: (audienceId: string) => Promise<{
-    items: {
-      id: string
-      kind: number
-      version: bigint
-      state: number
-      json: string
-    }[]
-    problems: { missing: string[]; mismatched: string[]; unlisted: string[] }
-  }>
-  writeItems: (
-    audienceId: string,
-    writes: {
-      kind: typeof ITEM_KIND
-      id?: string
-      json?: string
-      expectedVersion?: bigint
-    }[],
-  ) => Promise<string[]>
-}
+export type ItemsStore = SealedStore<typeof ITEM_KIND>
 
 /** What the server altered or held back (8.5): the items are not used. */
 export class ItemsTampered extends Error {}
 
-export type ItemsResponse = { status: number; json?: unknown }
+export type ItemsResponse = RecordResponse
 
 const day = 86_400_000
 const iso = (value: number | null) =>
@@ -257,16 +248,7 @@ export function parseStoredItem(json: string): StoredItem {
   }
 }
 
-const answer = (status: number, json?: unknown): ItemsResponse => ({
-  status,
-  json,
-})
-const fail = (status: number, error: string) => answer(status, { error })
-const invalid = () => fail(400, 'Invalid request')
-const notFound = () => fail(404, 'Not found')
-
-type Entry = { version: bigint; item: StoredItem }
-type Change = { id: string; expectedVersion: bigint; item?: StoredItem }
+type Plan = SealedPlan<StoredItem, typeof ITEM_KIND, ItemsResponse>
 
 /** Changing one of these sets the reminder again (as the API). */
 const scheduleKeys = [
@@ -287,78 +269,35 @@ export interface SealedItemsDeps {
 export function createSealedItems(deps: SealedItemsDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
-  let entries = new Map<string, Entry>()
-  let loaded: Promise<void> | undefined
-  let reading: Promise<void> | undefined
-
-  async function reload() {
-    const content = await deps.store.readAudience(deps.audienceId)
-    const { missing, mismatched, unlisted } = content.problems
-    if (missing.length || mismatched.length || unlisted.length)
-      throw new ItemsTampered(
-        'the stored items do not match their signed index',
-      )
-    const next = new Map<string, Entry>()
-    for (const item of content.items)
-      if (item.kind === ITEM_KIND && item.state === 1)
-        next.set(item.id, {
-          version: item.version,
-          item: parseStoredItem(item.json),
-        })
-    entries = next
+  const records = new SealedEntries(deps.store, deps.audienceId, {
+    kinds: [ITEM_KIND],
+    parse: (json) => parseStoredItem(json),
+    tampered: () =>
+      new ItemsTampered('the stored items do not match their signed index'),
+  })
+  const change = (plan: () => Plan) => records.change(plan)
+  const entries = {
+    /** The items, each with its version, as the requests read them. */
+    all: () =>
+      records
+        .live()
+        .map(([id, e]) => [id, { version: e.version, item: e.value }] as const),
+    get: (id: string) => {
+      const entry = records.get(id)
+      return entry && { version: entry.version, item: entry.value }
+    },
   }
-
-  function ensureLoaded() {
-    loaded ??= reload().catch((cause: unknown) => {
-      loaded = undefined
-      throw cause
-    })
-    return loaded
-  }
-
-  /** Reads again before each request: another tab may have written. */
-  function refresh() {
-    if (!reading) {
-      loaded = undefined
-      const current = ensureLoaded().finally(() => {
-        if (reading === current) reading = undefined
-      })
-      reading = current
-    }
-    return reading
-  }
-
-  async function change(
-    plan: () => { changes: Change[]; result: () => ItemsResponse },
-  ): Promise<ItemsResponse> {
-    await ensureLoaded()
-    for (let attempt = 1; ; attempt++) {
-      const { changes, result } = plan()
-      if (changes.length === 0) return result()
-      try {
-        await deps.store.writeItems(
-          deps.audienceId,
-          changes.map((c) => ({
-            kind: ITEM_KIND,
-            id: c.id,
-            json: c.item && JSON.stringify(c.item),
-            expectedVersion: c.expectedVersion,
-          })),
-        )
-      } catch (cause) {
-        loaded = undefined
-        const conflict = (cause as { status?: number }).status === 409
-        await ensureLoaded()
-        if (conflict && attempt < 3) continue
-        throw cause
-      }
-      for (const c of changes)
-        if (c.item)
-          entries.set(c.id, { version: c.expectedVersion + 1n, item: c.item })
-        else entries.delete(c.id)
-      return result()
-    }
-  }
+  /** An item written over the version read (deleted without `item`). */
+  const write = (
+    id: string,
+    expectedVersion: bigint,
+    item?: StoredItem,
+  ): SealedChange<StoredItem, typeof ITEM_KIND> => ({
+    id,
+    kind: ITEM_KIND,
+    expectedVersion,
+    value: item,
+  })
 
   /** As the API: soonest reminder first, none last, then by ID. */
   function list(query: URLSearchParams) {
@@ -378,7 +317,8 @@ export function createSealedItems(deps: SealedItemsDeps) {
     )
       return invalid()
     const at = now()
-    const picked = [...entries.entries()]
+    const picked = entries
+      .all()
       .filter(([, { item }]) => status === null || item.status === status)
       .filter(
         ([, { item }]) =>
@@ -421,7 +361,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
         updatedAt: at,
       }
       return {
-        changes: [{ id, expectedVersion: 0n, item }],
+        changes: [write(id, 0n, item)],
         result: () => answer(201, itemViewOf(id, item)),
       }
     })
@@ -448,7 +388,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
         updatedAt: now(),
       }
       return {
-        changes: [{ id, expectedVersion: entry.version, item }],
+        changes: [write(id, entry.version, item)],
         result: () => answer(200, itemViewOf(id, item)),
       }
     })
@@ -472,7 +412,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
         updatedAt: at,
       }
       return {
-        changes: [{ id, expectedVersion: entry.version, item }],
+        changes: [write(id, entry.version, item)],
         result: () => answer(200, itemViewOf(id, item)),
       }
     })
@@ -483,7 +423,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
       const entry = entries.get(id)
       if (!entry) return { changes: [], result: notFound }
       return {
-        changes: [{ id, expectedVersion: entry.version }],
+        changes: [write(id, entry.version)],
         result: () => answer(204),
       }
     })
@@ -498,7 +438,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
     path: string,
     body?: unknown,
   ): Promise<ItemsResponse> {
-    await refresh()
+    await records.refresh()
     const url = new URL(path || '/', 'https://items.invalid')
     const route = url.pathname.replace(/\/+$/, '')
     if (route === '' && method === 'GET') return list(url.searchParams)

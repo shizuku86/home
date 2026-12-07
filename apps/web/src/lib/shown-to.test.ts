@@ -7,9 +7,9 @@ import {
   changeVisibility,
   narrowFirst,
 } from './shown-to'
-import { syncAddedAccounts } from './sealed-library'
+import { syncAddedAccounts } from './sealed-library/sync-added-accounts'
 import type { BookView } from './books/book-view'
-import type { SyncOptions } from './sealed-library'
+import type { SyncOptions } from './sealed-library/library-vault'
 
 const work = '11111111-1111-4111-8111-111111111111'
 const home = '22222222-2222-4222-8222-222222222222'

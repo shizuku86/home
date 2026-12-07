@@ -1,5 +1,5 @@
 import type { BookView } from './books/book-view'
-import type { SyncOptions } from './sealed-library'
+import type { SyncOptions } from './sealed-library/library-vault'
 
 // Showing a book on an added account's shelf, or taking it off
 // (docs/accounts-design.md A2-4). Taking it off narrows who sees it, so the

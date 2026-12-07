@@ -14,7 +14,7 @@ import { SignInRequired } from '#/components/sign-in-required'
 import { KeyUnlock } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
-import { useSealedLibrary } from '#/lib/sealed-library'
+import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import {
   changeHandle,

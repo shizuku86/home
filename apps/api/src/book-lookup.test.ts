@@ -1,15 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  googleCover,
-  isMostlyJapanese,
-  lookupBook,
-  mergeProviderRecords,
-  parseGoogleBooks,
-  parseNdlOpenSearch,
-  parseOpenBd,
-} from './book-lookup'
-import type { ProviderRecord } from './book-lookup'
+import { lookupBook } from './book-lookup'
+import { isMostlyJapanese } from './book-lookup/japanese-description'
+import type { ProviderRecord } from './book-lookup/lookup-types'
+import { mergeProviderRecords } from './book-lookup/merge-records'
+import { googleCover, parseGoogleBooks } from './book-lookup/parse-google-books'
+import { parseNdlOpenSearch } from './book-lookup/parse-ndl'
+import { parseOpenBd } from './book-lookup/parse-openbd'
 
 // Trimmed from the real openBD response for 9784798163086.
 const openBd = [

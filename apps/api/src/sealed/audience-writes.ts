@@ -2,7 +2,7 @@ import { createRoute, z } from '@hono/zod-openapi'
 
 import { decimal } from '../http/encoded'
 import { body, okResponse } from '../http/openapi-responses'
-import { currentKey } from '../keys'
+import { currentKey } from '../keys/current-key'
 import { validEpochs } from './epochs'
 import type { SealedApp } from './sealed-app'
 import { id, sealedErrors, statementFields } from './sealed-schemas'

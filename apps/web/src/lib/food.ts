@@ -1,5 +1,6 @@
 import { SpaceRoute } from './sealed-space/space-route'
-import type { FoodKind, SealedFood } from './sealed-food'
+import type { FoodKind } from './food/food-kinds'
+import type { SealedFood } from './sealed-food'
 import { answered, unavailable } from './sealed-space/answered'
 
 // The meal and cooking records, encrypted and answered in this tab.

@@ -3,6 +3,9 @@
 // owner reads. `createSealedItems` answers the items page's requests
 // (docs/items-api.md) from the encrypted items, here in the browser.
 
+import { recordPage } from './sealed-records/record-page'
+import { isoOf } from './sealed-records/record-times'
+import { isInt, textOf } from './sealed-records/request-values'
 import { SealedEntries } from './sealed-records/sealed-entries'
 import type { SealedChange, SealedPlan } from './sealed-records/sealed-entries'
 import {
@@ -76,8 +79,8 @@ export function itemViewOf(id: string, item: StoredItem): ItemView {
     status: item.status,
     remindAt: iso(item.remindAt),
     notifiedAt: iso(item.notifiedAt),
-    createdAt: new Date(item.createdAt).toISOString(),
-    updatedAt: new Date(item.updatedAt).toISOString(),
+    createdAt: isoOf(item.createdAt),
+    updatedAt: isoOf(item.updatedAt),
   }
 }
 
@@ -104,19 +107,6 @@ function timeOf(value: unknown): number | undefined {
     return undefined
   const ms = Date.parse(value)
   return Number.isNaN(ms) ? undefined : ms
-}
-
-const isInt = (value: unknown, min: number, max: number): value is number =>
-  typeof value === 'number' &&
-  Number.isInteger(value) &&
-  value >= min &&
-  value <= max
-
-/** A text as the API takes it: trimmed, then `min` to `max` characters. */
-function textOf(value: unknown, min: number, max: number) {
-  if (typeof value !== 'string') return undefined
-  const text = value.trim()
-  return text.length >= min && text.length <= max ? text : undefined
 }
 
 type Fields = Omit<
@@ -303,17 +293,11 @@ export function createSealedItems(deps: SealedItemsDeps) {
   function list(query: URLSearchParams) {
     const status = query.get('status')
     const due = query.get('due') ?? 'false'
-    const limit = Number(query.get('limit') ?? 50)
-    const offset = Number(query.get('offset') ?? 0)
+    const page = recordPage(query)
     if (
       (status !== null && !(statuses as readonly string[]).includes(status)) ||
       (due !== 'true' && due !== 'false') ||
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 100 ||
-      !Number.isInteger(offset) ||
-      offset < 0 ||
-      offset > 1_000_000
+      !page
     )
       return invalid()
     const at = now()
@@ -338,7 +322,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
     return answer(
       200,
       picked
-        .slice(offset, offset + limit)
+        .slice(page.offset, page.offset + page.limit)
         .map(([id, { item }]) => itemViewOf(id, item)),
     )
   }

@@ -1,4 +1,4 @@
-import type { FoodKind } from '#/lib/sealed-food'
+import type { FoodKind } from '#/lib/food/food-kinds'
 
 export type { FoodKind }
 

@@ -75,7 +75,7 @@ test('staging pages run under the enforced CSP without violations', async ({
   ).toBe(false)
 })
 
-test('staging account can access private seeded data', async ({ page }) => {
+test('staging account reaches only its own records', async ({ page }) => {
   const email = process.env.STAGING_AUTH_ALLOWED_EMAIL
   const password = process.env.STAGING_AUTH_PASSWORD
   const apiOrigin = process.env.STAGING_API_ORIGIN
@@ -83,6 +83,10 @@ test('staging account can access private seeded data', async ({ page }) => {
     !email || !password || !apiOrigin,
     'staging credentials are required',
   )
+  // The records are encrypted in the browser; the server keeps where they
+  // are, for the signed-in user only.
+  const anonymous = await page.request.get(`${apiOrigin}/api/v1/spaces/items`)
+  expect(anonymous.status()).toBe(401)
 
   const signIn = await page.request.post(
     `${apiOrigin}/api/auth/sign-in/email`,
@@ -92,17 +96,9 @@ test('staging account can access private seeded data', async ({ page }) => {
     },
   )
   expect(signIn.ok()).toBeTruthy()
-
-  const items = await page.request.get(`${apiOrigin}/api/v1/items`)
+  const items = await page.request.get(`${apiOrigin}/api/v1/spaces/items`)
   expect(items.ok()).toBeTruthy()
-  expect(await items.json()).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({ name: 'Staging security test item' }),
-    ]),
-  )
-
-  await page.goto('/items')
-  await expect(page.getByText('Staging security test item')).toBeVisible()
+  expect(await items.json()).toEqual({ audienceId: null })
 })
 
 test('staging keeps public sign-up closed and serves invites', async ({

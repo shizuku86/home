@@ -48,27 +48,6 @@ if (!cookies)
   throw new Error('The staging sign-in response did not set a cookie')
 console.log(`::add-mask::${cookies}`)
 
-if (shouldSeed) {
-  const response = await fetch(`${apiOrigin}/api/v1/items`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Cookie: cookies,
-      Origin: webOrigin,
-    },
-    body: JSON.stringify({
-      name: 'Staging security test item',
-      category: 'security-test',
-      notes: 'Disposable data recreated before security testing',
-    }),
-  })
-  if (response.status !== 201) {
-    throw new Error(
-      `Unable to seed the staging item (${response.status}): ${await response.text()}`,
-    )
-  }
-}
-
 if (process.env.GITHUB_ENV) {
   await appendFile(process.env.GITHUB_ENV, zapAuthEnvironment(cookies))
 }

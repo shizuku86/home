@@ -149,7 +149,7 @@ jobs:
           test -n "$BETTER_AUTH_SECRET"
           jq -n --arg email "$STAGING_AUTH_ALLOWED_EMAIL" --arg secret "$BETTER_AUTH_SECRET" '{AUTH_ALLOWED_EMAIL: $email, BETTER_AUTH_SECRET: $secret}' |
             pnpm --filter @shizuku86/api exec wrangler secret bulk --config wrangler.staging.bootstrap.jsonc
-      - name: Seed disposable account and test data
+      - name: Create disposable account
         if: steps.scope.outputs.required == 'true'
         env:
           SEED_STAGING: 'true'

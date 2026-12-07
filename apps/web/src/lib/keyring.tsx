@@ -6,15 +6,13 @@ import type {
   Store,
   WireAccount,
   WireBundle,
-  WirePasskeyUnlock,
 } from '@shizuku86/e2ee'
-import { apiOrigin, authClient } from './auth-client'
+import { authClient } from './auth-client'
 import { loadCrypto } from './crypto'
 import {
   forgetDeviceKeys,
   holdKeys,
   isHoldingKeys,
-  loadHeldKeys,
   releaseHeldKeys,
 } from './device-keys'
 import {
@@ -42,6 +40,10 @@ import type {
   VaultContents,
 } from './keys/keyring-types'
 import { api } from './keys/keys-api'
+import { fingerprintText } from './keys/fingerprint-text'
+import { openWithoutAsking } from './keys/open-without-asking'
+import { storeTransport } from './keys/store-transport'
+import { writeVault } from './keys/write-vault'
 import { unlockMessage } from './keys/unlock-message'
 
 // The account keys in this tab (docs/e2ee-design.md stage 2). They open
@@ -161,96 +163,29 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         setStatus('not-set-up')
         return
       }
-      const fp = e2ee.ownFingerprint(sodium, wire)
-      setFingerprint(
-        Array.from(fp, (b) => b.toString(16).padStart(2, '0'))
-          .join('')
-          .match(/.{4}/g)!
-          .join(' '),
-      )
+      setFingerprint(fingerprintText(e2ee.ownFingerprint(sodium, wire)))
       if (secrets.current) return setStatus('unlocked')
-      const held = await loadHeldKeys(authUserId)
-      if (stale()) return
-      if (held) {
-        try {
-          // Opens and authenticates the vault and checks the checkpoint,
-          // exactly as unlocking with the password does.
-          const kept = e2ee.unlockWithHeldSecrets(
-            sodium,
-            authUserId,
-            wire,
-            held,
-            checkpoint(),
-          )
-          return opened(kept.secrets, kept.vaultVersion, kept.vault)
-        } catch (cause) {
-          const message = cause instanceof Error ? cause.message : ''
-          if (/rolled back|decryption failed/.test(message)) {
-            // The server's state is older or not authentic: say so rather
-            // than quietly asking for the password.
-            setError(
-              /rolled back/.test(message)
-                ? unlockMessage(cause)
-                : 'サーバーにある保管庫が壊れているか、書き換えられています。安全のため開けません。',
-            )
-            return setStatus('error')
-          }
-          // The account's keys changed since: forget the stale copy.
-          await releaseHeldKeys(authUserId).catch(() => undefined)
-          if (stale()) return
-          setHoldingState(false)
-        }
+      const opening = await openWithoutAsking({
+        crypto: { e2ee, sodium },
+        user: authUserId,
+        wire,
+        checkpoint,
+        stale,
+      })
+      // Checked again here: the user may have changed after the last check
+      // inside, and nothing of an earlier user's is applied.
+      if (stale() || opening.kind === 'stale') return
+      if (opening.releasedHeld) setHoldingState(false)
+      if (opening.kind === 'refused') {
+        setError(opening.message)
+        return setStatus('error')
       }
-      // Right after a passkey login in this tab: open with the keys this
-      // passkey wraps (2.6), if it does yet.
-      const proof = passkeyFor(authUserId)
-      if (proof) {
-        try {
-          const row = (await api(
-            `/me/passkey/${encodeURIComponent(proof.credentialId)}`,
-          )) as WirePasskeyUnlock
-          if (stale()) return
-          const result = e2ee.unlockWithPasskey(
-            sodium,
-            authUserId,
-            wire,
-            row,
-            proof.credentialId,
-            proof.prf,
-            checkpoint(),
-          )
-          passkeyWraps.current = proof.credentialId
-          opened(result.secrets, result.vaultVersion, result.vault)
-          void keepOnDevice({ user: authUserId, started }, result.secrets)
-          return
-        } catch (cause) {
-          if (stale()) return
-          if (/rolled back/.test(String(cause))) {
-            setError(unlockMessage(cause))
-            return setStatus('error')
-          }
-          // Not wrapped by this passkey yet, or for older keys: the
-          // password once, and the passkey wraps them from then on.
-        }
-      }
-      // Right after a password login in this tab: open without asking.
-      const login = loginFor(authUserId)
-      if (login) {
-        try {
-          const result = e2ee.unlockAccount(
-            sodium,
-            authUserId,
-            wire,
-            { password: login.unlock },
-            checkpoint(),
-          )
-          if (stale()) return
-          opened(result.secrets, result.vaultVersion, result.vault)
-          void keepOnDevice({ user: authUserId, started }, result.secrets)
-          return
-        } catch {
-          // Not this login's password (changed since): ask for it.
-        }
+      if (opening.kind === 'opened') {
+        if (opening.passkey) passkeyWraps.current = opening.passkey
+        opened(opening.secrets, opening.vaultVersion, opening.vault)
+        if (!opening.held)
+          void keepOnDevice({ user: authUserId, started }, opening.secrets)
+        return
       }
       setStatus('locked')
     } catch (cause) {
@@ -464,73 +399,36 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
   // first opening of the library, items, food and sleep), they would only
   // conflict with each other on the server.
   const vaultChanges = useRef(new OneAtATime())
-  const writeVault = useCallback(
+  const writeVaultNow = useCallback(
     async (
       op: Operation,
       change: (vault: VaultContents) => VaultContents | undefined,
     ) => {
       // Waited behind other changes: still for the user it was asked for.
       ensureCurrent(op)
-      const { e2ee, sodium } = await loadCrypto()
-      for (let attempt = 1; ; attempt++) {
-        const held = secrets.current
-        if (!held) throw new KeyringError('先にパスワードを入力してください。')
-        const body = (await api('/me')) as { account: WireAccount | null }
-        ensureCurrent(op)
-        if (!body.account)
-          throw new KeyringError(
-            'アカウントの情報が見つかりません。ページを開き直してください。',
-          )
-        let current
-        try {
-          current = e2ee.readVault(
-            sodium,
-            op.user,
-            body.account,
-            held,
-            checkpoint(),
-          )
-        } catch (cause) {
-          throw new KeyringError(unlockMessage(cause))
-        }
-        remember(held.keyVersion, current.vaultVersion)
-        const next = change(structuredClone(current.vault))
-        if (!next) {
-          if (secrets.current === held) latestVault.current = current.vault
-          setVault(current.vault)
-          return current.vault
-        }
-        const sealed = e2ee.sealNextVault(
-          sodium,
-          held,
-          current.vaultVersion,
-          next,
-        )
-        try {
-          await write(op, '/me/vault', 'PUT', {
-            keyVersion: body.account.keyVersion,
-            expectedVersion: current.vaultVersion.toString(),
-            vault: sealed,
-          })
-        } catch (cause) {
-          // Another tab or device wrote first: apply the change to theirs.
-          if (
-            cause instanceof KeyringError &&
-            cause.status === 409 &&
-            attempt < 3
-          )
-            continue
-          throw cause
-        }
-        const version = BigInt(sealed.version)
-        if (secrets.current === held) {
-          vaultVersion.current = version
-          latestVault.current = next
-          setVault(next)
-        }
-        remember(held.keyVersion, version)
-        return next
+      const written = await writeVault({
+        secrets: () => secrets.current,
+        user: op.user,
+        checkpoint,
+        ensureCurrent: () => ensureCurrent(op),
+        write: (path, method, body) => write(op, path, method, body),
+        remember,
+        change,
+      })
+      // Nothing of an earlier user's is shown after a sign-out meanwhile.
+      ensureCurrent(op)
+      if (!written.changed) {
+        if (secrets.current === written.held)
+          latestVault.current = written.vault
+        setVault(written.vault)
+        return written.vault
       }
+      if (secrets.current === written.held) {
+        vaultVersion.current = written.version
+        latestVault.current = written.vault
+        setVault(written.vault)
+      }
+      return written.vault
     },
     [ensureCurrent, checkpoint, remember, write],
   )
@@ -540,9 +438,9 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       // comes: a sign-out meanwhile drops it instead of giving it to the
       // next user's vault.
       const op = begin()
-      return vaultChanges.current.run(() => writeVault(op, change))
+      return vaultChanges.current.run(() => writeVaultNow(op, change))
     },
-    [begin, writeVault],
+    [begin, writeVaultNow],
   )
 
   const setHolding = useCallback(
@@ -631,28 +529,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
           },
           updateVault,
           checkpoints: storeCheckpoints,
-          transport: {
-            request: async (path, init = {}) => {
-              if (secrets.current !== held)
-                throw new KeyringError('先にパスワードを入力してください。')
-              const method = init.method ?? 'GET'
-              const response = await fetch(`${apiOrigin}/api/v1${path}`, {
-                method,
-                credentials: 'include',
-                headers: {
-                  'Content-Type': 'application/json',
-                  ...(method === 'GET' ? {} : { 'X-Expected-User': user }),
-                },
-                ...(init.body === undefined
-                  ? {}
-                  : { body: JSON.stringify(init.body) }),
-              })
-              return {
-                status: response.status,
-                json: await response.json().catch(() => null),
-              }
-            },
-          },
+          transport: storeTransport(user, () => secrets.current === held),
         }),
       )
     })

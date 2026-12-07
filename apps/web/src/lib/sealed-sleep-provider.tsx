@@ -5,8 +5,9 @@ import { authClient } from './auth-client'
 import { createSealedSleep } from './sealed-sleep'
 import { createSealedSleepSettings } from './sealed-sleep-settings'
 import { useSealedSpace } from './sealed-space/use-sealed-space'
-import { invalidateSleep, sleepRoute } from './sleep'
-import type { SleepEngine } from './sleep'
+import { sleepRoute } from './sleep/sleep-route'
+import { invalidateSleep } from './sleep/sleep-today'
+import type { SleepEngine } from './sleep/sleep-types'
 
 // The sleep records and their settings, kept encrypted
 // (docs/e2ee-design.md stage 6) and opened with the user's keys. Pages

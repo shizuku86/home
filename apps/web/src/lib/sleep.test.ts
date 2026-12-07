@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { SpaceLocked } from './sealed-space/space-route'
-import {
-  averageClock,
-  morning,
-  sleepRequest,
-  sleepRoute,
-  nightsOf,
-  oneNight,
-  recordedSince,
-  sleepDayStart,
-  typedMoment,
-} from './sleep'
+import { typedMoment } from './sleep/moment-input'
+import { averageClock, nightsOf } from './sleep/nights'
+import { oneNight } from './sleep/one-night'
+import { morning, recordedSince, sleepDayStart } from './sleep/sleep-day'
+import { sleepRequest, sleepRoute } from './sleep/sleep-route'
 
 const at = (text: string) => new Date(text)
 

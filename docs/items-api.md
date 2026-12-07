@@ -66,7 +66,7 @@ PATCH で使用開始・使用日数・期限・事前通知日数・状態を�
 
 ## 記録の形
 
-記録の形は `apps/web/src/lib/sealed-items.ts` にあります。外部への自動通知はありません（サーバーは中身を読めないため）。暗号化より前の D1 の表（`tracked_item`）は migration `0050` で削除しました。
+記録の形は `apps/web/src/lib/items/item-types.ts` にあります。外部への自動通知はありません（サーバーは中身を読めないため）。暗号化より前の D1 の表（`tracked_item`）は migration `0050` で削除しました。
 
 ## Web からの操作
 

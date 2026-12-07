@@ -1,7 +1,6 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 
 import { AppNavigation } from '../components/app-navigation'
-import { LoginLinkPrompt } from '../components/key-forms'
 import { SiteFooter } from '../components/site-footer'
 
 import { apiOrigin } from '../lib/auth-client'
@@ -59,9 +58,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                 <SealedLibraryProvider>
                   <LibraryCacheProvider>
                     <AppNavigation>
-                      <div className="px-6">
-                        <LoginLinkPrompt />
-                      </div>
+                      <div className="px-6"></div>
                       {children}
                     </AppNavigation>
                   </LibraryCacheProvider>

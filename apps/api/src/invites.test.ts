@@ -173,12 +173,6 @@ describe('using an invite', () => {
     expect(response.headers.get('Set-Cookie')).toContain('session=abc')
     expect(auth.allowed).toEqual(['friend@example.invalid'])
     expect(row(id)?.used_by).toBe('new')
-    // The invite page sends the derived login password (2.5).
-    expect(
-      sqlite.db
-        .prepare(`SELECT user_id FROM login_derived WHERE user_id = 'new'`)
-        .get(),
-    ).toBeDefined()
     // Used once only, even by parallel requests.
     expect(
       (await call(`/${id}/redeem`, { method: 'POST', body: signup() })).status,
@@ -228,7 +222,10 @@ describe('using an invite', () => {
 
   it('still signs the new account in if recording the invite fails', async () => {
     const { id } = (await create()).body
-    sqlite.db.exec(`DROP TABLE login_derived`)
+    sqlite.db.exec(
+      `CREATE TRIGGER refuse_used_by BEFORE UPDATE OF used_by ON invite
+       BEGIN SELECT RAISE(ABORT, 'refused'); END`,
+    )
     const response = await call(`/${id}/redeem`, {
       method: 'POST',
       body: signup(),

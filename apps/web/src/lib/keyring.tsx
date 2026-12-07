@@ -93,19 +93,11 @@ interface Keyring {
    * signed in with, or `password`, checked with the server first.
    */
   prepareSetup: (password?: string) => Promise<PendingSecret>
-  /** Opens the keys with the login password (or an older master password). */
+  /** Opens the keys with the login password. */
   unlock: (password: string) => Promise<void>
   /** Opens them with the recovery key, then guards them with `password`. */
   recover: (recoveryKey: string, password: string) => Promise<void>
   lock: () => void
-  /** Opened with an older master password: the login password does not yet. */
-  needsLoginLink: boolean
-  /**
-   * Lets the login password (checked with the server) open the keys.
-   * Throws `SameAsMaster` if it is the older master password, unless
-   * `sameAsMaster` says the user means it.
-   */
-  confirmLink: (password: string, sameAsMaster?: boolean) => Promise<void>
   prepareNewRecoveryKey: () => Promise<PendingSecret>
   setHolding: (hold: boolean) => Promise<void>
   /**
@@ -116,15 +108,6 @@ interface Keyring {
 }
 
 const KeyringContext = createContext<Keyring | null>(null)
-
-/** The password typed as the login password opens the older master row. */
-export class SameAsMaster extends Error {
-  constructor() {
-    super(
-      '以前のマスターパスワードと同じです。ログインのパスワードも同じ場合だけ、もう一度押してください。',
-    )
-  }
-}
 
 class KeyringError extends Error {
   constructor(
@@ -243,9 +226,6 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
   const [fingerprint, setFingerprint] = useState<string>()
   const [holding, setHoldingState] = useState(false)
   const [vault, setVault] = useState<VaultContents>()
-  // Opened with an older, separate master password: the login password
-  // does not open the keys yet.
-  const [needsLoginLink, setNeedsLoginLink] = useState(false)
   // The newest vault, for the store, which reads it right after a change.
   const latestVault = useRef<VaultContents | undefined>(undefined)
   const [store, setStore] = useState<Store>()
@@ -434,7 +414,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
           void keepOnDevice({ user: authUserId, started }, result.secrets)
           return
         } catch {
-          // An older master password guards the keys: ask for it once.
+          // Not this login's password (changed since): ask for it.
         }
       }
       setStatus('locked')
@@ -459,7 +439,6 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       secrets.current = undefined
       setAccount(undefined)
       setStatus('signed-out')
-      setNeedsLoginLink(false)
       if (!session.error) {
         forgetLogin()
         forgetPasskey()
@@ -528,7 +507,6 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         e2ee.rewrapWithPassword(sodium, held, login.unlock),
       )
       ensureCurrent(op)
-      setNeedsLoginLink(false)
       await refresh()
     },
     [putBundle, ensureCurrent, refresh],
@@ -549,64 +527,23 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         )
       const derived = await deriveLogin(email, password)
       let result
-      let legacy = false
       try {
         result = open(derived.unlock)
       } catch (cause) {
-        if (!/decryption failed/.test(String(cause)))
-          throw new KeyringError(unlockMessage(cause))
-        // Keys made before 2.5 are guarded by a separate master password.
-        try {
-          result = open(password)
-          legacy = true
-        } catch (second) {
-          throw new KeyringError(unlockMessage(second))
-        }
+        throw new KeyringError(unlockMessage(cause))
       }
       ensureCurrent(op)
       opened(result.secrets, result.vaultVersion, result.vault)
       void keepOnDevice(op, result.secrets)
-      // From now on the login password opens them: the one this tab signed
-      // in with. An older master password is never sent to the server to
-      // check it, so without that login, ask for the login password.
-      const login = loginFor(op.user) ?? (legacy ? undefined : derived)
-      if (!login) return setNeedsLoginLink(true)
-      if (login.unlock !== derived.unlock || legacy || result.needsRewrap)
+      // From now on the password this tab signed in with opens them (it
+      // may have been changed since the keys were last wrapped).
+      const login = loginFor(op.user) ?? derived
+      if (login.unlock !== derived.unlock || result.needsRewrap)
         await linkLogin(op, login).catch(() => {
           // Retried on the next unlock.
-          if (legacy) setNeedsLoginLink(true)
         })
     },
     [begin, email, checkpoint, ensureCurrent, opened, keepOnDevice, linkLogin],
-  )
-
-  const confirmLink = useCallback(
-    async (password: string, sameAsMaster = false) => {
-      const op = begin()
-      if (!email) throw new KeyringError('ログインが必要です。')
-      if (!sameAsMaster) {
-        // Checking it sends it to the server: refuse the master password.
-        const { e2ee, sodium } = await loadCrypto()
-        let isMaster = false
-        try {
-          e2ee.unlockAccount(
-            sodium,
-            op.user,
-            op.wire,
-            { password },
-            checkpoint(),
-          )
-          isMaster = true
-        } catch {
-          // Not the master password: go on.
-        }
-        if (isMaster) throw new SameAsMaster()
-      }
-      const login = await confirmLoginPassword({ id: op.user, email }, password)
-      ensureCurrent(op)
-      await linkLogin(op, login)
-    },
-    [begin, email, checkpoint, ensureCurrent, linkLogin],
   )
 
   const recover = useCallback(
@@ -896,8 +833,6 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       unlock,
       recover,
       lock,
-      needsLoginLink,
-      confirmLink,
       prepareNewRecoveryKey,
       setHolding,
       store,
@@ -917,8 +852,6 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       unlock,
       recover,
       lock,
-      needsLoginLink,
-      confirmLink,
       prepareNewRecoveryKey,
       setHolding,
       store,
@@ -933,9 +866,9 @@ function unlockMessage(cause: unknown, what = 'パスワード') {
   const message = cause instanceof Error ? cause.message : ''
   if (/decryption failed/.test(message)) return `${what}が違います。`
   if (/rolled back/.test(message))
-    return 'サーバーが以前より古い鍵の状態を返しました。安全のため開けません。'
+    return 'サーバーが以前より古い状態を返しました。安全のため開けません。'
   if (/certificate|public keys/.test(message))
-    return '鍵の証明が正しくありません。安全のため開けません。'
+    return '証明が正しくありません。安全のため開けません。'
   if (/out of range|recovery key/.test(message))
     return `${what}の形式が正しくありません。`
   return '開けませんでした。'

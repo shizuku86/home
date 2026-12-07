@@ -147,7 +147,6 @@ export class Owner {
       name,
       jar,
     )
-    await owner.expect(owner.api('/login-scheme/derived', 'POST'))
     await owner.expect(owner.api('/keys/me', 'POST', created.wire))
     await owner.updateVault(() => undefined)
     return owner

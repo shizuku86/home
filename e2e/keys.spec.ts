@@ -281,7 +281,7 @@ test('keeps the keys on this device and still checks the vault', async ({
     ),
   )
   await page.reload()
-  await expect(page.getByRole('alert')).toContainText('古い鍵の状態')
+  await expect(page.getByRole('alert')).toContainText('古い状態を返しました')
 })
 
 test('signing out erases kept keys even while another connection is open', async ({
@@ -902,6 +902,6 @@ test('the rollback checkpoint survives signing out and back in', async ({
   await page.goto('/settings/security')
   await page.getByLabel('パスワード', { exact: true }).fill(masterPassword)
   await page.getByRole('button', { name: '続ける', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('古い鍵の状態')
+  await expect(page.getByRole('alert')).toContainText('古い状態を返しました')
   expect(server.account).not.toBeNull()
 })

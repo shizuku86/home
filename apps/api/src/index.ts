@@ -14,7 +14,6 @@ import { keysApp } from './keys'
 import { audiencesApp, sealedItemsApp } from './sealed'
 import { getCloudflareUsage } from './cloudflare-usage'
 import { trustedOrigins } from './origins'
-import { loginSchemeApp } from './login-scheme'
 import { profilesApp } from './profiles'
 import type { ApiBindings } from './bindings'
 import { blobsApp } from './blobs'
@@ -77,7 +76,6 @@ app.use('/api/v1/*', async (c, next) => {
 })
 app.route('/api/v1/books', catalogApp)
 app.route('/api/v1/keys', keysApp)
-app.route('/api/v1/login-scheme', loginSchemeApp)
 app.route('/api/v1/invites', invitesApp)
 app.route('/api/v1/follows', followsApp)
 app.route('/api/v1/audiences', audiencesApp)

@@ -3,7 +3,6 @@ import type { Context } from 'hono'
 
 import { createAuth, isOwner } from './auth'
 import type { AuthBindings } from './auth'
-import { markDerived } from './login-scheme'
 import { trustedOrigins } from './origins'
 
 // Invites: a short link that lets one new account sign up. Only the
@@ -313,18 +312,13 @@ invitesApp.openapi(
       await release()
       return c.json({ error: 'The account could not be created' }, 409)
     }
-    // The invite page sends the derived login password (2.5). Both rows
-    // are bookkeeping: the account exists and is signed in either way (the
-    // login form tries the derived value first), so a failure here must
-    // not turn into an error that leaves the new user stranded.
+    // Bookkeeping: the account exists and is signed in either way, so a
+    // failure here must not turn into an error that leaves the new user
+    // stranded.
     try {
-      await c.env.DB.batch([
-        c.env.DB.prepare(`UPDATE invite SET used_by = ? WHERE id = ?`).bind(
-          created,
-          id,
-        ),
-        markDerived(c.env.DB, created),
-      ])
+      await c.env.DB.prepare(`UPDATE invite SET used_by = ? WHERE id = ?`)
+        .bind(created, id)
+        .run()
     } catch (cause) {
       console.error('Recording the used invite failed', cause)
     }

@@ -4,7 +4,7 @@ import type { FormEvent } from 'react'
 import { AuthCard, inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
-import { deriveLogin, markDerived, rememberLogin } from '#/lib/login-secrets'
+import { deriveLogin, rememberLogin } from '#/lib/login-secrets'
 
 export const Route = createFileRoute('/setup')({ component: Setup })
 
@@ -32,10 +32,7 @@ function Setup() {
       password: secrets.auth,
     })
     setBusy(false)
-    if (result.data) {
-      rememberLogin(result.data.user.id, secrets)
-      await markDerived(result.data.user.id)
-    }
+    if (result.data) rememberLogin(result.data.user.id, secrets)
     if (result.error)
       return setMessage(
         '現在は初回登録できません。登録機能を一時的に有効にする必要があります。',

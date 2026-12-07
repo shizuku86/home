@@ -9,7 +9,7 @@ import { ReadingStatusBadge } from '#/components/book-classification-inputs'
 import { BookCover } from '#/components/book-cover'
 import { Button } from '#/components/ui/button'
 import { SegmentedControl } from '#/components/ui/segmented-control'
-import { pickRandom, pickSeveral } from '#/lib/book-list'
+import { pickRandom, pickSeveral } from '#/lib/book-list/reading-draw'
 import { cn } from '#/lib/utils'
 import type { ListedBook } from '#/lib/library-cache'
 

@@ -1,4 +1,4 @@
-import { isAmazonCover } from '#/lib/book-list'
+import { isAmazonCover } from '#/lib/book-list/cover-state'
 import { patchBook } from './book-request'
 import type { Book } from './types'
 import { useBookChange } from './use-book-change'

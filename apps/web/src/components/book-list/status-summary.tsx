@@ -3,7 +3,7 @@ import {
   readingStatuses,
 } from '../../../../shared/book-classification'
 import { ReadingStatusBadge } from '#/components/book-classification-inputs'
-import { statusCounts } from '#/lib/book-list'
+import { statusCounts } from '#/lib/book-list/totals'
 import type { ListedBook } from '#/lib/library-cache'
 
 /** `読了 70・積読 2` for the books of a series, or one badge if all agree. */

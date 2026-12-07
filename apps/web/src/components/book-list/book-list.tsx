@@ -18,23 +18,15 @@ import { Dialog } from '#/components/ui/dialog'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import { readStored, writeStored } from '#/lib/stored'
 import { cn } from '#/lib/utils'
-import {
-  activeFilterCount,
-  bookSorts,
-  defaultSort,
-  filterAndSortBooks,
-  filterBooks,
-  newPurchaseTotal,
-  sharedView,
-  groupBySeries,
-  readingCandidates,
-} from '#/lib/book-list'
-import type {
-  BookLayout,
-  BookListView,
-  BookSort,
-  ListEntry,
-} from '#/lib/book-list'
+import { activeFilterCount, sharedView } from '#/lib/book-list/book-list-view'
+import { filterAndSortBooks, filterBooks } from '#/lib/book-list/filter-books'
+import { bookSorts, defaultSort } from '#/lib/book-list/options'
+import { readingCandidates } from '#/lib/book-list/reading-draw'
+import { groupBySeries } from '#/lib/book-list/series-groups'
+import { newPurchaseTotal } from '#/lib/book-list/totals'
+import type { BookListView } from '#/lib/book-list/book-list-view'
+import type { BookLayout, BookSort } from '#/lib/book-list/options'
+import type { ListEntry } from '#/lib/book-list/series-groups'
 import type { ListedBook } from '#/lib/library-cache'
 import { BookCard } from '#/components/book-list/book-card'
 import { BookTable } from '#/components/book-list/book-table'

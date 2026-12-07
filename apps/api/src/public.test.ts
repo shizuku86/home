@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as AuthModule from './auth'
 import app from './index'
-import { shelfOf } from './public'
+import { shelfOf } from './public/shelf-of'
 import { sqliteD1 } from './testing/sqlite-d1'
 
 // Public accounts (docs/accounts-design.md 4, A3) against a real SQLite

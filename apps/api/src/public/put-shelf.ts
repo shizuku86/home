@@ -1,4 +1,4 @@
-import { publicVisibility } from '../personas'
+import { publicVisibility } from '../personas/persona-rules'
 import type { PublicApp } from './public-app'
 import { maxShelfBytes } from './public-book'
 import { readAtOf } from './read-at'

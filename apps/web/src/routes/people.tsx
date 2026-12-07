@@ -13,7 +13,7 @@ import {
   unfollow,
 } from '#/lib/follows'
 import type { Person } from '#/lib/follows'
-import { useKeyring } from '#/lib/keyring'
+import { useKeyring } from '#/lib/keys/keyring-context'
 import { useSealedLibrary } from '#/lib/sealed-library'
 import { useActingAccount } from '#/lib/acting-account'
 import { SegmentedControl } from '#/components/ui/segmented-control'

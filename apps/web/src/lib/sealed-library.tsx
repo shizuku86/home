@@ -9,7 +9,7 @@ import {
 import type { Store } from '@shizuku86/e2ee'
 import type { CatalogRecord } from '../../../shared/book-catalog'
 import { apiOrigin } from './auth-client'
-import { useKeyring } from './keyring'
+import { useKeyring } from '#/lib/keys/keyring-context'
 import { syncFollowers } from './follows'
 import { listPersonas, personaStore, putPublicShelf } from './personas'
 import { writePublicShelves } from './public-shelf'

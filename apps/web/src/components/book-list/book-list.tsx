@@ -7,10 +7,8 @@ import {
   Search,
   Table2,
 } from 'lucide-react'
-import {
-  BookBulkEditBar,
-  BookBulkEditDialog,
-} from '#/components/book-bulk-edit'
+import { BookBulkEditBar } from '#/components/book-bulk-edit/bulk-edit-bar'
+import { BookBulkEditDialog } from '#/components/book-bulk-edit/bulk-edit-dialog'
 import { BookDraw } from '#/components/book-draw'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'

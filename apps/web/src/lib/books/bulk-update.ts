@@ -3,6 +3,7 @@ import {
   normalizePublisher,
 } from '../../../../shared/book-metadata'
 import type { BookContext } from './book-context'
+import { writeBook } from './library-entries'
 import type { Change, Plan } from './library-entries'
 import { answer } from './library-response'
 import type { LibraryResponse } from './library-response'
@@ -64,8 +65,8 @@ export function planBulk(
     const entry = entries.get(id)
     if (!entry) continue
     const book: StoredBook = {
-      ...entry.book,
-      copies: entry.book.copies.map((c) => ({ ...c })),
+      ...entry.value,
+      copies: entry.value.copies.map((c) => ({ ...c })),
       updatedAt: at,
     }
     if (has(changes, 'temporaryLocation')) {
@@ -92,7 +93,7 @@ export function planBulk(
     if (removeTags) book.tags = book.tags.filter((t) => !removeTags.has(t))
     if (genres) book.genres = genres
     if (language) book.language = language
-    planned.push({ id, expectedVersion: entry.version, book })
+    planned.push(writeBook(id, entry.version, book))
   }
   return {
     changes: planned,

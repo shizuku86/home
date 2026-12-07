@@ -11,6 +11,7 @@ import { parsePriceCode } from '../../../../shared/price-code'
 import type { BookContext } from './book-context'
 import { normalizeIsbn, priceFields } from './book-codes'
 import { viewOf } from './book-view'
+import { writeBook } from './library-entries'
 import type { Plan } from './library-entries'
 import {
   duplicateIsbn,
@@ -47,7 +48,7 @@ export function planUpdate(
 ): Plan<LibraryResponse> {
   const live = entries.live()
   const entry = entries.current(id)
-  const existing = entry.book
+  const existing = entry.value
   const book: StoredBook = {
     ...existing,
     tags: [...existing.tags],
@@ -212,7 +213,7 @@ export function planUpdate(
   if (has(body, 'authors')) book.authors = authorsOf(body.authors)
   if (has(body, 'tags')) book.tags = tagsOf(body.tags)
   return {
-    changes: [{ id, expectedVersion: entry.version, book }],
+    changes: [writeBook(id, entry.version, book)],
     result: () => answer(200, viewOf(id, book)),
   }
 }

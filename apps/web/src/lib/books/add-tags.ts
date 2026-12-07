@@ -1,5 +1,6 @@
 import type { BookContext } from './book-context'
 import { viewOf } from './book-view'
+import { writeBook } from './library-entries'
 import type { Plan } from './library-entries'
 import { answer } from './library-response'
 import type { LibraryResponse } from './library-response'
@@ -19,12 +20,12 @@ export function planAddTags(
   if (tags.length === 0) return refuse(400, 'Invalid request')
   // Unlike PATCH, nothing is removed: a stale page cannot drop tags.
   const book: StoredBook = {
-    ...entry.book,
-    tags: [...new Set([...entry.book.tags, ...tags])],
+    ...entry.value,
+    tags: [...new Set([...entry.value.tags, ...tags])],
     updatedAt: now(),
   }
   return {
-    changes: [{ id, expectedVersion: entry.version, book }],
+    changes: [writeBook(id, entry.version, book)],
     result: () => answer(200, viewOf(id, book)),
   }
 }

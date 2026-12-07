@@ -1,4 +1,5 @@
 import type { BookContext } from './book-context'
+import { writeBook } from './library-entries'
 import type { Plan } from './library-entries'
 import { answer } from './library-response'
 import type { LibraryResponse } from './library-response'
@@ -10,7 +11,7 @@ export function planRemove(
 ): Plan<LibraryResponse> {
   const entry = entries.current(id)
   return {
-    changes: [{ id, expectedVersion: entry.version }],
+    changes: [writeBook(id, entry.version)],
     result: () => answer(204),
   }
 }

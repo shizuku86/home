@@ -5,6 +5,17 @@
 // API the pages were written against (docs/sleep.md); they are answered
 // here.
 
+import { SealedEntries } from './sealed-records/sealed-entries'
+import type { SealedChange, SealedPlan } from './sealed-records/sealed-entries'
+import {
+  answer,
+  fail,
+  invalid,
+  notFound,
+} from './sealed-records/record-response'
+import type { RecordResponse } from './sealed-records/record-response'
+import type { SealedStore } from './sealed-records/sealed-store'
+
 export const SLEEP_KIND = 6
 
 /** A record as stored (encrypted) in its item: version 1 of the format. */
@@ -26,29 +37,9 @@ export interface SleepView {
 }
 
 /** The parts of the encrypted store the sleep records use. */
-export interface SleepStore {
-  readAudience: (audienceId: string) => Promise<{
-    items: {
-      id: string
-      kind: number
-      version: bigint
-      state: number
-      json: string
-    }[]
-    problems: { missing: string[]; mismatched: string[]; unlisted: string[] }
-  }>
-  writeItems: (
-    audienceId: string,
-    writes: {
-      kind: 6
-      id?: string
-      json?: string
-      expectedVersion?: bigint
-    }[],
-  ) => Promise<string[]>
-}
+export type SleepStore = SealedStore<typeof SLEEP_KIND>
 
-export type SleepResponse = { status: number; json?: unknown }
+export type SleepResponse = RecordResponse
 
 /** What the server altered or held back (8.5): the records are not used. */
 export class SleepTampered extends Error {}
@@ -124,15 +115,7 @@ export function parseStored(json: string): StoredSleep {
   }
 }
 
-const answer = (status: number, json?: unknown): SleepResponse => ({
-  status,
-  json,
-})
-const fail = (status: number, error: string) => answer(status, { error })
-const invalid = () => fail(400, 'Invalid request')
-
-type Entry = { version: bigint; record: StoredSleep }
-type Change = { id: string; expectedVersion: bigint; record?: StoredSleep }
+type Plan = SealedPlan<StoredSleep, typeof SLEEP_KIND, SleepResponse>
 
 /** The latest moment of a record, as the API orders and compares them. */
 const latestOf = (r: StoredSleep) => (r.wokeAt ?? r.sleptAt) as string
@@ -147,109 +130,39 @@ export interface SealedSleepDeps {
 export function createSealedSleep(deps: SealedSleepDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
-  let records = new Map<string, Entry>()
-  /** Items that are tombstones: their IDs are never used again. */
-  let deleted = new Set<string>()
-  let loaded: Promise<void> | undefined
-
-  async function reload() {
-    const content = await deps.store.readAudience(deps.audienceId)
-    const { missing, mismatched, unlisted } = content.problems
-    if (missing.length || mismatched.length || unlisted.length)
-      throw new SleepTampered(
+  const records = new SealedEntries(deps.store, deps.audienceId, {
+    kinds: [SLEEP_KIND],
+    parse: (json) => parseStored(json),
+    tampered: () =>
+      new SleepTampered(
         'the stored sleep records do not match their signed index',
-      )
-    const next = new Map<string, Entry>()
-    const gone = new Set<string>()
-    for (const item of content.items) {
-      if (item.kind !== SLEEP_KIND) continue
-      if (item.state !== 1) {
-        gone.add(item.id)
-        continue
-      }
-      next.set(item.id, {
-        version: item.version,
-        record: parseStored(item.json),
-      })
-    }
-    records = next
-    deleted = gone
+      ),
+  })
+  const change = (plan: () => Plan) => records.change(plan)
+  /** The records, each with its version, as the requests read them. */
+  const all = () =>
+    records
+      .live()
+      .map(([id, e]) => [id, { version: e.version, record: e.value }] as const)
+  const entryOf = (id: string) => {
+    const entry = records.get(id)
+    return entry && { version: entry.version, record: entry.value }
   }
-
-  function ensureLoaded() {
-    loaded ??= reload().catch((cause: unknown) => {
-      loaded = undefined
-      throw cause
-    })
-    return loaded
-  }
-
-  /** A read started for this request; requests made meanwhile share it. */
-  let reading: Promise<void> | undefined
-  /**
-   * Reads the records again before each request: another tab or device may
-   * have added one (a new item does not conflict with changing another),
-   * and おはよう must decide on what is stored now, as the API does. A
-   * write made after this read still conflicts on the audience's index,
-   * and is planned again.
-   */
-  function refresh() {
-    if (!reading) {
-      loaded = undefined
-      const current = ensureLoaded().finally(() => {
-        if (reading === current) reading = undefined
-      })
-      reading = current
-    }
-    return reading
-  }
-
-  /**
-   * Runs `plan` on the current records and writes what it returns; on a
-   * conflict (another tab or device wrote), reads again and plans again.
-   */
-  async function change(
-    plan: () => { changes: Change[]; result: () => SleepResponse },
-  ): Promise<SleepResponse> {
-    await ensureLoaded()
-    for (let attempt = 1; ; attempt++) {
-      const { changes, result } = plan()
-      if (changes.length === 0) return result()
-      try {
-        await deps.store.writeItems(
-          deps.audienceId,
-          changes.map((c) => ({
-            kind: SLEEP_KIND,
-            id: c.id,
-            json: c.record && JSON.stringify(c.record),
-            expectedVersion: c.expectedVersion,
-          })),
-        )
-      } catch (cause) {
-        loaded = undefined
-        const conflict = (cause as { status?: number }).status === 409
-        await ensureLoaded()
-        if (conflict && attempt < 3) continue
-        throw cause
-      }
-      for (const c of changes) {
-        if (c.record)
-          records.set(c.id, {
-            version: c.expectedVersion + 1n,
-            record: c.record,
-          })
-        else {
-          records.delete(c.id)
-          deleted.add(c.id)
-        }
-      }
-      return result()
-    }
-  }
+  /** A record written over the version read (deleted without `record`). */
+  const write = (
+    id: string,
+    expectedVersion: bigint,
+    record?: StoredSleep,
+  ): SealedChange<StoredSleep, typeof SLEEP_KIND> => ({
+    id,
+    kind: SLEEP_KIND,
+    expectedVersion,
+    value: record,
+  })
 
   /** Newest first, as the API lists them. */
   function sorted() {
-    return [...records.entries()].sort(([aId, a], [bId, b]) => {
+    return all().sort(([aId, a], [bId, b]) => {
       const byTime = latestOf(b.record).localeCompare(latestOf(a.record))
       if (byTime) return byTime
       const byCreated = b.record.createdAt - a.record.createdAt
@@ -297,7 +210,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
         updatedAt: at,
       }
       return {
-        changes: [{ id, expectedVersion: 0n, record }],
+        changes: [write(id, 0n, record)],
         result: () => answer(201, viewOf(id, record)),
       }
     })
@@ -314,14 +227,14 @@ export function createSealedSleep(deps: SealedSleepDeps) {
     const wokeMs = Date.parse(wokeAt)
     const id = newId()
     return change(() => {
-      const all = [...records.entries()]
-      const night = all
+      const current = all()
+      const night = current
         .filter(([sid, { record: s }]) => {
           if (s.wokeAt !== null || s.sleptAt === null) return false
           const slept = Date.parse(s.sleptAt)
           if (!(slept < wokeMs && slept > wokeMs - day)) return false
           // Nothing recorded after the night began, at any time.
-          return !all.some(
+          return !current.some(
             ([rid, { record: r }]) =>
               rid !== sid && Date.parse(latestOf(r)) > slept,
           )
@@ -339,7 +252,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
           updatedAt: nextUpdated(entry.record.updatedAt),
         }
         return {
-          changes: [{ id: nightId, expectedVersion: entry.version, record }],
+          changes: [write(nightId, entry.version, record)],
           result: () =>
             answer(200, { kind: 'completed', record: viewOf(nightId, record) }),
         }
@@ -353,7 +266,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
         updatedAt: at,
       }
       return {
-        changes: [{ id, expectedVersion: 0n, record }],
+        changes: [write(id, 0n, record)],
         result: () =>
           answer(201, { kind: 'created', record: viewOf(id, record) }),
       }
@@ -372,10 +285,10 @@ export function createSealedSleep(deps: SealedSleepDeps) {
       return invalid()
     let seen: { night: number; wake: number } | undefined
     return change(() => {
-      const night = records.get(nightId)
-      const awake = records.get(wakeId)
+      const night = entryOf(nightId)
+      const awake = entryOf(wakeId)
       if (!night || !awake || nightId === wakeId)
-        return { changes: [], result: () => fail(404, 'Not found') }
+        return { changes: [], result: () => notFound() }
       // A retry after a conflict: only the records as first read.
       if (
         seen &&
@@ -403,7 +316,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
       const between = (time: string | null) =>
         time !== null && Date.parse(time) > from && Date.parse(time) < to
       // One night: nothing else recorded between the two times.
-      const crowded = [...records.entries()].some(
+      const crowded = all().some(
         ([id, { record: r }]) =>
           id !== nightId &&
           id !== wakeId &&
@@ -417,8 +330,8 @@ export function createSealedSleep(deps: SealedSleepDeps) {
       }
       return {
         changes: [
-          { id: nightId, expectedVersion: night.version, record },
-          { id: wakeId, expectedVersion: awake.version },
+          write(nightId, night.version, record),
+          write(wakeId, awake.version),
         ],
         result: () => answer(200, viewOf(nightId, record)),
       }
@@ -426,10 +339,8 @@ export function createSealedSleep(deps: SealedSleepDeps) {
   }
 
   function get(id: string) {
-    const entry = records.get(id)
-    return entry
-      ? answer(200, viewOf(id, entry.record))
-      : fail(404, 'Not found')
+    const entry = entryOf(id)
+    return entry ? answer(200, viewOf(id, entry.record)) : notFound()
   }
 
   /** `expectedUpdatedAt` as the API takes it, or null for none. */
@@ -449,8 +360,8 @@ export function createSealedSleep(deps: SealedSleepDeps) {
       return invalid()
     if (!validTimes(sleptAt, wokeAt)) return invalid()
     return change(() => {
-      const entry = records.get(id)
-      if (!entry) return { changes: [], result: () => fail(404, 'Not found') }
+      const entry = entryOf(id)
+      if (!entry) return { changes: [], result: () => notFound() }
       if (expected !== null && entry.record.updatedAt !== expected)
         return { changes: [], result: () => fail(409, 'Changed') }
       const record: StoredSleep = {
@@ -460,7 +371,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
         updatedAt: nextUpdated(entry.record.updatedAt),
       }
       return {
-        changes: [{ id, expectedVersion: entry.version, record }],
+        changes: [write(id, entry.version, record)],
         result: () => answer(200, viewOf(id, record)),
       }
     })
@@ -470,12 +381,12 @@ export function createSealedSleep(deps: SealedSleepDeps) {
     const expected = expectedOf(query.get('expectedUpdatedAt') ?? undefined)
     if (expected === undefined) return invalid()
     return change(() => {
-      const entry = records.get(id)
-      if (!entry) return { changes: [], result: () => fail(404, 'Not found') }
+      const entry = entryOf(id)
+      if (!entry) return { changes: [], result: () => notFound() }
       if (expected !== null && entry.record.updatedAt !== expected)
         return { changes: [], result: () => fail(409, 'Changed') }
       return {
-        changes: [{ id, expectedVersion: entry.version }],
+        changes: [write(id, entry.version)],
         result: () => answer(204),
       }
     })
@@ -490,7 +401,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
     path: string,
     body?: unknown,
   ): Promise<SleepResponse> {
-    await refresh()
+    await records.refresh()
     const url = new URL(path || '/', 'https://sleep.invalid')
     const route = url.pathname.replace(/\/+$/, '')
     const input = (body ?? {}) as Record<string, unknown>
@@ -506,7 +417,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
       if (method === 'PATCH') return patch(id, input)
       if (method === 'DELETE') return remove(id, url.searchParams)
     }
-    return fail(404, 'Not found')
+    return notFound()
   }
 
   return { request }

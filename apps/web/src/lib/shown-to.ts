@@ -1,4 +1,4 @@
-import type { BookView } from './sealed-books'
+import type { BookView } from './books/book-view'
 import type { SyncOptions } from './sealed-library'
 
 // Showing a book on an added account's shelf, or taking it off

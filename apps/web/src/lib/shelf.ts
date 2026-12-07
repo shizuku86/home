@@ -1,8 +1,9 @@
 import type { Store, WirePublicKey } from '@shizuku86/e2ee'
 import { bookGenres } from '../../../shared/book-classification'
 import type { Book } from './library-cache'
-import { magazineOf } from './sealed-books'
-import type { BookView, StoredMagazine } from './sealed-books'
+import { magazineOf } from './books/magazine'
+import type { BookView } from './books/book-view'
+import type { StoredMagazine } from './books/magazine'
 import { parseSleepShare } from './shared-sleep'
 import type { SharedSleep } from './shared-sleep'
 

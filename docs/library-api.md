@@ -1,7 +1,7 @@
 # Library API
 
 > Since 2026-12-07 the library exists only encrypted: the browser keeps it
-> (`apps/web/src/lib/sealed-books.ts`) and answers the requests below itself.
+> (`apps/web/src/lib/sealed-books.ts`, with its parts in `lib/books/`) and answers the requests below itself.
 > The old plaintext D1 tables (`book`, `book_copy`, …) were dropped in
 > migration `0050`.
 

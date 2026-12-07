@@ -1,0 +1,30 @@
+import type { BookContext } from './book-context'
+import { viewOf } from './book-view'
+import type { Plan } from './library-entries'
+import { answer } from './library-response'
+import type { LibraryResponse } from './library-response'
+import { refuse } from './refusal'
+import { tagsOf } from './request-fields'
+import type { Body } from './request-fields'
+import type { StoredBook } from './stored-book'
+
+/** Tags added to a book from `POST /books/{id}/tags`. */
+export function planAddTags(
+  id: string,
+  body: Body,
+  { entries, now }: BookContext,
+): Plan<LibraryResponse> {
+  const entry = entries.current(id)
+  const tags = tagsOf(body.tags)
+  if (tags.length === 0) return refuse(400, 'Invalid request')
+  // Unlike PATCH, nothing is removed: a stale page cannot drop tags.
+  const book: StoredBook = {
+    ...entry.book,
+    tags: [...new Set([...entry.book.tags, ...tags])],
+    updatedAt: now(),
+  }
+  return {
+    changes: [{ id, expectedVersion: entry.version, book }],
+    result: () => answer(200, viewOf(id, book)),
+  }
+}

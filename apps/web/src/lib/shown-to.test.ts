@@ -8,7 +8,7 @@ import {
   narrowFirst,
 } from './shown-to'
 import { syncAddedAccounts } from './sealed-library'
-import type { BookView } from './sealed-books'
+import type { BookView } from './books/book-view'
 import type { SyncOptions } from './sealed-library'
 
 const work = '11111111-1111-4111-8111-111111111111'

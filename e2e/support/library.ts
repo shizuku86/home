@@ -1,5 +1,5 @@
 import { createSealedBooks } from '../../apps/web/src/lib/sealed-books'
-import type { BookView } from '../../apps/web/src/lib/sealed-books'
+import type { BookView } from '../../apps/web/src/lib/books/book-view'
 import type { Owner } from './owner'
 
 /**

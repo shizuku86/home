@@ -1,0 +1,22 @@
+import type { BookView } from '../books/book-view'
+import type { Visibility } from '../books/stored-book'
+
+/** What this user's vault keeps for the library. */
+export interface LibraryVault {
+  /** Who sees a newly added book (4.9); private when unset. */
+  libraryDefaults?: { visibility: Visibility }
+  /** Whether followers see the sleep records; private when unset. */
+  sleepSharing?: { visibility: Visibility }
+}
+
+export interface SyncOptions {
+  /** The books as a change about to be saved leaves them. */
+  books?: (books: BookView[]) => BookView[]
+  /** Whether added accounts share the sleep records, as about to be saved. */
+  sleep?: Record<string, boolean>
+  /**
+   * The added account whose shelf must be written: its failure is thrown,
+   * not left for a later try (a book is taken off it before being saved).
+   */
+  required?: string
+}

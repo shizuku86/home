@@ -15,7 +15,7 @@ import { PageLoading } from '#/components/loading'
 import { ReadingNote } from '#/components/reading-note'
 import { Button } from '#/components/ui/button'
 import { booksFetch } from '#/lib/library-route'
-import { useSealedLibrary } from '#/lib/sealed-library'
+import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import { ShownToError, narrowFirst } from '#/lib/shown-to'
 import { decodeBookId } from '../../../shared/book-url-id'
 

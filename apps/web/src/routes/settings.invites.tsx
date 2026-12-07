@@ -13,16 +13,11 @@ import {
   listInvites,
 } from '#/lib/invites'
 import type { ServerInvite } from '#/lib/invites'
+import { errorText } from '#/lib/error-text'
 
 export const Route = createFileRoute('/settings/invites')({
   component: Invites,
 })
-
-function errorText(cause: unknown) {
-  return cause instanceof Error && cause.name !== 'TypeError'
-    ? cause.message
-    : '処理できませんでした。通信を確かめて、もう一度お試しください。'
-}
 
 function Invites() {
   const session = authClient.useSession()

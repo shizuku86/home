@@ -7,7 +7,7 @@ import { SharedShelfList } from '#/components/shared-shelf-list'
 import { KeyUnlock } from '#/components/key-forms/key-unlock'
 import { errorText } from '#/lib/error-text'
 import { PageLoading } from '#/components/loading'
-import { SleepAnalysis } from '#/components/sleep-analysis'
+import { SleepAnalysis } from '#/components/sleep-analysis/sleep-analysis'
 import { parseBookListView, sharedView } from '#/lib/book-list/book-list-view'
 import type { BookListView } from '#/lib/book-list/book-list-view'
 import {

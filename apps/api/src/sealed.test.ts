@@ -9,7 +9,7 @@ import type { Sodium, Store } from '@shizuku86/e2ee'
 
 import type * as AuthModule from './auth'
 import app from './index'
-import { decimal } from './sealed'
+import { decimal } from './http/encoded'
 import { sqliteD1 } from './testing/sqlite-d1'
 // The browser's encrypted library, run here against the real API.
 import { createSealedBooks } from '../../web/src/lib/sealed-books'

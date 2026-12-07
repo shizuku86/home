@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import app from './index'
-import { parseGoogleBooks, parseOpenBd } from './book-lookup'
+import { parseGoogleBooks } from './book-lookup/parse-google-books'
+import { parseOpenBd } from './book-lookup/parse-openbd'
 
 describe('health endpoint', () => {
   it('reports that the API is available', async () => {

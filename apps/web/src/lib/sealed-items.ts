@@ -3,242 +3,26 @@
 // owner reads. `createSealedItems` answers the items page's requests
 // (docs/items-api.md) from the encrypted items, here in the browser.
 
+import { ItemEntries, writeItem } from './items/item-entries'
+import type { ItemPlan } from './items/item-entries'
+import { itemFieldsOf } from './items/item-fields'
+import type { ItemFields } from './items/item-fields'
+import { statuses } from './items/item-types'
+import type {
+  ItemStatus,
+  ItemsResponse,
+  ItemsStore,
+  StoredItem,
+} from './items/item-types'
+import { itemViewOf } from './items/item-view'
+import { remindAtOf } from './items/remind-at'
 import { recordPage } from './sealed-records/record-page'
-import { isoOf } from './sealed-records/record-times'
-import { isInt, textOf } from './sealed-records/request-values'
-import { SealedEntries } from './sealed-records/sealed-entries'
-import type { SealedChange, SealedPlan } from './sealed-records/sealed-entries'
 import {
   answer,
   fail,
   invalid,
   notFound,
 } from './sealed-records/record-response'
-import type { RecordResponse } from './sealed-records/record-response'
-import type { SealedStore } from './sealed-records/sealed-store'
-
-export const ITEM_KIND = 7
-
-const statuses = ['active', 'consumed', 'discarded'] as const
-type Status = (typeof statuses)[number]
-
-export interface StoredItem {
-  schema: 1
-  name: string
-  category: string | null
-  notes: string | null
-  startedAt: number | null
-  lifetimeDays: number | null
-  expiresAt: number | null
-  reminderLeadDays: number
-  status: Status
-  remindAt: number | null
-  notifiedAt: number | null
-  createdAt: number
-  updatedAt: number
-}
-
-/** An item as the API answers it. */
-export interface ItemView {
-  id: string
-  name: string
-  category: string | null
-  notes: string | null
-  startedAt: string | null
-  lifetimeDays: number | null
-  expiresAt: string | null
-  reminderLeadDays: number
-  status: Status
-  remindAt: string | null
-  notifiedAt: string | null
-  createdAt: string
-  updatedAt: string
-}
-
-export type ItemsStore = SealedStore<typeof ITEM_KIND>
-
-/** What the server altered or held back (8.5): the items are not used. */
-export class ItemsTampered extends Error {}
-
-export type ItemsResponse = RecordResponse
-
-const day = 86_400_000
-const iso = (value: number | null) =>
-  value === null ? null : new Date(value).toISOString()
-
-export function itemViewOf(id: string, item: StoredItem): ItemView {
-  return {
-    id,
-    name: item.name,
-    category: item.category,
-    notes: item.notes,
-    startedAt: iso(item.startedAt),
-    lifetimeDays: item.lifetimeDays,
-    expiresAt: iso(item.expiresAt),
-    reminderLeadDays: item.reminderLeadDays,
-    status: item.status,
-    remindAt: iso(item.remindAt),
-    notifiedAt: iso(item.notifiedAt),
-    createdAt: isoOf(item.createdAt),
-    updatedAt: isoOf(item.updatedAt),
-  }
-}
-
-/** A time as the API takes it: ISO 8601 with a zone; undefined if not. */
-function timeOf(value: unknown): number | undefined {
-  if (typeof value !== 'string') return undefined
-  const match =
-    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-](\d{2}):(\d{2}))$/.exec(
-      value,
-    )
-  if (!match) return undefined
-  const part = (index: number) => Number(match[index] ?? 0)
-  const [year, month, date] = [part(1), part(2), part(3)]
-  const calendar = new Date(Date.UTC(year, month - 1, date))
-  if (
-    calendar.getUTCMonth() !== month - 1 ||
-    calendar.getUTCDate() !== date ||
-    part(4) > 23 ||
-    part(5) > 59 ||
-    part(6) > 59 ||
-    part(8) > 23 ||
-    part(9) > 59
-  )
-    return undefined
-  const ms = Date.parse(value)
-  return Number.isNaN(ms) ? undefined : ms
-}
-
-type Fields = Omit<
-  StoredItem,
-  'schema' | 'remindAt' | 'notifiedAt' | 'createdAt' | 'updatedAt'
->
-const fieldNames = [
-  'name',
-  'category',
-  'notes',
-  'startedAt',
-  'lifetimeDays',
-  'expiresAt',
-  'reminderLeadDays',
-  'status',
-] as const
-
-/** One field as the API's schema takes it; undefined when refused. */
-function fieldOf(
-  key: (typeof fieldNames)[number],
-  value: unknown,
-): { value: unknown } | undefined {
-  const nullable = (rule: (v: unknown) => unknown) =>
-    value === null ? { value: null } : wrap(rule(value))
-  const wrap = (v: unknown) => (v === undefined ? undefined : { value: v })
-  switch (key) {
-    case 'name':
-      return wrap(textOf(value, 1, 300))
-    case 'category':
-      return nullable((v) => textOf(v, 1, 100))
-    case 'notes':
-      return nullable((v) => textOf(v, 0, 5000))
-    case 'startedAt':
-    case 'expiresAt':
-      return nullable(timeOf)
-    case 'lifetimeDays':
-      return nullable((v) => (isInt(v, 1, 36500) ? v : undefined))
-    case 'reminderLeadDays':
-      return wrap(isInt(value, 0, 36500) ? value : undefined)
-    case 'status':
-      return wrap(
-        typeof value === 'string' &&
-          (statuses as readonly string[]).includes(value)
-          ? value
-          : undefined,
-      )
-  }
-}
-
-/**
- * The fields of a body, as the API's strict schemas take them: an unknown
- * key is refused; a POST fills in the defaults.
- */
-export function itemFieldsOf(
-  body: Record<string, unknown>,
-  partial: boolean,
-): Partial<Fields> | undefined {
-  const out: Record<string, unknown> = {}
-  for (const key of Object.keys(body))
-    if (!(fieldNames as readonly string[]).includes(key)) return undefined
-  for (const key of fieldNames) {
-    if (!(key in body) || body[key] === undefined) continue
-    const field = fieldOf(key, body[key])
-    if (!field) return undefined
-    out[key] = field.value
-  }
-  if (partial) return out
-  if (out.name === undefined) return undefined
-  return {
-    category: null,
-    notes: null,
-    startedAt: null,
-    lifetimeDays: null,
-    expiresAt: null,
-    reminderLeadDays: 0,
-    status: 'active',
-    ...out,
-  }
-}
-
-/** When to remind, as the API: undefined when it cannot be worked out. */
-export function remindAtOf(input: Fields): number | null | undefined {
-  if (input.lifetimeDays !== null && input.startedAt === null) return undefined
-  const deadlines = [
-    input.expiresAt,
-    input.startedAt === null || input.lifetimeDays === null
-      ? null
-      : input.startedAt + input.lifetimeDays * day,
-  ].filter((v): v is number => v !== null)
-  return deadlines.length
-    ? Math.min(...deadlines) - input.reminderLeadDays * day
-    : null
-}
-
-const nullableNumber = (v: unknown) => v === null || typeof v === 'number'
-
-export function parseStoredItem(json: string): StoredItem {
-  const value = JSON.parse(json) as Partial<StoredItem>
-  if (
-    value.schema !== 1 ||
-    typeof value.name !== 'string' ||
-    !(value.category === null || typeof value.category === 'string') ||
-    !(value.notes === null || typeof value.notes === 'string') ||
-    !nullableNumber(value.startedAt) ||
-    !nullableNumber(value.lifetimeDays) ||
-    !nullableNumber(value.expiresAt) ||
-    typeof value.reminderLeadDays !== 'number' ||
-    !(statuses as readonly unknown[]).includes(value.status) ||
-    !nullableNumber(value.remindAt) ||
-    !nullableNumber(value.notifiedAt) ||
-    typeof value.createdAt !== 'number' ||
-    typeof value.updatedAt !== 'number'
-  )
-    throw new ItemsTampered('a stored item is not readable')
-  return {
-    schema: 1,
-    name: value.name,
-    category: value.category ?? null,
-    notes: value.notes ?? null,
-    startedAt: value.startedAt ?? null,
-    lifetimeDays: value.lifetimeDays ?? null,
-    expiresAt: value.expiresAt ?? null,
-    reminderLeadDays: value.reminderLeadDays,
-    status: value.status as Status,
-    remindAt: value.remindAt ?? null,
-    notifiedAt: value.notifiedAt ?? null,
-    createdAt: value.createdAt,
-    updatedAt: value.updatedAt,
-  }
-}
-
-type Plan = SealedPlan<StoredItem, typeof ITEM_KIND, ItemsResponse>
 
 /** Changing one of these sets the reminder again (as the API). */
 const scheduleKeys = [
@@ -259,37 +43,10 @@ export interface SealedItemsDeps {
 export function createSealedItems(deps: SealedItemsDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
-  const records = new SealedEntries(deps.store, deps.audienceId, {
-    kinds: [ITEM_KIND],
-    parse: (json) => parseStoredItem(json),
-    tampered: () =>
-      new ItemsTampered('the stored items do not match their signed index'),
-  })
-  const change = (plan: () => Plan) => records.change(plan)
-  const entries = {
-    /** The items, each with its version, as the requests read them. */
-    all: () =>
-      records
-        .live()
-        .map(([id, e]) => [id, { version: e.version, item: e.value }] as const),
-    get: (id: string) => {
-      const entry = records.get(id)
-      return entry && { version: entry.version, item: entry.value }
-    },
-  }
-  /** An item written over the version read (deleted without `item`). */
-  const write = (
-    id: string,
-    expectedVersion: bigint,
-    item?: StoredItem,
-  ): SealedChange<StoredItem, typeof ITEM_KIND> => ({
-    id,
-    kind: ITEM_KIND,
-    expectedVersion,
-    value: item,
-  })
+  const entries = new ItemEntries(deps.store, deps.audienceId)
+  const change = (plan: () => ItemPlan) => entries.change(plan)
 
-  /** As the API: soonest reminder first, none last, then by ID. */
+  /** `GET /`: the items asked for, a page at a time. */
   function list(query: URLSearchParams) {
     const status = query.get('status')
     const due = query.get('due') ?? 'false'
@@ -300,35 +57,21 @@ export function createSealedItems(deps: SealedItemsDeps) {
       !page
     )
       return invalid()
-    const at = now()
-    const picked = entries
-      .all()
-      .filter(([, { item }]) => status === null || item.status === status)
-      .filter(
-        ([, { item }]) =>
-          due === 'false' ||
-          (item.status === 'active' &&
-            item.remindAt !== null &&
-            item.remindAt <= at &&
-            item.notifiedAt === null),
-      )
-      .sort(([aId, a], [bId, b]) => {
-        const ra = a.item.remindAt,
-          rb = b.item.remindAt
-        if ((ra === null) !== (rb === null)) return ra === null ? 1 : -1
-        if (ra !== null && rb !== null && ra !== rb) return ra - rb
-        return aId < bId ? -1 : aId > bId ? 1 : 0
-      })
+    const picked = entries.listed(
+      status as ItemStatus | null,
+      due === 'true',
+      now(),
+    )
     return answer(
       200,
       picked
         .slice(page.offset, page.offset + page.limit)
-        .map(([id, { item }]) => itemViewOf(id, item)),
+        .map(([id, { value }]) => itemViewOf(id, value)),
     )
   }
 
   function create(body: Record<string, unknown>) {
-    const fields = itemFieldsOf(body, false) as Fields | undefined
+    const fields = itemFieldsOf(body, false) as ItemFields | undefined
     if (!fields) return invalid()
     const remindAt = remindAtOf(fields)
     if (remindAt === undefined)
@@ -345,7 +88,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
         updatedAt: at,
       }
       return {
-        changes: [write(id, 0n, item)],
+        changes: [writeItem(id, 0n, item)],
         result: () => answer(201, itemViewOf(id, item)),
       }
     })
@@ -357,7 +100,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
     return change(() => {
       const entry = entries.get(id)
       if (!entry) return { changes: [], result: notFound }
-      const merged = { ...entry.item, ...fields }
+      const merged = { ...entry.value, ...fields }
       const remindAt = remindAtOf(merged)
       if (remindAt === undefined)
         return {
@@ -368,11 +111,11 @@ export function createSealedItems(deps: SealedItemsDeps) {
       const item: StoredItem = {
         ...merged,
         remindAt,
-        notifiedAt: reset ? null : entry.item.notifiedAt,
+        notifiedAt: reset ? null : entry.value.notifiedAt,
         updatedAt: now(),
       }
       return {
-        changes: [write(id, entry.version, item)],
+        changes: [writeItem(id, entry.version, item)],
         result: () => answer(200, itemViewOf(id, item)),
       }
     })
@@ -385,18 +128,18 @@ export function createSealedItems(deps: SealedItemsDeps) {
       const at = now()
       if (
         !entry ||
-        entry.item.status !== 'active' ||
-        entry.item.remindAt === null ||
-        entry.item.remindAt > at
+        entry.value.status !== 'active' ||
+        entry.value.remindAt === null ||
+        entry.value.remindAt > at
       )
         return { changes: [], result: () => fail(404, 'Due item not found') }
       const item: StoredItem = {
-        ...entry.item,
-        notifiedAt: entry.item.notifiedAt ?? at,
+        ...entry.value,
+        notifiedAt: entry.value.notifiedAt ?? at,
         updatedAt: at,
       }
       return {
-        changes: [write(id, entry.version, item)],
+        changes: [writeItem(id, entry.version, item)],
         result: () => answer(200, itemViewOf(id, item)),
       }
     })
@@ -407,7 +150,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
       const entry = entries.get(id)
       if (!entry) return { changes: [], result: notFound }
       return {
-        changes: [write(id, entry.version)],
+        changes: [writeItem(id, entry.version)],
         result: () => answer(204),
       }
     })
@@ -422,7 +165,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
     path: string,
     body?: unknown,
   ): Promise<ItemsResponse> {
-    await records.refresh()
+    await entries.refresh()
     const url = new URL(path || '/', 'https://items.invalid')
     const route = url.pathname.replace(/\/+$/, '')
     if (route === '' && method === 'GET') return list(url.searchParams)
@@ -437,7 +180,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
       if (id.length > 100) return invalid()
       if (method === 'GET') {
         const entry = entries.get(id)
-        return entry ? answer(200, itemViewOf(id, entry.item)) : notFound()
+        return entry ? answer(200, itemViewOf(id, entry.value)) : notFound()
       }
       if (method === 'PATCH') return patch(id, input)
       if (method === 'DELETE') return remove(id)

@@ -26,9 +26,8 @@ import { parseMagazineCode } from '../../../shared/magazine-code'
 // The library in encrypted storage (docs/e2ee-design.md stage 4). Each book
 // is one item of the user's private audience, holding everything about it;
 // series, tags and locations are names inside the books, and lists of them
-// are built here. Requests take the shape of the books API that served the
-// plaintext library (apps/api/src/books.ts), with the same rules, so the
-// pages work on either.
+// are built here. Requests keep the shape of the books API the pages were
+// written against (docs/library-api.md); they are answered here.
 
 export const BOOK_KIND = 1
 

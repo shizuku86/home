@@ -6,9 +6,8 @@ import type { Sodium } from '@shizuku86/e2ee'
 // key, kept inside the record, so whoever reads the record can open its
 // photos, and the server keeps bytes it cannot read.
 //
-// `createSealedFood` answers the requests the meals page sent to the
-// plaintext API (apps/api/src/meals.ts), with the same answers, from the
-// encrypted items, here in the browser.
+// `createSealedFood` answers the meals page's requests (docs/meals-api.md)
+// from the encrypted items, here in the browser.
 
 export const MEAL_KIND = 4
 export const COOKING_KIND = 5
@@ -567,7 +566,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
 
   /**
    * Answers one request of the meals or cooking API (`path` below
-   * `/api/v1/{kind}`, query included), as apps/api/src/meals.ts would.
+   * `/api/v1/{kind}`, query included), as docs/meals-api.md describes.
    */
   async function request(
     kind: FoodKind,

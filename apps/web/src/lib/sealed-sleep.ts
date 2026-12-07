@@ -1,9 +1,9 @@
 // The sleep records in encrypted storage (docs/e2ee-design.md stage 6).
 // Each record is one item of an audience only its owner reads, kept apart
 // from the library's so a sleep press never conflicts with a book edit
-// and never reads the books. Requests take the shape of the sleep records
-// API that served the plaintext records (apps/api/src/sleep.ts), with the
-// same rules, so the pages work on either.
+// and never reads the books. Requests keep the shape of the sleep records
+// API the pages were written against (docs/sleep.md); they are answered
+// here.
 
 export const SLEEP_KIND = 6
 
@@ -483,7 +483,7 @@ export function createSealedSleep(deps: SealedSleepDeps) {
 
   /**
    * Answers one request of the sleep records API (`path` below
-   * `/api/v1/sleep`, query included), as apps/api/src/sleep.ts would.
+   * `/api/v1/sleep`, query included), as docs/sleep.md describes.
    */
   async function request(
     method: string,

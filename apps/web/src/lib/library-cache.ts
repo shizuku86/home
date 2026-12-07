@@ -1,53 +1,56 @@
-import type { StoredMagazine } from './books/magazine'
-import type {
-  BookGenre,
-  ReadingStatus,
-} from '../../../shared/book-classification'
+import type { BookView } from './books/book-view'
 
-export interface Book {
-  id: string
-  /** Only in the encrypted library (4.9). */
-  visibility?: 'public' | 'private'
-  /** A magazine issue (雑誌), only in the encrypted library; books have none. */
-  magazine?: StoredMagazine
-  isbn13: string | null
-  title: string
-  publisher: string | null
-  coverImageUrl: string | null
-  /** The user judged this cover good. */
-  coverApproved?: boolean
-  amazonUrl: string | null
-  amazonProductUrl: string | null
-  seriesName: string | null
-  volumeNumber: string | null
-  /** The imprint, such as `角川文庫`. */
-  label?: string | null
-  /** The book's number within its label, such as `す-12-01`. */
-  labelNumber?: string | null
-  language: 'ja' | 'ko' | 'en' | 'other'
-  tags: string[]
-  edition: string | null
-  authors: { name: string; role?: string | null }[]
-  copies: {
-    quantity: number
-    acquisitionCondition: 'unknown' | 'new' | 'used'
-    locationName?: string | null
-    /** Price paid for one copy, in yen. */
-    purchasePrice?: number | null
-    /** Why there is no price: none at all, or not known. */
-    priceStatus?: 'none' | 'unknown' | null
-  }[]
-  readingStatus?: ReadingStatus
-  genres?: BookGenre[]
-  /** The owner's score, 1.0 to 5.0; null while the book is 積読. */
-  rating?: number | null
-  locationName?: string | null
-  /** Where the book is for now, such as `鞄の中`. */
-  temporaryLocation?: string | null
-  publishedDate?: string | null
-  createdAt?: string
-  updatedAt?: string
-}
+type ListedCopy = Pick<
+  BookView['copies'][number],
+  'quantity' | 'acquisitionCondition'
+> &
+  Partial<
+    Pick<
+      BookView['copies'][number],
+      'locationName' | 'purchasePrice' | 'priceStatus'
+    >
+  >
+
+/**
+ * A book as the lists show it: the parts of a {@link BookView} they use,
+ * so a follower's shelf (which has no copies or prices) is listed alike.
+ */
+export type ListedBook = Pick<
+  BookView,
+  | 'id'
+  | 'isbn13'
+  | 'title'
+  | 'publisher'
+  | 'coverImageUrl'
+  | 'amazonUrl'
+  | 'amazonProductUrl'
+  | 'seriesName'
+  | 'volumeNumber'
+  | 'language'
+  | 'tags'
+  | 'edition'
+> &
+  Partial<
+    Pick<
+      BookView,
+      | 'visibility'
+      | 'magazine'
+      | 'coverApproved'
+      | 'label'
+      | 'labelNumber'
+      | 'readingStatus'
+      | 'genres'
+      | 'rating'
+      | 'locationName'
+      | 'temporaryLocation'
+      | 'publishedDate'
+      | 'createdAt'
+      | 'updatedAt'
+    >
+  > & {
+    authors: { name: string; role?: string | null }[]
+    copies: ListedCopy[]
+  }
 
 // One instance per authenticated session, owned by the React root (never global
 // on the Worker). Invalidation detaches in-flight reads before starting a new one.

@@ -11,12 +11,12 @@ import { Button } from '#/components/ui/button'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import { pickRandom, pickSeveral } from '#/lib/book-list'
 import { cn } from '#/lib/utils'
-import type { Book } from '#/lib/library-cache'
+import type { ListedBook } from '#/lib/library-cache'
 
 const counts = [1, 3, 5] as const
 
 interface Slot {
-  book: Book
+  book: ListedBook
   /** False while the covers are still spinning. */
   settled: boolean
 }
@@ -33,7 +33,7 @@ function prefersReducedMotion() {
  * and each slot slows down and stops in turn. One slot can be drawn again
  * when its book does not suit the mood.
  */
-export function BookDraw({ candidates }: { candidates: Book[] }) {
+export function BookDraw({ candidates }: { candidates: ListedBook[] }) {
   const [count, setCount] = useState<(typeof counts)[number]>(3)
   const [slots, setSlots] = useState<Slot[]>([])
   const timers = useRef<number[]>([])
@@ -51,7 +51,7 @@ export function BookDraw({ candidates }: { candidates: Book[] }) {
   }, [])
 
   /** Spins the given slots and stops them on `finals`, one after another. */
-  function spin(indexes: number[], finals: Book[], current: Slot[]) {
+  function spin(indexes: number[], finals: ListedBook[], current: Slot[]) {
     stopTimers()
     const next = [...current]
     indexes.forEach((index, order) => {

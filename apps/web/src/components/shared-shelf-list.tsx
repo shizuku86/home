@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { BookList } from '#/components/book-list/book-list'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import type { BookListView } from '#/lib/book-list'
-import type { Book } from '#/lib/library-cache'
+import type { ListedBook } from '#/lib/library-cache'
 
 /**
  * A shelf as others see it: books and magazines apart, as in the owner's
@@ -14,7 +14,7 @@ export function SharedShelfList({
   view,
   onViewChange,
 }: {
-  books: Book[]
+  books: ListedBook[]
   view: BookListView
   onViewChange: (view: BookListView) => void
 }) {

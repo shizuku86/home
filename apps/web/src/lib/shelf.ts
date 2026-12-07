@@ -1,6 +1,6 @@
 import type { Store, WirePublicKey } from '@shizuku86/e2ee'
 import { bookGenres } from '../../../shared/book-classification'
-import type { Book } from './library-cache'
+import type { ListedBook } from './library-cache'
 import { magazineOf } from './books/magazine'
 import type { BookView } from './books/book-view'
 import type { StoredMagazine } from './books/magazine'
@@ -340,12 +340,12 @@ const languages = new Set(['ja', 'ko', 'en', 'other'])
  * from the shelf alone, so nothing the owner kept private can be in it.
  */
 /** A shelf's issue as a book of the list: no barcode is ever shared. */
-function withMagazine(value: unknown): Pick<Book, 'magazine'> {
+function withMagazine(value: unknown): Pick<ListedBook, 'magazine'> {
   const magazine = shelfMagazineOf(value)
   return magazine ? { magazine: { ...magazine, jan: null } } : {}
 }
 
-export function shelfBooks(shelf: ShelfBook[]): Book[] {
+export function shelfBooks(shelf: ShelfBook[]): ListedBook[] {
   const text = (value: unknown) =>
     typeof value === 'string' && value ? value : null
   return shelf.map((book, index) => ({
@@ -362,17 +362,17 @@ export function shelfBooks(shelf: ShelfBook[]): Book[] {
     labelNumber: text(book.labelNumber),
     language: (languages.has(String(book.language))
       ? book.language
-      : 'ja') as Book['language'],
+      : 'ja') as ListedBook['language'],
     tags: Array.isArray(book.tags) ? book.tags.map(String) : [],
     edition: null,
     authors: Array.isArray(book.authors)
       ? book.authors.map((name) => ({ name: String(name) }))
       : [],
     copies: [],
-    readingStatus: book.readingStatus as Book['readingStatus'],
+    readingStatus: book.readingStatus as ListedBook['readingStatus'],
     genres: (Array.isArray(book.genres) ? book.genres : []).filter((g) =>
       genreSet.has(g),
-    ) as Book['genres'],
+    ) as ListedBook['genres'],
     rating: typeof book.rating === 'number' ? book.rating : null,
     publishedDate: text(book.publishedDate),
     createdAt: text(book.addedOn) ?? undefined,

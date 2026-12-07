@@ -6,10 +6,10 @@ import {
 import { RatingStars, RatingSummaryView } from '#/components/rating'
 import { bookLocations, volumeRange } from '#/lib/book-list'
 import type { SeriesGroup, TableColumn } from '#/lib/book-list'
-import type { Book } from '#/lib/library-cache'
+import type { ListedBook } from '#/lib/library-cache'
 import { StatusSummary } from '#/components/book-list/status-summary'
 
-const copyCount = (book: Book) =>
+const copyCount = (book: ListedBook) =>
   book.copies.reduce((total, copy) => total + copy.quantity, 0)
 
 /** `2026-11-29` in local time from an ISO timestamp. */
@@ -23,8 +23,8 @@ function formatDay(iso: string | undefined) {
 
 /** The latest of a value over a series' books, such as its newest date. */
 function latest(
-  books: Book[],
-  read: (book: Book) => string | null | undefined,
+  books: ListedBook[],
+  read: (book: ListedBook) => string | null | undefined,
 ) {
   return books
     .map(read)
@@ -36,7 +36,7 @@ function latest(
 interface ColumnSpec {
   label: string
   className: string
-  book: (book: Book) => React.ReactNode
+  book: (book: ListedBook) => React.ReactNode
   series: (group: SeriesGroup) => React.ReactNode
 }
 

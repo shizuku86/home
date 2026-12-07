@@ -80,10 +80,8 @@ export function BookOverview({
           onChanged={onTagged}
         />
         <TemporaryPlaceSection book={book} onChanged={onChanged} />
-        {book.visibility && (
-          <VisibilitySection book={book} onChanged={onChanged} />
-        )}
-        {book.shownTo && <ShownToSection book={book} onChanged={onChanged} />}
+        <VisibilitySection book={book} onChanged={onChanged} />
+        <ShownToSection book={book} onChanged={onChanged} />
         <dl className="mt-6 grid grid-cols-[6rem_1fr] gap-y-2 text-sm">
           <dt className="text-muted-foreground">ジャンル</dt>
           <dd>{formatGenres(book.genres) || '未設定'}</dd>

@@ -10,9 +10,9 @@ import {
   tableColumns,
   volumeRange,
 } from './book-list'
-import type { Book } from './library-cache'
+import type { ListedBook } from './library-cache'
 
-const book = (id: string, fields: Partial<Book> = {}): Book => ({
+const book = (id: string, fields: Partial<ListedBook> = {}): ListedBook => ({
   id,
   isbn13: null,
   title: id,

@@ -40,8 +40,8 @@ export function toDraft(book: Book): BookDraft {
       (book.isbn13 ? amazonProductUrlFromIsbn(book.isbn13) : null) ??
       '',
     authors: book.authors,
-    readingStatus: book.readingStatus ?? 'unread',
-    genres: book.genres ?? [],
+    readingStatus: book.readingStatus,
+    genres: book.genres,
     locationName: book.locationName ?? '',
     price: (() => {
       const shared = sharedPrice(book)

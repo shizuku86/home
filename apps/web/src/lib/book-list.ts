@@ -5,7 +5,7 @@ import type {
   BookGenre,
   ReadingStatus,
 } from '../../../shared/book-classification'
-import type { Book } from './library-cache'
+import type { ListedBook } from './library-cache'
 
 export const bookSorts = {
   series: 'シリーズ・巻順',
@@ -25,7 +25,7 @@ export type BookLayout = 'card' | 'table' | 'cover'
 export const bookLayouts: readonly BookLayout[] = ['card', 'table', 'cover']
 
 export type AcquisitionCondition =
-  Book['copies'][number]['acquisitionCondition']
+  ListedBook['copies'][number]['acquisitionCondition']
 export const acquisitionConditionLabels: Record<AcquisitionCondition, string> =
   {
     new: '新品',
@@ -77,7 +77,7 @@ export function isAmazonCover(url: string) {
 }
 
 export function coverState(
-  book: Pick<Book, 'coverImageUrl' | 'coverApproved'>,
+  book: Pick<ListedBook, 'coverImageUrl' | 'coverApproved'>,
 ): CoverState {
   const url = book.coverImageUrl
   if (!url) return 'none'
@@ -92,7 +92,7 @@ export function coverState(
  * Suggestions are only a help in typing, and building them here spares
  * four database reads on every visit.
  */
-export function bookSuggestions(books: Book[]) {
+export function bookSuggestions(books: ListedBook[]) {
   const recent = [...books].sort((a, b) =>
     (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''),
   )
@@ -113,7 +113,7 @@ export function bookSuggestions(books: Book[]) {
 /** Places offered for a book that is out of its usual place for now. */
 export const temporaryPlaces = ['鞄の中', '車の中', 'トイレ', '寝室', '職場']
 
-export function bookLocations(book: Book) {
+export function bookLocations(book: ListedBook) {
   const names = book.copies.map((copy) => copy.locationName)
   return [...new Set([book.locationName, ...names].filter(Boolean))].map(String)
 }
@@ -163,7 +163,7 @@ function fold(value: string) {
   return value.normalize('NFKC').toLowerCase()
 }
 
-function searchText(book: Book) {
+function searchText(book: ListedBook) {
   return fold(
     [
       book.title,
@@ -183,8 +183,8 @@ function searchText(book: Book) {
 }
 
 /** Newest first; books without the value keep their place at the end. */
-function byDateDesc(read: (book: Book) => string | null | undefined) {
-  return (a: Book, b: Book) => {
+function byDateDesc(read: (book: ListedBook) => string | null | undefined) {
+  return (a: ListedBook, b: ListedBook) => {
     const left = read(a) ?? ''
     const right = read(b) ?? ''
     if (!left || !right) return left ? -1 : right ? 1 : 0
@@ -193,12 +193,13 @@ function byDateDesc(read: (book: Book) => string | null | undefined) {
 }
 
 /** The numeric volume, or NaN for `上`, `特装版`, or none. */
-export function volumeOf(book: Book) {
+export function volumeOf(book: ListedBook) {
   const text = (book.volumeNumber ?? '').normalize('NFKC').trim()
   return /^\d+(?:\.\d+)?$/.test(text) ? Number(text) : Number.NaN
 }
 
-const status = (book: Book): ReadingStatus => book.readingStatus ?? 'unread'
+const status = (book: ListedBook): ReadingStatus =>
+  book.readingStatus ?? 'unread'
 
 /** 上 before 中 before 下, like 1, 2, 3. */
 const volumeWords: Partial<Record<string, number>> = {
@@ -219,7 +220,7 @@ const volumeWords: Partial<Record<string, number>> = {
 }
 
 /** The volume's place in its series: numbers, then 上・中・下. */
-function volumeOrder(book: Book) {
+function volumeOrder(book: ListedBook) {
   const number = volumeOf(book)
   if (!Number.isNaN(number)) return number
   const word = (book.volumeNumber ?? '').normalize('NFKC').trim()
@@ -227,14 +228,14 @@ function volumeOrder(book: Book) {
 }
 
 /** A magazine issue's place among the issues: by year, month and week. */
-function issueOrder(book: Book) {
+function issueOrder(book: ListedBook) {
   const m = book.magazine
   return m
     ? m.year * 10000 + m.issue * 100 + (m.week ?? 0) * 10 + (m.extra ? 1 : 0)
     : undefined
 }
 
-function bySeries(a: Book, b: Book) {
+function bySeries(a: ListedBook, b: ListedBook) {
   const sameSeries = collator.compare(
     a.seriesName ?? a.title,
     b.seriesName ?? b.title,
@@ -253,13 +254,13 @@ function bySeries(a: Book, b: Book) {
 
 /** Books with the given status first, then by series and volume. */
 function statusFirst(first: ReadingStatus) {
-  return (a: Book, b: Book) => {
-    const rank = (book: Book) => (status(book) === first ? 0 : 1)
+  return (a: ListedBook, b: ListedBook) => {
+    const rank = (book: ListedBook) => (status(book) === first ? 0 : 1)
     return rank(a) - rank(b) || bySeries(a, b)
   }
 }
 
-const compare: Record<BookSort, (a: Book, b: Book) => number> = {
+const compare: Record<BookSort, (a: ListedBook, b: ListedBook) => number> = {
   series: bySeries,
   unreadFirst: statusFirst('unread'),
   readingFirst: statusFirst('reading'),
@@ -289,7 +290,7 @@ export function activeFilterCount(view: BookListView) {
   ].filter(Boolean).length
 }
 
-export function filterBooks(books: Book[], view: BookListView) {
+export function filterBooks(books: ListedBook[], view: BookListView) {
   const words = fold(view.q ?? '')
     .split(/\s+/)
     .filter(Boolean)
@@ -307,7 +308,7 @@ export function filterBooks(books: Book[], view: BookListView) {
   const amazonLinks = view.amazon?.length ? new Set(view.amazon) : null
   // Both are about one copy, so 新品 + 未入力 finds a new copy with no price,
   // not a book with a new copy and some other copy without one.
-  const copyMatches = (copy: Book['copies'][number]) =>
+  const copyMatches = (copy: ListedBook['copies'][number]) =>
     (!conditions || conditions.has(copy.acquisitionCondition)) &&
     (!prices || prices.has(priceState(copy)))
   const ranged = view.ratingMin != null || view.ratingMax != null
@@ -349,20 +350,20 @@ export function filterBooks(books: Book[], view: BookListView) {
   })
 }
 
-export function filterAndSortBooks(books: Book[], view: BookListView) {
+export function filterAndSortBooks(books: ListedBook[], view: BookListView) {
   // Array#sort is stable, so ties keep the server's order.
   return filterBooks(books, view).sort(compare[view.sort ?? defaultSort])
 }
 
 export function priceState(
-  copy: Pick<Book['copies'][number], 'purchasePrice' | 'priceStatus'>,
+  copy: Pick<ListedBook['copies'][number], 'purchasePrice' | 'priceStatus'>,
 ): PriceState {
   if (copy.priceStatus) return copy.priceStatus
   return copy.purchasePrice == null ? 'unpriced' : 'priced'
 }
 
 /** What was paid for books bought new: price × quantity of each new copy. */
-export function newPurchaseTotal(books: Book[]) {
+export function newPurchaseTotal(books: ListedBook[]) {
   let total = 0
   let copies = 0
   let unpriced = 0
@@ -386,12 +387,12 @@ export function newPurchaseTotal(books: Book[]) {
  * A run of consecutive volumes in a series counts once, represented by its
  * lowest volume, so a series with volumes 3–5 unread offers only volume 3.
  */
-export function readingCandidates(books: Book[]) {
+export function readingCandidates(books: ListedBook[]) {
   const pending = books.filter(
     (book) => status(book) === 'unread' || status(book) === 'reading',
   )
-  const loose: Book[] = []
-  const bySeriesName = new Map<string, Book[]>()
+  const loose: ListedBook[] = []
+  const bySeriesName = new Map<string, ListedBook[]>()
   for (const book of pending) {
     if (!book.seriesName || Number.isNaN(volumeOf(book))) {
       loose.push(book)
@@ -401,7 +402,7 @@ export function readingCandidates(books: Book[]) {
     list.push(book)
     bySeriesName.set(book.seriesName, list)
   }
-  const representatives: Book[] = []
+  const representatives: ListedBook[] = []
   for (const list of bySeriesName.values()) {
     list.sort((a, b) => volumeOf(a) - volumeOf(b))
     let previous = Number.NaN
@@ -529,7 +530,7 @@ export type RatingSummary =
       rated: number
     }
 
-export function summarizeRatings(books: Book[]): RatingSummary | null {
+export function summarizeRatings(books: ListedBook[]): RatingSummary | null {
   const scores = books
     .map((book) => book.rating)
     .filter((rating): rating is number => rating != null)
@@ -548,15 +549,15 @@ export function summarizeRatings(books: Book[]): RatingSummary | null {
 export interface SeriesGroup {
   seriesName: string
   /** In series and volume order; the first is the representative. */
-  books: Book[]
+  books: ListedBook[]
   rating: RatingSummary | null
 }
 
 export type ListEntry =
-  { kind: 'book'; book: Book } | ({ kind: 'series' } & SeriesGroup)
+  { kind: 'book'; book: ListedBook } | ({ kind: 'series' } & SeriesGroup)
 
 /** The volume range, such as `1〜72巻`, or null without numeric volumes. */
-export function volumeRange(books: Book[]) {
+export function volumeRange(books: ListedBook[]) {
   const volumes = books.map(volumeOf).filter((value) => !Number.isNaN(value))
   if (volumes.length === 0) return null
   const [low, high] = [Math.min(...volumes), Math.max(...volumes)]
@@ -569,10 +570,10 @@ export function volumeRange(books: Book[]) {
  * `expanded` (chosen in the series filter) keep every volume.
  */
 export function groupBySeries(
-  books: Book[],
+  books: ListedBook[],
   expanded: readonly string[] = [],
 ): ListEntry[] {
-  const members = new Map<string, Book[]>()
+  const members = new Map<string, ListedBook[]>()
   for (const book of books) {
     if (!book.seriesName || expanded.includes(book.seriesName)) continue
     const list = members.get(book.seriesName) ?? []
@@ -603,7 +604,7 @@ export function groupBySeries(
 }
 
 /** How many of the books have each reading status, such as `読了 70・積読 2`. */
-export function statusCounts(books: Book[]) {
+export function statusCounts(books: ListedBook[]) {
   const counts = new Map<ReadingStatus, number>()
   for (const book of books)
     counts.set(status(book), (counts.get(status(book)) ?? 0) + 1)

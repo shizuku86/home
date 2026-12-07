@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { createSealedItems, itemFieldsOf, ITEM_KIND } from './sealed-items'
-import type { ItemsStore } from './sealed-items'
+import { itemFieldsOf } from './items/item-fields'
+import { ITEM_KIND } from './items/item-types'
+import type { ItemsStore } from './items/item-types'
+import { createSealedItems } from './sealed-items'
 
 function memory() {
   const rows = new Map<

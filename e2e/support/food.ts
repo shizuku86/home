@@ -1,9 +1,7 @@
 import { loadSodium } from '../../packages/e2ee/src/index'
-import {
-  createSealedFood,
-  photoCipher,
-} from '../../apps/web/src/lib/sealed-food'
-import type { FoodKind } from '../../apps/web/src/lib/sealed-food'
+import type { FoodKind } from '../../apps/web/src/lib/food/food-kinds'
+import { photoCipher } from '../../apps/web/src/lib/food/photo-cipher'
+import { createSealedFood } from '../../apps/web/src/lib/sealed-food'
 import type { Owner } from './owner'
 
 /**

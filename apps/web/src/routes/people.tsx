@@ -16,7 +16,7 @@ import {
 } from '#/lib/follows'
 import type { Person } from '#/lib/follows'
 import { useKeyring } from '#/lib/keys/keyring-context'
-import { useSealedLibrary } from '#/lib/sealed-library'
+import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import { useActingAccount } from '#/lib/acting-account'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import type { Store } from '@shizuku86/e2ee'

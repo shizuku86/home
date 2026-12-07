@@ -1,5 +1,5 @@
 import { useActingAccount } from '#/lib/acting-account'
-import { useSealedLibrary } from '#/lib/sealed-library'
+import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import { ShownToError, changeShownTo } from '#/lib/shown-to'
 import { patchBook } from './book-request'
 import type { Book } from './types'

@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { KeyRound } from 'lucide-react'
 import { AuthCard, inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
+import { errorText } from '#/lib/error-text'
 import { signInWithPasskey, signInWithPassword } from '#/lib/login-secrets'
 
 export const Route = createFileRoute('/login')({ component: Login })
@@ -25,9 +26,10 @@ function Login() {
     } catch (cause) {
       setBusy(false)
       return setMessage(
-        cause instanceof Error && cause.name !== 'TypeError'
-          ? cause.message
-          : 'ログインできませんでした。通信を確かめて、もう一度お試しください。',
+        errorText(
+          cause,
+          'ログインできませんでした。通信を確かめて、もう一度お試しください。',
+        ),
       )
     }
     setBusy(false)

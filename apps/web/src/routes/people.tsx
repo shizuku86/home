@@ -2,7 +2,8 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { Avatar } from '#/components/avatar'
 import { SignInRequired } from '#/components/sign-in-required'
-import { KeyUnlock, messageOf } from '#/components/key-forms'
+import { KeyUnlock } from '#/components/key-forms/key-unlock'
+import { errorText } from '#/lib/error-text'
 import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
 import {
@@ -15,7 +16,7 @@ import {
 } from '#/lib/follows'
 import type { Person } from '#/lib/follows'
 import { useKeyring } from '#/lib/keys/keyring-context'
-import { useSealedLibrary } from '#/lib/sealed-library'
+import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import { useActingAccount } from '#/lib/acting-account'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import type { Store } from '@shizuku86/e2ee'
@@ -183,7 +184,7 @@ function List({
         .map((p) => p.id)
       if (viewer) loadShelves(store, viewer, followed).catch(() => undefined)
     } catch (cause) {
-      setMessage(messageOf(cause))
+      setMessage(errorText(cause))
     }
   }, [viewer, persona, store])
   useEffect(() => {
@@ -201,7 +202,7 @@ function List({
       setMessage(
         cause instanceof Error && /keys changed/.test(cause.message)
           ? 'この人の登録情報が変わっています。安全のため、いまは続けられません。'
-          : messageOf(cause),
+          : errorText(cause),
       )
     }
     setBusy(false)

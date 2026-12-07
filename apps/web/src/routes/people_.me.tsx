@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '#/components/avatar'
 import { SignInRequired } from '#/components/sign-in-required'
 import { BackLink } from '#/components/back-link'
-import { KeyUnlock, messageOf } from '#/components/key-forms'
+import { KeyUnlock } from '#/components/key-forms/key-unlock'
+import { errorText } from '#/lib/error-text'
 import { PageLoading } from '#/components/loading'
 import { SleepAnalysis } from '#/components/sleep-analysis/sleep-analysis'
 import { SharedShelfList } from '#/components/shared-shelf-list'
@@ -11,7 +12,7 @@ import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { useMyProfile } from '#/lib/profile'
-import { useSealedLibrary } from '#/lib/sealed-library'
+import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import { loadSleepSettings } from '#/lib/sleep/sleep-settings'
 import { parseBookListView, sharedView } from '#/lib/book-list/book-list-view'
 import type { BookListView } from '#/lib/book-list/book-list-view'
@@ -78,7 +79,7 @@ function Books() {
         if (current) setBooks(own ?? null)
       })
       .catch((cause: unknown) => {
-        if (current) setMessage(messageOf(cause))
+        if (current) setMessage(errorText(cause))
       })
     return () => {
       current = false

@@ -21,7 +21,7 @@ import type {
   PriceState,
   CoverState,
 } from '#/lib/book-list'
-import type { Book } from '#/lib/library-cache'
+import type { ListedBook } from '#/lib/library-cache'
 import { CheckGroup } from '#/components/book-list/check-group'
 import { RatingFilter } from '#/components/book-list/rating-filter'
 import { SearchableCheckGroup } from '#/components/book-list/searchable-check-group'
@@ -42,7 +42,7 @@ export function FilterFields({
   shared,
   onChange,
 }: {
-  books: Book[]
+  books: ListedBook[]
   view: BookListView
   shared: boolean
   onChange: (patch: Partial<BookListView>) => void

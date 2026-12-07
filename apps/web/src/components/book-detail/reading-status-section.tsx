@@ -16,7 +16,7 @@ export function ReadingStatusSection({
 }) {
   const { saving, error, run } = useBookChange()
   const [message, setMessage] = useState<string>()
-  const current = book.readingStatus ?? 'unread'
+  const current = book.readingStatus
 
   async function change(status: ReadingStatus) {
     if (status === current) return

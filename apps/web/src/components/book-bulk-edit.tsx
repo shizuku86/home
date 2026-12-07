@@ -23,7 +23,7 @@ import {
 } from '#/components/price-input'
 import type { PriceDraft } from '#/components/price-input'
 import { bookLocations, temporaryPlaces } from '#/lib/book-list'
-import type { Book } from '#/lib/library-cache'
+import type { ListedBook } from '#/lib/library-cache'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 import { ShownToError, narrowFirst } from '#/lib/shown-to'
 import { booksFetch } from '#/lib/library-route'
@@ -130,7 +130,7 @@ export function BookBulkEditDialog({
   selectedIds,
   onClose,
 }: {
-  books: Book[]
+  books: ListedBook[]
   open: boolean
   selectedIds: ReadonlySet<string>
   onClose: () => void
@@ -250,7 +250,7 @@ function BulkEditForm({
   books,
   selectedIds,
 }: {
-  books: Book[]
+  books: ListedBook[]
   selectedIds: ReadonlySet<string>
 }) {
   const cache = useLibraryCache()

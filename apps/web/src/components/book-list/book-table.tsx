@@ -4,7 +4,7 @@ import { encodeBookId } from '../../../../shared/book-url-id'
 import { cn } from '#/lib/utils'
 import { tableColumns } from '#/lib/book-list'
 import type { BookSort, ListEntry } from '#/lib/book-list'
-import type { Book } from '#/lib/library-cache'
+import type { ListedBook } from '#/lib/library-cache'
 import { BookLink } from '#/components/book-list/book-link'
 import { columnSpecs } from '#/components/book-list/column-specs'
 import { FloatingScrollbar } from '#/components/book-list/floating-scrollbar'
@@ -60,7 +60,7 @@ export function BookTable({
   const columns = tableColumns(sort).filter(
     (column) => !shared || !ownerColumns.has(column),
   )
-  const open = (book: Book) => {
+  const open = (book: ListedBook) => {
     if (shared) return
     void navigate({
       to: '/library/$bookId',

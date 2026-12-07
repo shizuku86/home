@@ -22,7 +22,7 @@ export function ShownToSection({
   const added = personas?.filter((p) => !p.first) ?? []
   const { saving, error, run } = useBookChange()
   if (!added.length) return null
-  const shownTo = book.shownTo ?? []
+  const shownTo = book.shownTo
 
   const change = (persona: string, show: boolean) =>
     run(

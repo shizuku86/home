@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Book } from './library-cache'
+import type { ListedBook } from './library-cache'
 import {
   blankIssue,
   earlierIssue,
@@ -10,7 +10,11 @@ import {
   withListPrice,
 } from './magazine-draft'
 
-const issue = (code: string, createdAt: string, seriesName: string): Book =>
+const issue = (
+  code: string,
+  createdAt: string,
+  seriesName: string,
+): ListedBook =>
   ({
     id: createdAt,
     title: seriesName,
@@ -24,7 +28,7 @@ const issue = (code: string, createdAt: string, seriesName: string): Book =>
       week: null,
       extra: false,
     },
-  }) as unknown as Book
+  }) as unknown as ListedBook
 
 describe('the magazine form', () => {
   it('starts on this month, and names the issue until a name is typed', () => {

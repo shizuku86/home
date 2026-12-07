@@ -2,6 +2,7 @@ import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { createIsomorphicFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
 import { routeTree } from './routeTree.gen'
+import { AppError } from './components/app-error'
 import { cspNonceHeader } from './csp-nonce-header'
 
 /**
@@ -18,6 +19,7 @@ export function getRouter() {
     scrollRestoration: true,
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
+    defaultErrorComponent: AppError,
     ssr: { nonce: cspNonce() },
   })
 

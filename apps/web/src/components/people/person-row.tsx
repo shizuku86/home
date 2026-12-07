@@ -1,0 +1,92 @@
+import { Link } from '@tanstack/react-router'
+import { Avatar } from '#/components/avatar'
+import { Button } from '#/components/ui/button'
+import { follow, removeFollower, unfollow } from '#/lib/follows'
+import type { Person } from '#/lib/follows'
+import type { PeopleActions } from './people-actions'
+
+/** One person: who they are, and the follow actions open to the viewer. */
+export function PersonRow({
+  person,
+  actions: { store, user, persona, busy, run },
+}: {
+  person: Person
+  actions: PeopleActions
+}) {
+  return (
+    <li
+      data-testid="person"
+      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+    >
+      <span className="flex min-w-0 flex-1 items-start gap-3">
+        <Avatar name={person.name} url={person.iconUrl} />
+        <span className="min-w-0">
+          <span className="block truncate font-medium">{person.name}</span>
+          {person.bio && (
+            <span
+              className="mt-0.5 line-clamp-2 text-sm whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]"
+              data-testid="person-bio"
+            >
+              {person.bio}
+            </span>
+          )}
+          {person.follower === 'accepted' && (
+            <span className="block text-xs text-muted-foreground">
+              あなたをフォローしています
+            </span>
+          )}
+        </span>
+      </span>
+      <span className="flex shrink-0 flex-wrap gap-2">
+        {person.following === 'none' && (
+          <Button
+            size="sm"
+            disabled={busy}
+            onClick={() => void run(() => follow(store, user, person, persona))}
+          >
+            フォローする
+          </Button>
+        )}
+        {person.following === 'asked' && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void run(() => unfollow(user, person.id, persona))}
+          >
+            申請中（取り消す）
+          </Button>
+        )}
+        {person.following === 'accepted' && (
+          <>
+            <Button size="sm" asChild>
+              <Link to="/people/$id" params={{ id: person.id }}>
+                本棚を見る
+              </Link>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void run(() => unfollow(user, person.id, persona))}
+            >
+              フォローをやめる
+            </Button>
+          </>
+        )}
+        {person.follower === 'accepted' && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              void run(() => removeFollower(user, person.id, persona), true)
+            }
+          >
+            フォロワーから外す
+          </Button>
+        )}
+      </span>
+    </li>
+  )
+}

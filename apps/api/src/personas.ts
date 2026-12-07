@@ -3,7 +3,7 @@ import { errorResponse, json, okResponse } from './http/openapi-responses'
 import { createApiApp } from './http/api-app'
 
 import type { ApiBindings } from './bindings'
-import { base64url, decimal } from './keys'
+import { base64url, decimal } from './http/encoded'
 import { isWrite, signedInUser } from './http/signed-in-user'
 import { cleanText, iconUrl, maxNameLength } from './profiles'
 

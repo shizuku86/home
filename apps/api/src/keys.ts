@@ -1,6 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi'
 import { errorResponse, json } from './http/openapi-responses'
 import { createApiApp } from './http/api-app'
+import { base64url, decimal } from './http/encoded'
 
 import { isWrite, signedInUser } from './http/signed-in-user'
 import type { AuthBindings } from './auth'
@@ -17,20 +18,6 @@ const RECOVERY = 2
 const ARGON2ID13 = 1
 const NO_KDF = 2
 const ZERO_SALT = 'AAAAAAAAAAAAAAAAAAAAAA' // 16 zero bytes
-
-/** Unpadded base64url of exactly `bytes` bytes, or of at most `max` bytes. */
-export function base64url(limits: { bytes?: number; max?: number }) {
-  return z
-    .string()
-    .regex(/^[A-Za-z0-9_-]+$/)
-    .refine((value) => {
-      if (value.length % 4 === 1) return false
-      const length = Math.floor((value.length * 3) / 4)
-      if (limits.bytes !== undefined) return length === limits.bytes
-      return length <= (limits.max ?? 0)
-    })
-}
-export const decimal = z.string().regex(/^(0|[1-9][0-9]{0,15})$/)
 
 const bundleFields = z.object({
   kind: z.union([z.literal(PASSWORD), z.literal(RECOVERY)]),

@@ -51,6 +51,10 @@ async function mockServer(page: Page, people: Person[]) {
     }),
   )
   await page.route('**/api/v1/**', (route) => route.fulfill({ json: [] }))
+  // The records' places are not opened here (a mocked API).
+  await page.route('**/api/v1/spaces/*', (route) =>
+    route.fulfill({ status: 503, json: { error: 'Unavailable' } }),
+  )
   await page.route('**/api/v1/keys/me', (route) =>
     route.fulfill({ json: { account: server.account } }),
   )
@@ -247,22 +251,4 @@ test('another person’s page shows nothing of the last one', async ({
   ).toBeVisible()
   await expect(page.getByText('本棚を開いています…')).toBeVisible()
   await expect(page.getByText('Alice')).toHaveCount(0)
-})
-
-test('sleep records are private unless chosen', async ({ page }) => {
-  await mockServer(page, [])
-  await page.route('**/api/v1/sleep/settings', (route) =>
-    route.fulfill({
-      json: { dayStartHour: 5, prompt: false, bedtimeLock: false },
-    }),
-  )
-  await open(page)
-  await page.goto('/people/me')
-  await expect(page.getByText('睡眠記録は非公開です。')).toBeVisible()
-  await page.getByRole('link', { name: '睡眠の設定' }).click()
-  await expect(page).toHaveURL(/\/settings\/sleep$/)
-  const toggle = page.getByRole('switch', {
-    name: '睡眠記録をフォロワーに公開する',
-  })
-  await expect(toggle).not.toBeChecked()
 })

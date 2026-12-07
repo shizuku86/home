@@ -6,7 +6,6 @@ import { secureHeaders } from 'hono/secure-headers'
 
 import { createAuth, isOwner } from './auth'
 import { spacesApp } from './spaces'
-import type { AuthBindings } from './auth'
 import { catalogApp } from './catalog'
 import { followsApp } from './follows'
 import { invitesApp } from './invites'

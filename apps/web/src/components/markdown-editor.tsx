@@ -3,144 +3,19 @@ import { useEffect, useRef, useState } from 'react'
 import { LinkDialog } from '#/components/link-dialog'
 import { EditorContent, useEditor } from '@tiptap/react'
 import type { Editor } from '@tiptap/react'
-import { BubbleMenu } from '@tiptap/react/menus'
 import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
 import { Placeholder } from '@tiptap/extensions'
 import { TaskItem } from '@tiptap/extension-task-item'
 import { TaskList } from '@tiptap/extension-task-list'
-import {
-  Bold,
-  Code,
-  Eraser,
-  Heading1,
-  Heading2,
-  Heading3,
-  Italic,
-  Link as LinkIcon,
-  List,
-  ListChecks,
-  ListOrdered,
-  Minus,
-  Pilcrow,
-  Plus,
-  Quote,
-  SquareCode,
-  Strikethrough,
-} from 'lucide-react'
+import { Plus } from 'lucide-react'
 
+import { findCommands } from '#/components/markdown-editor/block-commands'
+import type { BlockCommand } from '#/components/markdown-editor/block-commands'
+import { BlockMenu } from '#/components/markdown-editor/block-menu'
+import { FormatMenu } from '#/components/markdown-editor/format-menu'
 import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
-
-/** A kind of block the menu can turn the current line into, or insert. */
-interface BlockCommand {
-  label: string
-  hint: string
-  /** Other words it is found by, after a `/`. */
-  keywords: string[]
-  icon: React.ReactNode
-  /** Sets the block (pressing it again changes nothing). */
-  run: (editor: Editor) => void
-}
-
-/** Wraps the line in a list unless it already is one of that kind. */
-const intoList = (
-  editor: Editor,
-  type: 'bulletList' | 'orderedList' | 'taskList',
-) => {
-  if (editor.isActive(type)) return
-  const chain = editor.chain().focus()
-  if (type === 'bulletList') chain.toggleBulletList().run()
-  else if (type === 'orderedList') chain.toggleOrderedList().run()
-  else chain.toggleTaskList().run()
-}
-
-export const blockCommands: BlockCommand[] = [
-  {
-    label: '本文',
-    hint: 'ふつうの文章',
-    keywords: ['text', 'paragraph', 'ほんぶん'],
-    icon: <Pilcrow />,
-    run: (editor) => editor.chain().focus().setParagraph().run(),
-  },
-  {
-    label: '見出し1',
-    hint: '大きな見出し',
-    keywords: ['h1', 'heading', 'みだし'],
-    icon: <Heading1 />,
-    run: (editor) => editor.chain().focus().setHeading({ level: 1 }).run(),
-  },
-  {
-    label: '見出し2',
-    hint: '中くらいの見出し',
-    keywords: ['h2', 'heading', 'みだし'],
-    icon: <Heading2 />,
-    run: (editor) => editor.chain().focus().setHeading({ level: 2 }).run(),
-  },
-  {
-    label: '見出し3',
-    hint: '小さな見出し',
-    keywords: ['h3', 'heading', 'みだし'],
-    icon: <Heading3 />,
-    run: (editor) => editor.chain().focus().setHeading({ level: 3 }).run(),
-  },
-  {
-    label: '箇条書き',
-    hint: '・で始まる行',
-    keywords: ['list', 'bullet', 'かじょうがき'],
-    icon: <List />,
-    run: (editor) => intoList(editor, 'bulletList'),
-  },
-  {
-    label: '番号付きリスト',
-    hint: '1. 2. 3. と続く行',
-    keywords: ['number', 'ordered', 'ばんごう'],
-    icon: <ListOrdered />,
-    run: (editor) => intoList(editor, 'orderedList'),
-  },
-  {
-    label: 'チェックリスト',
-    hint: 'チェックを付けられる行',
-    keywords: ['todo', 'check', 'task', 'ちぇっく'],
-    icon: <ListChecks />,
-    run: (editor) => intoList(editor, 'taskList'),
-  },
-  {
-    label: '引用',
-    hint: '人の言葉や本の一節',
-    keywords: ['quote', 'いんよう'],
-    icon: <Quote />,
-    run: (editor) => {
-      if (!editor.isActive('blockquote'))
-        editor.chain().focus().setBlockquote().run()
-    },
-  },
-  {
-    label: 'コード',
-    hint: '等幅の文字で書くかたまり',
-    keywords: ['code', 'こーど'],
-    icon: <SquareCode />,
-    run: (editor) => editor.chain().focus().setCodeBlock().run(),
-  },
-  {
-    label: '区切り線',
-    hint: '横線で区切る',
-    keywords: ['hr', 'divider', 'line', 'くぎり'],
-    icon: <Minus />,
-    run: (editor) => editor.chain().focus().setHorizontalRule().run(),
-  },
-]
-
-/** The commands a query after `/` finds. */
-export function findCommands(query: string) {
-  const words = query.normalize('NFKC').toLowerCase().trim()
-  if (!words) return blockCommands
-  return blockCommands.filter((command) =>
-    [command.label, ...command.keywords].some((name) =>
-      name.toLowerCase().includes(words),
-    ),
-  )
-}
 
 /** Where the menu is open: after a typed `/`, or from the 挿入 button. */
 interface MenuState {
@@ -372,99 +247,19 @@ export default function MarkdownEditor({
         <EditorContent editor={editor} />
       </div>
 
-      {editor && (
-        <BubbleMenu
-          className="flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center gap-0.5 rounded-lg border bg-background p-1 shadow-md sm:max-w-md"
-          editor={editor}
-          options={{ placement: 'top' }}
-        >
-          {(
-            [
-              [
-                '太字',
-                <Bold key="b" />,
-                () => editor.chain().focus().setBold().run(),
-              ],
-              [
-                '斜体',
-                <Italic key="i" />,
-                () => editor.chain().focus().setItalic().run(),
-              ],
-              [
-                '打ち消し線',
-                <Strikethrough key="s" />,
-                () => editor.chain().focus().setStrike().run(),
-              ],
-              [
-                'コード',
-                <Code key="c" />,
-                () => editor.chain().focus().setCode().run(),
-              ],
-              ['リンク', <LinkIcon key="l" />, addLink],
-            ] as const
-          ).map(([name, icon, apply]) => (
-            <Button
-              key={name}
-              size="sm"
-              type="button"
-              variant="ghost"
-              onClick={apply}
-            >
-              {icon} {name}
-            </Button>
-          ))}
-          <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-border" />
-          <Button
-            size="sm"
-            type="button"
-            variant="ghost"
-            onClick={() =>
-              editor.chain().focus().unsetAllMarks().unsetLink().run()
-            }
-          >
-            <Eraser /> 書式を外す
-          </Button>
-        </BubbleMenu>
-      )}
+      {editor && <FormatMenu editor={editor} onLink={addLink} />}
 
       {menu && (
-        <div
-          aria-label="挿入するもの"
-          className="absolute z-30 max-h-72 w-64 overflow-y-auto rounded-lg border bg-background p-1 shadow-lg"
-          ref={menuBox}
-          role="menu"
+        <BlockMenu
+          active={active}
+          found={found}
+          left={menu.left}
+          menuRef={menuBox}
+          top={menu.top}
+          onHover={setActive}
           onKeyDown={onMenuKey}
-          style={{ left: Math.max(0, menu.left), top: menu.top }}
-        >
-          {found.length ? (
-            found.map((command, index) => (
-              <button
-                className={cn(
-                  'flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm [&_svg]:size-4 [&_svg]:shrink-0',
-                  index === active ? 'bg-accent' : 'hover:bg-accent',
-                )}
-                key={command.label}
-                role="menuitem"
-                type="button"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => run(command)}
-                onMouseEnter={() => setActive(index)}
-              >
-                {command.icon}
-                <span>
-                  <span className="block font-medium">{command.label}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {command.hint}
-                  </span>
-                </span>
-              </button>
-            ))
-          ) : (
-            <p className="px-2 py-1.5 text-sm text-muted-foreground">
-              見つかりません
-            </p>
-          )}
-        </div>
+          onRun={run}
+        />
       )}
       <LinkDialog
         open={linking}

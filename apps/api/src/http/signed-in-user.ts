@@ -19,10 +19,8 @@ export async function signedInUser<TEnv extends { Bindings: AuthBindings }>(
   c: Context<TEnv>,
   { write, webAppOnly = false }: { write: boolean; webAppOnly?: boolean },
 ) {
-  const session = await createAuth(c.env).api.getSession({
-    headers: c.req.raw.headers,
-  })
-  if (!session) return c.json({ error: 'Unauthorized' }, 401)
+  const user = await sessionUser(c)
+  if (!user) return c.json({ error: 'Unauthorized' }, 401)
   if (write && webAppOnly) {
     const origin = c.req.header('Origin')
     if (!origin || !trustedOrigins(c.env).includes(origin))
@@ -31,10 +29,23 @@ export async function signedInUser<TEnv extends { Bindings: AuthBindings }>(
   if (write) {
     const expected = c.req.header('X-Expected-User')
     if (!expected) return c.json({ error: 'Invalid request' }, 400)
-    if (expected !== session.user.id)
+    if (expected !== user.id)
       return c.json({ error: 'The signed-in user changed' }, 409)
   }
-  return session.user
+  return user
+}
+
+/**
+ * The user signed in to the request, if any. For a route that checks it
+ * itself, after its input (an OpenAPI handler answers only its own codes).
+ */
+export async function sessionUser<TEnv extends { Bindings: AuthBindings }>(
+  c: Context<TEnv>,
+) {
+  const session = await createAuth(c.env).api.getSession({
+    headers: c.req.raw.headers,
+  })
+  return session?.user
 }
 
 /** A write: anything but reading. */

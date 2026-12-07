@@ -56,6 +56,8 @@ describe('the catalog lookup', () => {
   it('refuses a bad ISBN, nobody, and says when nothing is known', async () => {
     expect((await call('/catalog?isbn=1')).status).toBe(400)
     expect((await call('/catalog?isbn=9784004319849', null)).status).toBe(401)
+    // The query is checked first, as before anyone is asked for.
+    expect((await call('/catalog', null)).status).toBe(400)
     lookupBook.mockResolvedValue(null)
     expect((await call('/catalog?isbn=9784004319849')).status).toBe(404)
   })

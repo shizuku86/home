@@ -2,7 +2,7 @@ import { createRoute, z } from '@hono/zod-openapi'
 
 import { createApiApp } from './http/api-app'
 import { errorResponse, json } from './http/openapi-responses'
-import { signedInUser } from './http/signed-in-user'
+import { sessionUser } from './http/signed-in-user'
 import type { AuthBindings } from './auth'
 import { lookupBook } from './book-lookup'
 
@@ -60,13 +60,10 @@ const catalogRoute = createRoute({
 })
 
 export const catalogApp = createApiApp<{ Bindings: AuthBindings }>()
-catalogApp.use('*', async (c, next) => {
-  const user = await signedInUser(c, { write: false })
-  if (user instanceof Response) return user
-  return next()
-})
 
 catalogApp.openapi(catalogRoute, async (c) => {
+  // Checked after the query, as the route's own answer.
+  if (!(await sessionUser(c))) return c.json({ error: 'Unauthorized' }, 401)
   const isbn13 = normalizeIsbn(c.req.valid('query').isbn)
   if (!isbn13) return c.json({ error: 'Invalid ISBN-13' }, 400)
   const result = await lookupBook(isbn13, c.env)

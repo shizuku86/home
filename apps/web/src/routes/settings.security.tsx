@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { KeyRound, LogOut, Pencil, Trash2 } from 'lucide-react'
 import { PageLoading } from '#/components/loading'
+import { SignInRequired } from '#/components/sign-in-required'
 import { BackLink } from '#/components/back-link'
 import { inputClassName } from '#/components/auth-card'
 import { EncryptionSettings } from '#/components/key-forms'
@@ -102,15 +103,7 @@ function Security() {
   }
 
   if (session.isPending) return <PageLoading label="確認中…" />
-  if (!session.data)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
+  if (!session.data) return <SignInRequired />
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
       <BackLink to="/settings">設定へ戻る</BackLink>

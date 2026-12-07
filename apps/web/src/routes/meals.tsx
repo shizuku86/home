@@ -1,10 +1,10 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { ImagePlus } from 'lucide-react'
-import { Loading, PageLoading } from '#/components/loading'
+import { Loading } from '#/components/loading'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import { KeyUnlock } from '#/components/key-forms'
+import { SpaceGate } from '#/components/space-gate'
 import { authClient } from '#/lib/auth-client'
 import {
   foodAddPhoto,
@@ -15,7 +15,19 @@ import {
 } from '#/lib/food'
 import { photosPerRecord, shrinkPhoto } from '#/lib/photo'
 
-export const Route = createFileRoute('/meals')({ component: Meals })
+export const Route = createFileRoute('/meals')({ component: GatedMeals })
+
+function GatedMeals() {
+  return (
+    <SpaceGate
+      route={foodRoute}
+      title="食事・自炊記録"
+      opening="記録を開いています…"
+    >
+      <Meals />
+    </SpaceGate>
+  )
+}
 type RecordInput = {
   content: string
   amount: number
@@ -55,7 +67,6 @@ function Meals() {
   const session = authClient.useSession()
   const userId = session.data?.user.id
   // Where the records are: read again when they move or the keys open.
-  const where = foodRoute.useStatus()
   const [kind, setKind] = useState<Kind>('meals')
   const [records, setRecords] = useState<FoodRecord[]>([])
   const [offset, setOffset] = useState(0)
@@ -72,7 +83,7 @@ function Meals() {
   useEffect(() => {
     setRecords([])
     setEditor(null)
-    if (!userId || where === 'opening' || where === 'locked') return
+    if (!userId) return
     const controller = new AbortController()
     setLoading(true)
     setError('')
@@ -90,25 +101,7 @@ function Meals() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [userId, kind, offset, revision, where])
-  if (session.isPending) return <PageLoading label="確認中…" />
-  if (!session.data)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button asChild className="mt-6">
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
-  if (where === 'opening') return <PageLoading label="記録を開いています…" />
-  if (where === 'locked')
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">食事・自炊記録</h1>
-        <KeyUnlock />
-      </main>
-    )
+  }, [userId, kind, offset, revision])
   const cooking = kind === 'cooking'
   async function save(input: RecordInput, photos: PhotoChanges) {
     setBusy(true)

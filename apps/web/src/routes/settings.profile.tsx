@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
 import { inputClassName } from '#/components/auth-card'
+import { SignInRequired } from '#/components/sign-in-required'
 import { Avatar } from '#/components/avatar'
 import { BackLink } from '#/components/back-link'
 import { PageLoading } from '#/components/loading'
@@ -39,15 +40,7 @@ function ProfileSettings() {
   const user = session.data?.user.id
   const { account } = Route.useSearch()
   if (session.isPending) return <PageLoading label="確認中…" />
-  if (!user)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
+  if (!user) return <SignInRequired />
   return (
     <main className="mx-auto max-w-xl px-6 py-12">
       {account ? (

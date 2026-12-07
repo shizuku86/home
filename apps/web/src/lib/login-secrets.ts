@@ -1,5 +1,5 @@
 import type { LoginSecrets } from '@shizuku86/e2ee'
-import { apiOrigin, authClient } from './auth-client'
+import { authClient } from './auth-client'
 import { loadCrypto } from './crypto'
 
 // The login password also opens the keys (docs/e2ee-design.md 2.5). The
@@ -31,48 +31,6 @@ export async function deriveLogin(email: string, password: string) {
   return e2ee.deriveLoginSecrets(sodium, email, password)
 }
 
-/**
- * Whether the account still takes the password itself (made before 2.5).
- * Unknown (offline, an older API): no, so the password is not sent.
- */
-async function isLegacy(email: string) {
-  try {
-    const response = await fetch(`${apiOrigin}/api/v1/login-scheme`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.trim().toLowerCase() }),
-    })
-    if (!response.ok) return false
-    return ((await response.json()) as { legacy: boolean }).legacy
-  } catch {
-    return false
-  }
-}
-
-export async function markDerived(userId: string) {
-  await fetch(`${apiOrigin}/api/v1/login-scheme/derived`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'X-Expected-User': userId },
-  }).catch(() => undefined)
-}
-
-/** Moves an account that still takes the password itself to the derived value. */
-async function moveToDerived(
-  userId: string,
-  password: string,
-  secrets: LoginSecrets,
-) {
-  const moved = await authClient.changePassword({
-    currentPassword: password,
-    newPassword: secrets.auth,
-    revokeOtherSessions: false,
-  })
-  if (!moved.error) await markDerived(userId)
-  return !moved.error
-}
-
 export class LoginError extends Error {
   constructor(
     readonly reason: 'passkey-required' | 'invalid' | 'rate-limited',
@@ -96,60 +54,37 @@ function loginError(error: { status: number; message?: string }) {
 
 /** Signs in with the login password; the keys then open without asking. */
 export async function signInWithPassword(email: string, password: string) {
-  const [secrets, legacy] = await Promise.all([
-    deriveLogin(email, password),
-    isLegacy(email),
-  ])
-  // Always the derived value first: should the record of a finished move
-  // be missing, the password itself is still not sent.
+  const secrets = await deriveLogin(email, password)
   const result = await authClient.signIn.email({
     email,
     password: secrets.auth,
   })
-  if (result.data) {
-    if (legacy) await markDerived(result.data.user.id)
-    rememberLogin(result.data.user.id, secrets)
-    return
-  }
-  if (!legacy || result.error.status !== 401) throw loginError(result.error)
-  // Once only: this account's server still checks the password itself.
-  const old = await authClient.signIn.email({ email, password })
-  if (old.error) throw loginError(old.error)
-  await moveToDerived(old.data.user.id, password, secrets)
-  rememberLogin(old.data.user.id, secrets)
+  if (result.error) throw loginError(result.error)
+  rememberLogin(result.data.user.id, secrets)
 }
 
 /**
  * Checks the login password of the signed-in user (signed in with a
- * passkey, say) before the keys are wrapped with it, moving an older
- * account to the derived value on the way. Throws when it is wrong.
+ * passkey, say) before the keys are wrapped with it. Throws when it is
+ * wrong.
  */
 export async function confirmLoginPassword(
   user: { id: string; email: string },
   password: string,
 ) {
-  const [secrets, legacy] = await Promise.all([
-    deriveLogin(user.email, password),
-    isLegacy(user.email),
-  ])
-  // The derived value first, as when signing in. Rewriting the same value
-  // is how the server confirms it without a separate endpoint.
+  const secrets = await deriveLogin(user.email, password)
+  // Rewriting the same value is how the server confirms it without a
+  // separate endpoint.
   const result = await authClient.changePassword({
     currentPassword: secrets.auth,
     newPassword: secrets.auth,
     revokeOtherSessions: false,
   })
   if (result.error?.status === 429) throw new LoginError('rate-limited')
-  // Only a refused password falls back; any other failure stops here, so
-  // the password itself is not sent because of an outage.
-  const refused = result.error?.code === 'INVALID_PASSWORD'
-  if (result.error && !refused)
+  if (result.error?.code === 'INVALID_PASSWORD')
+    throw new Error('ログインのパスワードが違います。')
+  if (result.error)
     throw new Error('ログインのパスワードを確認できませんでした。')
-  let confirmed = !result.error
-  if (confirmed && legacy) await markDerived(user.id)
-  if (!confirmed && legacy)
-    confirmed = await moveToDerived(user.id, password, secrets)
-  if (!confirmed) throw new Error('ログインのパスワードが違います。')
   rememberLogin(user.id, secrets)
   return secrets
 }

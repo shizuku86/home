@@ -4,8 +4,9 @@ import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
 import { trustedOrigins } from './origins'
 import { actingPersona } from './personas'
-import { apiOrigin, sniffPhotoType } from './record-photos'
-import type { PhotoBindings } from './record-photos'
+import { apiOrigin } from './api-origin'
+import { sniffPhotoType } from './photo-type'
+import type { ApiBindings } from './bindings'
 
 // Profiles (docs/e2ee-design.md 4.10): the display name, a short
 // self-introduction and an icon, shown to every signed-in user (the
@@ -21,7 +22,7 @@ export const maxBioLength = 400
 export const maxIconBytes = 256 * 1024
 
 type Env = {
-  Bindings: PhotoBindings
+  Bindings: ApiBindings
   Variables: { profileUserId: string; profilePersonaId: string }
 }
 

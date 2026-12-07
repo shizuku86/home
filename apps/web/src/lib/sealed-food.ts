@@ -6,9 +6,8 @@ import type { Sodium } from '@shizuku86/e2ee'
 // key, kept inside the record, so whoever reads the record can open its
 // photos, and the server keeps bytes it cannot read.
 //
-// `createSealedFood` answers the requests the meals page sent to the
-// plaintext API (apps/api/src/meals.ts), with the same answers, from the
-// encrypted items, here in the browser.
+// `createSealedFood` answers the meals page's requests (docs/meals-api.md)
+// from the encrypted items, here in the browser.
 
 export const MEAL_KIND = 4
 export const COOKING_KIND = 5
@@ -23,8 +22,6 @@ export interface StoredPhoto {
   /** The blob's key, base64. */
   key: string
   type: string
-  /** The plaintext photo it was moved from, so a second move reuses it. */
-  from?: string
 }
 
 export interface StoredFood {
@@ -233,7 +230,8 @@ export function parseStoredFood(json: string, cooking: boolean): StoredFood {
         typeof p.key === 'string' &&
         typeof p.type === 'string' &&
         photoTypes.has(p.type) &&
-        (p.from === undefined || typeof p.from === 'string'),
+        // Photos moved from plaintext name the one they came from.
+        ['undefined', 'string'].includes(typeof (p as { from?: unknown }).from),
     ) ||
     typeof value.createdAt !== 'number' ||
     typeof value.updatedAt !== 'number'
@@ -246,7 +244,6 @@ export function parseStoredFood(json: string, cooking: boolean): StoredFood {
       id: p.id,
       key: p.key,
       type: p.type,
-      ...(p.from === undefined ? {} : { from: p.from }),
     })),
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
@@ -569,7 +566,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
 
   /**
    * Answers one request of the meals or cooking API (`path` below
-   * `/api/v1/{kind}`, query included), as apps/api/src/meals.ts would.
+   * `/api/v1/{kind}`, query included), as docs/meals-api.md describes.
    */
   async function request(
     kind: FoodKind,
@@ -598,19 +595,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
     return notFound()
   }
 
-  /** Every record, for the move's check. */
-  async function everything() {
-    await refresh()
-    return new Map([...records].map(([id, e]) => [id, e]))
-  }
-
-  return {
-    request,
-    addPhoto,
-    removePhoto,
-    photoUrl,
-    all: everything,
-  }
+  return { request, addPhoto, removePhoto, photoUrl }
 }
 
 export type SealedFood = ReturnType<typeof createSealedFood>

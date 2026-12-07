@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react'
 import { inputClassName } from '#/components/auth-card'
 import { BackLink } from '#/components/back-link'
 import { PageLoading } from '#/components/loading'
-import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { useSealedLibrary } from '#/lib/sealed-library'
 import { useKeyring } from '#/lib/keyring'
 import { useActingAccount } from '#/lib/acting-account'
 import { KeyUnlock } from '#/components/key-forms'
-import { loadSleepSettings, saveSleepSettings } from '#/lib/sleep'
+import { SpaceGate } from '#/components/space-gate'
+import { loadSleepSettings, saveSleepSettings, sleepRoute } from '#/lib/sleep'
 import type { SleepSettings } from '#/lib/sleep'
 
 export const Route = createFileRoute('/settings/sleep')({
@@ -18,18 +18,22 @@ export const Route = createFileRoute('/settings/sleep')({
 })
 
 function SleepSettingsPage() {
-  const session = authClient.useSession()
-  const user = session.data?.user.id
-  if (session.isPending) return <PageLoading label="確認中…" />
-  if (!user)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
+  // The settings are kept with the encrypted sleep records: the page opens
+  // them first, asking for the password when the keys are closed.
+  return (
+    <SpaceGate
+      route={sleepRoute}
+      title="睡眠"
+      opening="睡眠の記録を開いています…"
+    >
+      <Settings />
+    </SpaceGate>
+  )
+}
+
+function Settings() {
+  const user = authClient.useSession().data?.user.id
+  if (!user) return null
   return (
     <main className="mx-auto max-w-xl px-6 py-12">
       <BackLink to="/settings">設定へ戻る</BackLink>

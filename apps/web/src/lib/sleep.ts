@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 
-import { apiOrigin } from './auth-client'
+import { defaultSleepSettings } from './sealed-sleep-settings'
+import type { SleepSettingsValue } from './sealed-sleep-settings'
+import { SpaceRoute } from './sealed-space/space-route'
 import { sharedChanged } from './shared-change'
+import { answered, unavailable } from './sealed-space/answered'
+
+export { defaultSleepSettings }
 
 // Sleep records, the one-press おはよう／おやすみ, and the sleep day that
 // starts at a chosen hour (05:00 by default) instead of midnight.
@@ -15,161 +20,58 @@ export interface SleepRecord extends SleepInput {
   /** Sent back with a change, so one made elsewhere is not overwritten. */
   updatedAt?: string
 }
-export interface SleepSettings {
-  dayStartHour: number
-  /** Nothing else can be used until the day's sleep is recorded. */
-  prompt: boolean
-  /** After おやすみ, nothing else can be used until おはよう. */
-  bedtimeLock: boolean
+export type SleepSettings = SleepSettingsValue
+
+/** The sleep records and their settings, open in this tab. */
+export interface SleepEngine {
+  request: (
+    method: string,
+    path: string,
+    body?: unknown,
+  ) => Promise<{ status: number; json?: unknown }>
+  /** GET and PUT `/settings`, kept encrypted too. */
+  settings: (
+    method: string,
+    body?: unknown,
+  ) => Promise<{ status: number; json?: unknown }>
 }
 
-export const defaultSleepSettings: SleepSettings = {
-  dayStartHour: 5,
-  prompt: true,
-  bedtimeLock: false,
-}
-
-/** Where the records are read and written (docs/e2ee-design.md stage 6). */
-export type SleepRoute =
-  /** The plaintext records API (before the move, or signed out). */
-  | { kind: 'server' }
-  /** The encrypted records, answered in this tab. */
-  | {
-      kind: 'sealed'
-      request: (
-        method: string,
-        path: string,
-        body?: unknown,
-      ) => Promise<{ status: number; json?: unknown }>
-      /** GET and PUT `/settings`, kept encrypted too. */
-      settings: (
-        method: string,
-        body?: unknown,
-      ) => Promise<{ status: number; json?: unknown }>
-    }
-  /** Encrypted, and the keys are closed in this tab. */
-  | { kind: 'locked' }
-
-let route: Promise<SleepRoute> = Promise.resolve({ kind: 'server' })
-/** The route as last set; undefined while it is not known. */
-let shown: SleepRoute | undefined = { kind: 'server' }
-const routeListeners = new Set<() => void>()
-
-/**
- * Set by the SealedSleepProvider: where the records requests go. A route
- * not known yet (a promise) holds the requests until it is.
- */
-export function setSleepRoute(next: SleepRoute | Promise<SleepRoute>) {
-  route = Promise.resolve(next)
-  const known = next instanceof Promise ? undefined : next
-  const same =
-    known?.kind === shown?.kind &&
-    (known?.kind !== 'sealed' ||
-      shown?.kind !== 'sealed' ||
-      known.request === shown.request)
-  shown = known
-  // Set while the provider renders: the pages hear of it right after.
-  if (!same)
-    queueMicrotask(() => {
-      for (const listener of routeListeners) listener()
-    })
-}
-
-/**
- * Where the records are now ('opening' while not known), so a page reads
- * them again when they move or the keys open.
- */
-export function useSleepRoute(): SleepRoute['kind'] | 'opening' {
-  const [, rerender] = useState(0)
-  useEffect(() => {
-    const listener = () => rerender((n) => n + 1)
-    routeListeners.add(listener)
-    return () => {
-      routeListeners.delete(listener)
-    }
-  }, [])
-  return shown?.kind ?? 'opening'
-}
-
-/** The keys are closed: the records cannot be read in this tab. */
-export class SleepLocked extends Error {
-  constructor() {
-    super('パスワードを入力すると、睡眠の記録を表示できます。')
-  }
-}
+/** Opened by the SealedSleepProvider; everything here goes through it. */
+export const sleepRoute = new SpaceRoute<SleepEngine>({
+  locked: 'パスワードを入力すると、睡眠の記録を表示できます。',
+  notOpened: '睡眠の記録を開けませんでした。ページを再読み込みしてください。',
+})
 
 function failure(status: number) {
   return new Error(
-    status === 401
-      ? '再度ログインしてください。'
-      : status === 400
-        ? '少なくとも一方の日時を入力し、両方ある場合は起床を就寝より後にしてください。'
-        : status === 404
-          ? '記録が見つかりません。一覧を更新してください。'
-          : status === 409
-            ? '別の画面で記録が変わりました。一覧を更新してください。'
-            : status === 410
-              ? 'ページを再読み込みしてください。'
-              : '通信に失敗しました。もう一度お試しください。',
+    status === 400
+      ? '少なくとも一方の日時を入力し、両方ある場合は起床を就寝より後にしてください。'
+      : status === 404
+        ? '記録が見つかりません。一覧を更新してください。'
+        : status === 409
+          ? '別の画面で記録が変わりました。一覧を更新してください。'
+          : status === unavailable.status
+            ? '通信に失敗しました。もう一度お試しください。'
+            : '保存に失敗しました。もう一度お試しください。',
   )
 }
 
-/** How long a request waits for the records to open before failing. */
-export const SLEEP_OPEN_TIMEOUT_MS = 20_000
-
-/** The route, or a failure once it has not come for a while. */
-async function routeInTime(): Promise<SleepRoute> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  try {
-    return await Promise.race([
-      route,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () =>
-            reject(
-              new Error(
-                '睡眠の記録を開けませんでした。ページを再読み込みしてください。',
-              ),
-            ),
-          SLEEP_OPEN_TIMEOUT_MS,
-        )
-      }),
-    ])
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
+/** One request of the sleep records (or `/settings`), answered here. */
 export async function sleepRequest<T>(
   path: string,
-  options?: RequestInit,
+  options?: { method?: string; body?: string; signal?: AbortSignal },
 ): Promise<T> {
-  // The move's state is the server's; the records and the settings go
-  // where they are.
-  const own = /^\/sealed(\?|$)/.test(path)
-  const target = own ? ({ kind: 'server' } as const) : await routeInTime()
-  if (target.kind === 'locked') throw new SleepLocked()
-  if (target.kind === 'sealed') {
-    const settings = /^\/settings(\?|$)/.test(path)
-    const body =
-      typeof options?.body === 'string' ? JSON.parse(options.body) : undefined
-    const result = settings
-      ? await target.settings(options?.method ?? 'GET', body)
-      : await target.request(options?.method ?? 'GET', path, body)
-    if (result.status >= 300) throw failure(result.status)
-    return result.json as T
-  }
-  const response = await fetch(`${apiOrigin}/api/v1/sleep${path}`, {
-    ...options,
-    credentials: 'include',
-    cache: 'no-store',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options?.headers as Record<string, string> | undefined),
-    },
-  })
-  if (!response.ok) throw failure(response.status)
-  return (response.status === 204 ? undefined : await response.json()) as T
+  const engine = await sleepRoute.open()
+  const body =
+    typeof options?.body === 'string' ? JSON.parse(options.body) : undefined
+  const result = await answered(() =>
+    /^\/settings(\?|$)/.test(path)
+      ? engine.settings(options?.method ?? 'GET', body)
+      : engine.request(options?.method ?? 'GET', path, body),
+  )
+  options?.signal?.throwIfAborted()
+  if (result.status >= 300) throw failure(result.status)
+  return result.json as T
 }
 
 /** When the sleep day holding `now` began. */
@@ -296,8 +198,8 @@ function settingsOf(value: unknown): SleepSettings {
   }
 }
 
-export async function loadSleepSettings(init?: RequestInit) {
-  return settingsOf(await sleepRequest<unknown>('/settings', init))
+export async function loadSleepSettings() {
+  return settingsOf(await sleepRequest<unknown>('/settings'))
 }
 
 export async function saveSleepSettings(user: string, settings: SleepSettings) {

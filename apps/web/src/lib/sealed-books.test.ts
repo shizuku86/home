@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { CatalogRecord } from '../../../shared/book-catalog'
-import { createSealedBooks, sameBook } from './sealed-books'
+import { createSealedBooks } from './sealed-books'
 import type { BookView, LibraryStore } from './sealed-books'
 
 // The library's rules over an in-memory store with the encrypted store's
@@ -546,108 +546,5 @@ describe('the encrypted library', () => {
     }>(books, 'GET', `/lookup?isbn=${OTHER_ISBN}`)
     expect(found.seriesName).toBe('作品名')
     expect(found.authorsFromSeries).toBe(true)
-  })
-})
-
-describe('moving the plaintext library', () => {
-  // From the plaintext API, which has no visibility.
-  const view = (id: string, isbn: string): BookView =>
-    ({
-      id,
-      isbn13: isbn,
-      priceCode: null,
-      cCode: null,
-      listPriceExTax: null,
-      seriesId: 'series-uuid',
-      seriesName: 'シリーズ',
-      volumeNumber: '1',
-      label: null,
-      labelNumber: null,
-      language: 'ja',
-      tags: ['b', 'a'],
-      edition: null,
-      title: '本',
-      subtitle: null,
-      publisher: null,
-      publishedDate: null,
-      description: null,
-      readingNote: '# メモ',
-      coverImageUrl: 'https://example.invalid/c.jpg',
-      coverApproved: true,
-      metadataSource: 'manual',
-      metadataSourceId: null,
-      amazonUrl: null,
-      amazonProductUrl: null,
-      authors: [{ name: '著者', role: null }],
-      copies: [
-        {
-          id: 'copy-1',
-          format: 'paper',
-          quantity: 1,
-          status: 'owned',
-          acquisitionCondition: 'new',
-          purchasePrice: 500,
-          priceStatus: null,
-          locationId: 'location-uuid',
-          locationName: '棚',
-          acquiredDate: null,
-          notes: null,
-        },
-      ],
-      readingStatus: 'finished',
-      genres: ['manga'],
-      rating: 3.5,
-      keptRating: 3.5,
-      locationName: '棚',
-      temporaryLocation: null,
-      temporaryLocationAt: null,
-      createdAt: '2025-01-01T00:00:00.000Z',
-      updatedAt: '2025-02-01T00:00:00.000Z',
-    }) as BookView
-
-  it('keeps the score a 積読 book holds', async () => {
-    const books = library()
-    const unread = {
-      ...view('00000000-0000-4000-8000-0000000000b1', ISBN),
-      readingStatus: 'unread' as const,
-      rating: null,
-      keptRating: 4.5,
-    }
-    await books.importBooks([unread])
-    const [back] = books.list()
-    expect(back).toMatchObject({ rating: null, keptRating: 4.5 })
-    expect(sameBook(unread, back)).toBe(true)
-    expect(sameBook({ ...unread, keptRating: null }, back)).toBe(false)
-  })
-
-  it('drops books deleted before the move was run again', async () => {
-    const books = library()
-    const a = view('00000000-0000-4000-8000-0000000000c1', ISBN)
-    const b = view('00000000-0000-4000-8000-0000000000c2', OTHER_ISBN)
-    await books.importBooks([a, b])
-    await books.importBooks([a])
-    expect(books.list().map((book) => book.id)).toEqual([a.id])
-    expect(memory.items.get(b.id)?.state).toBe(2)
-  })
-
-  it('keeps every book as it was, under the same ID, and resumes', async () => {
-    const plain = [
-      view('00000000-0000-4000-8000-0000000000a1', ISBN),
-      view('00000000-0000-4000-8000-0000000000a2', OTHER_ISBN),
-    ]
-    const books = library()
-    await books.importBooks(plain.slice(0, 1))
-    const before = memory.writes()
-    await books.importBooks(plain)
-    // The first book was already there: only the second is written.
-    expect(memory.writes()).toBe(before + 1)
-    await books.reload()
-    const back = books.list()
-    expect(back).toHaveLength(2)
-    for (const book of plain)
-      expect(
-        sameBook(book, back.find((b) => b.id === book.id) as BookView),
-      ).toBe(true)
-    expect(sameBook(plain[0], { ...back[0], title: 'x' })).toBe(false)
   })
 })

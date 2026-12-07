@@ -1,26 +1,14 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './support/fixtures'
 
 for (const width of [390, 1280]) {
-  test(`authenticated navigation works at ${width}px`, async ({ page }) => {
+  test(`authenticated navigation works at ${width}px`, async ({
+    page,
+    owner,
+  }) => {
     await page.setViewportSize({ width, height: 800 })
-    await page.route('**/api/auth/get-session*', (route) =>
-      route.fulfill({
-        json: {
-          user: {
-            id: 'test-user',
-            name: 'Test',
-            email: 'test@example.invalid',
-          },
-          session: {
-            id: 'test-session',
-            userId: 'test-user',
-            expiresAt: '2099-01-01T00:00:00Z',
-          },
-        },
-      }),
-    )
-    await page.route('**/api/v1/**', (route) => route.fulfill({ json: [] }))
-    await page.goto('/library')
+    await owner.enter(page, '/library')
+    // The list is read first: the link jumps to it.
+    await expect(page.getByText('0冊のタイトルを登録中')).toBeVisible()
     const navigation = page.getByRole('navigation', {
       name: 'メインナビゲーション',
     })
@@ -37,9 +25,7 @@ for (const width of [390, 1280]) {
     ).toBeInViewport()
     await libraryNavigation.getByRole('link', { name: '本を登録' }).click()
     await expect(page.getByLabel('ISBN・価格コードを読み取る')).toBeInViewport()
-    await page.route('**/api/v1/books/test-book', (route) =>
-      route.fulfill({ status: 404, json: { message: 'Not found' } }),
-    )
+    // A book that is not there.
     await page.goto('/library/test-book')
     await expect(
       navigation.getByRole('link', { name: '蔵書', exact: true }),
@@ -69,7 +55,7 @@ for (const width of [390, 1280]) {
     expect(box?.y).toBeLessThan(60)
     await account.click()
     const menu = page.getByRole('navigation', { name: 'アカウントメニュー' })
-    await expect(page.getByText('test@example.invalid')).toBeVisible()
+    await expect(page.getByText(owner.email)).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
     await expect(account).toBeFocused()
@@ -102,19 +88,17 @@ for (const width of [390, 1280]) {
     ).toBe(true)
 
     // Signing out from the menu goes to the login page.
-    await page.route('**/api/auth/sign-out', (route) =>
-      route.fulfill({ json: { success: true } }),
-    )
     await account.click()
     await menu.getByRole('button', { name: 'ログアウト' }).click()
     await expect(page).toHaveURL(/\/login$/)
   })
 }
 
-test('private navigation is hidden without a session', async ({ page }) => {
-  await page.route('**/api/auth/get-session*', (route) =>
-    route.fulfill({ json: null }),
-  )
+test('private navigation is hidden without a session', async ({
+  page,
+  backend,
+}) => {
+  expect(backend).toBeDefined()
   await page.goto('/library')
   await expect(page.getByRole('link', { name: 'ログインへ' })).toBeVisible()
   await expect(page.getByRole('navigation')).toHaveCount(0)

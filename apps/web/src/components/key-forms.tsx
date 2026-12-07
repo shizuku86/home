@@ -3,8 +3,7 @@ import type { FormEvent } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import { authClient } from '#/lib/auth-client'
-import { SameAsMaster, useKeyring } from '#/lib/keyring'
+import { useKeyring } from '#/lib/keyring'
 import type { PendingSecret } from '#/lib/keyring'
 import { loginFor } from '#/lib/login-secrets'
 
@@ -310,7 +309,7 @@ export function KeyUnlock() {
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
         {mode === 'password'
-          ? 'この端末で初めて使うときだけ必要です。以前「マスターパスワード」を決めていた場合は、そちらを入力してください。'
+          ? 'この端末で初めて使うときだけ必要です。'
           : '控えておいたキーと、いまのパスワードを入力してください。'}
       </p>
       <form className="mt-6 space-y-4" onSubmit={submit}>
@@ -347,55 +346,6 @@ export function KeyUnlock() {
             {mode === 'password' ? 'パスワードを忘れた' : 'パスワードで続ける'}
           </Button>
         </div>
-      </form>
-    </section>
-  )
-}
-
-/**
- * Shown once after the keys opened with an older master password: from
- * then on the login password opens them, and the master password is gone.
- */
-export function LoginLinkPrompt() {
-  const keyring = useKeyring()
-  const session = authClient.useSession()
-  const [password, setPassword] = useState('')
-  const [sameAsMaster, setSameAsMaster] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<string>()
-  if (!keyring.needsLoginLink || keyring.status !== 'unlocked' || !session.data)
-    return null
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setBusy(true)
-    setMessage(undefined)
-    try {
-      await keyring.confirmLink(password, sameAsMaster)
-    } catch (cause) {
-      if (cause instanceof SameAsMaster) setSameAsMaster(true)
-      setMessage(messageOf(cause))
-      setBusy(false)
-    }
-  }
-  return (
-    <section className="mx-auto mt-6 max-w-2xl rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6">
-      <h2 className="font-semibold">ログインのパスワードを入力してください</h2>
-      <p className="mt-2 text-sm">
-        マスターパスワードは今後不要になります。最後に一度だけ、ログインのパスワード（マスターパスワードではありません）を入力してください。
-      </p>
-      <form className="mt-4 space-y-4" onSubmit={submit}>
-        <LoginPasswordField
-          value={password}
-          onChange={(value) => {
-            setPassword(value)
-            setSameAsMaster(false)
-          }}
-          label="ログインのパスワード"
-        />
-        <Alert message={message} />
-        <Button type="submit" disabled={busy}>
-          {busy ? '確認しています…' : '続ける'}
-        </Button>
       </form>
     </section>
   )

@@ -26,16 +26,12 @@ import { bookLocations, temporaryPlaces } from '#/lib/book-list'
 import type { Book } from '#/lib/library-cache'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 import { ShownToError, narrowFirst } from '#/lib/shown-to'
-import {
-  booksFetch,
-  libraryIsSealed,
-  useSealedLibrary,
-} from '#/lib/sealed-library'
+import { booksFetch } from '#/lib/library-route'
+import { useSealedLibrary } from '#/lib/sealed-library'
 
 /**
  * The settings that can be changed for many books at once, in the order
- * shown. Several can be changed together; `sealedOnly` ones exist only in
- * the encrypted library.
+ * shown. Several can be changed together.
  */
 const fields = {
   readingStatus: '読書状態',
@@ -53,12 +49,6 @@ const fields = {
   coverApproved: '書影の判定',
 } as const
 type Field = keyof typeof fields
-const sealedOnly = new Set<Field>([
-  'visibility',
-  'genres',
-  'language',
-  'removeTags',
-])
 type TextField =
   | 'locationName'
   | 'temporaryLocation'
@@ -265,10 +255,7 @@ function BulkEditForm({
 }) {
   const cache = useLibraryCache()
   const { syncShelf } = useSealedLibrary()
-  const sealed = libraryIsSealed()
-  const available = (Object.keys(fields) as Field[]).filter(
-    (field) => sealed || !sealedOnly.has(field),
-  )
+  const available = Object.keys(fields) as Field[]
   const [chosen, setChosen] = useState<ReadonlySet<Field>>(new Set())
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [saving, setSaving] = useState(false)

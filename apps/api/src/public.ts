@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { createAuth } from './auth'
 import { trustedOrigins } from './origins'
 import { actingPersona, handlePattern, publicVisibility } from './personas'
-import type { PhotoBindings } from './record-photos'
+import type { ApiBindings } from './bindings'
 
 // Public accounts (docs/accounts-design.md 4, A3): a persona made public
 // has a plain-text copy of its shelf, written by the owner's browser and
@@ -173,7 +173,7 @@ export function shelfOf(value: unknown) {
 }
 
 type Env = {
-  Bindings: PhotoBindings
+  Bindings: ApiBindings
   Variables: { publicUserId: string; publicPersonaId: string }
 }
 

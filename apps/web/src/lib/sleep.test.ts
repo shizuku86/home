@@ -1,12 +1,11 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
+import { SpaceLocked } from './sealed-space/space-route'
 import {
-  SLEEP_OPEN_TIMEOUT_MS,
-  SleepLocked,
   averageClock,
   morning,
-  setSleepRoute,
   sleepRequest,
+  sleepRoute,
   nightsOf,
   oneNight,
   recordedSince,
@@ -126,34 +125,22 @@ describe('the sleep day', () => {
 })
 
 describe('where the records requests go', () => {
-  it('fails a request when the records never open', async () => {
-    vi.useFakeTimers()
+  it('refuses while the keys are closed, and answers the records and the settings in the tab', async () => {
     try {
-      setSleepRoute(new Promise<never>(() => undefined))
-      const request = sleepRequest('?limit=20')
-      const settled = expect(request).rejects.toThrow('開けませんでした')
-      await vi.advanceTimersByTimeAsync(SLEEP_OPEN_TIMEOUT_MS)
-      await settled
-    } finally {
-      vi.useRealTimers()
-      setSleepRoute({ kind: 'server' })
-    }
-  })
-
-  it('refuses at once while the keys are closed, and answers sealed requests in the tab', async () => {
-    try {
-      setSleepRoute({ kind: 'locked' })
-      await expect(sleepRequest('')).rejects.toBeInstanceOf(SleepLocked)
-      setSleepRoute({
-        kind: 'sealed',
-        request: async (method, path) => ({
-          status: 200,
-          json: { method, path },
-        }),
-        settings: async (method, body) => ({
-          status: 200,
-          json: { method, settings: body },
-        }),
+      sleepRoute.set({ kind: 'locked' })
+      await expect(sleepRequest('')).rejects.toBeInstanceOf(SpaceLocked)
+      sleepRoute.set({
+        kind: 'open',
+        engine: {
+          request: async (method: string, path: string) => ({
+            status: 200,
+            json: { method, path },
+          }),
+          settings: async (method: string, body?: unknown) => ({
+            status: 200,
+            json: { method, settings: body },
+          }),
+        },
       })
       expect(
         await sleepRequest('/wake', { method: 'POST', body: '{}' }),
@@ -166,7 +153,7 @@ describe('where the records requests go', () => {
         }),
       ).toEqual({ method: 'PUT', settings: { prompt: false } })
     } finally {
-      setSleepRoute({ kind: 'server' })
+      sleepRoute.set(undefined)
     }
   })
 })

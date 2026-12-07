@@ -1,8 +1,7 @@
 // Items (日用品・食品), encrypted (docs/e2ee-design.md stage 8). Each item
 // is one encrypted item, of kind `trackedItem`, in an audience only its
-// owner reads. `createSealedItems` answers the requests the items page sent
-// to the plaintext API (apps/api/src/items.ts), with the same answers, from
-// the encrypted items, here in the browser.
+// owner reads. `createSealedItems` answers the items page's requests
+// (docs/items-api.md) from the encrypted items, here in the browser.
 
 export const ITEM_KIND = 7
 
@@ -492,7 +491,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
 
   /**
    * Answers one request of the items API (`path` below `/api/v1/items`,
-   * query included), as apps/api/src/items.ts would.
+   * query included), as docs/items-api.md describes.
    */
   async function request(
     method: string,
@@ -522,13 +521,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
     return notFound()
   }
 
-  /** Every item, for the move's check. */
-  async function everything() {
-    await refresh()
-    return new Map([...entries].map(([id, e]) => [id, e.item]))
-  }
-
-  return { request, all: everything }
+  return { request }
 }
 
 export type SealedItems = ReturnType<typeof createSealedItems>

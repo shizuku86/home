@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import {
   useCallback,
   useMemo,
@@ -24,11 +24,10 @@ import { BookList } from '#/components/book-list/book-list'
 import { Field } from '#/components/form-field'
 import { LibraryGate } from '#/components/library-gate'
 import { LibraryKindNav } from '#/components/library-kind-nav'
-import { Loading, PageLoading } from '#/components/loading'
+import { Loading } from '#/components/loading'
 import { MagazineScanner } from '#/components/magazine-scanner'
 import { PriceInput } from '#/components/price-input'
 import { Button } from '#/components/ui/button'
-import { authClient } from '#/lib/auth-client'
 import { parseBookListView } from '#/lib/book-list'
 import type { BookListView } from '#/lib/book-list'
 import { useLibraryCache } from '#/lib/library-cache-provider'
@@ -42,8 +41,7 @@ import {
 } from '#/lib/magazine-draft'
 import type { IssueDraft } from '#/lib/magazine-draft'
 import { sameIssue } from '#/lib/sealed-books'
-import { booksFetch, useSealedLibrary } from '#/lib/sealed-library'
-import { useSessionSettled } from '#/lib/session-check'
+import { booksFetch } from '#/lib/library-route'
 
 // Magazines (雑誌): issues registered one by one, listed by magazine. They
 // have no ISBN, and nothing is asked of anyone: the barcode gives the
@@ -74,9 +72,6 @@ function GatedMagazines() {
 }
 
 function Magazines() {
-  const session = authClient.useSession()
-  const settled = useSessionSettled(session)
-  const { mode } = useSealedLibrary()
   const cache = useLibraryCache()
   const view = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -201,20 +196,6 @@ function Magazines() {
     }
   }
 
-  if (!settled && !list.data) return <PageLoading label="確認中…" />
-  if (settled && !session.data)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
-
-  // Magazines are kept only in the library once it has moved.
-  const ready = mode === 'sealed'
-
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12">
       <BackLink to="/">ホームへ戻る</BackLink>
@@ -232,67 +213,61 @@ function Magazines() {
         <LibraryKindNav current="magazines" />
       </div>
 
-      {!ready ? (
-        <p className="mt-8 rounded-2xl border p-6 text-sm text-muted-foreground">
-          雑誌は、蔵書の移行を済ませると登録できます。移行は「本」のページから行えます。
-        </p>
-      ) : (
-        <section
-          aria-label="雑誌を登録"
-          className="mt-8 rounded-2xl border p-4 sm:p-6"
-        >
-          <label className="text-sm font-medium" htmlFor="magazine-code">
-            雑誌のバーコードを読み取る
-          </label>
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-            <input
-              id="magazine-code"
-              ref={scanRef}
-              className={inputClassName}
-              inputMode="numeric"
-              placeholder="4912099710165"
-              value={scanValue}
-              onChange={(event) => setScanValue(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  submitScan(event.currentTarget.value)
-                }
-              }}
-              autoComplete="off"
-            />
-            <Button
-              className="shrink-0"
-              onClick={() => submitScan(scanValue)}
-              disabled={!scanValue.trim()}
-            >
-              <Search /> 読み取る
-            </Button>
-            <Button
-              className="shrink-0"
-              variant="outline"
-              onClick={() => setShowScanner(true)}
-            >
-              <Camera /> カメラで読む
-            </Button>
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            裏表紙の「491」から始まるバーコードです。右側の短いバーコードからは本体価格を読み取ります。
-          </p>
-          <Button
-            className="mt-3"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setError(undefined)
-              setNotice(undefined)
-              setDraft(withLabel(blankIssue()))
+      <section
+        aria-label="雑誌を登録"
+        className="mt-8 rounded-2xl border p-4 sm:p-6"
+      >
+        <label className="text-sm font-medium" htmlFor="magazine-code">
+          雑誌のバーコードを読み取る
+        </label>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <input
+            id="magazine-code"
+            ref={scanRef}
+            className={inputClassName}
+            inputMode="numeric"
+            placeholder="4912099710165"
+            value={scanValue}
+            onChange={(event) => setScanValue(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                submitScan(event.currentTarget.value)
+              }
             }}
+            autoComplete="off"
+          />
+          <Button
+            className="shrink-0"
+            onClick={() => submitScan(scanValue)}
+            disabled={!scanValue.trim()}
           >
-            <Plus /> バーコードなしで登録
+            <Search /> 読み取る
           </Button>
-        </section>
-      )}
+          <Button
+            className="shrink-0"
+            variant="outline"
+            onClick={() => setShowScanner(true)}
+          >
+            <Camera /> カメラで読む
+          </Button>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          裏表紙の「491」から始まるバーコードです。右側の短いバーコードからは本体価格を読み取ります。
+        </p>
+        <Button
+          className="mt-3"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setError(undefined)
+            setNotice(undefined)
+            setDraft(withLabel(blankIssue()))
+          }}
+        >
+          <Plus /> バーコードなしで登録
+        </Button>
+      </section>
 
       {error && (
         <p
@@ -311,7 +286,7 @@ function Magazines() {
         </p>
       )}
 
-      {ready && draft && (
+      {draft && (
         <form
           aria-label="登録する号"
           className="mt-6 rounded-2xl border p-4 sm:p-6"

@@ -13,7 +13,7 @@ import {
   oneNight,
   recordedToday,
   sleepRequest,
-  useSleepRoute,
+  sleepRoute,
   hoursText,
   timeValue,
   useSleepToday,
@@ -36,7 +36,7 @@ function Sleep() {
   const [editor, setEditor] = useState<{ record: SleepRecord } | null>(null)
   const today = useSleepToday(userId)
   // Where the records are: read again when they move or the keys open.
-  const where = useSleepRoute()
+  const where = sleepRoute.useStatus()
   const [adding, setAdding] = useState(false)
   const [addedCount, setAddedCount] = useState(0)
   useEffect(() => {

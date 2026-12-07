@@ -63,11 +63,8 @@ import {
 } from '#/lib/book-list'
 import { useSessionSettled } from '#/lib/session-check'
 import { forgetBook, readStored, rememberBook, writeStored } from '#/lib/stored'
-import {
-  booksFetch,
-  libraryIsSealed,
-  useSealedLibrary,
-} from '#/lib/sealed-library'
+import { booksFetch } from '#/lib/library-route'
+import { useSealedLibrary } from '#/lib/sealed-library'
 import { LibraryGate } from '#/components/library-gate'
 import { useActingAccount } from '#/lib/acting-account'
 import {
@@ -325,18 +322,6 @@ function BookDetail() {
     if (!owner) return
     const kept = readStored<Book>('session', `book:${owner}:${bookId}`)
     if (kept) show(kept, owner)
-    const suggestions = readStored<{
-      series: string[]
-      tags: string[]
-      locations: string[]
-      authors: string[]
-    }>('local', `book-suggestions:${owner}`)
-    if (suggestions) {
-      setSeriesNames(suggestions.series)
-      setTagSuggestions(suggestions.tags)
-      setLocationNames(suggestions.locations)
-      setAuthorNames(suggestions.authors)
-    }
   }, [bookId, owner, show, clearShown])
   // Kept only for the user it belongs to (these run after the reset above).
   useEffect(() => {
@@ -403,13 +388,6 @@ function BookDetail() {
         if (tags) setTagSuggestions(tags)
         if (locations) setLocationNames(locations)
         if (authors) setAuthorNames(authors)
-        if (names && tags && locations && authors && !libraryIsSealed())
-          writeStored('local', `book-suggestions:${userId}`, {
-            series: names,
-            tags,
-            locations,
-            authors,
-          })
         if (response.status === 404) {
           // Deleted elsewhere: the kept copy goes too.
           forgetBook(userId, bookId)
@@ -537,18 +515,6 @@ function BookDetail() {
       setSaving(false)
     }
   }
-
-  // A book kept from this tab shows while the sign-in is still checked.
-  if (!settled && !book) return <PageLoading label="確認中…" />
-  if (settled && !session.data)
-    return (
-      <main className="mx-auto max-w-xl px-6 py-16">
-        <h1 className="text-2xl font-semibold">ログインが必要です</h1>
-        <Button className="mt-6" asChild>
-          <Link to="/login">ログインへ</Link>
-        </Button>
-      </main>
-    )
 
   if (loading) return <PageLoading />
   if (!book || !draft)

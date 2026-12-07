@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { createSealedItems, itemFieldsOf, ITEM_KIND } from './sealed-items'
-import type { ItemView, ItemsStore } from './sealed-items'
-import { moveItems } from './sealed-items-move'
+import type { ItemsStore } from './sealed-items'
 
 function memory() {
   const rows = new Map<
@@ -46,66 +45,6 @@ function memory() {
     },
   }
 }
-
-const view = (id: string, name: string): ItemView => ({
-  id,
-  name,
-  category: null,
-  notes: null,
-  startedAt: null,
-  lifetimeDays: null,
-  expiresAt: null,
-  reminderLeadDays: 0,
-  status: 'active',
-  remindAt: null,
-  notifiedAt: null,
-  createdAt: '2026-12-01T00:00:00.000Z',
-  updatedAt: '2026-12-01T00:00:00.000Z',
-})
-
-function deps(m: ReturnType<typeof memory>, plain: ItemView[]) {
-  const marked: unknown[] = []
-  return {
-    marked,
-    deps: {
-      store: m.store,
-      state: async () => ({ sealed: false, audienceId: null, revision: 4 }),
-      page: async (offset: number) => plain.slice(offset, offset + 100),
-      audience: async () => 'a',
-      markSealed: async (move: unknown) => {
-        marked.push(move)
-        return true
-      },
-    },
-  }
-}
-
-describe('the items move', () => {
-  it('sends only what differs, and removes what is gone', async () => {
-    const m = memory()
-    await moveItems(deps(m, [view('1', 'タオル'), view('2', '牛乳')]).deps)
-    expect(m.writes()).toBe(2)
-    // Run again after the plaintext changed: one new, one gone, one same.
-    const run = deps(m, [view('1', 'タオル'), view('3', '卵')])
-    expect(await moveItems(run.deps)).toBe('a')
-    expect(m.writes()).toBe(4)
-    expect(m.rows.get('2')?.state).toBe(2)
-    expect(run.marked).toEqual([{ audienceId: 'a', revision: 4 }])
-  })
-
-  it('does nothing once the server says the items moved', async () => {
-    const m = memory()
-    const run = deps(m, [view('1', 'タオル')])
-    expect(
-      await moveItems({
-        ...run.deps,
-        state: async () => ({ sealed: true, audienceId: 'b', revision: 9 }),
-      }),
-    ).toBe('b')
-    expect(m.writes()).toBe(0)
-    expect(run.marked).toEqual([])
-  })
-})
 
 describe('the encrypted items', () => {
   it('takes the fields as the API does', () => {

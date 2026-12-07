@@ -4,7 +4,7 @@ import { Download } from 'lucide-react'
 import { Loading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
 import { readStored, writeStored } from '#/lib/stored'
-import { booksFetch } from '#/lib/sealed-library'
+import { booksFetch } from '#/lib/library-route'
 
 const MarkdownEditor = lazy(() => import('#/components/markdown-editor'))
 

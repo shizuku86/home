@@ -1,21 +1,22 @@
 # Library API
 
-The first library domain separates bibliographic records from owned copies:
+> Since 2026-12-07 the library exists only encrypted: the browser keeps it
+> (`apps/web/src/lib/sealed-books.ts`) and answers the requests below itself.
+> The old D1 tables (`book`, `book_copy`, …) are left from before and no
+> longer used.
 
-- `book`: ISBN, title, publication metadata, series/volume, language,
-  edition, cover URL, metadata provenance, an Amazon ISBN search URL, and an
-  optional Amazon product-page URL;
-- `book_series`: reusable, account-owned series names;
-- `book_tag` and `book_tag_assignment`: reusable tags and their many-to-many book
-  assignments;
-- `book_author`: ordered contributor names and roles;
-- `book_copy`: format, quantity, status, acquisition date, notes, and location;
-- `library_location`: user-owned shelves or storage locations.
+Each book is one encrypted record in the user's private audience, opened only
+with the user's keys. A record holds the bibliographic data (ISBN, title,
+publication metadata, series and volume, language, edition, cover URL,
+metadata provenance, an Amazon ISBN search URL, and an optional Amazon
+product-page URL), the ordered contributors, the tags, and the owned copies
+(format, quantity, status, acquisition date, condition, price, notes, and
+where they are kept). Series, tags, and locations are names, offered again as
+suggestions from the user's own books.
 
-All records belong to the authenticated account. A valid ISBN-13 is required when
-registering a book. It is normalized by removing spaces and hyphens and is accepted
-only when its check digit is valid. The same account cannot register the same ISBN-13
-twice.
+A valid ISBN-13 is required when registering a book (magazines use their own
+code instead). It is normalized by removing spaces and hyphens and is accepted
+only when its check digit is valid. The same ISBN-13 cannot be registered twice.
 
 The web registration flow accepts keyboard-wedge barcode scanners (including their
 Enter suffix) and provides camera scanning for EAN-13 ISBN barcodes beginning with
@@ -39,10 +40,9 @@ lookup suggests it with `inferGenre` (`apps/shared/book-classification.ts`) from
 the C-code (target, form, and content digits), NDL's NDC, and the series label,
 and returns those clues as `classification` so the form can refine the genre when
 a price code arrives after the lookup, unless the user already picked one. The
-storage location is a free-form name (`locationName`) such as `リビングの本棚`;
-it is created on first use in `library_location`, applied to every copy of the
-book, and offered again as a suggestion. Client-supplied location ids are ignored
-so a copy can only point at the user's own locations. The form keeps the last
+storage location is a free-form name (`locationName`) such as `リビングの本棚`,
+applied to every copy of the book and offered again as a suggestion. The form
+keeps the last
 location for the next registration because books are usually shelved together.
 
 Publication pricing is kept separate from acquisition data. Each owned copy records
@@ -54,27 +54,28 @@ purchase-price field and can be replaced with the amount actually paid.
 
 ## Endpoints
 
-All endpoints require the Better Auth session cookie.
+Since 2026-12-07 the library is only kept encrypted: the server has none of
+the endpoints below except `/catalog`. The browser answers the same requests
+itself from the encrypted library (`apps/web/src/lib/sealed-books.ts`), so the
+table and the rules in this document describe that engine. The server keeps
+the encrypted records (`/api/v1/sealed-items`) and where they are
+(`/api/v1/spaces/library`); see `docs/e2ee-design.md` 5.1.7.
 
-| Method   | Path                             | Purpose                                        |
-| -------- | -------------------------------- | ---------------------------------------------- |
-| `GET`    | `/api/v1/books`                  | List or search by title, ISBN, author          |
-| `GET`    | `/api/v1/books/lookup?isbn=...`  | Look up metadata for an ISBN-13                |
-| `GET`    | `/api/v1/books/series`           | List previously used series                    |
-| `GET`    | `/api/v1/books/tags`             | List previously used tags                      |
-| `GET`    | `/api/v1/books/locations`        | List previously used locations                 |
-| `POST`   | `/api/v1/books`                  | Register a book and owned copies               |
-| `GET`    | `/api/v1/books/{id}`             | Read one book                                  |
-| `PATCH`  | `/api/v1/books/{id}`             | Update metadata and contributors               |
-| `DELETE` | `/api/v1/books/{id}`             | Delete the book and its owned copies           |
-| `GET`    | `/api/v1/books/catalog?isbn=...` | Catalog record only, for the encrypted library |
-| `GET`    | `/api/v1/books/sealed`           | Whether the library is encrypted now           |
-| `POST`   | `/api/v1/books/sealed`           | Record that the library moved                  |
+| Method   | Path                             | Purpose                               |
+| -------- | -------------------------------- | ------------------------------------- |
+| `GET`    | `/api/v1/books`                  | List or search by title, ISBN, author |
+| `GET`    | `/api/v1/books/lookup?isbn=...`  | Look up metadata for an ISBN-13       |
+| `GET`    | `/api/v1/books/series`           | List previously used series           |
+| `GET`    | `/api/v1/books/tags`             | List previously used tags             |
+| `GET`    | `/api/v1/books/locations`        | List previously used locations        |
+| `POST`   | `/api/v1/books`                  | Register a book and owned copies      |
+| `GET`    | `/api/v1/books/{id}`             | Read one book                         |
+| `PATCH`  | `/api/v1/books/{id}`             | Update metadata and contributors      |
+| `DELETE` | `/api/v1/books/{id}`             | Delete the book and its owned copies  |
+| `GET`    | `/api/v1/books/catalog?isbn=...` | Catalog record only (on the server)   |
 
-Once a user's library moved to encrypted storage (`docs/e2ee-design.md` 5.1.2),
-every other endpoint above answers `410` for them: the browser holds the library
-and answers the same requests itself (`apps/web/src/lib/sealed-books.ts`), with
-the series suggestion of `apps/shared/book-catalog.ts` run on its own books.
+The series suggestion of `apps/shared/book-catalog.ts` runs on the browser's
+own books.
 
 Metadata lookup queries openBD and the NDL Search OpenSearch API in parallel, plus
 Google Books when the Worker secret `GOOGLE_BOOKS_API_KEY` is configured. Each field
@@ -110,7 +111,7 @@ Series and volume are optional. A series name may be selected from previously us
 names or entered to create a new series. Volume accepts values such as `1`, `上`, or
 `下`. Language defaults to Japanese and also supports Korean, English, and other.
 Each book can have multiple reusable free-form tags such as `技術書`, `新書`, or
-`小説`. Edition is still accepted by the API and shown when stored, but the web
+`小説`. Edition is still accepted and shown when stored, but the web
 forms no longer ask for it.
 
 The registration form shows only the title, contributors, price code, acquisition
@@ -161,14 +162,14 @@ In registration and editing, recognized Amazon Japan product URLs (`/dp/{ASIN}`,
 `/gp/product/{ASIN}`, `/gp/aw/d/{ASIN}`, and `/exec/obidos/ASIN/{ASIN}`) are
 normalized to `https://www.amazon.co.jp/dp/{ASIN}/` when the field loses focus
 and when saving. Extra paths, query parameters (including `ref` and affiliate tags),
-and fragments are removed. The API applies the same normalization after URL
+and fragments are removed. The encrypted library applies the same normalization after URL
 validation for both POST and PATCH. Unrecognized URLs retain their existing behavior;
 the separate Amazon search URL is unchanged. PATCH omission leaves the stored value
 unchanged, and `null` clears it. Existing records are normalized when their product
 URL is submitted again, without a bulk data migration.
 
-The generated OpenAPI document is available at `/api/v1/openapi.json`. Location and
-copy-specific editing endpoints will be added in a later library iteration.
+The server's OpenAPI document (`/api/v1/openapi.json`) lists only `/catalog`
+of the library; the rest is answered in the browser.
 
 ### 蔵書詳細の短縮URL
 
@@ -177,9 +178,7 @@ Web の一覧からのリンクは `/library/<22文字のBase64url>` を使用�
 36文字のID部分を22文字に短縮する。切り詰めやハッシュではなく、
 `crypto.randomUUID()` の122ビットのランダム性と一意性を維持する。
 
-詳細画面では元のUUIDに復元して GET・PATCH・DELETE のすべてに使用する。
+詳細画面では元のUUIDに復元して、ブラウザの中の GET・PATCH・DELETE のすべてに使用する。
 既存の `/library/<UUID>` も引き続き直接表示でき、一覧のキャッシュがなくても動作する。
-既存データにも同じ変換を適用するため、DBの主キー・外部キー・APIレスポンスの変更、
-追加の対応表、データ移行は不要。UUID v4 以外のIDはそのまま扱う。
-APIは従来どおりUUIDを受け取り、短縮IDを直接APIに送る仕様には変更しない。
-URLはアクセス権の代わりにはならず、既存のセッション認証とユーザー単位の照合を維持する。
+記録のIDそのものは変えないため、対応表やデータ移行は不要。UUID v4 以外のIDはそのまま扱う。
+URLはアクセス権の代わりにはならない。本は本人の鍵でしか開けない。

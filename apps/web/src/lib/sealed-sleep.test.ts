@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import { SleepTampered, createSealedSleep } from './sealed-sleep'
 import type { SleepStore, SleepView } from './sealed-sleep'
-import { SleepMoveConflict, moveSleep } from './sealed-sleep-move'
 
 // The sleep records' rules over an in-memory store with the encrypted
 // store's versioning: each write names the version it replaces.
@@ -244,104 +243,6 @@ describe('sealed sleep records', () => {
     const { send, memory } = sleepOver()
     memory.tamper({ missing: ['x'], mismatched: [], unlisted: [] })
     await expect(send('GET', '')).rejects.toBeInstanceOf(SleepTampered)
-  })
-})
-
-describe('moving the plaintext records', () => {
-  const plain: SleepView[] = [
-    {
-      id: 'p1',
-      sleptAt: '2026-11-01T14:00:00.000Z',
-      wokeAt: '2026-11-01T22:00:00.000Z',
-      createdAt: '2026-11-01T22:00:00.000Z',
-      updatedAt: '2026-11-01T22:00:01.000Z',
-    },
-    {
-      id: 'p2',
-      sleptAt: null,
-      wokeAt: '2026-11-03T22:00:00.000Z',
-      createdAt: '2026-11-03T22:00:00.000Z',
-      updatedAt: '2026-11-03T22:00:00.000Z',
-    },
-  ]
-  const deps = (
-    memory: ReturnType<typeof memoryStore>,
-    records = plain,
-    marked: unknown[] = [],
-    accept = true,
-  ) => ({
-    store: memory.store,
-    state: async () => ({
-      sealed: false,
-      audienceId: null,
-      count: records.length,
-      latest: 5,
-      revision: 7,
-    }),
-    page: async (offset: number) => records.slice(offset, offset + 100),
-    audience: async () => 'a',
-    markSealed: async (move: unknown) => {
-      marked.push(move)
-      return accept
-    },
-  })
-
-  it('sends every record under its own ID, checks them, then records the move', async () => {
-    const memory = memoryStore()
-    const marked: unknown[] = []
-    expect(await moveSleep(deps(memory, plain, marked))).toBe('a')
-    expect(marked).toEqual([
-      { audienceId: 'a', count: 2, latest: 5, revision: 7 },
-    ])
-    const { send } = sleepOver(memory)
-    expect(views((await send('GET', '')).json)).toEqual([plain[1], plain[0]])
-  })
-
-  it('sends only what differs when run again, and removes what went', async () => {
-    const memory = memoryStore()
-    await expect(
-      moveSleep(deps(memory, plain, [], false)),
-    ).rejects.toBeInstanceOf(SleepMoveConflict)
-    const versions = () =>
-      [...memory.items].map(([id, i]) => [id, i.version, i.state])
-    const first = versions()
-    // p2 was removed in plaintext meanwhile.
-    await moveSleep(deps(memory, plain.slice(0, 1)))
-    expect(versions()).toEqual([first[0], ['p2', 2n, 2]])
-  })
-
-  it('stops when the records changed while they were read', async () => {
-    const memory = memoryStore()
-    await expect(
-      moveSleep({
-        ...deps(memory),
-        state: async () => ({
-          sealed: false,
-          audienceId: null,
-          count: 3,
-          latest: 5,
-          revision: 7,
-        }),
-      }),
-    ).rejects.toBeInstanceOf(SleepMoveConflict)
-    expect(memory.items.size).toBe(0)
-  })
-
-  it('does nothing once the server says the records moved', async () => {
-    const memory = memoryStore()
-    expect(
-      await moveSleep({
-        ...deps(memory),
-        state: async () => ({
-          sealed: true,
-          audienceId: 'b',
-          count: 0,
-          latest: 0,
-          revision: 0,
-        }),
-      }),
-    ).toBe('b')
-    expect(memory.items.size).toBe(0)
   })
 })
 

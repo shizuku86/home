@@ -1,14 +1,21 @@
 // The sleep settings in encrypted storage (docs/e2ee-design.md 5.1.6): one
-// item, of kind `sleepSettings`, in the sleep records' audience. Until the
-// first time they are read here, the settings are the server's plaintext
-// ones: they are copied into the item, and the server's are deleted.
+// item, of kind `sleepSettings`, in the sleep records' audience; the
+// defaults until the user changes them.
 
 export const SLEEP_SETTINGS_KIND = 8
 
 export interface SleepSettingsValue {
   dayStartHour: number
+  /** Nothing else can be used until the day's sleep is recorded. */
   prompt: boolean
+  /** After おやすみ, nothing else can be used until おはよう. */
   bedtimeLock: boolean
+}
+
+export const defaultSleepSettings: SleepSettingsValue = {
+  dayStartHour: 5,
+  prompt: true,
+  bedtimeLock: false,
 }
 
 interface StoredSettings extends SleepSettingsValue {
@@ -41,8 +48,6 @@ export interface SettingsStore {
 export interface SealedSleepSettingsDeps {
   store: SettingsStore
   audienceId: string
-  /** The server's plaintext settings (its defaults when there are none). */
-  legacy: { read: () => Promise<unknown>; forget: () => Promise<void> }
   now?: () => number
   newId?: () => string
 }
@@ -76,7 +81,6 @@ type Live = { id: string; version: bigint; stored: StoredSettings }
 export function createSealedSleepSettings(deps: SealedSleepSettingsDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
-  let forgotten = false
 
   /** Every live settings item; the newest first (then by ID). */
   async function read(): Promise<Live[]> {
@@ -102,13 +106,6 @@ export function createSealedSleepSettings(deps: SealedSleepSettingsDeps) {
         b.stored.updatedAt - a.stored.updatedAt ||
         (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     )
-  }
-
-  /** Deletes the server's plaintext settings, once they are stored here. */
-  async function forgetLegacy() {
-    if (forgotten) return
-    await deps.legacy.forget()
-    forgotten = true
   }
 
   /**
@@ -148,20 +145,12 @@ export function createSealedSleepSettings(deps: SealedSleepSettingsDeps) {
 
   async function get(): Promise<SleepSettingsValue> {
     const newest = (await read()).at(0)
-    if (newest) {
-      // A copy made before the server's was deleted: delete it now.
-      await forgetLegacy().catch(() => undefined)
-      const { schema: _schema, updatedAt: _at, ...value } = newest.stored
-      return value
-    }
-    const legacy = settingsValueOf(await deps.legacy.read())
-    if (!legacy) throw new Error('the sleep settings are not readable')
-    await write(legacy)
-    await forgetLegacy()
-    return legacy
+    if (!newest) return { ...defaultSleepSettings }
+    const { schema: _schema, updatedAt: _at, ...value } = newest.stored
+    return value
   }
 
-  /** Answers GET and PUT `/settings`, as apps/api/src/sleep.ts would. */
+  /** Answers GET and PUT `/settings`. */
   async function request(
     method: string,
     body?: unknown,
@@ -171,7 +160,6 @@ export function createSealedSleepSettings(deps: SealedSleepSettingsDeps) {
     const value = settingsValueOf(body)
     if (!value) return { status: 400, json: { error: 'Invalid request' } }
     await write(value)
-    await forgetLegacy()
     return { status: 200, json: value }
   }
 

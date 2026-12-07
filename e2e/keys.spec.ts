@@ -80,6 +80,23 @@ async function mockKeys(page: Page) {
     }
     return route.fulfill({ json: { account: server.account } })
   })
+  // The records' places (spaces) are not opened here: these tests are
+  // about the keys. The vault is kept as the real API keeps it.
+  await page.route('**/api/v1/spaces/*', (route) =>
+    route.fulfill({ status: 503, json: { error: 'Unavailable' } }),
+  )
+  await page.route('**/api/v1/keys/me/vault', async (route) => {
+    const { expectedVersion, vault } = route.request().postDataJSON() as {
+      expectedVersion: string
+      vault: NonNullable<typeof server.account>['vault']
+    }
+    if (route.request().headers()['x-expected-user'] !== server.sessionUser)
+      return route.fulfill({ status: 409, json: { error: 'user changed' } })
+    if (!server.account || server.account.vault.version !== expectedVersion)
+      return route.fulfill({ status: 409, json: { error: 'changed' } })
+    server.account.vault = vault
+    return route.fulfill({ json: { ok: true } })
+  })
   await page.route('**/api/v1/keys/me/bundle', async (route) => {
     const { bundle, expectedRevision } = route.request().postDataJSON() as {
       bundle: { kind: number }
@@ -264,7 +281,7 @@ test('keeps the keys on this device and still checks the vault', async ({
     ),
   )
   await page.reload()
-  await expect(page.getByRole('alert')).toContainText('古い鍵の状態')
+  await expect(page.getByRole('alert')).toContainText('古い状態を返しました')
 })
 
 test('signing out erases kept keys even while another connection is open', async ({
@@ -711,6 +728,10 @@ async function signedInPage(page: Page) {
     }),
   )
   await page.route('**/api/v1/**', (route) => route.fulfill({ json: [] }))
+  // As in mockKeys: the records' places are not opened in these tests.
+  await page.route('**/api/v1/spaces/*', (route) =>
+    route.fulfill({ status: 503, json: { error: 'Unavailable' } }),
+  )
   await page.route('**/api/auth/sign-out', (route) =>
     route.fulfill({ json: { success: true } }),
   )
@@ -881,6 +902,6 @@ test('the rollback checkpoint survives signing out and back in', async ({
   await page.goto('/settings/security')
   await page.getByLabel('パスワード', { exact: true }).fill(masterPassword)
   await page.getByRole('button', { name: '続ける', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('古い鍵の状態')
+  await expect(page.getByRole('alert')).toContainText('古い状態を返しました')
   expect(server.account).not.toBeNull()
 })

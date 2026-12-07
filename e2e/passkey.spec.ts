@@ -80,6 +80,10 @@ async function mockServer(page: Page, unlock: string) {
     }),
   )
   await page.route('**/api/v1/**', (route) => route.fulfill({ json: [] }))
+  // The records' places are not opened here (a mocked API).
+  await page.route('**/api/v1/spaces/*', (route) =>
+    route.fulfill({ status: 503, json: { error: 'Unavailable' } }),
+  )
   await page.route('**/api/auth/passkey/generate-authenticate-options', (r) =>
     r.fulfill({
       json: {

@@ -7,7 +7,7 @@ import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { KeyUnlock } from '#/components/key-forms'
-import { itemsRequest, useItemsRoute } from '#/lib/items-route'
+import { itemsRequest, itemsRoute } from '#/lib/items-route'
 import { changedFields, localDateTime } from '#/lib/items'
 import type { Item, ItemInput } from '#/lib/items'
 
@@ -36,7 +36,7 @@ function Items() {
   const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState<{ item?: Item } | null>(null)
   const [revision, setRevision] = useState(0)
-  const where = useItemsRoute()
+  const where = itemsRoute.useStatus()
   useEffect(() => {
     if (!userId || where === 'opening' || where === 'locked') return
     const controller = new AbortController()

@@ -50,6 +50,12 @@ export function sqliteD1(options: { before?: string } = {}) {
       first: async <T>() =>
         (db.prepare(sql).get(...values) as T | undefined) ?? null,
       all: async <T>() => ({ results: db.prepare(sql).all(...values) as T[] }),
+      // Rows as arrays, as drizzle reads them.
+      raw: async <T>() => {
+        const prepared = db.prepare(sql)
+        prepared.setReturnArrays(true)
+        return prepared.all(...values) as T[]
+      },
       run: async () => {
         const result = db.prepare(sql).run(...values)
         return { meta: { changes: Number(result.changes) } }

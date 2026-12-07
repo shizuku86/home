@@ -1,44 +1,17 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './support/fixtures'
+import { isbn } from './support/isbn'
 
-// Magazines have a page of their own beside the books. Registering one
-// needs the encrypted library (its rules are tested in sealed-books.test);
-// here, the pages and the switch between them.
+// Magazines have a page of their own beside the books, against the real
+// API: an issue registered on it is read back from the encrypted library.
+// Its rules are tested in sealed-books.test.
 
 test('books and magazines are two pages, switched by 種類', async ({
   page,
+  owner,
+  library,
 }) => {
-  await page.route('**/api/auth/get-session*', (route) =>
-    route.fulfill({
-      json: {
-        user: {
-          id: 'library-user',
-          name: 'Test',
-          email: 'test@example.invalid',
-        },
-        session: {
-          id: 'library-session',
-          userId: 'library-user',
-          expiresAt: '2099-01-01T00:00:00Z',
-        },
-      },
-    }),
-  )
-  await page.route('**/api/v1/**', (route) => route.fulfill({ json: [] }))
-  await page.route('**/api/v1/books', (route) =>
-    route.fulfill({
-      json: [
-        {
-          id: 'book',
-          title: '登録済みの本',
-          language: 'ja',
-          tags: [],
-          authors: [],
-          copies: [],
-        },
-      ],
-    }),
-  )
-  await page.goto('/library')
+  await library.add({ isbn: isbn('978410101001'), title: '登録済みの本' })
+  await owner.enter(page, '/library')
   const kinds = page.getByRole('navigation', { name: '蔵書の種類' })
   await expect(kinds.getByRole('link', { name: '本' })).toHaveAttribute(
     'aria-current',
@@ -58,17 +31,25 @@ test('books and magazines are two pages, switched by 種類', async ({
       .getByRole('navigation', { name: '蔵書の種類' })
       .getByRole('link', { name: '雑誌' }),
   ).toHaveAttribute('aria-current', 'page')
-  // Books are not magazines; before the library moves, it says how.
+  // Books are not magazines.
   await expect(page.getByText('登録済みの本')).toHaveCount(0)
-  await expect(
-    page.getByText('雑誌は、蔵書の移行を済ませると登録できます。', {
-      exact: false,
-    }),
-  ).toBeVisible()
+
+  // An issue is registered from its barcode (491…).
+  const scan = page.getByLabel('雑誌のバーコードを読み取る')
+  await scan.fill(isbn('491209970261'))
+  await scan.press('Enter')
+  await page.getByLabel('誌名').fill('月刊テスト')
+  await page.getByRole('button', { name: '雑誌を登録' }).click()
+  await expect(page.getByText(/月刊テスト .*を登録しました。/)).toBeVisible()
+  const magazines = (await library.all()).filter((book) => book.magazine)
+  expect(magazines).toHaveLength(1)
+  expect(magazines[0].title).toContain('月刊テスト')
+  expect(magazines[0].magazine).toMatchObject({ jan: isbn('491209970261') })
 
   await page
     .getByRole('navigation', { name: '蔵書の種類' })
     .getByRole('link', { name: '本' })
     .click()
   await expect(page).toHaveURL(/\/library$/)
+  await expect(page.getByText('月刊テスト')).toHaveCount(0)
 })

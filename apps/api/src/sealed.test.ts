@@ -14,7 +14,9 @@ import { sqliteD1 } from './testing/sqlite-d1'
 // The browser's encrypted library, run here against the real API.
 import { createSealedBooks } from '../../web/src/lib/sealed-books'
 import type { BookView } from '../../web/src/lib/books/book-view'
-import { readShelves, shelfBooks, syncShelfWith } from '../../web/src/lib/shelf'
+import { readShelves } from '../../web/src/lib/shelf/read-shelves'
+import { shelfBooks } from '../../web/src/lib/shelf/shelf-books'
+import { syncShelfWith } from '../../web/src/lib/shelf/sync-shelf'
 
 // The encrypted store of packages/e2ee against this API and a real SQLite
 // database, with real libsodium: what one user writes, a member they added

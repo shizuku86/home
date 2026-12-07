@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { ShelfBook } from '../shelf'
+import type { ShelfBook } from '../shelf/shelf-book'
 import type { Visibility } from '../books/stored-book'
 import type { SyncOptions } from './library-vault'
 

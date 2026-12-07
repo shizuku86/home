@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import type { BookView } from './books/book-view'
-import {
-  createShelfCache,
-  readShelf,
-  readShelves,
-  readSleep,
-  shelfBooks,
-  shelfOf,
-  syncShelfWith,
-} from './shelf'
-import type { Person, ShelfStore } from './shelf'
-import { parseSleepShare, sleepShareOf } from './shared-sleep'
+import type { BookView } from '../books/book-view'
+import type { Person } from './person'
+import { readShelf, readShelves } from './read-shelves'
+import { readSleep } from './read-sleep'
+import { shelfBooks } from './shelf-books'
+import { createShelfCache } from './shelf-cache'
+import { shelfOf } from './shelf-of'
+import { syncShelfWith } from './sync-shelf'
+import type { ShelfStore } from './sync-shelf'
+import { parseSleepShare, sleepShareOf } from '../shared-sleep'
 import type { Store } from '@shizuku86/e2ee'
 
 // The shelf's rules over a store in memory: who is a member, and when the

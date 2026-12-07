@@ -28,8 +28,8 @@ import { Loading } from '#/components/loading'
 import { MagazineScanner } from '#/components/magazine-scanner'
 import { PriceInput } from '#/components/price-input'
 import { Button } from '#/components/ui/button'
-import { parseBookListView } from '#/lib/book-list'
-import type { BookListView } from '#/lib/book-list'
+import { parseBookListView } from '#/lib/book-list/book-list-view'
+import type { BookListView } from '#/lib/book-list/book-list-view'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 import {
   blankIssue,

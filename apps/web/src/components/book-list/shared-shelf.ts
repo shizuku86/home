@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
-import type { BookSort, TableColumn } from '#/lib/book-list'
+import type { BookSort } from '#/lib/book-list/options'
+import type { TableColumn } from '#/lib/book-list/table-columns'
 
 /**
  * Someone else's shelf (docs/e2ee-design.md 4.9): the same list to search,

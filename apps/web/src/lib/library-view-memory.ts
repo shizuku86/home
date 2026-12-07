@@ -1,4 +1,4 @@
-import type { BookListView } from './book-list'
+import type { BookListView } from './book-list/book-list-view'
 
 /**
  * The list's sort and filters, kept while the user stays in the library

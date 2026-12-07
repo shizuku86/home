@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import { temporaryPlaces } from '#/lib/book-list'
+import { temporaryPlaces } from '#/lib/book-list/options'
 import { patchBook } from './book-request'
 import type { Book } from './types'
 import { useBookChange } from './use-book-change'

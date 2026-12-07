@@ -7,8 +7,8 @@ import { SharedShelfList } from '#/components/shared-shelf-list'
 import { KeyUnlock, messageOf } from '#/components/key-forms'
 import { PageLoading } from '#/components/loading'
 import { SleepAnalysis } from '#/components/sleep-analysis'
-import { parseBookListView, sharedView } from '#/lib/book-list'
-import type { BookListView } from '#/lib/book-list'
+import { parseBookListView, sharedView } from '#/lib/book-list/book-list-view'
+import type { BookListView } from '#/lib/book-list/book-list-view'
 import {
   cachedPeople,
   cachedShelf,

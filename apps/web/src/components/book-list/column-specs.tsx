@@ -4,8 +4,10 @@ import {
   formatGenres,
 } from '#/components/book-classification-inputs'
 import { RatingStars, RatingSummaryView } from '#/components/rating'
-import { bookLocations, volumeRange } from '#/lib/book-list'
-import type { SeriesGroup, TableColumn } from '#/lib/book-list'
+import { bookLocations } from '#/lib/book-list/book-places'
+import { volumeRange } from '#/lib/book-list/series-groups'
+import type { SeriesGroup } from '#/lib/book-list/series-groups'
+import type { TableColumn } from '#/lib/book-list/table-columns'
 import type { ListedBook } from '#/lib/library-cache'
 import { StatusSummary } from '#/components/book-list/status-summary'
 

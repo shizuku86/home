@@ -7,8 +7,8 @@ import {
   priceStates,
   coverStates,
   amazonLinkStates,
-} from '#/lib/book-list'
-import type { BookListView } from '#/lib/book-list'
+} from '#/lib/book-list/options'
+import type { BookListView } from '#/lib/book-list/book-list-view'
 
 /** The filters in words: `読書状況：積読・読書中`, one entry per kind. */
 export function describeConditions(view: BookListView, query: string) {

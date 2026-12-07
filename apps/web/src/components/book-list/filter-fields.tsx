@@ -6,21 +6,21 @@ import {
   readingStatuses,
 } from '../../../../shared/book-classification'
 import { inputClassName } from '#/components/auth-card'
+import { bookLocations } from '#/lib/book-list/book-places'
 import {
   acquisitionConditionLabels,
   acquisitionConditions,
-  bookLocations,
   priceStates,
   coverStates,
   amazonLinkStates,
-} from '#/lib/book-list'
+} from '#/lib/book-list/options'
 import type { AmazonLinkState } from '../../../../shared/book-metadata'
+import type { BookListView } from '#/lib/book-list/book-list-view'
 import type {
   AcquisitionCondition,
-  BookListView,
   PriceState,
   CoverState,
-} from '#/lib/book-list'
+} from '#/lib/book-list/options'
 import type { ListedBook } from '#/lib/library-cache'
 import { CheckGroup } from '#/components/book-list/check-group'
 import { RatingFilter } from '#/components/book-list/rating-filter'

@@ -172,7 +172,9 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         checkpoint,
         stale,
       })
-      if (opening.kind === 'stale') return
+      // Checked again here: the user may have changed after the last check
+      // inside, and nothing of an earlier user's is applied.
+      if (stale() || opening.kind === 'stale') return
       if (opening.releasedHeld) setHoldingState(false)
       if (opening.kind === 'refused') {
         setError(opening.message)
@@ -413,6 +415,8 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
         remember,
         change,
       })
+      // Nothing of an earlier user's is shown after a sign-out meanwhile.
+      ensureCurrent(op)
       if (!written.changed) {
         if (secrets.current === written.held)
           latestVault.current = written.vault

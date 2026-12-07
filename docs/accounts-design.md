@@ -137,17 +137,17 @@ README の「現在の仕様」も同じ変更で更新する。
 変えられないので、テーブルを作り直す migration にする。最初の顔の ID は本人の ID と
 同じなので、行の値は変わらない。
 
-| 列                                                                                                      | 参照先（A1 以降） | 理由                                                     |
-| ------------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------- |
-| `user_key.user_id`                                                                                      | `persona.id`      | 公開鍵は顔ごと                                           |
-| `follow.follower_id`、`follow.followee_id`                                                              | `persona.id`      | フォローは顔と顔の関係                                   |
-| `audience.owner_id`、`audience_member.member_id`                                                        | `persona.id`      | 範囲の持ち主・メンバーは顔（「自分だけ」は最初の顔）     |
-| `sealed_item.owner_id`                                                                                  | `persona.id`      | 範囲の持ち主と同じ主体で書く（「自分だけ」は最初の顔）   |
-| `key_bundle`・`vault`・`passkey_unlock`・`login_derived`（使っていない）・`library_sealed` の `user_id` | `user.id`         | 本人の鍵束・保管庫・ログイン                             |
-| `session`・`account`・`passkey` の `user_id`                                                            | `user.id`         | Better Auth のログイン                                   |
-| `invite.inviter_id`、`invite.used_by`                                                                   | `user.id`         | 招待するのも登録するのも本人（管理者の権限）             |
-| 睡眠・食事・自炊・持ち物・写真・設定・平文の蔵書の `user_id`                                            | `user.id`         | 本人のデータ（暗号化の移行が終われば、テーブルごと消す） |
-| `persona.user_id`                                                                                       | `user.id`         | 顔の持ち主                                               |
+| 列                                                           | 参照先（A1 以降） | 理由                                                     |
+| ------------------------------------------------------------ | ----------------- | -------------------------------------------------------- |
+| `user_key.user_id`                                           | `persona.id`      | 公開鍵は顔ごと                                           |
+| `follow.follower_id`、`follow.followee_id`                   | `persona.id`      | フォローは顔と顔の関係                                   |
+| `audience.owner_id`、`audience_member.member_id`             | `persona.id`      | 範囲の持ち主・メンバーは顔（「自分だけ」は最初の顔）     |
+| `sealed_item.owner_id`                                       | `persona.id`      | 範囲の持ち主と同じ主体で書く（「自分だけ」は最初の顔）   |
+| `key_bundle`・`vault`・`passkey_unlock` の `user_id`         | `user.id`         | 本人の鍵束・保管庫・ログイン                             |
+| `session`・`account`・`passkey` の `user_id`                 | `user.id`         | Better Auth のログイン                                   |
+| `invite.inviter_id`、`invite.used_by`                        | `user.id`         | 招待するのも登録するのも本人（管理者の権限）             |
+| 睡眠・食事・自炊・持ち物・写真・設定・平文の蔵書の `user_id` | `user.id`         | 本人のデータ（暗号化の移行が終われば、テーブルごと消す） |
+| `persona.user_id`                                            | `user.id`         | 顔の持ち主                                               |
 
 - **最初の顔は消せない。** 本人を表し、「自分だけ」の範囲とデータの持ち主でもあるため。
   見せたくなければ、鍵アカウントにしてフォロワーを外す。

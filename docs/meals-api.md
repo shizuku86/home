@@ -21,7 +21,7 @@
 
 Web の `/meals` はメインナビゲーション「食事・自炊」から開けます。食事／自炊の切替、登録、一覧、編集、再取得、ページ送りに対応します。
 
-記録の形は `apps/web/src/lib/sealed-food.ts` にあります。D1 の `meal_record`・`cooking_record`・`record_photo` は暗号化より前の名残で、もう使いません（削除は別に確認してから行います）。
+記録の形は `apps/web/src/lib/sealed-food.ts` にあります。暗号化より前の D1 の表（`meal_record`・`cooking_record`・`record_photo`）は migration `0050` で削除しました。
 
 ## 写真
 

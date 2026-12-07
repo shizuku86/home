@@ -2,8 +2,8 @@
 
 > Since 2026-12-07 the library exists only encrypted: the browser keeps it
 > (`apps/web/src/lib/sealed-books.ts`) and answers the requests below itself.
-> The old D1 tables (`book`, `book_copy`, …) are left from before and no
-> longer used.
+> The old plaintext D1 tables (`book`, `book_copy`, …) were dropped in
+> migration `0050`.
 
 Each book is one encrypted record in the user's private audience, opened only
 with the user's keys. A record holds the bibliographic data (ISBN, title,

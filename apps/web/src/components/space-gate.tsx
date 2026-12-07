@@ -1,4 +1,5 @@
-import { KeySetup, KeyUnlock } from '#/components/key-forms'
+import { KeySetup } from '#/components/key-forms/key-setup'
+import { KeyUnlock } from '#/components/key-forms/key-unlock'
 import { PageLoading } from '#/components/loading'
 import { SignInRequired } from '#/components/sign-in-required'
 import { authClient } from '#/lib/auth-client'

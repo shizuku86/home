@@ -4,8 +4,9 @@ import type { Store } from '@shizuku86/e2ee'
 import { loadCrypto } from './crypto'
 import { foodRoute } from './food'
 import { foodBlobs } from './food-blobs'
-import { createSealedFood, photoCipher } from './sealed-food'
-import type { PhotoCipher } from './sealed-food'
+import { photoCipher } from './food/photo-cipher'
+import type { PhotoCipher } from './food/food-types'
+import { createSealedFood } from './sealed-food'
 import { useSealedSpace } from './sealed-space/use-sealed-space'
 
 // The meal and cooking records, kept encrypted (docs/e2ee-design.md

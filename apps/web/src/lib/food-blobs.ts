@@ -1,5 +1,5 @@
 import { apiOrigin } from './auth-client'
-import type { FoodBlobs } from './sealed-food'
+import type { FoodBlobs } from './food/food-types'
 
 // The encrypted photos of the meal and cooking records on the server
 // (`/api/v1/blobs`), as `user`: another sign-in cannot write them.

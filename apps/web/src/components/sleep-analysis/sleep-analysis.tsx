@@ -1,0 +1,67 @@
+import { useMemo, useState } from 'react'
+
+import { Loading } from '#/components/loading'
+import { SegmentedControl } from '#/components/ui/segmented-control'
+import { nightsOf } from '#/lib/sleep/nights'
+import type { SleepInput } from '#/lib/sleep/sleep-types'
+import { columnsOf } from './sleep-columns'
+import { SleepSummary } from './sleep-summary'
+import { useOwnSleeps } from './use-own-sleeps'
+
+const periods = [
+  { value: '7', label: '7日' },
+  { value: '30', label: '30日' },
+] as const
+type Period = (typeof periods)[number]['value']
+
+/** How long and when the person slept: averages and a bar per day. */
+export function SleepAnalysis({
+  dayStartHour,
+  revision = 0,
+  shared,
+  title = '睡眠の分析',
+}: {
+  dayStartHour: number
+  revision?: number
+  /** Someone's records shared with this user: shown, not read here. */
+  shared?: SleepInput[]
+  title?: string
+}) {
+  const own = useOwnSleeps(revision, shared !== undefined)
+  const records = shared ?? own.records
+  const failed = own.failed
+  const [period, setPeriod] = useState<Period>('7')
+
+  const columns = useMemo(
+    () =>
+      records &&
+      columnsOf(nightsOf(records, dayStartHour), Number(period), dayStartHour),
+    [records, period, dayStartHour],
+  )
+
+  return (
+    <section aria-labelledby="sleep-analysis" className="mt-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="sleep-analysis" className="text-xl font-semibold">
+          {title}
+        </h2>
+        <SegmentedControl
+          label="期間"
+          labelHidden
+          options={periods}
+          value={period}
+          onChange={setPeriod}
+        />
+      </div>
+      {failed ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          記録を読み込めませんでした。一覧を更新して再試行してください。
+        </p>
+      ) : !columns ? (
+        <Loading className="mt-4" />
+      ) : (
+        <SleepSummary columns={columns} shared={!!shared} />
+      )}
+    </section>
+  )
+}

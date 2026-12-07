@@ -5,6 +5,7 @@ import { AuthCard, inputClassName } from '#/components/auth-card'
 import { PageLoading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
+import { errorText } from '#/lib/error-text'
 import { fetchInvite, redeemInvite } from '#/lib/invites'
 import { deriveLogin, rememberLogin } from '#/lib/login-secrets'
 
@@ -56,9 +57,10 @@ function Invite() {
       await navigate({ to: '/library' })
     } catch (cause) {
       setMessage(
-        cause instanceof Error && cause.name !== 'TypeError'
-          ? cause.message
-          : '登録できませんでした。通信を確かめて、もう一度お試しください。',
+        errorText(
+          cause,
+          '登録できませんでした。通信を確かめて、もう一度お試しください。',
+        ),
       )
       setBusy(false)
     }

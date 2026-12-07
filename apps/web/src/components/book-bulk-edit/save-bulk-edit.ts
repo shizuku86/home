@@ -1,6 +1,6 @@
 import { booksFetch } from '#/lib/library-route'
 import { narrowFirst } from '#/lib/shown-to'
-import type { SyncOptions } from '#/lib/sealed-library'
+import type { SyncOptions } from '#/lib/sealed-library/library-vault'
 import { changesOf } from './bulk-draft'
 import type { Draft } from './bulk-draft'
 import type { Field } from './bulk-fields'

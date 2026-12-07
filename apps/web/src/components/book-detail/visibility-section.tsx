@@ -1,5 +1,5 @@
 import { Button } from '#/components/ui/button'
-import { useSealedLibrary } from '#/lib/sealed-library'
+import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import { ShownToError, changeVisibility } from '#/lib/shown-to'
 import { patchBook } from './book-request'
 import type { Book } from './types'

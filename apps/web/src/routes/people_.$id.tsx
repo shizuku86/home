@@ -4,9 +4,10 @@ import { Avatar } from '#/components/avatar'
 import { SignInRequired } from '#/components/sign-in-required'
 import { BackLink } from '#/components/back-link'
 import { SharedShelfList } from '#/components/shared-shelf-list'
-import { KeyUnlock, messageOf } from '#/components/key-forms'
+import { KeyUnlock } from '#/components/key-forms/key-unlock'
+import { errorText } from '#/lib/error-text'
 import { PageLoading } from '#/components/loading'
-import { SleepAnalysis } from '#/components/sleep-analysis'
+import { SleepAnalysis } from '#/components/sleep-analysis/sleep-analysis'
 import { parseBookListView, sharedView } from '#/lib/book-list/book-list-view'
 import type { BookListView } from '#/lib/book-list/book-list-view'
 import {
@@ -125,7 +126,7 @@ function Books({
         if (current) setShelf(shelves.get(id) ?? null)
       })
       .catch((cause: unknown) => {
-        if (current) setMessage(messageOf(cause))
+        if (current) setMessage(errorText(cause))
       })
     return () => {
       current = false

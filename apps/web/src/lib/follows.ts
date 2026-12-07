@@ -1,6 +1,6 @@
 import type { Store, WirePublicKey } from '@shizuku86/e2ee'
 import { apiOrigin } from './auth-client'
-import type { BookView } from './sealed-books'
+import type { BookView } from './books/book-view'
 import { createShelfCache, readShelves, syncShelfWith } from './shelf'
 import type { Person } from './shelf'
 

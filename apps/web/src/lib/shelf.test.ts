@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { BookView } from './sealed-books'
+import type { BookView } from './books/book-view'
 import {
   createShelfCache,
   readShelf,

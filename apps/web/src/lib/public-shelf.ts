@@ -1,5 +1,5 @@
 import type { LibraryReadAt } from './personas'
-import type { BookView } from './sealed-books'
+import type { BookView } from './books/book-view'
 import { shelfOf } from './shelf'
 
 // Public accounts (docs/accounts-design.md 4, A3): each public persona's

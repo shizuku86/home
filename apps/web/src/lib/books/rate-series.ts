@@ -1,0 +1,44 @@
+import type { BookContext } from './book-context'
+import type { Change, Plan } from './library-entries'
+import { answer } from './library-response'
+import type { LibraryResponse } from './library-response'
+import { refuse } from './refusal'
+import { ratingOf, toTenths } from './request-fields'
+import type { Body } from './request-fields'
+
+/** One rating for every read volume of a series (`PUT /books/series/{id}/rating`). */
+export function planRateSeries(
+  seriesId: string,
+  body: Body,
+  { entries, now }: BookContext,
+): Plan<LibraryResponse> {
+  const rating = ratingOf(body.rating)
+  if (rating === undefined) return refuse(400, 'Invalid request')
+  const members = entries
+    .live()
+    .filter(([, e]) => e.book.seriesName === seriesId)
+  if (members.length === 0) return refuse(404, 'Not found')
+  const at = now()
+  let updated = 0
+  const planned: Change[] = []
+  for (const [id, entry] of members) {
+    const book = entry.book
+    if (book.readingStatus !== 'unread') {
+      updated++
+      planned.push({
+        id,
+        expectedVersion: entry.version,
+        book: { ...book, ratingTenths: toTenths(rating), updatedAt: at },
+      })
+    } else if (book.ratingTenths !== null) {
+      // 積読 volumes drop any score they kept, so they take the
+      // series' new one when they are read.
+      planned.push({
+        id,
+        expectedVersion: entry.version,
+        book: { ...book, ratingTenths: null },
+      })
+    }
+  }
+  return { changes: planned, result: () => answer(200, { updated }) }
+}

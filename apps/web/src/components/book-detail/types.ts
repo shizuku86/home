@@ -1,4 +1,4 @@
-import type { StoredMagazine } from '#/lib/sealed-books'
+import type { StoredMagazine } from '#/lib/books/magazine'
 import type { Contributor } from '../../../../shared/book-metadata'
 import type {
   BookGenre,

@@ -1,4 +1,4 @@
-import type { StoredMagazine } from './sealed-books'
+import type { StoredMagazine } from './books/magazine'
 import type {
   BookGenre,
   ReadingStatus,

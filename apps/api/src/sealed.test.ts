@@ -13,7 +13,7 @@ import { decimal } from './sealed'
 import { sqliteD1 } from './testing/sqlite-d1'
 // The browser's encrypted library, run here against the real API.
 import { createSealedBooks } from '../../web/src/lib/sealed-books'
-import type { BookView } from '../../web/src/lib/sealed-books'
+import type { BookView } from '../../web/src/lib/books/book-view'
 import { readShelves, shelfBooks, syncShelfWith } from '../../web/src/lib/shelf'
 
 // The encrypted store of packages/e2ee against this API and a real SQLite

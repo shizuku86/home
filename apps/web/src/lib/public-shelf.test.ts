@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { writePublicShelves } from './public-shelf'
-import type { BookView } from './sealed-books'
+import type { BookView } from './books/book-view'
 
 const work = '11111111-1111-4111-8111-111111111111'
 

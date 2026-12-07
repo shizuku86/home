@@ -40,7 +40,7 @@ import {
   withListPrice,
 } from '#/lib/magazine-draft'
 import type { IssueDraft } from '#/lib/magazine-draft'
-import { sameIssue } from '#/lib/sealed-books'
+import { sameIssue } from '#/lib/books/magazine'
 import { booksFetch } from '#/lib/library-route'
 
 // Magazines (雑誌): issues registered one by one, listed by magazine. They

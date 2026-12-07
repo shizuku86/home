@@ -23,7 +23,8 @@ import { onSharedChange } from './shared-change'
 import { sleepShareOf, SHARED_SLEEPS } from './shared-sleep'
 import { loadSleepSettings, sleepRequest } from './sleep'
 import type { SleepRecord } from './sleep'
-import type { BookView, Visibility } from './sealed-books'
+import type { BookView } from './books/book-view'
+import type { Visibility } from './books/stored-book'
 
 // The library, kept encrypted (docs/e2ee-design.md stage 4) and opened
 // with the user's keys, and what is shared of it: the followers' shelves,

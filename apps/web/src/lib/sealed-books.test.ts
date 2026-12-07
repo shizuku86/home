@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { CatalogRecord } from '../../../shared/book-catalog'
 import { createSealedBooks } from './sealed-books'
-import type { BookView, LibraryStore } from './sealed-books'
+import type { BookView } from './books/book-view'
+import type { LibraryStore } from './books/library-store'
 
 // The library's rules over an in-memory store with the encrypted store's
 // versioning: each write names the version it replaces.

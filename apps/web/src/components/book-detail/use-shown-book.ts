@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { authClient } from '#/lib/auth-client'
-import { bookSuggestions } from '#/lib/book-list'
+import { bookSuggestions } from '#/lib/book-list/book-suggestions'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 import { booksFetch } from '#/lib/library-route'
 import { useSessionSettled } from '#/lib/session-check'

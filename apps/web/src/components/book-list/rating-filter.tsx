@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { BookListView } from '#/lib/book-list'
+import type { BookListView } from '#/lib/book-list/book-list-view'
 import { RatingBound } from '#/components/book-list/rating-bound'
 
 /** A score range (each end optional) and whether to keep unrated books. */

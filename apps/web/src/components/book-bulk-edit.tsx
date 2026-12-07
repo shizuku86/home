@@ -23,7 +23,8 @@ import {
   priceValue,
 } from '#/components/price-input'
 import type { PriceDraft } from '#/components/price-input'
-import { bookLocations, temporaryPlaces } from '#/lib/book-list'
+import { bookLocations } from '#/lib/book-list/book-places'
+import { temporaryPlaces } from '#/lib/book-list/options'
 import type { ListedBook } from '#/lib/library-cache'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 import { ShownToError, narrowFirst } from '#/lib/shown-to'

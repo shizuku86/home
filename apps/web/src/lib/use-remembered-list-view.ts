@@ -3,8 +3,8 @@ import {
   bookGenres,
   readingStatuses,
 } from '../../../shared/book-classification'
-import { parseBookListView } from '#/lib/book-list'
-import type { BookListView } from '#/lib/book-list'
+import { parseBookListView } from '#/lib/book-list/book-list-view'
+import type { BookListView } from '#/lib/book-list/book-list-view'
 import {
   isDefaultView,
   recallListView,

@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest'
 
 import {
   activeFilterCount,
-  bookSuggestions,
-  filterAndSortBooks,
-  newPurchaseTotal,
   parseBookListView,
+  sharedView,
+} from './book-list/book-list-view'
+import { bookSuggestions } from './book-list/book-suggestions'
+import { filterAndSortBooks } from './book-list/filter-books'
+import {
   pickRandom,
   pickSeveral,
   readingCandidates,
-  sharedView,
-} from './book-list'
+} from './book-list/reading-draw'
+import { newPurchaseTotal } from './book-list/totals'
 import type { ListedBook } from './library-cache'
 
 const book = (id: string, fields: Partial<ListedBook> = {}): ListedBook => ({

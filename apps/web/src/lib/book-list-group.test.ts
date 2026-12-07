@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import {
   activeFilterCount,
-  coverState,
-  filterAndSortBooks,
-  groupBySeries,
   parseBookListView,
-  summarizeRatings,
-  tableColumns,
-  volumeRange,
-} from './book-list'
+} from './book-list/book-list-view'
+import { coverState } from './book-list/cover-state'
+import { filterAndSortBooks } from './book-list/filter-books'
+import { summarizeRatings } from './book-list/ratings'
+import { groupBySeries, volumeRange } from './book-list/series-groups'
+import { tableColumns } from './book-list/table-columns'
 import type { ListedBook } from './library-cache'
 
 const book = (id: string, fields: Partial<ListedBook> = {}): ListedBook => ({

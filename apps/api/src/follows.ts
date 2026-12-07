@@ -4,7 +4,7 @@ import { errorResponse, json, okResponse } from './http/openapi-responses'
 import { createApiApp } from './http/api-app'
 
 import type { AuthBindings } from './auth'
-import { currentKey } from './keys'
+import { currentKey } from './keys/current-key'
 import { actingPersonaOf } from './http/acting-persona'
 import { isWrite, signedInUser } from './http/signed-in-user'
 import { iconUrl } from './profiles'

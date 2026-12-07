@@ -11,9 +11,9 @@ import {
   readingCandidates,
   sharedView,
 } from './book-list'
-import type { Book } from './library-cache'
+import type { ListedBook } from './library-cache'
 
-const book = (id: string, fields: Partial<Book> = {}): Book => ({
+const book = (id: string, fields: Partial<ListedBook> = {}): ListedBook => ({
   id,
   isbn13: null,
   title: id,
@@ -31,7 +31,7 @@ const book = (id: string, fields: Partial<Book> = {}): Book => ({
   ...fields,
 })
 
-const ids = (books: Book[]) => books.map((value) => value.id)
+const ids = (books: ListedBook[]) => books.map((value) => value.id)
 
 describe('filterAndSortBooks', () => {
   const books = [
@@ -243,7 +243,7 @@ describe('readingCandidates', () => {
     id: string,
     seriesName: string | null,
     volumeNumber: string | null,
-    readingStatus: Book['readingStatus'] = 'unread',
+    readingStatus: ListedBook['readingStatus'] = 'unread',
   ) => book(id, { seriesName, volumeNumber, readingStatus })
 
   it('keeps only the lowest volume of each consecutive run', () => {

@@ -35,7 +35,7 @@ import type {
   BookSort,
   ListEntry,
 } from '#/lib/book-list'
-import type { Book } from '#/lib/library-cache'
+import type { ListedBook } from '#/lib/library-cache'
 import { BookCard } from '#/components/book-list/book-card'
 import { BookTable } from '#/components/book-list/book-table'
 import { CoverGrid } from '#/components/book-list/cover-grid'
@@ -56,7 +56,7 @@ export function BookList({
   onViewChange,
   shared = false,
 }: {
-  books: Book[]
+  books: ListedBook[]
   view: BookListView
   onViewChange: (view: BookListView) => void
   /** Someone else's shelf: see `SharedShelf`. */

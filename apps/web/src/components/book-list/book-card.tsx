@@ -5,7 +5,7 @@ import { BookCover } from '#/components/book-cover'
 import { ReadingStatusBadge } from '#/components/book-classification-inputs'
 import { RatingStars } from '#/components/rating'
 import { cn } from '#/lib/utils'
-import type { Book } from '#/lib/library-cache'
+import type { ListedBook } from '#/lib/library-cache'
 import { BookLink } from '#/components/book-list/book-link'
 import { SelectBox } from '#/components/book-list/select-box'
 import type { Selection } from '#/components/book-list/selection'
@@ -15,7 +15,7 @@ export function BookCard({
   book,
   selection,
 }: {
-  book: Book
+  book: ListedBook
   selection: Selection
 }) {
   const shared = useShared()

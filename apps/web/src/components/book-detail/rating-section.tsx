@@ -20,11 +20,11 @@ export function RatingSection({
 }) {
   const inSeries = !!book.seriesId
   const [scope, setScope] = useState<'series' | 'book'>(
-    inSeries && book.genres?.includes('manga') ? 'series' : 'book',
+    inSeries && book.genres.includes('manga') ? 'series' : 'book',
   )
   const { saving, error, run, clearError } = useBookChange()
   const [message, setMessage] = useState<string>()
-  const ratable = canRate(book.readingStatus ?? 'unread')
+  const ratable = canRate(book.readingStatus)
   useEffect(() => {
     setMessage(undefined)
     clearError()

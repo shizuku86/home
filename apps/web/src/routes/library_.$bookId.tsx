@@ -74,7 +74,7 @@ function BookDetail() {
     try {
       // A book someone sees goes off every shelf (the public copies too)
       // before it is deleted.
-      if (book?.visibility === 'public' || book?.shownTo?.length)
+      if (book?.visibility === 'public' || book?.shownTo.length)
         await narrowFirst({
           books: (books) => books.filter((b) => b.id !== bookId),
           sync: syncShelf,

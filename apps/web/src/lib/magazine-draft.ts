@@ -7,7 +7,7 @@ import type { ReadingStatus } from '../../../shared/book-classification'
 
 import { priceValue } from '#/components/price-input'
 import type { PriceDraft } from '#/components/price-input'
-import type { Book } from '#/lib/library-cache'
+import type { ListedBook } from '#/lib/library-cache'
 
 // The form of the magazine page (routes/library_.magazines.tsx): one issue
 // being registered, and the request it makes.
@@ -83,7 +83,7 @@ export function withLabel(draft: IssueDraft): IssueDraft {
 }
 
 /** The latest issue registered of the same magazine. */
-export function earlierIssue(magazines: Book[], code: string) {
+export function earlierIssue(magazines: ListedBook[], code: string) {
   const key = magazineKey(code)
   return magazines
     .filter((book) => book.magazine && magazineKey(book.magazine.code) === key)

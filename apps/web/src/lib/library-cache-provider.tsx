@@ -2,13 +2,13 @@ import { createContext, useContext, useEffect, useMemo } from 'react'
 
 import { authClient } from './auth-client'
 import { createLibraryCache } from './library-cache'
-import type { Book } from './library-cache'
+import type { ListedBook } from './library-cache'
 import { booksFetch, libraryRoute } from './library-route'
 import { useSessionSettled } from './session-check'
 import { clearStored } from './stored'
 
 const LibraryCacheContext = createContext<ReturnType<
-  typeof createLibraryCache<Book[]>
+  typeof createLibraryCache<ListedBook[]>
 > | null>(null)
 
 /**
@@ -34,11 +34,11 @@ export function LibraryCacheProvider({
   const status = libraryRoute.useStatus()
   const cache = useMemo(
     () =>
-      createLibraryCache<Book[]>(async () => {
+      createLibraryCache<ListedBook[]>(async () => {
         if (!userId || !sessionId) throw new Error('Unauthorized')
         const response = await booksFetch('')
         if (!response.ok) throw new Error('Failed to load books')
-        return response.json() as Promise<Book[]>
+        return response.json() as Promise<ListedBook[]>
       }),
     // Read again for another user, and once the library opens.
     [userId, sessionId, status === 'open'],

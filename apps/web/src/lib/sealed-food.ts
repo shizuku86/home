@@ -1,15 +1,3 @@
-import type { Sodium } from '@shizuku86/e2ee'
-import { SealedEntries } from './sealed-records/sealed-entries'
-import type { SealedPlan } from './sealed-records/sealed-entries'
-import {
-  answer,
-  fail,
-  invalid,
-  notFound,
-} from './sealed-records/record-response'
-import type { RecordResponse } from './sealed-records/record-response'
-import type { SealedStore } from './sealed-records/sealed-store'
-
 // Meal and cooking records, encrypted (docs/e2ee-design.md stage 7). Each
 // record is one encrypted item, of kind `meal` or `cooking`, in an audience
 // only its owner reads. Its photos are encrypted blobs: each has its own
@@ -19,259 +7,24 @@ import type { SealedStore } from './sealed-records/sealed-store'
 // `createSealedFood` answers the meals page's requests (docs/meals-api.md)
 // from the encrypted items, here in the browser.
 
-export const MEAL_KIND = 4
-export const COOKING_KIND = 5
-export type FoodKind = 'meals' | 'cooking'
-type KindCode = typeof MEAL_KIND | typeof COOKING_KIND
-const codeOf = (kind: FoodKind): KindCode =>
-  kind === 'meals' ? MEAL_KIND : COOKING_KIND
-
-export interface StoredPhoto {
-  /** The blob's id (`/api/v1/blobs/{id}`). */
-  id: string
-  /** The blob's key, base64. */
-  key: string
-  type: string
-}
-
-export interface StoredFood {
-  schema: 1
-  content: string
-  amount: number
-  recordedOn: string
-  recipe?: string
-  timesEaten?: number
-  photos: StoredPhoto[]
-  createdAt: number
-  updatedAt: number
-}
-
-export interface FoodPhotoView {
-  id: string
-  /** `sealed-photo:<record>/<photo>`: opened by `photoUrl`. */
-  url: string
-}
-
-export interface FoodView {
-  id: string
-  photos: FoodPhotoView[]
-  content: string
-  amount: number
-  recordedOn: string
-  createdAt: string
-  updatedAt: string
-  recipe?: string
-  timesEaten?: number
-  costPerMeal?: number | null
-}
-
-export type FoodStore = SealedStore<KindCode>
-
-/** The encrypted photos on the server (`/api/v1/blobs`). */
-export interface FoodBlobs {
-  put: (id: string, bytes: Uint8Array) => Promise<void>
-  get: (id: string) => Promise<Uint8Array>
-  remove: (id: string) => Promise<void>
-}
-
-/** Encrypts one photo under a key of its own. */
-export interface PhotoCipher {
-  seal: (bytes: Uint8Array, ad: string) => { key: string; data: Uint8Array }
-  open: (key: string, data: Uint8Array, ad: string) => Uint8Array
-}
-
-/** What the server altered or held back (8.5): the records are not used. */
-export class FoodTampered extends Error {}
-
-export type FoodResponse = RecordResponse
-
-/** Binds a blob to its id and type: the server cannot swap or relabel it. */
-export const photoAd = (id: string, type: string) =>
-  `shizuku86/photo/v1\n${id}\n${type}`
-
-export function photoCipher(sodium: Sodium): PhotoCipher {
-  const npub = sodium.crypto_aead_xchacha20poly1305_ietf_NPUBBYTES
-  return {
-    seal(bytes, ad) {
-      const key = sodium.crypto_aead_xchacha20poly1305_ietf_keygen()
-      const nonce = sodium.randombytes_buf(npub)
-      const sealed = sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(
-        bytes,
-        ad,
-        null,
-        nonce,
-        key,
-      )
-      const data = new Uint8Array(npub + sealed.length)
-      data.set(nonce)
-      data.set(sealed, npub)
-      return {
-        key: sodium.to_base64(key, sodium.base64_variants.ORIGINAL),
-        data,
-      }
-    },
-    open(key, data, ad) {
-      return sodium.crypto_aead_xchacha20poly1305_ietf_decrypt(
-        null,
-        data.subarray(npub),
-        ad,
-        data.subarray(0, npub),
-        sodium.from_base64(key, sodium.base64_variants.ORIGINAL),
-      )
-    },
-  }
-}
-
-/** Photos one record can have (as the API). */
-export const photosPerRecord = 6
-/** The largest photo taken (as the API). */
-export const maxPhotoBytes = 5 * 1024 * 1024
-
-/** What the bytes really are, from their first bytes (as the API). */
-export function sniffPhotoType(bytes: Uint8Array) {
-  const starts = (...values: number[]) =>
-    values.every((value, index) => bytes[index] === value)
-  if (starts(0xff, 0xd8, 0xff)) return 'image/jpeg'
-  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png'
-  const ascii = (from: number, to: number) =>
-    String.fromCharCode(...bytes.slice(from, to))
-  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp'
-  return null
-}
-
-const photoTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
-
-function isDate(value: unknown): value is string {
-  if (typeof value !== 'string') return false
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (!match) return false
-  const [year, month, day] = [match[1], match[2], match[3]].map(Number)
-  const date = new Date(Date.UTC(year, month - 1, day))
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  )
-}
-
-const isInt = (value: unknown, max: number): value is number =>
-  typeof value === 'number' &&
-  Number.isInteger(value) &&
-  value >= 0 &&
-  value <= max
-
-/** A text as the API takes it: trimmed, then 1 to `max` characters. */
-function textOf(value: unknown, max: number) {
-  if (typeof value !== 'string') return undefined
-  const text = value.trim()
-  return text.length >= 1 && text.length <= max ? text : undefined
-}
-
-type Fields = Pick<
+import { FoodEntries, rewrite } from './food/food-entries'
+import type { FoodPlan } from './food/food-entries'
+import { fieldsOf } from './food/food-fields'
+import type { Fields } from './food/food-fields'
+import { codeOf } from './food/food-kinds'
+import type { FoodKind } from './food/food-kinds'
+import { FoodPhotos } from './food/food-photos'
+import type {
+  FoodBlobs,
+  FoodResponse,
+  FoodStore,
+  PhotoCipher,
   StoredFood,
-  'content' | 'amount' | 'recordedOn' | 'recipe' | 'timesEaten'
->
-
-/**
- * The fields of a request body, as the API's schemas take them: unknown
- * keys are dropped; `partial` allows any of them to be left out.
- */
-export function fieldsOf(
-  cooking: boolean,
-  body: Record<string, unknown>,
-  partial: boolean,
-): Partial<Fields> | undefined {
-  const out: Partial<Fields> = {}
-  const rules: [keyof Fields, (value: unknown) => unknown][] = [
-    ['content', (v) => textOf(v, 5000)],
-    ['amount', (v) => (isInt(v, 100_000_000) ? v : undefined)],
-    ['recordedOn', (v) => (isDate(v) ? v : undefined)],
-    ...(cooking
-      ? ([
-          ['recipe', (v: unknown) => textOf(v, 20000)],
-          ['timesEaten', (v: unknown) => (isInt(v, 100000) ? v : undefined)],
-        ] as [keyof Fields, (value: unknown) => unknown][])
-      : []),
-  ]
-  for (const [key, rule] of rules) {
-    if (!(key in body) || body[key] === undefined) {
-      if (partial) continue
-      return undefined
-    }
-    const value = rule(body[key])
-    if (value === undefined) return undefined
-    ;(out as Record<string, unknown>)[key] = value
-  }
-  return out
-}
-
-export function parseStoredFood(json: string, cooking: boolean): StoredFood {
-  const value = JSON.parse(json) as Partial<StoredFood>
-  const fields = fieldsOf(cooking, value, false)
-  const photos = Array.isArray(value.photos) ? value.photos : undefined
-  if (
-    value.schema !== 1 ||
-    !fields ||
-    !photos ||
-    photos.length > photosPerRecord ||
-    !photos.every(
-      (p: Partial<StoredPhoto>) =>
-        typeof p.id === 'string' &&
-        typeof p.key === 'string' &&
-        typeof p.type === 'string' &&
-        photoTypes.has(p.type) &&
-        // Photos moved from plaintext name the one they came from.
-        ['undefined', 'string'].includes(typeof (p as { from?: unknown }).from),
-    ) ||
-    typeof value.createdAt !== 'number' ||
-    typeof value.updatedAt !== 'number'
-  )
-    throw new FoodTampered('a stored food record is not readable')
-  return {
-    schema: 1,
-    ...(fields as Fields),
-    photos: photos.map((p) => ({
-      id: p.id,
-      key: p.key,
-      type: p.type,
-    })),
-    createdAt: value.createdAt,
-    updatedAt: value.updatedAt,
-  }
-}
-
-const isoOf = (ms: number) => new Date(ms).toISOString()
-
-export function foodViewOf(
-  id: string,
-  record: StoredFood,
-  cooking: boolean,
-): FoodView {
-  return {
-    id,
-    photos: record.photos.map((photo) => ({
-      id: photo.id,
-      url: `sealed-photo:${id}/${photo.id}`,
-    })),
-    content: record.content,
-    amount: record.amount,
-    recordedOn: record.recordedOn,
-    createdAt: isoOf(record.createdAt),
-    updatedAt: isoOf(record.updatedAt),
-    ...(cooking
-      ? {
-          recipe: record.recipe,
-          timesEaten: record.timesEaten,
-          costPerMeal:
-            record.timesEaten === 0
-              ? null
-              : record.amount / (record.timesEaten ?? 1),
-        }
-      : {}),
-  }
-}
-
-type Plan = SealedPlan<StoredFood, KindCode, FoodResponse>
+} from './food/food-types'
+import { foodViewOf } from './food/food-view'
+import { recordPage } from './sealed-records/record-page'
+import { answer, invalid, notFound } from './sealed-records/record-response'
+import { nextUpdated } from './sealed-records/record-times'
 
 export interface SealedFoodDeps {
   store: FoodStore
@@ -285,77 +38,24 @@ export interface SealedFoodDeps {
 export function createSealedFood(deps: SealedFoodDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
-  const store = new SealedEntries(deps.store, deps.audienceId, {
-    kinds: [MEAL_KIND, COOKING_KIND],
-    parse: (json, kind) => parseStoredFood(json, kind === COOKING_KIND),
-    tampered: () =>
-      new FoodTampered(
-        'the stored food records do not match their signed index',
-      ),
+  const entries = new FoodEntries(deps.store, deps.audienceId)
+  const photos = new FoodPhotos(entries, {
+    blobs: deps.blobs,
+    cipher: deps.cipher,
+    now,
+    newId,
   })
-  const change = (plan: () => Plan) => store.change(plan)
-  const refresh = () => store.refresh()
-  const ensureLoaded = () => store.ensureLoaded()
-  const records = {
-    /** The records, each with its kind and version, as requests read them. */
-    all: () =>
-      store
-        .live()
-        .map(
-          ([id, e]) =>
-            [
-              id,
-              { version: e.version, kind: e.kind, record: e.value },
-            ] as const,
-        ),
-    get: (id: string) => {
-      const entry = store.get(id)
-      return (
-        entry && {
-          version: entry.version,
-          kind: entry.kind,
-          record: entry.value,
-        }
-      )
-    },
-  }
+  const change = (plan: () => FoodPlan) => entries.change(plan)
 
-  const nextUpdated = (previous: number) => Math.max(now(), previous + 1)
-
-  function entryOf(kind: FoodKind, id: string) {
-    const entry = records.get(id)
-    return entry?.kind === codeOf(kind) ? entry : undefined
-  }
-
-  /** As the API: newest day first, then the latest made. */
   function list(kind: FoodKind, query: URLSearchParams) {
-    const limit = Number(query.get('limit') ?? 50)
-    const offset = Number(query.get('offset') ?? 0)
-    if (
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > 100 ||
-      !Number.isInteger(offset) ||
-      offset < 0 ||
-      offset > 1_000_000
-    )
-      return invalid()
-    const code = codeOf(kind)
-    const sorted = records
-      .all()
-      .filter(([, e]) => e.kind === code)
-      .sort(([aId, a], [bId, b]) => {
-        const byDay = b.record.recordedOn.localeCompare(a.record.recordedOn)
-        if (byDay) return byDay
-        const byCreated = b.record.createdAt - a.record.createdAt
-        if (byCreated) return byCreated
-        return aId < bId ? 1 : aId > bId ? -1 : 0
-      })
+    const page = recordPage(query)
+    if (!page) return invalid()
     return answer(
       200,
-      sorted
-        .slice(offset, offset + limit)
-        .map(([id, e]) => foodViewOf(id, e.record, kind === 'cooking')),
+      entries
+        .sorted(kind)
+        .slice(page.offset, page.offset + page.limit)
+        .map(([id, e]) => foodViewOf(id, e.value, kind === 'cooking')),
     )
   }
 
@@ -387,131 +87,18 @@ export function createSealedFood(deps: SealedFoodDeps) {
     const fields = fieldsOf(cooking, body, true)
     if (!fields || !Object.keys(fields).length) return invalid()
     return change(() => {
-      const entry = entryOf(kind, id)
+      const entry = entries.ofKind(kind, id)
       if (!entry) return { changes: [], result: notFound }
       const record: StoredFood = {
-        ...entry.record,
+        ...entry.value,
         ...fields,
-        updatedAt: nextUpdated(entry.record.updatedAt),
+        updatedAt: nextUpdated(now(), entry.value.updatedAt),
       }
       return {
-        changes: [
-          {
-            id,
-            kind: entry.kind,
-            expectedVersion: entry.version,
-            value: record,
-          },
-        ],
+        changes: [rewrite(id, entry, record)],
         result: () => answer(200, foodViewOf(id, record, cooking)),
       }
     })
-  }
-
-  /** `POST /{id}/photos`: the image, encrypted and kept, then listed. */
-  async function addPhoto(kind: FoodKind, id: string, image: Blob) {
-    await refresh()
-    if (!entryOf(kind, id)) return notFound()
-    if (image.size > maxPhotoBytes) return fail(413, 'Photo too large')
-    const bytes = new Uint8Array(await image.arrayBuffer())
-    const type = sniffPhotoType(bytes)
-    if (!type) return fail(415, 'Not a JPEG, PNG or WebP image')
-    if (entryOf(kind, id)!.record.photos.length >= photosPerRecord)
-      return fail(409, 'Too many photos')
-    const photoId = newId()
-    const sealed = deps.cipher.seal(bytes, photoAd(photoId, type))
-    await deps.blobs.put(photoId, sealed.data)
-    const photo: StoredPhoto = { id: photoId, key: sealed.key, type }
-    opened.set(photoId, Promise.resolve(urlOf(bytes, type)))
-    const result = await change(() => {
-      const entry = entryOf(kind, id)
-      if (!entry) return { changes: [], result: notFound }
-      if (entry.record.photos.length >= photosPerRecord)
-        return { changes: [], result: () => fail(409, 'Too many photos') }
-      const record: StoredFood = {
-        ...entry.record,
-        photos: [...entry.record.photos, photo],
-        updatedAt: nextUpdated(entry.record.updatedAt),
-      }
-      return {
-        changes: [
-          {
-            id,
-            kind: entry.kind,
-            expectedVersion: entry.version,
-            value: record,
-          },
-        ],
-        result: () =>
-          answer(201, { id: photoId, url: `sealed-photo:${id}/${photoId}` }),
-      }
-    }).catch(async (cause: unknown) => {
-      await deps.blobs.remove(photoId).catch(() => undefined)
-      throw cause
-    })
-    if (result.status !== 201)
-      await deps.blobs.remove(photoId).catch(() => undefined)
-    return result
-  }
-
-  /** `DELETE /{id}/photos/{photoId}`. */
-  async function removePhoto(kind: FoodKind, id: string, photoId: string) {
-    await refresh()
-    const result = await change(() => {
-      const entry = entryOf(kind, id)
-      if (!entry?.record.photos.some((p) => p.id === photoId))
-        return { changes: [], result: notFound }
-      const record: StoredFood = {
-        ...entry.record,
-        photos: entry.record.photos.filter((p) => p.id !== photoId),
-        updatedAt: nextUpdated(entry.record.updatedAt),
-      }
-      return {
-        changes: [
-          {
-            id,
-            kind: entry.kind,
-            expectedVersion: entry.version,
-            value: record,
-          },
-        ],
-        result: () => answer(204),
-      }
-    })
-    // The bytes last: listed nowhere now, they are only kept space.
-    if (result.status === 204)
-      await deps.blobs.remove(photoId).catch(() => undefined)
-    return result
-  }
-
-  const urlOf = (bytes: Uint8Array, type: string) =>
-    URL.createObjectURL(new Blob([bytes.slice().buffer], { type }))
-  /** Photos opened in this tab, by blob id. */
-  const opened = new Map<string, Promise<string>>()
-
-  /** A `sealed-photo:` URL, as one an <img> shows. */
-  async function photoUrl(url: string) {
-    const match = /^sealed-photo:([^/]+)\/([^/]+)$/.exec(url)
-    if (!match) throw new Error('Not a sealed photo')
-    const [, recordId, photoId] = match
-    const kept = opened.get(photoId)
-    if (kept) return kept
-    await ensureLoaded()
-    const photo = records
-      .get(recordId)
-      ?.record.photos.find((p) => p.id === photoId)
-    if (!photo) throw new Error('Not found')
-    const pending = deps.blobs.get(photoId).then((data) => {
-      const bytes = deps.cipher.open(
-        photo.key,
-        data,
-        photoAd(photo.id, photo.type),
-      )
-      return urlOf(bytes, photo.type)
-    })
-    opened.set(photoId, pending)
-    pending.catch(() => opened.delete(photoId))
-    return pending
   }
 
   /**
@@ -524,7 +111,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
     path: string,
     body?: unknown,
   ): Promise<FoodResponse> {
-    await refresh()
+    await entries.refresh()
     const url = new URL(path || '/', 'https://food.invalid')
     const route = url.pathname.replace(/\/+$/, '')
     if (route === '' && method === 'GET') return list(kind, url.searchParams)
@@ -535,9 +122,9 @@ export function createSealedFood(deps: SealedFoodDeps) {
     if (match) {
       const id = decodeURIComponent(match[1])
       if (method === 'GET') {
-        const entry = entryOf(kind, id)
+        const entry = entries.ofKind(kind, id)
         return entry
-          ? answer(200, foodViewOf(id, entry.record, kind === 'cooking'))
+          ? answer(200, foodViewOf(id, entry.value, kind === 'cooking'))
           : notFound()
       }
       if (method === 'PATCH') return patch(kind, id, input)
@@ -545,7 +132,14 @@ export function createSealedFood(deps: SealedFoodDeps) {
     return notFound()
   }
 
-  return { request, addPhoto, removePhoto, photoUrl }
+  return {
+    request,
+    addPhoto: (kind: FoodKind, id: string, image: Blob) =>
+      photos.add(kind, id, image),
+    removePhoto: (kind: FoodKind, id: string, photoId: string) =>
+      photos.remove(kind, id, photoId),
+    photoUrl: (url: string) => photos.url(url),
+  }
 }
 
 export type SealedFood = ReturnType<typeof createSealedFood>

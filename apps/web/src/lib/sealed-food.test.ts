@@ -7,7 +7,7 @@ import type {
   FoodView,
   PhotoCipher,
   StoredFood,
-} from './sealed-food'
+} from './food/food-types'
 
 // The meal and cooking records' rules over an in-memory store with the
 // encrypted store's versioning, and a cipher that only marks its bytes.

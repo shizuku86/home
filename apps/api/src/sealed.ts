@@ -1,10 +1,12 @@
-import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import { createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
+import { body, errorResponse, json, okResponse } from './http/openapi-responses'
 
-import { createAuth } from './auth'
 import type { AuthBindings } from './auth'
 import { currentKey } from './keys'
-import { actingPersona } from './personas'
+import { actingPersonaOf } from './http/acting-persona'
+import { createApiApp } from './http/api-app'
+import { isWrite, signedInUser } from './http/signed-in-user'
 
 // Audiences and encrypted items (docs/e2ee-design.md 4.4, 4.5, 5.1, 8.5).
 //
@@ -42,22 +44,13 @@ const MAX_INDEX = 1_900_000
 /** The most items one request writes: D1 runs each as two statements. */
 export const MAX_BATCH = 20
 
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { 'application/json': { schema } },
-  description,
-})
-const body = <T extends z.ZodType>(schema: T) => ({
-  body: { required: true, content: { 'application/json': { schema } } },
-})
-const error = z.object({ error: z.string() })
 const errors = {
-  400: json(error, 'Invalid request'),
-  401: json(error, 'Unauthorized'),
-  403: json(error, 'Not the owner, or not a member'),
-  404: json(error, 'Not found'),
-  409: json(error, 'The stored version changed; read it again'),
+  400: errorResponse('Invalid request'),
+  401: errorResponse('Unauthorized'),
+  403: errorResponse('Not the owner, or not a member'),
+  404: errorResponse('Not found'),
+  409: errorResponse('The stored version changed; read it again'),
 }
-const ok = json(z.object({ ok: z.literal(true) }), 'Done')
 
 const statementFields = {
   version: decimal,
@@ -98,31 +91,14 @@ type Env = {
 }
 
 function app() {
-  const created = new OpenAPIHono<Env>({
-    defaultHook: (result, c) => {
-      if (!result.success) return c.json({ error: 'Invalid request' }, 400)
-    },
-  })
+  const created = createApiApp<Env>()
   created.use('*', async (c, next) => {
-    const session = await createAuth(c.env).api.getSession({
-      headers: c.req.raw.headers,
-    })
-    if (!session) return c.json({ error: 'Unauthorized' }, 401)
-    // As in keys.ts: a write names the user it was prepared for.
-    if (c.req.method !== 'GET') {
-      const expected = c.req.header('X-Expected-User')
-      if (!expected) return c.json({ error: 'Invalid request' }, 400)
-      if (expected !== session.user.id)
-        return c.json({ error: 'The signed-in user changed' }, 409)
-    }
-    c.set('sealedUserId', session.user.id)
+    const user = await signedInUser(c, { write: isWrite(c) })
+    if (user instanceof Response) return user
+    c.set('sealedUserId', user.id)
     // Audiences belong to personas (docs/accounts-design.md 7.2).
-    const persona = await actingPersona(
-      c.env.DB,
-      session.user.id,
-      c.req.header('X-Persona'),
-    )
-    if (!persona) return c.json({ error: 'Not your persona' }, 403)
+    const persona = await actingPersonaOf(c, user.id)
+    if (persona instanceof Response) return persona
     c.set('sealedPersonaId', persona)
     c.header('Cache-Control', 'no-store')
     return next()
@@ -257,7 +233,7 @@ audiencesApp.openapi(
     method: 'post',
     path: '/',
     request: body(z.object({ id, ...statementFields }).strict()),
-    responses: { 201: ok, ...errors },
+    responses: { 201: okResponse, ...errors },
   }),
   async (c) => {
     const me = c.get('sealedPersonaId')
@@ -306,7 +282,7 @@ audiencesApp.openapi(
         z.object({ expectedVersion: decimal, ...statementFields }).strict(),
       ),
     },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const me = c.get('sealedPersonaId')
@@ -349,7 +325,7 @@ audiencesApp.openapi(
         z.object({ wrappedKey: b64Max(512), signature: b64(64) }).strict(),
       ),
     },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const me = c.get('sealedPersonaId')
@@ -692,7 +668,7 @@ sealedItemsApp.openapi(
           .strict(),
       ),
     },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const { expectedVersion, item, index } = c.req.valid('json')
@@ -730,7 +706,7 @@ sealedItemsApp.openapi(
           .strict(),
       ),
     },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const { items, index } = c.req.valid('json')

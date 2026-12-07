@@ -1,8 +1,11 @@
-import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import { createRoute, z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
+import { body, errorResponse, json, okResponse } from './http/openapi-responses'
+import { createApiApp } from './http/api-app'
 
 import { createAuth, isOwner } from './auth'
 import type { AuthBindings } from './auth'
+import { signedInUser } from './http/signed-in-user'
 import { trustedOrigins } from './origins'
 
 // Invites: a short link that lets one new account sign up. Only the
@@ -25,32 +28,19 @@ const ID_LENGTH = 10
 
 const inviteId = z.string().regex(new RegExp(`^[${ALPHABET}]{${ID_LENGTH}}$`))
 
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { 'application/json': { schema } },
-  description,
-})
-const body = <T extends z.ZodType>(schema: T) => ({
-  body: { required: true, content: { 'application/json': { schema } } },
-})
-const error = z.object({ error: z.string() })
 const errors = {
-  400: json(error, 'Invalid request'),
-  401: json(error, 'Unauthorized'),
-  403: json(error, 'Not allowed'),
-  409: json(error, 'The stored state changed or already exists'),
-  410: json(error, 'The invite is used, expired or cancelled'),
-  429: json(error, 'Too many requests'),
+  400: errorResponse('Invalid request'),
+  401: errorResponse('Unauthorized'),
+  403: errorResponse('Not allowed'),
+  409: errorResponse('The stored state changed or already exists'),
+  410: errorResponse('The invite is used, expired or cancelled'),
+  429: errorResponse('Too many requests'),
 }
-const ok = json(z.object({ ok: z.literal(true) }), 'Done')
 
 type Env = { Bindings: AuthBindings }
 type User = { id: string; email: string; name: string }
 
-export const invitesApp = new OpenAPIHono<Env>({
-  defaultHook: (result, c) => {
-    if (!result.success) return c.json({ error: 'Invalid request' }, 400)
-  },
-})
+export const invitesApp = createApiApp<Env>()
 invitesApp.use('*', async (c, next) => {
   c.header('Cache-Control', 'no-store')
   return next()
@@ -61,17 +51,8 @@ invitesApp.use('*', async (c, next) => {
  * for (as in keys.ts), so a session switched in another tab cannot act.
  */
 async function signedIn(c: Context<Env>, write: boolean) {
-  const session = await createAuth(c.env).api.getSession({
-    headers: c.req.raw.headers,
-  })
-  if (!session) return c.json({ error: 'Unauthorized' }, 401)
-  if (write) {
-    const expected = c.req.header('X-Expected-User')
-    if (!expected) return c.json({ error: 'Invalid request' }, 400)
-    if (expected !== session.user.id)
-      return c.json({ error: 'The signed-in user changed' }, 409)
-  }
-  return session.user as User
+  const user = await signedInUser(c, { write })
+  return user instanceof Response ? user : (user as User)
 }
 
 /** Only the web app may use an invite, and not too often from one address. */
@@ -202,7 +183,7 @@ invitesApp.openapi(
     method: 'delete',
     path: '/{id}',
     request: { params: z.object({ id: z.string().max(64) }) },
-    responses: { 200: ok, ...errors },
+    responses: { 200: okResponse, ...errors },
   }),
   async (c) => {
     const user = await signedIn(c, true)

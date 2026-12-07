@@ -11,7 +11,7 @@
 
 ## 画面からの要求（ブラウザの中で答える）
 
-画面は次の形の要求を `apps/web/src/lib/sleep.ts` の `sleepRequest` で送り、ブラウザの中の処理（`sealed-sleep.ts`）が暗号化した記録から答えます。サーバーには届きません。
+画面は次の形の要求を `apps/web/src/lib/sleep/sleep-route.ts` の `sleepRequest` で送り、ブラウザの中の処理（`sealed-sleep.ts`）が暗号化した記録から答えます。サーバーには届きません。
 
 - `GET /?limit=50&offset=0`: 記録されている最新時刻の降順。limitは1〜100、offsetは0〜1000000。
 - `POST /`: `{ "sleptAt": "2026-11-05T23:00:00+09:00", "wokeAt": "2026-11-06T07:00:00+09:00" }` を登録。どちらか片方だけでも登録できます。

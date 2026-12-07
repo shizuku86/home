@@ -1,6 +1,7 @@
 import { Button } from '#/components/ui/button'
-import { hoursText, timeValue } from '#/lib/sleep'
-import type { SleepRecord } from '#/lib/sleep'
+import { timeValue } from '#/lib/sleep/moment-input'
+import { hoursText } from '#/lib/sleep/nights'
+import type { SleepRecord } from '#/lib/sleep/sleep-types'
 
 const weekdays = ['日', '月', '火', '水', '木', '金', '土']
 const when = (value: string) => {

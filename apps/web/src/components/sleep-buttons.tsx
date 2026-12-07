@@ -3,17 +3,12 @@ import { Moon, Sun } from 'lucide-react'
 
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import {
-  dateValue,
-  goodMorning,
-  goodNight,
-  hoursText,
-  morning,
-  notePress,
-  typedMoment,
-  undoPress,
-} from '#/lib/sleep'
-import type { Pressed } from '#/lib/sleep'
+import { dateValue, typedMoment } from '#/lib/sleep/moment-input'
+import { hoursText } from '#/lib/sleep/nights'
+import { goodMorning, goodNight, undoPress } from '#/lib/sleep/presses'
+import { morning } from '#/lib/sleep/sleep-day'
+import { notePress } from '#/lib/sleep/sleep-today'
+import type { Pressed } from '#/lib/sleep/sleep-types'
 
 const clock = (value: string) =>
   new Date(value).toLocaleTimeString('ja-JP', {

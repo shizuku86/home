@@ -99,7 +99,9 @@ export class SealedEntries<T, TKind extends number> {
    * Runs `plan` on the current records and writes what it returns; on a
    * conflict (another tab or device wrote), reads again and plans again.
    */
-  async change<TResult>(plan: () => SealedPlan<T, TKind, TResult>): Promise<TResult> {
+  async change<TResult>(
+    plan: () => SealedPlan<T, TKind, TResult>,
+  ): Promise<TResult> {
     await this.ensureLoaded()
     for (let attempt = 1; ; attempt++) {
       const { changes, result } = plan()

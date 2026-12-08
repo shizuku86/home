@@ -297,9 +297,13 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
   const prepareNewRecoveryKey =
     useCallback(async (): Promise<PendingSecret> => {
       const op = begin()
-      const held = requireOpen(secrets.current)
+      requireOpen(secrets.current)
       const { e2ee, sodium } = await loadCrypto()
-      const { recoveryKey, bundle } = e2ee.reissueRecoveryKey(sodium, held)
+      // Read again: the keys may have been locked while loading.
+      const { recoveryKey, bundle } = e2ee.reissueRecoveryKey(
+        sodium,
+        requireOpen(secrets.current),
+      )
       return {
         recoveryKey,
         commit: async () => {

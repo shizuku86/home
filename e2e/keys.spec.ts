@@ -203,20 +203,29 @@ test('recovers with the recovery key and sets a new password', async ({
   await page.reload()
 
   const puts = server.bundlePuts
-  await page.getByRole('button', { name: 'パスワードを忘れた' }).click()
-  await page
+  // A forgotten password is handled in its own window: the button that
+  // opens it stays as it is, and 閉じる leaves the password form unchanged.
+  const forgot = page.getByRole('button', { name: 'パスワードを忘れた' })
+  const recovery = page.getByRole('dialog', { name: 'パスワードを忘れたとき' })
+  await forgot.click()
+  await expect(recovery).toBeVisible()
+  await recovery.getByRole('button', { name: '閉じる' }).click()
+  await expect(recovery).toBeHidden()
+  await expect(forgot).toBeVisible()
+  await forgot.click()
+  await recovery
     .getByLabel('パスワードを忘れたときのキー')
     .fill(recoveryKey.replaceAll('-', ' ').toLowerCase())
   // A password the server does not take is refused before anything changes.
-  await page.getByLabel('いまのパスワード').fill('a brand new phrase')
-  await page.getByRole('button', { name: '続ける', exact: true }).click()
-  await expect(page.getByRole('alert')).toHaveText(
+  await recovery.getByLabel('いまのパスワード').fill('a brand new phrase')
+  await recovery.getByRole('button', { name: '続ける', exact: true }).click()
+  await expect(recovery.getByRole('alert')).toHaveText(
     'ログインのパスワードが違います。',
   )
   expect(server.bundlePuts).toBe(puts)
   // The login password was reset on the server meanwhile.
   server.loginAuth = undefined
-  await page.getByRole('button', { name: '続ける', exact: true }).click()
+  await recovery.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(unlocked(page)).toBeVisible()
   expect(server.bundlePuts).toBe(puts + 1)
   expect(server.posted.join('')).not.toContain('a brand new phrase')

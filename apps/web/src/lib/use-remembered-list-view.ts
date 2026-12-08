@@ -3,13 +3,12 @@ import {
   bookGenres,
   readingStatuses,
 } from '../../../shared/book-classification'
-import { parseBookListView } from '#/lib/book-list/book-list-view'
-import type { BookListView } from '#/lib/book-list/book-list-view'
 import {
   isDefaultView,
-  recallListView,
-  rememberListView,
-} from '#/lib/library-view-memory'
+  parseBookListView,
+} from '#/lib/book-list/book-list-view'
+import type { BookListView } from '#/lib/book-list/book-list-view'
+import { recallListView, rememberListView } from '#/lib/library-view-memory'
 
 /**
  * Coming back from a book restores the sort and filters the list had, as

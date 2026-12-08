@@ -1,4 +1,5 @@
 import type * as E2eeModule from '@shizuku86/e2ee'
+import type { Checkpoint } from '@shizuku86/e2ee'
 
 /**
  * The rollback checkpoint (8.5) is kept outside the `shizuku86:` storage
@@ -8,7 +9,7 @@ import type * as E2eeModule from '@shizuku86/e2ee'
  */
 const CHECKPOINT_PREFIX = 'shizuku86-e2ee-checkpoint:'
 
-export function readCheckpoint(authUserId: string) {
+function readCheckpoint(authUserId: string) {
   try {
     const text = window.localStorage.getItem(CHECKPOINT_PREFIX + authUserId)
     return text
@@ -45,7 +46,7 @@ export const storeCheckpoints: E2eeModule.CheckpointStore = {
   },
 }
 
-export function writeCheckpoint(
+function writeCheckpoint(
   authUserId: string,
   value: { keyVersion: string; vaultVersion: string },
 ) {
@@ -57,4 +58,32 @@ export function writeCheckpoint(
   } catch {
     // Storage blocked: this device simply cannot detect rollbacks.
   }
+}
+
+/** The account's checkpoint on this device (version 1 when none is kept). */
+export function accountCheckpoint(authUserId: string | undefined): Checkpoint {
+  const saved = authUserId ? readCheckpoint(authUserId) : undefined
+  return {
+    keyVersion: BigInt(saved?.keyVersion ?? '1'),
+    vaultVersion: BigInt(saved?.vaultVersion ?? '1'),
+  }
+}
+
+/** Raises the account's checkpoint to these versions; never lowers it. */
+export function raiseAccountCheckpoint(
+  authUserId: string,
+  keyVersion: bigint,
+  vaultVersion: bigint,
+) {
+  const previous = accountCheckpoint(authUserId)
+  writeCheckpoint(authUserId, {
+    keyVersion: String(
+      keyVersion > previous.keyVersion ? keyVersion : previous.keyVersion,
+    ),
+    vaultVersion: String(
+      vaultVersion > previous.vaultVersion
+        ? vaultVersion
+        : previous.vaultVersion,
+    ),
+  })
 }

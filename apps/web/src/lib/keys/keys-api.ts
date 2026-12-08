@@ -1,18 +1,16 @@
-import { apiOrigin } from '../auth-client'
+import { apiJson } from '../api/api-request'
+import type { ApiInit } from '../api/api-fetch'
 import { KeyringError } from './keyring-error'
 
 /** A request to the keys API (`/api/v1/keys`); refused, it throws. */
-export async function api(path: string, init?: RequestInit) {
-  const response = await fetch(`${apiOrigin}/api/v1/keys${path}`, {
-    credentials: 'include',
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+export function api(path: string, init: ApiInit = {}) {
+  return apiJson<unknown>(`/keys${path}`, init, {
+    messages: {
+      409: '別の画面や端末で状態が変わりました。ページを開き直してください。',
+    },
+    fallback: '保存または読み込みに失敗しました。',
+    // Only a conflict keeps its status: it is retried (write-vault).
+    error: (message, status) =>
+      new KeyringError(message, status === 409 ? 409 : undefined),
   })
-  if (response.status === 409)
-    throw new KeyringError(
-      '別の画面や端末で状態が変わりました。ページを開き直してください。',
-      409,
-    )
-  if (!response.ok) throw new KeyringError('保存または読み込みに失敗しました。')
-  return response.json() as Promise<unknown>
 }

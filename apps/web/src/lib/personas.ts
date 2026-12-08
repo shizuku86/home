@@ -1,6 +1,7 @@
 import type { Store } from '@shizuku86/e2ee'
 
-import { apiOrigin } from './auth-client'
+import { ApiError } from './api/api-error'
+import { apiFetch } from './api/api-fetch'
 import { loadCrypto } from './crypto'
 import { storeCheckpoints } from './keys/checkpoints'
 
@@ -38,33 +39,30 @@ export const portfolioOrigin = 'https://portfolio.shizuku86.com'
 /** Handles: lowercase ASCII letters, digits and `_`, 3 to 20 long. */
 export const handlePattern = /^[a-z0-9_]{3,20}$/
 
-export class PersonaError extends Error {
+export class PersonaError extends ApiError {
   constructor(
     message: string,
-    readonly status?: number,
+    status?: number,
     /** Why a public copy was refused: its books were out of date, or the
      * account is no longer public. */
     readonly reason?: 'stale' | 'not-public',
   ) {
-    super(message)
+    super(message, status)
   }
 }
 
-async function request(
+/** A request as `user`; reads go without naming them. */
+function request(
   user: string,
   path: string,
   init: { method?: string; body?: unknown; persona?: string } = {},
 ) {
   const method = init.method ?? 'GET'
-  return fetch(`${apiOrigin}/api/v1${path}`, {
+  return apiFetch(path, {
     method,
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(method === 'GET' ? {} : { 'X-Expected-User': user }),
-      ...(init.persona ? { 'X-Persona': init.persona } : {}),
-    },
-    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    user: method === 'GET' ? undefined : user,
+    persona: init.persona,
+    json: init.body,
   })
 }
 
@@ -183,15 +181,10 @@ export async function putPublicShelf(
   shelf: string,
   readAt: LibraryReadAt,
 ) {
-  const response = await fetch(`${apiOrigin}/api/v1/public/me/shelf`, {
+  const response = await request(user, '/public/me/shelf', {
     method: 'PUT',
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Expected-User': user,
-      ...(personaId === user ? {} : { 'X-Persona': personaId }),
-    },
-    body: JSON.stringify({ ...(JSON.parse(shelf) as object), readAt }),
+    persona: personaId === user ? undefined : personaId,
+    body: { ...(JSON.parse(shelf) as object), readAt },
   })
   if (response.ok) return
   const { error } = (await response.json().catch(() => ({}))) as {

@@ -1,44 +1,19 @@
-import { apiOrigin } from './auth-client'
+import { apiJson } from './api/api-request'
+import type { ApiInit } from './api/api-fetch'
 
 // Invites: one short link lets one new account sign up (only the operator
 // invites). See apps/api/src/invites.ts.
 
-export class InviteError extends Error {
-  constructor(
-    message: string,
-    readonly status?: number,
-  ) {
-    super(message)
-  }
-}
-
-async function api<T>(
-  path: string,
-  init: RequestInit & { user?: string } = {},
-): Promise<T> {
-  const { user, ...rest } = init
-  const response = await fetch(`${apiOrigin}/api/v1/invites${path}`, {
-    credentials: 'include',
-    ...rest,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(user ? { 'X-Expected-User': user } : {}),
-      ...rest.headers,
-    },
-  })
-  if (!response.ok) {
-    const messages: Record<number, string> = {
+function api<T>(path: string, init: ApiInit = {}): Promise<T> {
+  return apiJson<T>(`/invites${path}`, init, {
+    messages: {
       403: '招待できるのは管理者だけです。',
       409: 'アカウントを作れませんでした。このメールアドレスはすでに使われている可能性があります。',
       410: 'この招待は使えません（使用済み、期限切れ、または取り消し済みです）。',
       429: '試行が多すぎます。しばらく待ってからお試しください。',
-    }
-    throw new InviteError(
-      messages[response.status] ?? '処理できませんでした。',
-      response.status,
-    )
-  }
-  return response.json() as Promise<T>
+    },
+    fallback: '処理できませんでした。',
+  })
 }
 
 /** The address to send: short enough to read out or type. */
@@ -80,6 +55,6 @@ export function redeemInvite(
 ) {
   return api<{ userId: string }>(`/${id}/redeem`, {
     method: 'POST',
-    body: JSON.stringify(input),
+    json: input,
   })
 }

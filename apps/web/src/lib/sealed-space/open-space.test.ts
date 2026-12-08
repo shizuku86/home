@@ -1,3 +1,4 @@
+import type { ApiInit } from '../api/api-fetch'
 import { describe, expect, it, vi } from 'vitest'
 
 import { openSpace } from './open-space'
@@ -9,13 +10,11 @@ function world({ failPosts = 0 } = {}) {
   let recorded: string | null = null
   let posts = 0
   let made = 0
-  const fetch = vi.fn(async (_path: string, init?: RequestInit) => {
+  const fetch = vi.fn(async (_path: string, init?: ApiInit) => {
     if (init?.method === 'POST') {
       posts++
       if (posts <= failPosts) return new Response(null, { status: 503 })
-      const { audienceId } = JSON.parse(init.body as string) as {
-        audienceId: string
-      }
+      const { audienceId } = init.json as { audienceId: string }
       recorded ??= audienceId
     }
     return Response.json({ audienceId: recorded })

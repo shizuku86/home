@@ -14,6 +14,7 @@ import type {
   Store,
   WireAccount,
 } from '../../packages/e2ee/src/index'
+import { apiRequestInit } from '../../apps/web/src/lib/api/api-init'
 import { openSpace } from '../../apps/web/src/lib/sealed-space/open-space'
 import type {
   SpaceName,
@@ -184,7 +185,7 @@ export class Owner {
         this.updateVault((vault) => change(vault as SpaceVault) as Vault),
       make,
       fetch: (path, init) =>
-        this.backend.fetch(`/api/v1${path}`, init, this.jar),
+        this.backend.fetch(`/api/v1${path}`, apiRequestInit(init), this.jar),
     })
   }
 

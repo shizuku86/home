@@ -1,6 +1,6 @@
 import type { StoreTransport } from '@shizuku86/e2ee'
 
-import { apiOrigin } from '../auth-client'
+import { apiFetch } from '../api/api-fetch'
 import { KeyringError } from './keyring-error'
 
 /**
@@ -16,14 +16,10 @@ export function storeTransport(
     request: async (path, init = {}) => {
       if (!open()) throw new KeyringError('先にパスワードを入力してください。')
       const method = init.method ?? 'GET'
-      const response = await fetch(`${apiOrigin}/api/v1${path}`, {
+      const response = await apiFetch(path, {
         method,
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(method === 'GET' ? {} : { 'X-Expected-User': user }),
-        },
-        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+        user: method === 'GET' ? undefined : user,
+        json: init.body,
       })
       return {
         status: response.status,

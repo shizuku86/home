@@ -1,19 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Store } from '@shizuku86/e2ee'
 
-import { apiOrigin, authClient } from '../auth-client'
+import { apiFetch } from '../api/api-fetch'
+import { authClient } from '../auth-client'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { openSpace } from './open-space'
 import type { SpaceName, SpaceVault } from './open-space'
 import type { SpaceRoute } from './space-route'
-
-/** A request to the API (`path` below `/api/v1`), with the session. */
-const send = (path: string, init?: RequestInit) =>
-  fetch(`${apiOrigin}/api/v1${path}`, {
-    credentials: 'include',
-    cache: 'no-store',
-    ...init,
-  })
 
 /** How long to wait before trying again to open a space that failed. */
 const RETRY_MS = 30_000
@@ -61,7 +54,7 @@ export function useSealedSpace<TEngine>({
       updateVault: (change) =>
         updateVault((vault) => change(vault as SpaceVault) as typeof vault),
       make: () => make(store),
-      fetch: send,
+      fetch: apiFetch,
     })
       .then((id) => {
         if (current) setOpened({ store, audienceId: id })

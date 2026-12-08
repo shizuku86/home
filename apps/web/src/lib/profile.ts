@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
-import { apiOrigin } from './auth-client'
+import { apiRequest, SESSION_CHANGED } from './api/api-request'
+import type { ApiInit } from './api/api-fetch'
 
 // The signed-in user's profile (docs/e2ee-design.md 4.10): display name,
 // self-introduction and icon, which every signed-in user sees.
@@ -15,42 +16,19 @@ export interface Profile {
 export const maxNameLength = 40
 export const maxBioLength = 400
 
-export class ProfileError extends Error {}
+const unusableImage =
+  'この画像は使えません。JPEG・PNG・WebPの画像を選んでください。'
 
-async function call(
-  path: string,
-  init: {
-    method?: string
-    user?: string
-    json?: unknown
-    body?: Blob
-    /** An added account to act as (A2); the main one without it. */
-    persona?: string
-  } = {},
-) {
-  const headers: Record<string, string> = {}
-  if (init.user) headers['X-Expected-User'] = init.user
-  if (init.persona) headers['X-Persona'] = init.persona
-  if (init.json !== undefined) headers['Content-Type'] = 'application/json'
-  if (init.body) headers['Content-Type'] = init.body.type
-  const response = await fetch(`${apiOrigin}/api/v1/profiles${path}`, {
-    method: init.method ?? 'GET',
-    credentials: 'include',
-    cache: 'no-store',
-    headers,
-    body: init.json !== undefined ? JSON.stringify(init.json) : init.body,
+function call(path: string, init: ApiInit = {}) {
+  return apiRequest(`/profiles${path}`, init, {
+    messages: {
+      409: SESSION_CHANGED,
+      403: 'このアカウントは見つかりませんでした。削除されたかもしれません。',
+      413: unusableImage,
+      415: unusableImage,
+    },
+    fallback: '保存できませんでした。通信を確かめて、もう一度お試しください。',
   })
-  if (!response.ok)
-    throw new ProfileError(
-      response.status === 409
-        ? '別の画面でログインが変わりました。ページを開き直してください。'
-        : response.status === 403
-          ? 'このアカウントは見つかりませんでした。削除されたかもしれません。'
-          : response.status === 413 || response.status === 415
-            ? 'この画像は使えません。JPEG・PNG・WebPの画像を選んでください。'
-            : '保存できませんでした。通信を確かめて、もう一度お試しください。',
-    )
-  return response
 }
 
 export async function myProfile(persona?: string) {

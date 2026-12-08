@@ -4,10 +4,8 @@ import {
   readingStatuses,
 } from '../../../../shared/book-classification'
 import type { ReadingStatus } from '../../../../shared/book-classification'
-import {
-  normalizeBookText,
-  normalizeContributors,
-} from '../../../../shared/book-metadata'
+import { normalizeBookText } from '../../../../shared/book-text'
+import { normalizeContributors } from '../../../../shared/book-contributors'
 import { refuse } from './refusal'
 import type { PriceStatus, Visibility } from './stored-book'
 

@@ -1,10 +1,10 @@
 import type { Language } from '#/lib/books/book-language'
-import { normalizeAmazonProductUrl } from '../../../../shared/amazon-product-url'
 import {
+  normalizeAmazonProductUrl,
   amazonProductUrlFromIsbn,
   amazonSearchUrl,
-} from '../../../../shared/book-metadata'
-import type { Contributor } from '../../../../shared/book-metadata'
+} from '../../../../shared/amazon-url'
+import type { Contributor } from '../../../../shared/book-contributors'
 import type {
   BookGenre,
   GenreClues,

@@ -1,7 +1,7 @@
 import { Plus, X } from 'lucide-react'
 
-import { contributorRoles } from '../../../shared/book-metadata'
-import type { Contributor } from '../../../shared/book-metadata'
+import { contributorRoles } from '../../../shared/book-contributors'
+import type { Contributor } from '../../../shared/book-contributors'
 
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'

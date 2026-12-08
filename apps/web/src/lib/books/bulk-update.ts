@@ -2,7 +2,7 @@ import { languageOf } from './book-language'
 import {
   normalizeBookText,
   normalizePublisher,
-} from '../../../../shared/book-metadata'
+} from '../../../../shared/book-text'
 import type { BookContext } from './book-context'
 import { writeBook } from './library-entries'
 import type { Change, Plan } from './library-entries'

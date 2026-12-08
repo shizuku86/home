@@ -1,5 +1,5 @@
-import { normalizeBookText } from './book-metadata'
-import type { Contributor } from './book-metadata'
+import { normalizeBookText } from './book-text'
+import type { Contributor } from './book-contributors'
 
 /** A raw catalog clue (label, volume, classification) for series inference. */
 export interface SeriesHint {

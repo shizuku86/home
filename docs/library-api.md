@@ -85,8 +85,9 @@ does not block the others. When no provider has a title, the lookup returns `404
 the client can switch to manual entry. In practice openBD rarely has covers, so a
 cover is usually only found when Google Books is configured.
 
-Provider data uses library-catalog formats, which `apps/shared/book-metadata.ts`
-converts before it reaches the form:
+Provider data uses library-catalog formats, which `apps/shared` converts before
+it reaches the form (`book-contributors.ts` for names, `book-text.ts` for text
+and dates, `book-title.ts` for titles and volumes):
 
 - contributor names such as `夏目, 漱石, 1867-1916` become `夏目漱石`, and
   `Smith, John` becomes `John Smith`; a role after a slash or space

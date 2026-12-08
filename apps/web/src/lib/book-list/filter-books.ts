@@ -1,4 +1,4 @@
-import { amazonLinkState } from '../../../../shared/book-metadata'
+import { amazonLinkState } from '../../../../shared/amazon-url'
 import type { ListedBook } from '../library-cache'
 import type { BookListView } from './book-list-view'
 import { bookCompare, readingStatusOf } from './book-order'

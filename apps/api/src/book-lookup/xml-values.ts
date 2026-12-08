@@ -1,4 +1,4 @@
-import { normalizeBookText } from '../../../shared/book-metadata'
+import { normalizeBookText } from '../../../shared/book-text'
 
 const xmlEntities: Record<string, string> = {
   amp: '&',

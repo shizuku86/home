@@ -1,11 +1,8 @@
 import { useMemo, useState } from 'react'
 import { BookOpen } from 'lucide-react'
 
-import {
-  amazonCoverUrl,
-  isGoogleCover,
-  largerGoogleCover,
-} from '../../../shared/book-metadata'
+import { amazonCoverUrl } from '../../../shared/amazon-url'
+import { isGoogleCover, largerGoogleCover } from '../../../shared/google-cover'
 
 import { cn } from '#/lib/utils'
 

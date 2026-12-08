@@ -1,5 +1,7 @@
-import { normalizeAmazonProductUrl } from '../../../../shared/amazon-product-url'
-import { amazonProductUrlFromIsbn } from '../../../../shared/book-metadata'
+import {
+  normalizeAmazonProductUrl,
+  amazonProductUrlFromIsbn,
+} from '../../../../shared/amazon-url'
 import { authorsForRequest } from '#/components/author-input'
 import { emptyPrice, priceDraft, priceValue } from '#/components/price-input'
 import type { PriceValue } from '#/components/price-input'

@@ -1,9 +1,9 @@
+import { largerGoogleCover } from '../../../shared/google-cover'
 import {
-  largerGoogleCover,
   normalizeBookText,
   normalizePublishedDate,
-  splitCatalogTitle,
-} from '../../../shared/book-metadata'
+} from '../../../shared/book-text'
+import { splitCatalogTitle } from '../../../shared/book-title'
 import type { ProviderRecord } from './lookup-types'
 import {
   record,

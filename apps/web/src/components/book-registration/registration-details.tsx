@@ -4,7 +4,7 @@ import { AmazonProductUrlInput } from '#/components/book-fields/amazon-product-u
 import { LanguageSelect } from '#/components/book-fields/language-select'
 import { Field } from '#/components/form-field'
 import { SegmentedControl } from '#/components/ui/segmented-control'
-import { amazonSearchUrl } from '../../../../shared/book-metadata'
+import { amazonSearchUrl } from '../../../../shared/amazon-url'
 import type { RegistrationDraft } from './registration-draft'
 
 /** The fields a lookup usually fills: shown when one is missing, or asked. */

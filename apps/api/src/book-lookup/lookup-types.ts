@@ -1,4 +1,4 @@
-import type { Contributor } from '../../../shared/book-metadata'
+import type { Contributor } from '../../../shared/book-contributors'
 import type { SeriesHint } from '../../../shared/book-series'
 
 export type MetadataProvider = 'openbd' | 'ndl' | 'google_books'

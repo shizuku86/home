@@ -1,9 +1,5 @@
-import {
-  dropParallelTitle,
-  dropTrailingSeparator,
-  normalizeBookText,
-  normalizeLabelNumber,
-} from './book-metadata'
+import { dropParallelTitle, dropTrailingSeparator } from './book-title'
+import { normalizeBookText, normalizeLabelNumber } from './book-text'
 
 import type { SeriesHint, SeriesSuggestion } from './book-series'
 import { kanjiNumber } from './book-series'

@@ -1,4 +1,4 @@
-import { normalizeAmazonProductUrl } from '../../../../shared/amazon-product-url'
+import { normalizeAmazonProductUrl } from '../../../../shared/amazon-url'
 import { canRate } from '../../../../shared/book-classification'
 import {
   normalizeBookText,
@@ -6,7 +6,7 @@ import {
   normalizePublishedDate,
   normalizePublisher,
   normalizeTitleText,
-} from '../../../../shared/book-metadata'
+} from '../../../../shared/book-text'
 import { parsePriceCode } from '../../../../shared/price-code'
 import type { BookContext } from './book-context'
 import { normalizeIsbn, priceFields } from './book-codes'

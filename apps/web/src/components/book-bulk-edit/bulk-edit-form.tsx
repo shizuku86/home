@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { ConfirmDialog } from '#/components/confirm-dialog'
 import { Button } from '#/components/ui/button'
@@ -34,7 +34,6 @@ export function BulkEditForm({
   const [message, setMessage] = useState<Notice>()
   /** The fields that would be emptied, asked about before applying. */
   const [emptying, setEmptying] = useState<Field[]>([])
-  const listId = useId()
   const count = selectedIds.size
   const picked = available.filter((field) => chosen.has(field))
   const suggestions = useMemo(
@@ -127,7 +126,6 @@ export function BulkEditForm({
                   field={field}
                   draft={draft}
                   suggestions={suggestions}
-                  listId={listId}
                   onChange={setDraft}
                 />
               </div>

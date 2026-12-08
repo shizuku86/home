@@ -1,14 +1,16 @@
 import { AuthorInput } from '#/components/author-input'
 import { inputClassName } from '#/components/auth-card'
-import {
-  GenrePicker,
-  ReadingStatusPicker,
-} from '#/components/book-classification-inputs'
+import { AmazonProductUrlInput } from '#/components/book-fields/amazon-product-url-input'
+import { GenresField } from '#/components/book-fields/genres-field'
+import { LabelFields } from '#/components/book-fields/label-fields'
+import { LanguageSelect } from '#/components/book-fields/language-select'
+import { LocationField } from '#/components/book-fields/location-field'
+import { ReadingStatusField } from '#/components/book-fields/reading-status-field'
+import { SeriesFields } from '#/components/book-fields/series-fields'
+import { TagsField } from '#/components/book-fields/tags-field'
 import { Field } from '#/components/form-field'
 import { PriceInput } from '#/components/price-input'
-import { TagInput } from '#/components/tag-input'
 import { Button } from '#/components/ui/button'
-import { normalizeAmazonProductUrl } from '../../../../shared/amazon-product-url'
 import { sharedPrice } from './draft'
 import type { Book, BookDraft, BookSuggestions } from './types'
 
@@ -100,91 +102,43 @@ export function BookEditForm({
             onChange={(event) => update('subtitle', event.target.value)}
           />
         </Field>
-        <Field label={book.magazine ? '誌名' : 'シリーズ（任意）'}>
-          <input
-            className={inputClassName}
-            list="edit-book-series-options"
-            value={draft.seriesName}
-            onChange={(event) => update('seriesName', event.target.value)}
-          />
-          <datalist id="edit-book-series-options">
-            {suggestions.series.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        </Field>
-        <Field label={book.magazine ? '号' : '巻数・巻名（任意）'}>
-          <input
-            className={inputClassName}
-            placeholder={book.magazine ? '2026年1月号 など' : '1、上、下 など'}
-            value={draft.volumeNumber}
-            onChange={(event) => update('volumeNumber', event.target.value)}
-          />
-        </Field>
-        <Field label="レーベル（任意）">
-          <input
-            className={inputClassName}
-            placeholder="角川文庫、ジャンプコミックス など"
-            value={draft.label}
-            onChange={(event) => update('label', event.target.value)}
-          />
-        </Field>
-        <Field label="レーベル番号（任意）">
-          <input
-            className={inputClassName}
-            placeholder="す-12-01、KCA437-1 など"
-            value={draft.labelNumber}
-            onChange={(event) => update('labelNumber', event.target.value)}
-          />
-        </Field>
+        <SeriesFields
+          magazine={!!book.magazine}
+          seriesName={draft.seriesName}
+          volumeNumber={draft.volumeNumber}
+          suggestions={suggestions.series}
+          onSeriesChange={(name) => update('seriesName', name)}
+          onVolumeChange={(volume) => update('volumeNumber', volume)}
+        />
+        <LabelFields
+          label={draft.label}
+          labelNumber={draft.labelNumber}
+          onChange={(change) => onChange({ ...draft, ...change })}
+        />
         <Field label="言語">
-          <select
-            className={inputClassName}
+          <LanguageSelect
             value={draft.language}
-            onChange={(event) =>
-              update('language', event.target.value as BookDraft['language'])
-            }
-          >
-            <option value="ja">日本語</option>
-            <option value="ko">韓国語</option>
-            <option value="en">英語</option>
-            <option value="other">その他</option>
-          </select>
-        </Field>
-        <Field as="div" label="読書状態" wide>
-          <ReadingStatusPicker
-            value={draft.readingStatus}
-            onChange={(status) => update('readingStatus', status)}
+            onChange={(language) => update('language', language)}
           />
         </Field>
-        <Field as="div" label="ジャンル（複数可）" wide>
-          <GenrePicker
-            value={draft.genres}
-            onChange={(genres) => update('genres', genres)}
-          />
-        </Field>
-        <Field label="しまっている場所（任意）">
-          <input
-            className={inputClassName}
-            list="edit-book-location-options"
-            placeholder="リビングの本棚 など"
-            value={draft.locationName}
-            onChange={(event) => update('locationName', event.target.value)}
-          />
-          <datalist id="edit-book-location-options">
-            {suggestions.locations.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        </Field>
-        <Field label="タグ（任意・複数可）" wide>
-          <TagInput
-            id="edit-book-tags"
-            suggestions={suggestions.tags}
-            tags={draft.tags}
-            onChange={(tags) => update('tags', tags)}
-          />
-        </Field>
+        <ReadingStatusField
+          value={draft.readingStatus}
+          onChange={(status) => update('readingStatus', status)}
+        />
+        <GenresField
+          value={draft.genres}
+          onChange={(genres) => update('genres', genres)}
+        />
+        <LocationField
+          value={draft.locationName}
+          suggestions={suggestions.locations}
+          onChange={(name) => update('locationName', name)}
+        />
+        <TagsField
+          value={draft.tags}
+          suggestions={suggestions.tags}
+          onChange={(tags) => update('tags', tags)}
+        />
         <Field as="div" label="著者" wide>
           <AuthorInput
             id="edit-book-authors"
@@ -224,18 +178,9 @@ export function BookEditForm({
           />
         </Field>
         <Field label="Amazon販売ページURL（任意）" wide>
-          <input
-            className={inputClassName}
-            type="url"
-            placeholder="https://www.amazon.co.jp/dp/..."
+          <AmazonProductUrlInput
             value={draft.amazonProductUrl}
-            onBlur={(event) =>
-              update(
-                'amazonProductUrl',
-                normalizeAmazonProductUrl(event.target.value),
-              )
-            }
-            onChange={(event) => update('amazonProductUrl', event.target.value)}
+            onChange={(url) => update('amazonProductUrl', url)}
           />
         </Field>
         <Field label="あらすじ" wide>

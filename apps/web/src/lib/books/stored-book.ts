@@ -1,3 +1,4 @@
+import type { Language } from './book-language'
 import type {
   BookGenre,
   ReadingStatus,
@@ -13,7 +14,7 @@ export const BOOK_KIND = 1
 /** Who sees a book: its owner only, or also the followers (4.9). */
 export type Visibility = 'public' | 'private'
 
-export type Language = 'ja' | 'ko' | 'en' | 'other'
+export type { Language }
 export type Format = 'paper' | 'ebook' | 'audiobook'
 export type CopyStatus = 'owned' | 'loaned' | 'removed'
 export type Condition = 'unknown' | 'new' | 'used'

@@ -1,8 +1,9 @@
 import { ExternalLink } from 'lucide-react'
 import { inputClassName } from '#/components/auth-card'
+import { AmazonProductUrlInput } from '#/components/book-fields/amazon-product-url-input'
+import { LanguageSelect } from '#/components/book-fields/language-select'
 import { Field } from '#/components/form-field'
 import { SegmentedControl } from '#/components/ui/segmented-control'
-import { normalizeAmazonProductUrl } from '../../../../shared/amazon-product-url'
 import { amazonSearchUrl } from '../../../../shared/book-metadata'
 import type { RegistrationDraft } from './registration-draft'
 
@@ -55,21 +56,10 @@ export function RegistrationDetails({
           />
         </Field>
         <Field label="言語">
-          <select
-            className={inputClassName}
+          <LanguageSelect
             value={draft.language}
-            onChange={(event) =>
-              update(
-                'language',
-                event.target.value as RegistrationDraft['language'],
-              )
-            }
-          >
-            <option value="ja">日本語</option>
-            <option value="ko">韓国語</option>
-            <option value="en">英語</option>
-            <option value="other">その他</option>
-          </select>
+            onChange={(language) => update('language', language)}
+          />
         </Field>
         <Field label="出版社">
           <input
@@ -95,18 +85,9 @@ export function RegistrationDetails({
           />
         </Field>
         <Field label="Amazon販売ページURL（任意）" wide>
-          <input
-            className={inputClassName}
-            type="url"
-            placeholder="https://www.amazon.co.jp/dp/..."
+          <AmazonProductUrlInput
             value={draft.amazonProductUrl}
-            onBlur={(event) =>
-              update(
-                'amazonProductUrl',
-                normalizeAmazonProductUrl(event.target.value),
-              )
-            }
-            onChange={(event) => update('amazonProductUrl', event.target.value)}
+            onChange={(url) => update('amazonProductUrl', url)}
           />
           <span className="mt-1.5 block text-xs text-muted-foreground">
             ISBNから販売ページURLを自動で入れています。違う場合は

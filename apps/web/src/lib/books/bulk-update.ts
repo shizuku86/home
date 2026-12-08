@@ -1,3 +1,4 @@
+import { languageOf } from './book-language'
 import {
   normalizeBookText,
   normalizePublisher,
@@ -46,9 +47,7 @@ export function planBulk(
     : undefined
   if (has(changes, 'genres') && !genres) return refuse(400, 'Invalid request')
   const language = has(changes, 'language')
-    ? (['ja', 'ko', 'en', 'other'] as const).find(
-        (value) => value === changes.language,
-      )
+    ? languageOf(changes.language)
     : undefined
   if (has(changes, 'language') && !language)
     return refuse(400, 'Invalid request')

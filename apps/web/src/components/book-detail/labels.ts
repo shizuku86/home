@@ -1,3 +1,4 @@
+import { languageLabels } from '#/lib/books/book-language'
 import type { Book, BookCopy } from './types'
 
 export function formatLabel(format: BookCopy['format']) {
@@ -11,5 +12,5 @@ export function statusLabel(status: BookCopy['status']) {
 }
 
 export function languageLabel(language: Book['language']) {
-  return { ja: '日本語', ko: '韓国語', en: '英語', other: 'その他' }[language]
+  return languageLabels[language]
 }

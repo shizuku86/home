@@ -8,22 +8,21 @@ import type { ReadingStatus } from '../../../../shared/book-classification'
 import { inputClassName } from '#/components/auth-card'
 import { PriceInput } from '#/components/price-input'
 import type { Draft } from './bulk-draft'
-import { fields, languages } from './bulk-fields'
-import type { Field, Language, TextField } from './bulk-fields'
+import { fields } from './bulk-fields'
+import type { Field, TextField } from './bulk-fields'
+import { LanguageSelect } from '#/components/book-fields/language-select'
+import { SuggestedInput } from '#/components/book-fields/suggested-input'
 
 /** The input of one chosen setting: what it is to become. */
 export function BulkFieldControl({
   field,
   draft,
   suggestions,
-  listId,
   onChange,
 }: {
   field: Field
   draft: Draft
   suggestions: Record<TextField, string[]>
-  /** Prefix of the suggestion lists' IDs. */
-  listId: string
   onChange: (draft: Draft) => void
 }) {
   switch (field) {
@@ -125,27 +124,19 @@ export function BulkFieldControl({
       )
     case 'language':
       return (
-        <select
+        <LanguageSelect
           aria-label="新しい言語"
-          className={inputClassName}
           value={draft.language}
-          onChange={(event) =>
-            onChange({ ...draft, language: event.target.value as Language })
-          }
-        >
-          {Object.entries(languages).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          onChange={(language) => onChange({ ...draft, language })}
+        />
       )
     default: {
       const textField = field
       const tags = textField === 'addTags' || textField === 'removeTags'
       return (
         <>
-          <input
+          <SuggestedInput
+            suggestions={suggestions[textField]}
             aria-label={
               tags
                 ? textField === 'addTags'
@@ -153,8 +144,6 @@ export function BulkFieldControl({
                   : '外すタグ'
                 : `新しい${fields[field]}`
             }
-            className={inputClassName}
-            list={`${listId}-${field}`}
             placeholder={
               tags
                 ? 'タグ名（「、」で区切ると複数）'
@@ -170,11 +159,6 @@ export function BulkFieldControl({
               })
             }
           />
-          <datalist id={`${listId}-${field}`}>
-            {suggestions[textField].map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
         </>
       )
     }

@@ -1,3 +1,4 @@
+import type { Language } from '#/lib/books/book-language'
 import { normalizeAmazonProductUrl } from '../../../../shared/amazon-product-url'
 import {
   amazonProductUrlFromIsbn,
@@ -23,7 +24,7 @@ export interface RegistrationDraft {
   volumeNumber: string
   label: string
   labelNumber: string
-  language: 'ja' | 'ko' | 'en' | 'other'
+  language: Language
   tags: string[]
   readingStatus: ReadingStatus
   genres: BookGenre[]

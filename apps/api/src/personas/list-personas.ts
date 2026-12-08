@@ -1,6 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi'
 import { json } from '../http/openapi-responses'
-import { iconUrl } from '../profiles'
+import { iconUrl } from '../profiles/icon-url'
 import { publicVisibility } from './persona-rules'
 import { personaErrors } from './personas-app'
 import type { PersonasApp } from './personas-app'

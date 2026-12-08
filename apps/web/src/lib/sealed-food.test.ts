@@ -115,6 +115,9 @@ describe('sealed food records', () => {
     expect(views((await food.request('cooking', 'GET', '')).json)).toEqual([])
     // A meal is not a cooking record.
     expect((await food.request('cooking', 'GET', '/id1')).status).toBe(404)
+    // As the API: the list is read before the body is looked at.
+    expect((await food.request('meals', 'GET', '', [1])).status).toBe(200)
+    expect((await food.request('meals', 'POST', '', [1])).status).toBe(400)
   })
 
   it('refuses what the API refuses, and patches only what is given', async () => {

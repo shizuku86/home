@@ -18,8 +18,8 @@ import {
   duplicateIssue,
   seriesRatingTenths,
 } from './library-queries'
-import { answer } from './library-response'
-import type { LibraryResponse } from './library-response'
+import { answer } from '../sealed-records/record-response'
+import type { RecordResponse } from '../sealed-records/record-response'
 import { magazineOf } from './magazine'
 import { refuse } from './refusal'
 import {
@@ -45,7 +45,7 @@ export function planUpdate(
   id: string,
   body: Body,
   { entries, now }: BookContext,
-): Plan<LibraryResponse> {
+): Plan<RecordResponse> {
   const live = entries.live()
   const entry = entries.current(id)
   const existing = entry.value

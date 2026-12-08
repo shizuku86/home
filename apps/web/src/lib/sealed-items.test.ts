@@ -87,5 +87,8 @@ describe('the encrypted items', () => {
     expect(await items.request('GET', '?limit=0')).toMatchObject({
       status: 400,
     })
+    // As the API: the list is read before the body is looked at.
+    expect(await items.request('GET', '', [1])).toMatchObject({ status: 200 })
+    expect(await items.request('POST', '', [1])).toMatchObject({ status: 400 })
   })
 })

@@ -1,3 +1,4 @@
+import { newestFirst } from '../sealed-records/newest-first'
 import { SealedEntries } from '../sealed-records/sealed-entries'
 import type { SealedChange, SealedPlan } from '../sealed-records/sealed-entries'
 import { parseStoredSleep } from './parse-stored-sleep'
@@ -30,13 +31,7 @@ export class SleepEntries extends SealedEntries<
 
   /** Newest first, as the API lists them. */
   sorted() {
-    return this.live().sort(([aId, a], [bId, b]) => {
-      const byTime = latestOf(b.value).localeCompare(latestOf(a.value))
-      if (byTime) return byTime
-      const byCreated = b.value.createdAt - a.value.createdAt
-      if (byCreated) return byCreated
-      return aId < bId ? 1 : aId > bId ? -1 : 0
-    })
+    return this.live().sort(newestFirst(latestOf))
   }
 }
 

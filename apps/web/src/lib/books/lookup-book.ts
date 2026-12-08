@@ -3,7 +3,7 @@ import type { CatalogRecord } from '../../../../shared/book-catalog'
 import { normalizeIsbn } from './book-codes'
 import type { LibraryEntries } from './library-entries'
 import { namesBy, seriesAuthors } from './library-queries'
-import { answer, fail } from './library-response'
+import { answer, fail } from '../sealed-records/record-response'
 
 /**
  * An ISBN's catalog record (`GET /books/lookup`), with the series and

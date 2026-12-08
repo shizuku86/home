@@ -1,8 +1,8 @@
 import type { BookContext } from './book-context'
 import { writeBook } from './library-entries'
 import type { Change, Plan } from './library-entries'
-import { answer } from './library-response'
-import type { LibraryResponse } from './library-response'
+import { answer } from '../sealed-records/record-response'
+import type { RecordResponse } from '../sealed-records/record-response'
 import { refuse } from './refusal'
 import { ratingOf, toTenths } from './request-fields'
 import type { Body } from './request-fields'
@@ -12,7 +12,7 @@ export function planRateSeries(
   seriesId: string,
   body: Body,
   { entries, now }: BookContext,
-): Plan<LibraryResponse> {
+): Plan<RecordResponse> {
   const rating = ratingOf(body.rating)
   if (rating === undefined) return refuse(400, 'Invalid request')
   const members = entries

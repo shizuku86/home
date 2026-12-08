@@ -5,8 +5,8 @@ import { seriesIdOf, viewOf } from './book-view'
 import { planBulk } from './bulk-update'
 import { planCreate } from './create-book'
 import { listBooks, namesBy, seriesAuthors } from './library-queries'
-import { answer, fail } from './library-response'
-import type { LibraryResponse } from './library-response'
+import { answer, fail } from '../sealed-records/record-response'
+import type { RecordResponse } from '../sealed-records/record-response'
 import { lookupBook } from './lookup-book'
 import { planRateSeries } from './rate-series'
 import { Refusal } from './refusal'
@@ -24,7 +24,7 @@ export async function answerRequest(
   method: string,
   path: string,
   body?: unknown,
-): Promise<LibraryResponse> {
+): Promise<RecordResponse> {
   const { entries } = context
   const url = new URL(path || '/', 'https://library.invalid')
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)

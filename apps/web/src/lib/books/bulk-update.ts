@@ -5,8 +5,8 @@ import {
 import type { BookContext } from './book-context'
 import { writeBook } from './library-entries'
 import type { Change, Plan } from './library-entries'
-import { answer } from './library-response'
-import type { LibraryResponse } from './library-response'
+import { answer } from '../sealed-records/record-response'
+import type { RecordResponse } from '../sealed-records/record-response'
 import { refuse } from './refusal'
 import {
   has,
@@ -24,7 +24,7 @@ import type { StoredBook } from './stored-book'
 export function planBulk(
   body: Body,
   { entries, now }: BookContext,
-): Plan<LibraryResponse> {
+): Plan<RecordResponse> {
   const ids = body.ids
   const changes = (body.changes ?? {}) as Body
   if (

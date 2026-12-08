@@ -17,6 +17,7 @@ import type {
 import { itemViewOf } from './items/item-view'
 import { remindAtOf } from './items/remind-at'
 import { recordPage } from './sealed-records/record-page'
+import { readRecordRequest, recordIdOf } from './sealed-records/record-request'
 import {
   answer,
   fail,
@@ -166,17 +167,16 @@ export function createSealedItems(deps: SealedItemsDeps) {
     body?: unknown,
   ): Promise<ItemsResponse> {
     await entries.refresh()
-    const url = new URL(path || '/', 'https://items.invalid')
-    const route = url.pathname.replace(/\/+$/, '')
-    if (route === '' && method === 'GET') return list(url.searchParams)
-    const input = (body ?? {}) as Record<string, unknown>
-    if (typeof input !== 'object' || Array.isArray(input)) return invalid()
+    const read = readRecordRequest(method, path, body)
+    if (!read) return invalid()
+    const { route, query, input } = read
+    if (route === '' && method === 'GET') return list(query)
     if (route === '' && method === 'POST') return create(input)
-    const ack = /^\/([^/]+)\/acknowledge$/.exec(route)
-    if (ack && method === 'POST') return acknowledge(decodeURIComponent(ack[1]))
-    const match = /^\/([^/]+)$/.exec(route)
-    if (match) {
-      const id = decodeURIComponent(match[1])
+    const acknowledged = recordIdOf(route, 'acknowledge')
+    if (acknowledged !== undefined && method === 'POST')
+      return acknowledge(acknowledged)
+    const id = recordIdOf(route)
+    if (id !== undefined) {
       if (id.length > 100) return invalid()
       if (method === 'GET') {
         const entry = entries.get(id)

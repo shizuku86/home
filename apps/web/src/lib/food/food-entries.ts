@@ -1,3 +1,4 @@
+import { newestFirst } from '../sealed-records/newest-first'
 import { SealedEntries } from '../sealed-records/sealed-entries'
 import type {
   SealedChange,
@@ -41,13 +42,7 @@ export class FoodEntries extends SealedEntries<StoredFood, FoodKindCode> {
     const code = codeOf(kind)
     return this.live()
       .filter(([, e]) => e.kind === code)
-      .sort(([aId, a], [bId, b]) => {
-        const byDay = b.value.recordedOn.localeCompare(a.value.recordedOn)
-        if (byDay) return byDay
-        const byCreated = b.value.createdAt - a.value.createdAt
-        if (byCreated) return byCreated
-        return aId < bId ? 1 : aId > bId ? -1 : 0
-      })
+      .sort(newestFirst((food) => food.recordedOn))
   }
 }
 

@@ -18,8 +18,8 @@ import {
   duplicateIssue,
   seriesRatingTenths,
 } from './library-queries'
-import { answer } from './library-response'
-import type { LibraryResponse } from './library-response'
+import { answer } from '../sealed-records/record-response'
+import type { RecordResponse } from '../sealed-records/record-response'
 import { magazineOf } from './magazine'
 import { refuse } from './refusal'
 import {
@@ -50,7 +50,7 @@ import type {
 export function planCreate(
   body: Body,
   { entries, now, newId, defaultVisibility }: BookContext,
-): Plan<LibraryResponse> {
+): Plan<RecordResponse> {
   const live = entries.live()
   // A magazine issue has its 雑誌コード in place of an ISBN.
   const magazine = has(body, 'magazine')

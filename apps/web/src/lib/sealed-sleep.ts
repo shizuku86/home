@@ -6,6 +6,7 @@
 // here.
 
 import { recordPage } from './sealed-records/record-page'
+import { readRecordRequest, recordIdOf } from './sealed-records/record-request'
 import {
   answer,
   fail,
@@ -128,22 +129,20 @@ export function createSealedSleep(deps: SealedSleepDeps) {
     body?: unknown,
   ): Promise<SleepResponse> {
     await entries.refresh()
-    const url = new URL(path || '/', 'https://sleep.invalid')
-    const route = url.pathname.replace(/\/+$/, '')
-    const input = (body ?? {}) as Record<string, unknown>
-    if (typeof input !== 'object' || Array.isArray(input)) return invalid()
-    if (route === '' && method === 'GET') return list(url.searchParams)
+    const read = readRecordRequest(method, path, body)
+    if (!read) return invalid()
+    const { route, query, input } = read
+    if (route === '' && method === 'GET') return list(query)
     if (route === '' && method === 'POST') return create(input)
     if (route === '/wake' && method === 'POST')
       return recordWake(entries, input, now, newId)
     if (route === '/merge' && method === 'POST')
       return mergeWake(entries, input, now)
-    const match = /^\/([^/]+)$/.exec(route)
-    if (match) {
-      const id = decodeURIComponent(match[1])
+    const id = recordIdOf(route)
+    if (id !== undefined) {
       if (method === 'GET') return get(id)
       if (method === 'PATCH') return patch(id, input)
-      if (method === 'DELETE') return remove(id, url.searchParams)
+      if (method === 'DELETE') return remove(id, query)
     }
     return notFound()
   }

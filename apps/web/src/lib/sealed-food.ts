@@ -23,6 +23,7 @@ import type {
 } from './food/food-types'
 import { foodViewOf } from './food/food-view'
 import { recordPage } from './sealed-records/record-page'
+import { readRecordRequest, recordIdOf } from './sealed-records/record-request'
 import { answer, invalid, notFound } from './sealed-records/record-response'
 import { nextUpdated } from './sealed-records/record-times'
 
@@ -112,15 +113,13 @@ export function createSealedFood(deps: SealedFoodDeps) {
     body?: unknown,
   ): Promise<FoodResponse> {
     await entries.refresh()
-    const url = new URL(path || '/', 'https://food.invalid')
-    const route = url.pathname.replace(/\/+$/, '')
-    if (route === '' && method === 'GET') return list(kind, url.searchParams)
-    const input = (body ?? {}) as Record<string, unknown>
-    if (typeof input !== 'object' || Array.isArray(input)) return invalid()
+    const read = readRecordRequest(method, path, body)
+    if (!read) return invalid()
+    const { route, query, input } = read
+    if (route === '' && method === 'GET') return list(kind, query)
     if (route === '' && method === 'POST') return create(kind, input)
-    const match = /^\/([^/]+)$/.exec(route)
-    if (match) {
-      const id = decodeURIComponent(match[1])
+    const id = recordIdOf(route)
+    if (id !== undefined) {
       if (method === 'GET') {
         const entry = entries.ofKind(kind, id)
         return entry

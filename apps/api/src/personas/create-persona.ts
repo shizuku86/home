@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi'
 import { base64url, decimal } from '../http/encoded'
 import { okResponse } from '../http/openapi-responses'
-import { cleanText, maxNameLength } from '../profiles'
+import { cleanText, maxNameLength } from '../profiles/profile-text'
 import { maxPersonas } from './persona-rules'
 import { handle, personaErrors, uuid } from './personas-app'
 import type { PersonasApp } from './personas-app'

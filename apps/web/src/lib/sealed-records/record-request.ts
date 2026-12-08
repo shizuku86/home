@@ -4,27 +4,27 @@ export interface RecordRequest {
   /** The path below the API's root, without trailing slashes ('' for it). */
   route: string
   query: URLSearchParams
-  /** The JSON body; an empty object when there is none. */
-  input: Record<string, unknown>
+  /**
+   * The JSON body; an empty object when there is none, and undefined when
+   * it is not a JSON object (each API refuses it where it always has).
+   */
+  input: Record<string, unknown> | undefined
 }
 
-/**
- * Reads one request (`path` below the API's root, query included);
- * undefined when its body is not a JSON object, which the API refuses.
- */
+/** Reads one request (`path` below the API's root, query included). */
 export function readRecordRequest(
   method: string,
   path: string,
   body?: unknown,
-): RecordRequest | undefined {
+): RecordRequest {
   const url = new URL(path || '/', 'https://records.invalid')
   const input = (body ?? {}) as Record<string, unknown>
-  if (typeof input !== 'object' || Array.isArray(input)) return undefined
   return {
     method,
     route: url.pathname.replace(/\/+$/, ''),
     query: url.searchParams,
-    input,
+    input:
+      typeof input !== 'object' || Array.isArray(input) ? undefined : input,
   }
 }
 

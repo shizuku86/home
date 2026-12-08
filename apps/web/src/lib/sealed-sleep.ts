@@ -129,9 +129,8 @@ export function createSealedSleep(deps: SealedSleepDeps) {
     body?: unknown,
   ): Promise<SleepResponse> {
     await entries.refresh()
-    const read = readRecordRequest(method, path, body)
-    if (!read) return invalid()
-    const { route, query, input } = read
+    const { route, query, input } = readRecordRequest(method, path, body)
+    if (!input) return invalid()
     if (route === '' && method === 'GET') return list(query)
     if (route === '' && method === 'POST') return create(input)
     if (route === '/wake' && method === 'POST')

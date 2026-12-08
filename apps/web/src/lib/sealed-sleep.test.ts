@@ -147,6 +147,8 @@ describe('sealed sleep records', () => {
       { sleptAt: '2026-02-30T00:00:00Z' },
     ])
       expect((await send('POST', '', body)).status).toBe(400)
+    // Sleep looks at the body first, even for the list.
+    expect((await send('GET', '', [1])).status).toBe(400)
     await send('POST', '', { sleptAt: '2026-12-01T23:00:00Z' })
     // PATCH needs both times.
     expect(

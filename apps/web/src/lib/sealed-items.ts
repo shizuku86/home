@@ -167,10 +167,9 @@ export function createSealedItems(deps: SealedItemsDeps) {
     body?: unknown,
   ): Promise<ItemsResponse> {
     await entries.refresh()
-    const read = readRecordRequest(method, path, body)
-    if (!read) return invalid()
-    const { route, query, input } = read
+    const { route, query, input } = readRecordRequest(method, path, body)
     if (route === '' && method === 'GET') return list(query)
+    if (!input) return invalid()
     if (route === '' && method === 'POST') return create(input)
     const acknowledged = recordIdOf(route, 'acknowledge')
     if (acknowledged !== undefined && method === 'POST')

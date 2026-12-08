@@ -113,10 +113,9 @@ export function createSealedFood(deps: SealedFoodDeps) {
     body?: unknown,
   ): Promise<FoodResponse> {
     await entries.refresh()
-    const read = readRecordRequest(method, path, body)
-    if (!read) return invalid()
-    const { route, query, input } = read
+    const { route, query, input } = readRecordRequest(method, path, body)
     if (route === '' && method === 'GET') return list(kind, query)
+    if (!input) return invalid()
     if (route === '' && method === 'POST') return create(kind, input)
     const id = recordIdOf(route)
     if (id !== undefined) {

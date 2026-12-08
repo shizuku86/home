@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { errorText } from '#/lib/error-text'
 
 import {
   parseMagazineCode,
@@ -106,7 +107,7 @@ export function useIssueRegistration(magazines: ListedBook[]) {
       requestAnimationFrame(() => scanRef.current?.focus())
       await cache.refresh()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : messageOf(0))
+      setError(errorText(cause, messageOf(0)))
     } finally {
       setSaving(false)
     }

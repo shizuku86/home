@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { errorText } from '#/lib/error-text'
 import { Moon, Sun } from 'lucide-react'
 
 import { inputClassName } from '#/components/auth-card'
@@ -77,9 +78,7 @@ export function SleepButtons({
       notePress(user, pressed)
       onChange?.()
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : '記録できませんでした。',
-      )
+      setError(errorText(cause, '記録できませんでした。'))
     } finally {
       setBusy(false)
     }
@@ -95,9 +94,7 @@ export function SleepButtons({
       setDone(undefined)
       onChange?.()
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : '取り消せませんでした。',
-      )
+      setError(errorText(cause, '取り消せませんでした。'))
     } finally {
       setBusy(false)
     }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { errorText } from '#/lib/error-text'
 import { authClient } from '#/lib/auth-client'
 import { bookSuggestions } from '#/lib/book-list/book-suggestions'
 import { useLibraryCache } from '#/lib/library-cache-provider'
@@ -172,11 +173,7 @@ export function useShownBook(bookId: string) {
       } catch (cause) {
         if (controller.signal.aborted) return
         // A kept copy stays on screen; the error says it may be stale.
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : '蔵書情報を取得できませんでした。',
-        )
+        setError(errorText(cause, '蔵書情報を取得できませんでした。'))
       } finally {
         if (!controller.signal.aborted) setLoading(false)
       }

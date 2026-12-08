@@ -27,3 +27,46 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+
+  # The whole E2E suite against the built web app, with the API run in the
+  # test process (e2e/support/backend.ts): no secrets, no network outside
+  # the runner. A failure here also keeps main from deploying (deploy.yml
+  # waits for this whole workflow).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --filter @shizuku86/web build
+      - name: Start the web app
+        shell: bash
+        run: |
+          pnpm --filter @shizuku86/web exec vite preview --port 3000 --strictPort > preview.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:3000/ && exit 0
+            sleep 1
+          done
+          cat preview.log
+          exit 1
+      - name: Run the E2E tests
+        run: pnpm exec playwright test
+        env:
+          E2E_BASE_URL: http://localhost:3000
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-ci-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+            preview.log
+          retention-days: 14

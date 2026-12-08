@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test'
 
+/**
+ * Run against production (no E2E_BASE_URL): after a deploy. Locally and in
+ * CI the suite runs against a local build, and the checks that ask the
+ * production API and the other domain directly are skipped: those runs
+ * reach nothing outside the machine.
+ */
+const againstProduction = !process.env.E2E_BASE_URL
+
 test('public pages are available', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('main')).toBeVisible()
@@ -36,6 +44,7 @@ for (const path of [
 }
 
 test('API health check succeeds', async ({ request }) => {
+  test.skip(!againstProduction, 'production only')
   const response = await request.get('https://api.shizuku86.com/api/v1/health')
   expect(response.ok()).toBeTruthy()
   expect(response.headers()['content-type']).toMatch(/application\/json/)
@@ -44,6 +53,7 @@ test('API health check succeeds', async ({ request }) => {
 test('alternate domain redirects to the canonical domain', async ({
   request,
 }) => {
+  test.skip(!againstProduction, 'production only')
   const response = await request.get('https://sizuku86.com', {
     maxRedirects: 0,
   })

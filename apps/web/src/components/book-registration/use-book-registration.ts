@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { errorText } from '#/lib/error-text'
 import type { Contributor } from '../../../../shared/book-metadata'
 import { inferGenre } from '../../../../shared/book-classification'
 import type { BookGenre } from '../../../../shared/book-classification'
@@ -231,7 +232,7 @@ export function useBookRegistration(focusScanner: () => void) {
           : '書誌情報を取得しました。内容を確認して登録してください。',
       )
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '検索に失敗しました。')
+      setError(errorText(cause, '検索に失敗しました。'))
     } finally {
       lookingUp.current = false
       setLoading(false)
@@ -264,7 +265,7 @@ export function useBookRegistration(focusScanner: () => void) {
       void cache.refresh()
       await cache.load()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '登録に失敗しました。')
+      setError(errorText(cause, '登録に失敗しました。'))
     } finally {
       setSaving(false)
     }

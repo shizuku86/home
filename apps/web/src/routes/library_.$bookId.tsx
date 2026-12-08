@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { errorText } from '#/lib/error-text'
 import { useState } from 'react'
 import { BackLink } from '#/components/back-link'
 import { BookCopies } from '#/components/book-detail/book-copies'
@@ -90,9 +91,7 @@ function BookDetail() {
       page.deleted()
       await navigate({ to: '/library' })
     } catch (cause) {
-      page.setError(
-        cause instanceof Error ? cause.message : '削除できませんでした。',
-      )
+      page.setError(errorText(cause, '削除できませんでした。'))
       setSaving(false)
     }
   }

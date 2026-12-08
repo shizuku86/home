@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { errorText } from '#/lib/error-text'
 
 /** How many records a page of the list shows (as the APIs take it). */
 export const recordPageSize = 50
@@ -50,9 +51,7 @@ export function useRecordList<TRecord>({
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted)
-          setError(
-            cause instanceof Error ? cause.message : '取得に失敗しました。',
-          )
+          setError(errorText(cause, '取得に失敗しました。'))
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)
@@ -90,7 +89,7 @@ export function useRecordList<TRecord>({
         setNotice(done)
         return true
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : failed)
+        setError(errorText(cause, failed))
         return false
       } finally {
         setBusy(false)

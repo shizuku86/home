@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { errorText } from '#/lib/error-text'
 import type { Notice } from '#/components/status-message'
 import { loadSleepSettings } from '#/lib/sleep/sleep-settings'
 import { saveSleepSettings } from '#/lib/sleep/sleep-today'
@@ -23,7 +24,7 @@ export function useSleepSettings(user: string) {
         if (current)
           setMessage({
             error: true,
-            text: cause instanceof Error ? cause.message : String(cause),
+            text: errorText(cause),
           })
       })
     return () => {
@@ -43,7 +44,7 @@ export function useSleepSettings(user: string) {
       setSettings(before)
       setMessage({
         error: true,
-        text: cause instanceof Error ? cause.message : String(cause),
+        text: errorText(cause),
       })
     } finally {
       setBusy(false)

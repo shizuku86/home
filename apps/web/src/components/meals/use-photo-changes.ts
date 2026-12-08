@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { errorText } from '#/lib/error-text'
 
 import { photosPerRecord, shrinkPhoto } from '#/lib/photo'
 import type { FoodPhoto, PhotoChanges } from './food-record'
@@ -45,9 +46,7 @@ export function usePhotoChanges(saved: FoodPhoto[]) {
       if (files.length > chosen.length)
         setError(`写真は1件に${photosPerRecord}枚までです。`)
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : '写真を読み込めませんでした。',
-      )
+      setError(errorText(cause, '写真を読み込めませんでした。'))
     } finally {
       setPreparing(false)
     }

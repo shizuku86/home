@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { errorText } from '#/lib/error-text'
 import { useEffect, useRef, useState } from 'react'
 
 import { inputClassName } from '#/components/auth-card'
@@ -82,7 +83,7 @@ function Form({ user, persona }: { user: string; persona?: string }) {
         if (current)
           setMessage({
             error: true,
-            text: cause instanceof Error ? cause.message : String(cause),
+            text: errorText(cause),
           })
       })
     return () => {
@@ -105,7 +106,7 @@ function Form({ user, persona }: { user: string; persona?: string }) {
     } catch (cause) {
       setMessage({
         error: true,
-        text: cause instanceof Error ? cause.message : String(cause),
+        text: errorText(cause),
       })
     } finally {
       setBusy(false)

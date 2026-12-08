@@ -203,20 +203,56 @@ test('recovers with the recovery key and sets a new password', async ({
   await page.reload()
 
   const puts = server.bundlePuts
-  await page.getByRole('button', { name: 'パスワードを忘れた' }).click()
-  await page
+  // A forgotten password is handled in its own window: the button that
+  // opens it stays as it is, and 閉じる leaves the password form unchanged.
+  const forgot = page.getByRole('button', { name: 'パスワードを忘れた' })
+  const recovery = page.getByRole('dialog', { name: 'パスワードを忘れたとき' })
+  const keyField = recovery.getByLabel('パスワードを忘れたときのキー')
+  await forgot.click()
+  await expect(recovery).toBeVisible()
+  await recovery.getByRole('button', { name: '閉じる' }).click()
+  await expect(recovery).toBeHidden()
+  await expect(forgot).toBeVisible()
+  // Esc and a click outside close it too, and what was typed goes with it.
+  await forgot.click()
+  await keyField.fill('typed then dropped')
+  await page.keyboard.press('Escape')
+  await expect(recovery).toBeHidden()
+  await forgot.click()
+  await expect(keyField).toHaveValue('')
+  await keyField.fill('typed then dropped')
+  await page.waitForTimeout(500)
+  await page.mouse.click(5, 5)
+  await expect(recovery).toBeHidden()
+  await forgot.click()
+  await expect(keyField).toHaveValue('')
+  await recovery
     .getByLabel('パスワードを忘れたときのキー')
     .fill(recoveryKey.replaceAll('-', ' ').toLowerCase())
   // A password the server does not take is refused before anything changes.
-  await page.getByLabel('いまのパスワード').fill('a brand new phrase')
-  await page.getByRole('button', { name: '続ける', exact: true }).click()
-  await expect(page.getByRole('alert')).toHaveText(
+  await recovery.getByLabel('いまのパスワード').fill('a brand new phrase')
+  await recovery.getByRole('button', { name: '続ける', exact: true }).click()
+  await expect(recovery.getByRole('alert')).toHaveText(
     'ログインのパスワードが違います。',
   )
   expect(server.bundlePuts).toBe(puts)
   // The login password was reset on the server meanwhile.
   server.loginAuth = undefined
-  await page.getByRole('button', { name: '続ける', exact: true }).click()
+  // While checking, the window stays open whatever closes it.
+  let releaseCheck = () => {}
+  const held = new Promise<void>((resolve) => (releaseCheck = resolve))
+  await page.route('**/api/auth/change-password', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await recovery.getByRole('button', { name: '続ける', exact: true }).click()
+  await expect(
+    recovery.getByRole('button', { name: '確認しています…' }),
+  ).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await recovery.getByRole('button', { name: '閉じる' }).click()
+  await expect(recovery).toBeVisible()
+  releaseCheck()
   await expect(unlocked(page)).toBeVisible()
   expect(server.bundlePuts).toBe(puts + 1)
   expect(server.posted.join('')).not.toContain('a brand new phrase')

@@ -31,6 +31,7 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const descriptionId = useId()
   const [armed, setArmed] = useState(false)
   const openRef = useRef(open)
   openRef.current = open
@@ -60,6 +61,7 @@ export function Dialog({
 
   return (
     <dialog
+      aria-describedby={description ? descriptionId : undefined}
       aria-labelledby={titleId}
       className={cn(
         // A sheet from the bottom on phones, a centred window on wider screens.
@@ -105,7 +107,10 @@ export function Dialog({
                 {title}
               </h2>
               {description && (
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p
+                  className="mt-1 text-xs text-muted-foreground"
+                  id={descriptionId}
+                >
                   {description}
                 </p>
               )}

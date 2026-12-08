@@ -1,9 +1,9 @@
+import { normalizeBookText } from '../../../shared/book-text'
 import {
-  normalizeBookText,
   normalizeContributor,
   normalizeContributors,
   onixContributorRole,
-} from '../../../shared/book-metadata'
+} from '../../../shared/book-contributors'
 
 type UnknownRecord = Record<string, unknown>
 

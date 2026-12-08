@@ -1,5 +1,5 @@
 import { inferGenre } from './book-classification'
-import type { Contributor } from './book-metadata'
+import type { Contributor } from './book-contributors'
 import { groundSuggestion } from './book-series'
 import type { SeriesHint } from './book-series'
 import {

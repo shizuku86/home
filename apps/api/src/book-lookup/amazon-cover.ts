@@ -1,4 +1,4 @@
-import { amazonCoverUrl } from '../../../shared/book-metadata'
+import { amazonCoverUrl } from '../../../shared/amazon-url'
 import { fetchCatalog } from './fetch-catalog'
 
 /**

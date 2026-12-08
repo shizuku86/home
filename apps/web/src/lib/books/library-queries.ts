@@ -1,4 +1,4 @@
-import { normalizeBookText } from '../../../../shared/book-metadata'
+import { normalizeBookText } from '../../../../shared/book-text'
 import { viewOf } from './book-view'
 import type { Entry } from './library-entries'
 import { sameIssue } from './magazine'

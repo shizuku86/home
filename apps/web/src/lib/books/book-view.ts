@@ -4,7 +4,7 @@ import type {
   BookGenre,
   ReadingStatus,
 } from '../../../../shared/book-classification'
-import type { Contributor } from '../../../../shared/book-metadata'
+import type { Contributor } from '../../../../shared/book-contributors'
 import type { StoredMagazine } from './magazine'
 import type {
   Language,

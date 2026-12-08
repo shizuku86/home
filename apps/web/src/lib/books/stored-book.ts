@@ -3,7 +3,7 @@ import type {
   BookGenre,
   ReadingStatus,
 } from '../../../../shared/book-classification'
-import type { Contributor } from '../../../../shared/book-metadata'
+import type { Contributor } from '../../../../shared/book-contributors'
 import type { StoredMagazine } from './magazine'
 
 // A book as stored (encrypted) in one item of the user's private audience

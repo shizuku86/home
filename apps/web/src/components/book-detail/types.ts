@@ -1,5 +1,5 @@
 import type { BookView } from '#/lib/books/book-view'
-import type { Contributor } from '../../../../shared/book-metadata'
+import type { Contributor } from '../../../../shared/book-contributors'
 import type {
   BookGenre,
   ReadingStatus,

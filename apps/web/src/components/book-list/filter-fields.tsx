@@ -14,7 +14,7 @@ import {
   coverStates,
   amazonLinkStates,
 } from '#/lib/book-list/options'
-import type { AmazonLinkState } from '../../../../shared/book-metadata'
+import type { AmazonLinkState } from '../../../../shared/amazon-url'
 import type { BookListView } from '#/lib/book-list/book-list-view'
 import type {
   AcquisitionCondition,

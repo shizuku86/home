@@ -1,8 +1,8 @@
 import {
   normalizeBookText,
   normalizePublishedDate,
-  splitCatalogTitle,
-} from '../../../shared/book-metadata'
+} from '../../../shared/book-text'
+import { splitCatalogTitle } from '../../../shared/book-title'
 import type { ProviderRecord } from './lookup-types'
 import { catalogContributors, hints } from './catalog-values'
 import { xmlValues, decodeXml } from './xml-values'

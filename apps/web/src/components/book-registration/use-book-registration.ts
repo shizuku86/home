@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { errorText } from '#/lib/error-text'
-import type { Contributor } from '../../../../shared/book-metadata'
+import type { Contributor } from '../../../../shared/book-contributors'
 import { inferGenre } from '../../../../shared/book-classification'
 import type { BookGenre } from '../../../../shared/book-classification'
 import { looksLikePriceCode } from '../../../../shared/price-code'

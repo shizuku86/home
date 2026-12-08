@@ -3,7 +3,7 @@ import { Button } from '#/components/ui/button'
 import {
   amazonLinkState,
   amazonProductUrlFromIsbn,
-} from '../../../../shared/book-metadata'
+} from '../../../../shared/amazon-url'
 import { patchBook } from './book-request'
 import type { Book } from './types'
 import { useBookChange } from './use-book-change'

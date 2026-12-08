@@ -1,8 +1,8 @@
 import {
   amazonProductUrlFromIsbn,
   amazonSearchUrl,
-  normalizePublisher,
-} from '../../../shared/book-metadata'
+} from '../../../shared/amazon-url'
+import { normalizePublisher } from '../../../shared/book-text'
 import type {
   MetadataProvider,
   ProviderRecord,

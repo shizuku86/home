@@ -1,5 +1,5 @@
 import { inputClassName } from '#/components/auth-card'
-import { normalizeAmazonProductUrl } from '../../../../shared/amazon-product-url'
+import { normalizeAmazonProductUrl } from '../../../../shared/amazon-url'
 
 /** A book's Amazon product page, cut down to its canonical form on leaving. */
 export function AmazonProductUrlInput({

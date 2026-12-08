@@ -3,7 +3,7 @@ import type {
   BookGenre,
   ReadingStatus,
 } from '../../../../shared/book-classification'
-import type { AmazonLinkState } from '../../../../shared/book-metadata'
+import type { AmazonLinkState } from '../../../../shared/amazon-url'
 import {
   acquisitionConditions,
   amazonLinkStates,

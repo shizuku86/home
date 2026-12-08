@@ -9,9 +9,10 @@ import {
   sealBundleWithRecovery,
   sealExport,
   sealVault,
-  verifyAudienceStatement,
 } from './envelope'
-import type { AudienceStatement, BundleRow, BundleSecrets } from './envelope'
+import { verifyAudienceStatement } from './audience-statement'
+import type { AudienceStatement } from './audience-statement'
+import type { BundleRow, BundleSecrets } from './envelope'
 import { accountKeys, fingerprint, signCanonical } from './keys'
 import { BundleKind, KdfAlgorithm, KeyKind, audienceSchema } from './schemas'
 import { CryptoFormatError, loadSodium } from './sodium'

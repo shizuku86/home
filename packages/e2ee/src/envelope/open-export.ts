@@ -3,11 +3,11 @@ import { checkPasswordKdf } from '../keys'
 import { exportSchema } from '../schemas'
 import { CryptoFormatError, equalBytes } from '../sodium'
 import type { Sodium } from '../sodium'
-import { aeadDecrypt } from './aead'
+import { aeadDecrypt } from '../aead'
 import { EXPORT_MAGIC } from './export-format'
 import type { ExportHeader } from './export-format'
 import { passwordWrapKey } from './password-wrap-key'
-import { decodeText } from './text'
+import { decodeText } from '../text'
 
 /** Opens an export file with the password it was sealed with. */
 export function openExport(

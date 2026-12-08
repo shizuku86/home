@@ -1,8 +1,11 @@
 import { uuidString } from '../canonical'
 import { accountId, fromBase64 } from '../account'
-import { acceptAudienceKey, verifyAudienceStatement } from '../envelope'
-import type { AudienceStatement } from '../envelope'
-import { decodeAudienceStatement } from '../items'
+import {
+  decodeAudienceStatement,
+  verifyAudienceStatement,
+} from '../audience-statement'
+import type { AudienceStatement } from '../audience-statement'
+import { acceptAudienceKey } from '../envelope'
 import { CryptoFormatError, equalBytes } from '../sodium'
 import type { StoreContext } from './store-context'
 import type { Audience } from './store-types'

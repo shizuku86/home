@@ -1,5 +1,5 @@
-import { CryptoFormatError } from '../sodium'
-import type { Sodium } from '../sodium'
+import { CryptoFormatError } from './sodium'
+import type { Sodium } from './sodium'
 
 // XChaCha20-Poly1305 with a 24-byte nonce, as every wrapping format of
 // docs/e2ee-design.md A.4 uses it.

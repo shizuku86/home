@@ -1,5 +1,6 @@
 import { uuidString } from '../canonical'
-import { checkAgainstIndex, openItem } from '../items'
+import { checkAgainstIndex } from '../item-index'
+import { openItem } from '../items'
 import { trustedAudience } from './audiences'
 import { readEpoch } from './read-epoch'
 import type { StoreContext } from './store-context'

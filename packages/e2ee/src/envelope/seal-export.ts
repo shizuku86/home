@@ -3,10 +3,10 @@ import { PASSWORD_KDF } from '../keys'
 import { exportSchema } from '../schemas'
 import { concatBytes } from '../sodium'
 import type { Sodium } from '../sodium'
-import { aeadEncrypt } from './aead'
+import { aeadEncrypt } from '../aead'
 import { EXPORT_MAGIC } from './export-format'
 import { passwordWrapKey } from './password-wrap-key'
-import { encodeText } from './text'
+import { encodeText } from '../text'
 
 /** Seals an export file with `salt` and `nonce`, for the test vectors only. */
 export function sealExportFixed(

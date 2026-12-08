@@ -17,11 +17,6 @@ export { openVault, sealVault, sealVaultFixed } from './vault'
 export type { OpenVaultExpectation, VaultHeader } from './vault'
 export { sealExport, sealExportFixed } from './seal-export'
 export { openExport } from './open-export'
-export { verifyAudienceStatement } from './audience-statement'
-export type {
-  AudienceStatement,
-  SignedAudienceStatement,
-} from './audience-statement'
 export type { AudienceKeyGrant } from './audience-key-grant'
 export { grantAudienceKey } from './grant-audience-key'
 export { acceptAudienceKey } from './accept-audience-key'

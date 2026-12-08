@@ -208,9 +208,16 @@ Prettier、ESLint、TypeScript、Vitest、全アプリのビルドを順番に�
 TypeScript の検査には E2E のテスト（`e2e/`）も含みます（`scripts/typecheck-e2e.mjs`）。
 Pull Request と `main` への push でも GitHub Actions が同じ検査を行います。
 
-E2E は `pnpm check` にも CI にも含まれません（CI で走るのは `e2e/smoke.spec.ts` だけです）。
-手元で `apps/web` をビルドして `pnpm exec vite preview --port 3000 --strictPort` を動かし、
-`E2E_BASE_URL=http://localhost:3000 pnpm e2e` で実行します。
+E2E 全体は `pnpm check` にも CI にも含まれません。CI で走るのは、本番デプロイ後の
+`e2e/smoke.spec.ts` と、staging の検査が必要な PR での `e2e/authenticated-staging.spec.ts`
+だけです。手元では次のように実行します。
+
+```sh
+pnpm --filter @shizuku86/web build
+pnpm --filter @shizuku86/web exec vite preview --port 3000 --strictPort
+# 別の端末で
+E2E_BASE_URL=http://localhost:3000 pnpm e2e
+```
 
 ## Deployment
 

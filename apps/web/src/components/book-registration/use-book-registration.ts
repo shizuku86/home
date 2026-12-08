@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { errorText } from '#/lib/error-text'
-import type { Contributor } from '../../../../shared/book-contributors'
 import { inferGenre } from '../../../../shared/book-classification'
 import type { BookGenre } from '../../../../shared/book-classification'
 import { looksLikePriceCode } from '../../../../shared/price-code'
@@ -21,6 +20,7 @@ import type {
   LookupResult,
   RegistrationDraft,
 } from './registration-draft'
+import { useSeriesAuthors } from './use-series-authors'
 
 const keptDraft = 'draft:register'
 
@@ -35,14 +35,11 @@ export function useBookRegistration(focusScanner: () => void) {
   const [showForm, setShowForm] = useState(false)
   const [showDetails, setShowDetails] = useState(false)
   const [seriesSource, setSeriesSource] = useState<'catalog' | null>(null)
-  const [authorsFromSeries, setAuthorsFromSeries] = useState(false)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
   const [notice, setNotice] = useState<string>()
   const restored = useRef(false)
-  // The authors before series authors replaced them, restored when the series changes.
-  const authorsBeforeSeries = useRef<Contributor[]>([])
   // Refs answer synchronously while a barcode reader types faster than React
   // re-renders.
   const lookingUp = useRef(false)
@@ -50,6 +47,7 @@ export function useBookRegistration(focusScanner: () => void) {
   const genreChosen = useRef(false)
   const draftRef = useRef(draft)
   draftRef.current = draft
+  const seriesAuthors = useSeriesAuthors(draftRef, setDraft)
 
   useEffect(() => {
     if (restored.current) return
@@ -78,8 +76,7 @@ export function useBookRegistration(focusScanner: () => void) {
 
   /** Forgets what the last book's lookup said about series and genre. */
   function forgetLookup() {
-    setAuthorsFromSeries(false)
-    authorsBeforeSeries.current = []
+    seriesAuthors.forget()
     classification.current = null
     genreChosen.current = false
   }
@@ -87,36 +84,11 @@ export function useBookRegistration(focusScanner: () => void) {
   /** Copy authors and roles from the latest volume of the chosen series. */
   async function applySeriesAuthors() {
     setError(undefined)
-    const series = draft.seriesName.trim()
-    const isbn = draft.isbn
     try {
-      const params = new URLSearchParams({ name: series })
-      const response = await booksFetch(`/series/authors?${params}`, {
-        credentials: 'include',
-      })
-      if (!response.ok) throw new Error()
-      const authors = (await response.json()) as Contributor[]
-      // The form may have moved on while this was loading.
-      const current = draftRef.current
-      if (current.seriesName.trim() !== series || current.isbn !== isbn) return
-      if (authors.length === 0) {
+      if ((await seriesAuthors.inherit()) === 'none')
         setNotice('このシリーズには著者が登録された巻がありません。')
-        return
-      }
-      authorsBeforeSeries.current = current.authors
-      update('authors', authors)
-      setAuthorsFromSeries(true)
     } catch {
       setError('前の巻の著者を取得できませんでした。')
-    }
-  }
-
-  /** A series typed: authors inherited from another series no longer apply. */
-  function changeSeries(seriesName: string) {
-    update('seriesName', seriesName)
-    if (authorsFromSeries) {
-      setAuthorsFromSeries(false)
-      update('authors', authorsBeforeSeries.current)
     }
   }
 
@@ -211,8 +183,10 @@ export function useBookRegistration(focusScanner: () => void) {
       const found = (await response.json()) as LookupResult
       classification.current = found.classification
       setSeriesSource(found.seriesSuggestedBy)
-      setAuthorsFromSeries(!!found.authorsFromSeries)
-      authorsBeforeSeries.current = found.catalogAuthors ?? found.authors
+      seriesAuthors.fromLookup(
+        !!found.authorsFromSeries,
+        found.catalogAuthors ?? found.authors,
+      )
       // Computed from the lookup itself: state updaters run later.
       const missing = missingFields({
         authors: found.authors,
@@ -281,7 +255,7 @@ export function useBookRegistration(focusScanner: () => void) {
     showForm,
     showDetails,
     seriesSource,
-    authorsFromSeries,
+    authorsFromSeries: seriesAuthors.inherited,
     loading,
     saving,
     error,
@@ -291,7 +265,7 @@ export function useBookRegistration(focusScanner: () => void) {
     setShowDetails,
     update,
     applySeriesAuthors,
-    changeSeries,
+    changeSeries: seriesAuthors.changeSeries,
     chooseGenres,
     updatePriceCode,
     submitCode,

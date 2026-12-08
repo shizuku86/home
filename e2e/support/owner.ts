@@ -225,7 +225,7 @@ export class Owner {
         keyVersion: 1n,
         vaultVersion: this.vaultVersion,
       })
-      this.vault = current.vault as Vault
+      this.vault = current.vault
       this.vaultVersion = current.vaultVersion
       const next = change(structuredClone(this.vault))
       if (!next) return this.vault

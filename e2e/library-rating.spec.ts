@@ -8,7 +8,7 @@ import type { Owner } from './support/owner'
 // The page of one book, against the real API: books are put in the owner's
 // encrypted library first, and what the page saves is read back from it.
 
-const naruto = (volume: number, fields: object = {}) => ({
+const naruto = (volume: number, fields: Record<string, unknown> = {}) => ({
   // Volume 1 is the real NARUTO 1 (ISBN-10 4088728408).
   isbn: isbn(volume === 1 ? '978408872840' : `97840887285${volume}`),
   title: `NARUTO 巻ノ${volume}`,
@@ -30,7 +30,10 @@ async function openBook(
   page: Page,
   owner: Owner,
   library: Library,
-  { readingNote, ...fields }: { readingNote?: string | null } & object = {},
+  {
+    readingNote,
+    ...fields
+  }: { readingNote?: string | null } & Record<string, unknown> = {},
 ) {
   const book = await library.add(naruto(1, fields))
   if (readingNote) await library.edit(book.id, { readingNote })

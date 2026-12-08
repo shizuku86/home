@@ -59,6 +59,7 @@ export class Backend {
       {
         waitUntil: () => undefined,
         passThroughOnException: () => undefined,
+        props: {},
       },
     )
     jar.take(response)

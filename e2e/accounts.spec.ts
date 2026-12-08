@@ -23,6 +23,7 @@ type Persona = {
   bio: string
   iconUrl: null
   first: boolean
+  public: boolean
 }
 
 async function mockServer(page: Page) {

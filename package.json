@@ -19,7 +19,7 @@
     "lint": "eslint .",
     "security:boundaries": "node scripts/check-security-boundaries.mjs",
     "test": "vitest run --passWithNoTests",
-    "typecheck": "pnpm -r --if-present typecheck",
+    "typecheck": "pnpm -r --if-present typecheck && node scripts/typecheck-e2e.mjs",
     "audit:dependencies": "bash scripts/dependency-audit.sh"
   },
   "devDependencies": {

@@ -60,6 +60,11 @@ export interface BookListView {
 }
 
 /** How many filters (not values) are active, for the filter button. */
+/** True when the view has no search, filter, sort, or layout set. */
+export function isDefaultView(view: BookListView) {
+  return Object.values(view).every((value) => value === undefined)
+}
+
 export function activeFilterCount(view: BookListView) {
   return [
     view.status?.length,

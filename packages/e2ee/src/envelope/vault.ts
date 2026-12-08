@@ -3,8 +3,8 @@ import { deriveSubkey } from '../keys'
 import { vaultSchema } from '../schemas'
 import { CryptoFormatError, equalBytes } from '../sodium'
 import type { Sodium } from '../sodium'
-import { aeadDecrypt, aeadEncrypt } from './aead'
-import { decodeText, encodeText } from './text'
+import { aeadDecrypt, aeadEncrypt } from '../aead'
+import { decodeText, encodeText } from '../text'
 
 // The vault (A.4): this user's private JSON, sealed with the vault key.
 

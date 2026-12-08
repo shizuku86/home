@@ -1,5 +1,6 @@
 import type { UnlockedAccount } from '../account'
-import type { AudienceStatement, BundleSecrets } from '../envelope'
+import type { AudienceStatement } from '../audience-statement'
+import type { BundleSecrets } from '../envelope'
 import type { ItemRow } from '../items'
 import type { Sodium } from '../sodium'
 

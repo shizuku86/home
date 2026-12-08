@@ -1,6 +1,9 @@
 import { toBase64 } from '../account'
-import type { AudienceStatement } from '../envelope'
-import { encodeAudienceStatement, signAudienceStatement } from '../items'
+import {
+  encodeAudienceStatement,
+  signAudienceStatement,
+} from '../audience-statement'
+import type { AudienceStatement } from '../audience-statement'
 import { fingerprint } from '../keys'
 import { KeyKind } from '../schemas'
 import type { StoreContext } from './store-context'

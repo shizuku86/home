@@ -1,9 +1,10 @@
-// Shared cryptographic building blocks for end-to-end encryption
-// (docs/e2ee-design.md, stage 1). Nothing here is used by a page or the API
-// yet; later stages build on these formats.
+// End-to-end encryption (docs/e2ee-design.md): the formats, the account
+// keys, and the encrypted store, shared by the web app and the tests.
 export * from './account'
 export * from './invite'
 export * from './items'
+export * from './item-index'
+export * from './audience-statement'
 export * from './store'
 export * from './persona'
 export * from './canonical'
@@ -18,16 +19,13 @@ export {
   sealBundleWithRecovery,
   sealExport,
   sealVault,
-  verifyAudienceStatement,
 } from './envelope'
 export type {
   AudienceKeyGrant,
-  AudienceStatement,
   BundleRow,
   BundleSecrets,
   OpenBundleExpectation,
   OpenVaultExpectation,
-  SignedAudienceStatement,
   VaultHeader,
 } from './envelope'
 export * from './keys'

@@ -1,7 +1,7 @@
 import { PASSWORD_KDF, deriveSubkey } from '../keys'
 import { BundleKind, KdfAlgorithm } from '../schemas'
 import type { Sodium } from '../sodium'
-import { aeadEncrypt } from './aead'
+import { aeadEncrypt } from '../aead'
 import { ZERO_SALT, bundleAd, bundlePlain } from './bundle-format'
 import type { BundleRow, BundleSecrets } from './bundle-format'
 import { passwordWrapKey } from './password-wrap-key'

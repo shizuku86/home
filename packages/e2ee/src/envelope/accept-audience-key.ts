@@ -5,8 +5,8 @@ import { CryptoFormatError, equalBytes } from '../sodium'
 import type { Sodium } from '../sodium'
 import { grantRecord } from './audience-key-grant'
 import type { AudienceKeyGrant } from './audience-key-grant'
-import { verifyAudienceStatement } from './audience-statement'
-import type { SignedAudienceStatement } from './audience-statement'
+import { verifyAudienceStatement } from '../audience-statement'
+import type { SignedAudienceStatement } from '../audience-statement'
 
 /**
  * The member accepts an audience key only if the current statement, verified

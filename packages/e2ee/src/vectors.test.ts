@@ -25,7 +25,7 @@ import {
   signCanonical,
 } from './keys'
 import type { KdfPurpose } from './keys'
-import type { AudienceStatement } from './envelope'
+import type { AudienceStatement } from './audience-statement'
 import * as schemas from './schemas'
 import { loadSodium } from './sodium'
 import type { Sodium } from './sodium'

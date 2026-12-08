@@ -1,19 +1,19 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { verifyAudienceStatement } from './envelope'
-import type { AudienceStatement } from './envelope'
 import {
-  checkAgainstIndex,
   decodeAudienceStatement,
   encodeAudienceStatement,
+  signAudienceStatement,
+  verifyAudienceStatement,
+} from './audience-statement'
+import type { AudienceStatement } from './audience-statement'
+import { checkAgainstIndex, openIndex, sealIndex } from './item-index'
+import {
   itemRowHash,
   newAudienceKey,
   newId,
-  openIndex,
   openItem,
   rewrapItem,
-  sealIndex,
   sealItem,
-  signAudienceStatement,
 } from './items'
 import type { ItemRow } from './items'
 import { fingerprint } from './keys'

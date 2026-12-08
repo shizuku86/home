@@ -1,3 +1,4 @@
+import { aeadDecrypt, aeadEncrypt } from '../aead'
 import type { BundleSecrets } from '../envelope'
 import { deriveSubkey } from '../keys'
 import { CryptoFormatError } from '../sodium'
@@ -54,13 +55,11 @@ export function sealForPasskey(
   credentialId: string,
   prf: Uint8Array,
 ): WirePasskeyUnlock {
-  const nonce = sodium.randombytes_buf(24)
-  const ciphertext = sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(
+  const { nonce, ciphertext } = aeadEncrypt(
+    sodium,
+    passkeyKey(sodium, prf),
     encodeSecrets(secrets),
     passkeyAd(sodium, secrets.userId, credentialId, secrets.keyVersion),
-    null,
-    nonce,
-    passkeyKey(sodium, prf),
   )
   return {
     keyVersion: secrets.keyVersion.toString(),
@@ -84,8 +83,9 @@ export function unlockWithPasskey(
 ): UnlockedAccount {
   let bytes: Uint8Array
   try {
-    bytes = sodium.crypto_aead_xchacha20poly1305_ietf_decrypt(
-      null,
+    bytes = aeadDecrypt(
+      sodium,
+      passkeyKey(sodium, prf),
       fromBase64(sodium, row.ciphertext),
       passkeyAd(
         sodium,
@@ -94,9 +94,9 @@ export function unlockWithPasskey(
         BigInt(row.keyVersion),
       ),
       fromBase64(sodium, row.nonce, 24),
-      passkeyKey(sodium, prf),
     )
   } catch {
+    // Any of it (a bad row, a wrong passkey) is said the same way.
     throw new CryptoFormatError('decryption failed')
   }
   return unlockWithHeldSecrets(sodium, authUserId, wire, bytes, checkpoint)

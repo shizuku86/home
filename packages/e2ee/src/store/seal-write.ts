@@ -1,6 +1,7 @@
 import { uuidBytes } from '../canonical'
 import { itemRowHash, sealItem } from '../items'
-import type { IndexEntry, ItemRow } from '../items'
+import type { IndexEntry } from '../item-index'
+import type { ItemRow } from '../items'
 import { ItemState } from '../schemas'
 import { CryptoFormatError, equalBytes } from '../sodium'
 import type { EpochContent } from './read-epoch'

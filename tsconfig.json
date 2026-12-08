@@ -1,8 +1,12 @@
 {
   "compilerOptions": {
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
     "types": ["node"]
   },
   "include": ["e2e/**/*.ts", "playwright.config.ts", "vitest.config.ts"]

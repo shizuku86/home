@@ -205,7 +205,12 @@ pnpm check
 ```
 
 Prettier、ESLint、TypeScript、Vitest、全アプリのビルドを順番に実行します。
+TypeScript の検査には E2E のテスト（`e2e/`）も含みます（`scripts/typecheck-e2e.mjs`）。
 Pull Request と `main` への push でも GitHub Actions が同じ検査を行います。
+
+E2E は `pnpm check` にも CI にも含まれません（CI で走るのは `e2e/smoke.spec.ts` だけです）。
+手元で `apps/web` をビルドして `pnpm exec vite preview --port 3000 --strictPort` を動かし、
+`E2E_BASE_URL=http://localhost:3000 pnpm e2e` で実行します。
 
 ## Deployment
 

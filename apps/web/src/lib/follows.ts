@@ -1,5 +1,5 @@
 import type { Store, WirePublicKey } from '@shizuku86/e2ee'
-import { apiOrigin } from './auth-client'
+import { apiJson, SESSION_CHANGED } from './api/api-request'
 import type { BookView } from './books/book-view'
 import type { Person } from './shelf/person'
 import { readShelves } from './shelf/read-shelves'
@@ -19,42 +19,20 @@ export { readSleep } from './shelf/read-sleep'
 export { shelfBooks } from './shelf/shelf-books'
 export { shelfOf } from './shelf/shelf-of'
 
-export class FollowError extends Error {
-  constructor(
-    message: string,
-    readonly status?: number,
-  ) {
-    super(message)
-  }
-}
-
 /**
  * The account a request acts as: an added account's ID (sent as
  * `X-Persona`), or undefined for the main account.
  */
 export type Acting = string | undefined
 
-async function api<T>(
+function api<T>(
   path: string,
   init: { method?: string; user?: string; persona?: Acting } = {},
 ): Promise<T> {
-  const response = await fetch(`${apiOrigin}/api/v1/follows${path}`, {
-    method: init.method ?? 'GET',
-    credentials: 'include',
-    cache: 'no-store',
-    headers: {
-      ...(init.user ? { 'X-Expected-User': init.user } : {}),
-      ...(init.persona ? { 'X-Persona': init.persona } : {}),
-    },
+  return apiJson<T>(`/follows${path}`, init, {
+    messages: { 409: SESSION_CHANGED },
+    fallback: '処理できませんでした。通信を確かめて、もう一度お試しください。',
   })
-  if (!response.ok)
-    throw new FollowError(
-      response.status === 409
-        ? '別の画面でログインが変わりました。ページを開き直してください。'
-        : '処理できませんでした。通信を確かめて、もう一度お試しください。',
-      response.status,
-    )
-  return (await response.json()) as T
 }
 
 export async function listPeople(persona?: Acting) {

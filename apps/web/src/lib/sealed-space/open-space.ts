@@ -1,3 +1,5 @@
+import type { ApiInit } from '../api/api-fetch'
+
 /** The kinds of records, each kept in an audience of its own. */
 export type SpaceName = 'library' | 'items' | 'food' | 'sleep'
 
@@ -25,7 +27,7 @@ export interface OpenSpaceDeps {
   /** Makes a new audience for the space (the first time only). */
   make: () => Promise<string>
   /** Sends a request to the API (`path` below `/api/v1`). */
-  fetch: (path: string, init?: RequestInit) => Promise<Response>
+  fetch: (path: string, init?: ApiInit) => Promise<Response>
 }
 
 /** The openings under way in this tab: one per user and space. */
@@ -57,17 +59,15 @@ async function find({
   make,
   fetch: request,
 }: OpenSpaceDeps): Promise<string> {
-  const read = await request(`/spaces/${space}`, {
-    headers: { 'X-Expected-User': user },
-  })
+  const read = await request(`/spaces/${space}`, { user })
   if (!read.ok) throw new Error('Failed to read where the records are')
   let { audienceId } = (await read.json()) as { audienceId: string | null }
   if (!audienceId) {
     const made = await pending({ space, readVault, updateVault, make })
     const recorded = await request(`/spaces/${space}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Expected-User': user },
-      body: JSON.stringify({ audienceId: made }),
+      user,
+      json: { audienceId: made },
     })
     if (!recorded.ok) throw new Error('Failed to record where the records are')
     ;({ audienceId } = (await recorded.json()) as { audienceId: string })

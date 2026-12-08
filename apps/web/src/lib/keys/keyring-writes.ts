@@ -16,11 +16,7 @@ export async function writeAs(
   body: unknown,
 ) {
   generation.ensureCurrent(op)
-  await api(path, {
-    method,
-    headers: { 'X-Expected-User': op.user },
-    body: JSON.stringify(body),
-  })
+  await api(path, { method, user: op.user, json: body })
   generation.ensureCurrent(op)
 }
 

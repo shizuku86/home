@@ -1,4 +1,7 @@
-import { ReadingStatusPicker } from '#/components/book-classification-inputs'
+import { AcquisitionConditionSelect } from '#/components/book-fields/acquisition-condition-select'
+import { LocationField } from '#/components/book-fields/location-field'
+import { ReadingStatusField } from '#/components/book-fields/reading-status-field'
+import { SuggestedInput } from '#/components/book-fields/suggested-input'
 import { inputClassName } from '#/components/auth-card'
 import { Field } from '#/components/form-field'
 import { PriceInput } from '#/components/price-input'
@@ -32,20 +35,14 @@ export function IssueForm({
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="誌名" required wide>
-          <input
-            className={inputClassName}
+          <SuggestedInput
             required
-            list="magazine-names"
+            suggestions={names}
             value={draft.name}
             onChange={(event) =>
               update({ name: event.target.value, fromEarlier: false })
             }
           />
-          <datalist id="magazine-names">
-            {names.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
           {draft.fromEarlier && (
             <span className="mt-1.5 block text-xs text-muted-foreground">
               前に登録した同じ雑誌の号から、誌名・出版社・置き場所を引き継ぎました。
@@ -104,25 +101,15 @@ export function IssueForm({
             onChange={(event) => update({ publisher: event.target.value })}
           />
         </Field>
-        <Field as="div" label="読書状態" wide>
-          <ReadingStatusPicker
-            value={draft.readingStatus}
-            onChange={(readingStatus) => update({ readingStatus })}
-          />
-        </Field>
-        <Field label="しまっている場所（任意）">
-          <input
-            className={inputClassName}
-            list="magazine-locations"
-            value={draft.locationName}
-            onChange={(event) => update({ locationName: event.target.value })}
-          />
-          <datalist id="magazine-locations">
-            {locationNames.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        </Field>
+        <ReadingStatusField
+          value={draft.readingStatus}
+          onChange={(readingStatus) => update({ readingStatus })}
+        />
+        <LocationField
+          value={draft.locationName}
+          suggestions={locationNames}
+          onChange={(locationName) => update({ locationName })}
+        />
         <Field label="本体価格（任意）">
           <input
             className={inputClassName}
@@ -132,20 +119,12 @@ export function IssueForm({
           />
         </Field>
         <Field label="購入時の状態">
-          <select
-            className={inputClassName}
+          <AcquisitionConditionSelect
             value={draft.acquisitionCondition}
-            onChange={(event) =>
-              update({
-                acquisitionCondition: event.target
-                  .value as IssueDraft['acquisitionCondition'],
-              })
+            onChange={(acquisitionCondition) =>
+              update({ acquisitionCondition })
             }
-          >
-            <option value="unknown">未設定</option>
-            <option value="new">新品</option>
-            <option value="used">中古</option>
-          </select>
+          />
         </Field>
         <Field as="div" label="購入価格（任意）">
           <PriceInput

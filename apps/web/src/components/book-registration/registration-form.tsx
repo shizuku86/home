@@ -1,20 +1,21 @@
 import { BookOpen } from 'lucide-react'
 import { AuthorInput } from '#/components/author-input'
 import { inputClassName } from '#/components/auth-card'
-import {
-  GenrePicker,
-  ReadingStatusPicker,
-} from '#/components/book-classification-inputs'
 import type { BookSuggestions } from '#/components/book-detail/types'
+import { AcquisitionConditionSelect } from '#/components/book-fields/acquisition-condition-select'
+import { GenresField } from '#/components/book-fields/genres-field'
+import { LabelFields } from '#/components/book-fields/label-fields'
+import { LocationField } from '#/components/book-fields/location-field'
+import { ReadingStatusField } from '#/components/book-fields/reading-status-field'
+import { SeriesFields } from '#/components/book-fields/series-fields'
+import { TagsField } from '#/components/book-fields/tags-field'
 import { CoverImage } from '#/components/cover-image'
 import { Field } from '#/components/form-field'
 import { PriceInput } from '#/components/price-input'
-import { TagInput } from '#/components/tag-input'
 import { Button } from '#/components/ui/button'
 import { looksLikePriceCode } from '../../../../shared/price-code'
 import { RegistrationDetails } from './registration-details'
 import { priceFromCode } from './registration-draft'
-import type { RegistrationDraft } from './registration-draft'
 import type { useBookRegistration } from './use-book-registration'
 
 /** The form for a new book, filled from the catalog or by hand. */
@@ -85,46 +86,20 @@ export function RegistrationForm({
               )
             )}
           </Field>
-          <Field label="シリーズ（任意）">
-            <input
-              className={inputClassName}
-              list="book-series-options"
-              placeholder="既存から選択、または新規入力"
-              value={draft.seriesName}
-              onChange={(event) =>
-                registration.changeSeries(event.target.value)
-              }
-            />
-            <datalist id="book-series-options">
-              {suggestions.series.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-          </Field>
-          <Field label="巻数・巻名（任意）">
-            <input
-              className={inputClassName}
-              placeholder="1、上、下 など"
-              value={draft.volumeNumber}
-              onChange={(event) => update('volumeNumber', event.target.value)}
-            />
-          </Field>
-          <Field label="レーベル（任意）">
-            <input
-              className={inputClassName}
-              placeholder="角川文庫、ジャンプコミックス など"
-              value={draft.label}
-              onChange={(event) => update('label', event.target.value)}
-            />
-          </Field>
-          <Field label="レーベル番号（任意）">
-            <input
-              className={inputClassName}
-              placeholder="す-12-01、KCA437-1 など"
-              value={draft.labelNumber}
-              onChange={(event) => update('labelNumber', event.target.value)}
-            />
-          </Field>
+          <SeriesFields
+            seriesName={draft.seriesName}
+            volumeNumber={draft.volumeNumber}
+            suggestions={suggestions.series}
+            onSeriesChange={registration.changeSeries}
+            onVolumeChange={(volume) => update('volumeNumber', volume)}
+          />
+          <LabelFields
+            label={draft.label}
+            labelNumber={draft.labelNumber}
+            onChange={(change) =>
+              registration.setDraft((current) => ({ ...current, ...change }))
+            }
+          />
           {registration.seriesSource &&
             (draft.seriesName || draft.volumeNumber) && (
               <p
@@ -135,32 +110,19 @@ export function RegistrationForm({
                 違っていたら直してください。
               </p>
             )}
-          <Field as="div" label="読書状態" wide>
-            <ReadingStatusPicker
-              value={draft.readingStatus}
-              onChange={(status) => update('readingStatus', status)}
-            />
-          </Field>
-          <Field as="div" label="ジャンル（複数可）" wide>
-            <GenrePicker
-              value={draft.genres}
-              onChange={registration.chooseGenres}
-            />
-          </Field>
-          <Field label="しまっている場所（任意）">
-            <input
-              className={inputClassName}
-              list="book-location-options"
-              placeholder="リビングの本棚 など"
-              value={draft.locationName}
-              onChange={(event) => update('locationName', event.target.value)}
-            />
-            <datalist id="book-location-options">
-              {suggestions.locations.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-          </Field>
+          <ReadingStatusField
+            value={draft.readingStatus}
+            onChange={(status) => update('readingStatus', status)}
+          />
+          <GenresField
+            value={draft.genres}
+            onChange={registration.chooseGenres}
+          />
+          <LocationField
+            value={draft.locationName}
+            suggestions={suggestions.locations}
+            onChange={(name) => update('locationName', name)}
+          />
           <Field label="価格コード（任意）" wide>
             <input
               id="price-code"
@@ -188,21 +150,12 @@ export function RegistrationForm({
             )}
           </Field>
           <Field label="購入時の状態">
-            <select
-              className={inputClassName}
+            <AcquisitionConditionSelect
               value={draft.acquisitionCondition}
-              onChange={(event) =>
-                update(
-                  'acquisitionCondition',
-                  event.target
-                    .value as RegistrationDraft['acquisitionCondition'],
-                )
+              onChange={(condition) =>
+                update('acquisitionCondition', condition)
               }
-            >
-              <option value="unknown">未設定</option>
-              <option value="new">新品</option>
-              <option value="used">中古</option>
-            </select>
+            />
           </Field>
           <Field as="div" label="購入価格（任意）">
             <PriceInput
@@ -222,14 +175,11 @@ export function RegistrationForm({
               </span>
             )}
           </Field>
-          <Field label="タグ（任意・複数可）" wide>
-            <TagInput
-              id="book-tags"
-              suggestions={suggestions.tags}
-              tags={draft.tags}
-              onChange={(tags) => update('tags', tags)}
-            />
-          </Field>
+          <TagsField
+            value={draft.tags}
+            suggestions={suggestions.tags}
+            onChange={(tags) => update('tags', tags)}
+          />
         </div>
       </div>
       <RegistrationDetails

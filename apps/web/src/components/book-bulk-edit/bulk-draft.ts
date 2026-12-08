@@ -8,8 +8,10 @@ import type {
 } from '../../../../shared/book-classification'
 import { emptyPrice, formatPrice, priceValue } from '#/components/price-input'
 import type { PriceDraft } from '#/components/price-input'
-import { languages, textFields } from './bulk-fields'
-import type { Field, Language, TextField } from './bulk-fields'
+import { languageLabels } from '#/lib/books/book-language'
+import type { Language } from '#/lib/books/book-language'
+import { textFields } from './bulk-fields'
+import type { Field, TextField } from './bulk-fields'
 
 /** What the chosen settings become, as typed so far. */
 export interface Draft {
@@ -73,7 +75,7 @@ export function summary(field: Field, draft: Draft) {
         draft.genres.map((genre) => bookGenreLabels[genre]).join('・') || 'なし'
       )
     case 'language':
-      return languages[draft.language]
+      return languageLabels[draft.language]
     case 'addTags':
       return `${tagList(text)
         .map((tag) => `「${tag}」`)

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { inputClassName } from '#/components/auth-card'
+import { SuggestedInput } from '#/components/book-fields/suggested-input'
 import { Button } from '#/components/ui/button'
 import { temporaryPlaces } from '#/lib/book-list/options'
 import { patchBook } from './book-request'
@@ -72,28 +72,22 @@ export function TemporaryPlaceSection({
             void save(place)
         }}
       >
-        <input
+        <SuggestedInput
+          suggestions={temporaryPlaces.filter(
+            (name) => name !== book.temporaryLocation,
+          )}
           aria-label={
             book.temporaryLocation
               ? '別の一時的な場所'
               : '一時的に置いている場所'
           }
-          className={inputClassName}
           disabled={saving}
-          list="temporary-place-options"
           placeholder={
             book.temporaryLocation ? '移した先' : '鞄の中・車の中など'
           }
           value={place}
           onChange={(event) => setPlace(event.target.value)}
         />
-        <datalist id="temporary-place-options">
-          {temporaryPlaces
-            .filter((name) => name !== book.temporaryLocation)
-            .map((name) => (
-              <option key={name} value={name} />
-            ))}
-        </datalist>
         <Button
           disabled={
             saving || !place.trim() || place.trim() === book.temporaryLocation

@@ -37,11 +37,3 @@ export const textFields = new Set<Field>([
   'addTags',
   'removeTags',
 ])
-
-export const languages = {
-  ja: '日本語',
-  ko: '韓国語',
-  en: '英語',
-  other: 'その他',
-}
-export type Language = keyof typeof languages

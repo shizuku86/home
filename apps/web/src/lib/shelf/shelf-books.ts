@@ -1,10 +1,11 @@
+import { bookLanguages } from '../books/book-language'
 import { bookGenres } from '../../../../shared/book-classification'
 import type { ListedBook } from '../library-cache'
 import { shelfMagazineOf } from './shelf-book'
 import type { ShelfBook } from './shelf-book'
 
 const genreSet = new Set<string>(bookGenres)
-const languages = new Set(['ja', 'ko', 'en', 'other'])
+const languages = new Set<string>(bookLanguages)
 
 /** A shelf's issue as a book of the list: no barcode is ever shared. */
 function withMagazine(value: unknown): Pick<ListedBook, 'magazine'> {

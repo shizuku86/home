@@ -321,11 +321,11 @@ describe('parseBookListView', () => {
     ).toMatchObject({ condition: ['new'], price: ['unpriced'] })
   })
 
-  it('keeps explicit layouts and non-default sorts', () => {
+  it('keeps explicit layouts and sorts', () => {
     expect(
       parseBookListView({ layout: 'card', sort: 'readingFirst' }, options),
     ).toMatchObject({ layout: 'card', sort: 'readingFirst' })
-    expect(parseBookListView({ sort: 'series' }, options).sort).toBeUndefined()
+    expect(parseBookListView({ sort: 'nope' }, options).sort).toBeUndefined()
   })
 })
 

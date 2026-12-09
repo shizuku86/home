@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BookList } from '#/components/book-list/book-list'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import type { BookListView } from '#/lib/book-list/book-list-view'
+import { useListDefaults } from '#/lib/book-list/use-list-defaults'
 import type { ListedBook } from '#/lib/library-cache'
 
 /**
@@ -18,6 +19,8 @@ export function SharedShelfList({
   view: BookListView
   onViewChange: (view: BookListView) => void
 }) {
+  // A shelf is shown as the user's own books are.
+  const { defaults } = useListDefaults('books')
   const magazines = books.filter((book) => book.magazine)
   const others = books.filter((book) => !book.magazine)
   const [kind, setKind] = useState<'books' | 'magazines'>('books')
@@ -43,7 +46,13 @@ export function SharedShelfList({
           onChange={setKind}
         />
       )}
-      <BookList books={shown} shared view={view} onViewChange={onViewChange} />
+      <BookList
+        books={shown}
+        defaults={defaults}
+        shared
+        view={view}
+        onViewChange={onViewChange}
+      />
     </>
   )
 }

@@ -7,7 +7,7 @@ import type { LibraryVault } from './library-vault'
  * records); nothing to write when it already is so (private when unset).
  */
 export function visibilityChange(
-  key: keyof LibraryVault,
+  key: 'libraryDefaults' | 'sleepSharing',
   visibility: Visibility,
 ) {
   return (current: VaultContents) => {

@@ -10,9 +10,10 @@ import {
   bookLayouts,
   bookSorts,
   coverStates,
-  defaultSort,
   priceStates,
 } from './options'
+import { bookGroupings } from './list-defaults'
+import type { BookGrouping } from './list-defaults'
 import type {
   AcquisitionCondition,
   BookLayout,
@@ -53,21 +54,20 @@ export interface BookListView {
   /** Also keep books without a score. */
   unrated?: boolean
   /**
-   * Show every book on its own. Unset shows each series once, by its
-   * lowest volume.
+   * Each series once (by its lowest volume), or every book on its own.
+   * Unset, like `sort` and `layout`, follows the user's defaults.
    */
-  ungrouped?: boolean
+  group?: BookGrouping
   sort?: BookSort
-  /** Unset follows the screen: a table on phones, cards elsewhere. */
   layout?: BookLayout
 }
 
-/** How many filters (not values) are active, for the filter button. */
-/** True when the view has no search, filter, sort, or layout set. */
+/** True when the view has no search, filter, sort, grouping or layout set. */
 export function isDefaultView(view: BookListView) {
   return Object.values(view).every((value) => value === undefined)
 }
 
+/** How many filters (not values) are active, for the filter button. */
 export function activeFilterCount(view: BookListView) {
   return [
     view.status?.length,
@@ -83,6 +83,18 @@ export function activeFilterCount(view: BookListView) {
     view.amazon?.length,
     view.ratingMin != null || view.ratingMax != null || view.unrated,
   ].filter(Boolean).length
+}
+
+/**
+ * The grouping a link asks for. Older links said `grouped=true` (each
+ * series once) or `ungrouped=true` (every book on its own).
+ */
+function groupOf(search: Record<string, unknown>): BookGrouping | undefined {
+  if (bookGroupings.includes(search.group as BookGrouping))
+    return search.group as BookGrouping
+  if (search.ungrouped === true || search.ungrouped === 'true') return 'book'
+  if (search.grouped === true || search.grouped === 'true') return 'series'
+  return undefined
 }
 
 /** Validates the list's URL search params, dropping unknown values. */
@@ -141,8 +153,8 @@ export function parseBookListView(
     ratingMin: rating(search.ratingMin),
     ratingMax: rating(search.ratingMax),
     unrated: flag(search.unrated),
-    ungrouped: flag(search.ungrouped),
-    sort: sort === defaultSort ? undefined : sort,
+    group: groupOf(search),
+    sort,
     layout: bookLayouts.includes(search.layout as BookLayout)
       ? (search.layout as BookLayout)
       : undefined,

@@ -18,6 +18,7 @@ import { ScanSection } from '#/components/magazines/scan-section'
 import { useIssueRegistration } from '#/components/magazines/use-issue-registration'
 import { Button } from '#/components/ui/button'
 import { parseBookListView } from '#/lib/book-list/book-list-view'
+import { useListDefaults } from '#/lib/book-list/use-list-defaults'
 import type { BookListView } from '#/lib/book-list/book-list-view'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 
@@ -47,6 +48,7 @@ function Magazines() {
   const cache = useLibraryCache()
   const view = Route.useSearch()
   const navigate = Route.useNavigate()
+  const listDefaults = useListDefaults('magazines')
   const list = useSyncExternalStore(
     cache.subscribe,
     cache.getSnapshot,
@@ -145,7 +147,9 @@ function Magazines() {
         ) : (
           <BookList
             books={magazines}
+            defaults={listDefaults.defaults}
             view={view}
+            onSaveDefaults={listDefaults.save}
             onViewChange={(next) =>
               void navigate({ search: next, replace: true, resetScroll: false })
             }

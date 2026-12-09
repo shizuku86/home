@@ -24,6 +24,7 @@ import { Loading } from '#/components/loading'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { parseBookListView } from '#/lib/book-list/book-list-view'
+import { useListDefaults } from '#/lib/book-list/use-list-defaults'
 import { bookSuggestions } from '#/lib/book-list/book-suggestions'
 import type { BookListView } from '#/lib/book-list/book-list-view'
 import { useLibraryCache } from '#/lib/library-cache-provider'
@@ -52,6 +53,7 @@ function Library() {
   const cache = useLibraryCache()
   const view = Route.useSearch()
   const navigate = Route.useNavigate()
+  const listDefaults = useListDefaults('books')
   useRememberedListView(
     view,
     (restored) =>
@@ -168,7 +170,9 @@ function Library() {
         ) : (
           <BookList
             books={books}
+            defaults={listDefaults.defaults}
             view={view}
+            onSaveDefaults={listDefaults.save}
             onViewChange={(next) =>
               void navigate({ search: next, replace: true, resetScroll: false })
             }

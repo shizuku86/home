@@ -1,0 +1,26 @@
+import { useCallback, useMemo } from 'react'
+
+import { useKeyring } from '../keys/keyring-context'
+import type { LibraryVault } from '../sealed-library/library-vault'
+import { listDefaultsChange } from '../sealed-library/list-defaults-change'
+import { fallbackListDefaults, listDefaultsOf } from './list-defaults'
+import type { ListDefaults, ListKind } from './list-defaults'
+
+/** The user's defaults for the `kind` list, and the way to change them. */
+export function useListDefaults(kind: ListKind) {
+  const keyring = useKeyring()
+  const vault = keyring.vault as LibraryVault | undefined
+  const kept = vault?.listDefaults?.[kind]
+  const defaults = useMemo(
+    () => listDefaultsOf(kept) ?? fallbackListDefaults,
+    [kept],
+  )
+  const { updateVault } = keyring
+  const save = useCallback(
+    async (next: ListDefaults) => {
+      await updateVault(listDefaultsChange(kind, next))
+    },
+    [kind, updateVault],
+  )
+  return { defaults, save }
+}

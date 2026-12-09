@@ -10,7 +10,8 @@ import { readingCandidates } from '#/lib/book-list/reading-draw'
 import { groupBySeries } from '#/lib/book-list/series-groups'
 import { newPurchaseTotal } from '#/lib/book-list/totals'
 import type { BookListView } from '#/lib/book-list/book-list-view'
-import type { BookLayout } from '#/lib/book-list/options'
+import { fallbackListDefaults } from '#/lib/book-list/list-defaults'
+import type { ListDefaults } from '#/lib/book-list/list-defaults'
 import type { ListEntry } from '#/lib/book-list/series-groups'
 import type { ListedBook } from '#/lib/library-cache'
 import { BookEntries } from '#/components/book-list/book-entries'
@@ -19,7 +20,7 @@ import { FilterFields } from '#/components/book-list/filter-fields'
 import { ListSummary } from '#/components/book-list/list-summary'
 import { SearchBar } from '#/components/book-list/search-bar'
 import { SelectionTools } from '#/components/book-list/selection-tools'
-import { SharedShelf } from '#/components/book-list/shared-shelf'
+import { ownerSorts, SharedShelf } from '#/components/book-list/shared-shelf'
 import { useBookSelection } from '#/components/book-list/use-book-selection'
 import { useProgressiveReveal } from '#/components/book-list/use-progressive-reveal'
 import { useSearchQuery } from '#/components/book-list/use-search-query'
@@ -30,11 +31,17 @@ export function BookList({
   books,
   view: given,
   onViewChange,
+  defaults,
+  onSaveDefaults,
   shared = false,
 }: {
   books: ListedBook[]
   view: BookListView
   onViewChange: (view: BookListView) => void
+  /** How the list is shown where its address does not say. */
+  defaults: ListDefaults
+  /** Keeps the list as shown now as the user's defaults. */
+  onSaveDefaults?: (defaults: ListDefaults) => Promise<void>
   /** Someone else's shelf: see `SharedShelf`. */
   shared?: boolean
 }) {
@@ -42,27 +49,40 @@ export function BookList({
     () => (shared ? sharedView(given) : given),
     [shared, given],
   )
+  // What the address says, the user's defaults for the rest. A shelf has
+  // no sort by the owner's copies, so such a default sorts as usual there.
+  const current = useMemo<ListDefaults>(
+    () => ({
+      sort:
+        view.sort ??
+        (shared && ownerSorts.has(defaults.sort)
+          ? fallbackListDefaults.sort
+          : defaults.sort),
+      group: view.group ?? defaults.group,
+      layout: view.layout ?? defaults.layout,
+    }),
+    [view.sort, view.group, view.layout, defaults, shared],
+  )
   const search = useSearchQuery(view, onViewChange)
   const query = search.query
   const effectiveView = useMemo(
-    () => ({ ...view, q: query || undefined }),
-    [view, query],
+    () => ({ ...view, q: query || undefined, sort: current.sort }),
+    [view, query, current.sort],
   )
   const shown = useMemo(
     () => filterAndSortBooks(books, effectiveView),
     [books, effectiveView],
   )
 
-  // Covers first, on phones too; the table and cards are a tap away.
-  const layout: BookLayout = view.layout ?? 'cover'
+  const layout = current.layout
 
   // The table is text only, so it shows every row; cards load in steps.
   const entries = useMemo<ListEntry[]>(
     () =>
-      !view.ungrouped
+      current.group === 'series'
         ? groupBySeries(shown, view.series ?? [])
         : shown.map((book) => ({ kind: 'book', book })),
-    [shown, view.ungrouped, view.series],
+    [shown, current.group, view.series],
   )
   // Opens a collapsed series: the series filter shows just its volumes,
   // and clearing filters collapses it again.
@@ -100,7 +120,7 @@ export function BookList({
     onViewChange({
       sort: view.sort,
       layout: view.layout,
-      ungrouped: view.ungrouped,
+      group: view.group,
     })
   }
   const total = newPurchaseTotal(books)
@@ -110,7 +130,7 @@ export function BookList({
     onViewChange({
       sort: view.sort,
       layout: view.layout,
-      ungrouped: view.ungrouped,
+      group: view.group,
       condition: ['new'],
       price: ['unpriced'],
     })
@@ -124,13 +144,31 @@ export function BookList({
         onFilters={() => setDialog('filters')}
       />
 
-      <ViewSettings layout={layout} set={set} shared={shared} view={view} />
+      <ViewSettings
+        current={current}
+        defaults={defaults}
+        shared={shared}
+        onChange={set}
+        onSaveDefaults={
+          onSaveDefaults &&
+          (async (next) => {
+            await onSaveDefaults(next)
+            // Now the defaults: the address need not say them any more.
+            onViewChange({
+              ...view,
+              sort: undefined,
+              group: undefined,
+              layout: undefined,
+            })
+          })
+        }
+      />
 
       <ListSummary
         bookCount={books.length}
         conditions={conditions}
         entryCount={entries.length}
-        grouped={!view.ungrouped}
+        grouped={current.group === 'series'}
         shared={shared}
         shownCount={shown.length}
         shownTotal={shownTotal}
@@ -158,7 +196,7 @@ export function BookList({
           layout={layout}
           reveal={reveal}
           selection={selection}
-          sort={view.sort}
+          sort={current.sort}
           onExpand={expandSeries}
         />
       )}
@@ -188,7 +226,7 @@ export function BookList({
                   q: view.q,
                   sort: view.sort,
                   layout: view.layout,
-                  ungrouped: view.ungrouped,
+                  group: view.group,
                 })
               }
             >

@@ -1,23 +1,25 @@
-import { Images, LayoutGrid, Table2 } from 'lucide-react'
+import type { ListDefaults } from '#/lib/book-list/list-defaults'
+import { SaveListDefaults } from './save-list-defaults'
+import { ViewControls } from './view-controls'
 
-import { inputClassName } from '#/components/auth-card'
-import { SegmentedControl } from '#/components/ui/segmented-control'
-import type { BookListView } from '#/lib/book-list/book-list-view'
-import { bookSorts, defaultSort } from '#/lib/book-list/options'
-import type { BookLayout, BookSort } from '#/lib/book-list/options'
-import { ownerSorts } from './shared-shelf'
-
-/** 並び順, まとめ方 and 表示: how the list is shown. */
+/**
+ * 並び順, まとめ方 and 表示: how the list is shown now (`current`, from the
+ * address or the user's `defaults`), and on the user's own list the way
+ * to keep it as their defaults.
+ */
 export function ViewSettings({
-  view,
-  layout,
+  current,
+  defaults,
   shared,
-  set,
+  onChange,
+  onSaveDefaults,
 }: {
-  view: BookListView
-  layout: BookLayout
+  current: ListDefaults
+  defaults: ListDefaults
   shared: boolean
-  set: (patch: Partial<BookListView>) => void
+  onChange: (patch: Partial<ListDefaults>) => void
+  /** Absent on someone else's shelf. */
+  onSaveDefaults?: (defaults: ListDefaults) => Promise<void>
 }) {
   return (
     <div
@@ -26,56 +28,14 @@ export function ViewSettings({
       className="mt-3 grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:flex sm:flex-wrap sm:gap-x-5"
       role="group"
     >
-      <div className="contents sm:flex sm:items-center sm:gap-2">
-        <span
-          aria-hidden="true"
-          className="shrink-0 text-xs font-medium text-muted-foreground"
-        >
-          並び順
-        </span>
-        <select
-          aria-label="並び順"
-          className={`${inputClassName} h-9 w-auto max-w-full min-w-0 justify-self-start`}
-          value={view.sort ?? defaultSort}
-          onChange={(event) =>
-            set({
-              sort:
-                event.target.value === defaultSort
-                  ? undefined
-                  : (event.target.value as BookSort),
-            })
-          }
-        >
-          {Object.entries(bookSorts)
-            .filter(([sort]) => !shared || !ownerSorts.has(sort as BookSort))
-            .map(([sort, label]) => (
-              <option key={sort} value={sort}>
-                {label}
-              </option>
-            ))}
-        </select>
-      </div>
-      <SegmentedControl
-        className="contents sm:flex"
-        label="まとめ方"
-        options={[
-          { value: 'series', label: 'シリーズごと' },
-          { value: 'book', label: '1冊ずつ' },
-        ]}
-        value={view.ungrouped ? 'book' : 'series'}
-        onChange={(value) => set({ ungrouped: value === 'book' || undefined })}
-      />
-      <SegmentedControl
-        className="contents sm:flex"
-        label="表示"
-        options={[
-          { value: 'cover', label: '書影', icon: <Images /> },
-          { value: 'card', label: 'カード', icon: <LayoutGrid /> },
-          { value: 'table', label: '表', icon: <Table2 /> },
-        ]}
-        value={layout}
-        onChange={(value) => set({ layout: value })}
-      />
+      <ViewControls shared={shared} value={current} onChange={onChange} />
+      {onSaveDefaults && (
+        <SaveListDefaults
+          current={current}
+          defaults={defaults}
+          onSave={onSaveDefaults}
+        />
+      )}
     </div>
   )
 }

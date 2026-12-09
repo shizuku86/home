@@ -1,4 +1,4 @@
-import { sniffPhotoType } from '../photo-type'
+import { sniffPhotoType } from '../../../shared/photo-type'
 import { iconUrl } from './icon-url'
 import type { ProfilesApp } from './profiles-app'
 import { switchIcon } from './switch-icon'

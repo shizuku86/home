@@ -2,7 +2,8 @@ import { fieldsOf } from './food-fields'
 import type { Fields } from './food-fields'
 import { FoodTampered } from './food-tampered'
 import type { StoredFood, StoredPhoto } from './food-types'
-import { photoTypes, photosPerRecord } from './photo-rules'
+import { isPhotoType } from '../../../../shared/photo-type'
+import { photosPerRecord } from './photo-rules'
 
 /** One stored record, refused when it is not one this page wrote. */
 export function parseStoredFood(json: string, cooking: boolean): StoredFood {
@@ -18,8 +19,7 @@ export function parseStoredFood(json: string, cooking: boolean): StoredFood {
       (p: Partial<StoredPhoto>) =>
         typeof p.id === 'string' &&
         typeof p.key === 'string' &&
-        typeof p.type === 'string' &&
-        photoTypes.has(p.type) &&
+        isPhotoType(p.type) &&
         // Photos moved from plaintext name the one they came from.
         ['undefined', 'string'].includes(typeof (p as { from?: unknown }).from),
     ) ||

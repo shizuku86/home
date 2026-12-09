@@ -1,11 +1,27 @@
+// Images made small in the browser before they are sent: as WebP, or JPEG
+// where the browser cannot write WebP.
+
 /** An icon's side, in pixels. */
-export const iconSide = 256
+const iconSide = 256
+
+/** The longest side of a photo as uploaded, in pixels. */
+const photoMaxSide = 1600
+
+/** The part of an image to draw, and the size it is drawn at. */
+interface Placement {
+  source: { x: number; y: number; width: number; height: number }
+  width: number
+  height: number
+}
 
 /**
- * A square icon from any photo: its middle, cut square and made 256 pixels
- * on a side, as WebP (or JPEG where the browser cannot write WebP).
+ * Draws the part of `file` that `place` picks at the size it gives, with
+ * the turn the camera recorded applied, and writes it out.
  */
-export async function squareIcon(file: Blob): Promise<Blob> {
+async function redraw(
+  file: Blob,
+  place: (width: number, height: number) => Placement,
+): Promise<Blob> {
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
@@ -14,22 +30,25 @@ export async function squareIcon(file: Blob): Promise<Blob> {
       'この画像は読み込めませんでした。JPEG・PNG・WebPの画像を選んでください。',
     )
   }
-  const side = Math.min(bitmap.width, bitmap.height)
+  const { source, width, height } = place(bitmap.width, bitmap.height)
   const canvas = document.createElement('canvas')
-  canvas.width = iconSide
-  canvas.height = iconSide
+  canvas.width = width
+  canvas.height = height
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('画像を縮小できませんでした。')
+  if (!context) {
+    bitmap.close()
+    throw new Error('画像を縮小できませんでした。')
+  }
   context.drawImage(
     bitmap,
-    (bitmap.width - side) / 2,
-    (bitmap.height - side) / 2,
-    side,
-    side,
+    source.x,
+    source.y,
+    source.width,
+    source.height,
     0,
     0,
-    iconSide,
-    iconSide,
+    width,
+    height,
   )
   bitmap.close()
   const encode = (type: string) =>
@@ -41,45 +60,34 @@ export async function squareIcon(file: Blob): Promise<Blob> {
   return jpeg
 }
 
-/** The longest side of a photo as uploaded, in pixels. */
-export const photoMaxSide = 1600
-
-/** Photos one record can have (as the API allows). */
-export const photosPerRecord = 6
+/** A square icon from any photo: its middle, cut square, 256 pixels a side. */
+export function squareIcon(file: Blob): Promise<Blob> {
+  return redraw(file, (width, height) => {
+    const side = Math.min(width, height)
+    return {
+      source: {
+        x: (width - side) / 2,
+        y: (height - side) / 2,
+        width: side,
+        height: side,
+      },
+      width: iconSide,
+      height: iconSide,
+    }
+  })
+}
 
 /**
  * A photo made small enough to send: at most 1600 pixels on its longest
- * side, as WebP (or JPEG where the browser cannot write WebP). Phone photos
- * of several megabytes become a few hundred kilobytes, and the turn the
- * camera recorded is applied.
+ * side. Phone photos of several megabytes become a few hundred kilobytes.
  */
-export async function shrinkPhoto(file: Blob): Promise<Blob> {
-  let bitmap: ImageBitmap
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  } catch {
-    throw new Error(
-      'この画像は読み込めませんでした。JPEG・PNG・WebPの画像を選んでください。',
-    )
-  }
-  const scale = Math.min(
-    1,
-    photoMaxSide / Math.max(bitmap.width, bitmap.height),
-  )
-  const width = Math.max(1, Math.round(bitmap.width * scale))
-  const height = Math.max(1, Math.round(bitmap.height * scale))
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('画像を縮小できませんでした。')
-  context.drawImage(bitmap, 0, 0, width, height)
-  bitmap.close()
-  const encode = (type: string) =>
-    new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85))
-  const webp = await encode('image/webp')
-  if (webp?.type === 'image/webp') return webp
-  const jpeg = await encode('image/jpeg')
-  if (!jpeg) throw new Error('画像を縮小できませんでした。')
-  return jpeg
+export function shrinkPhoto(file: Blob): Promise<Blob> {
+  return redraw(file, (width, height) => {
+    const scale = Math.min(1, photoMaxSide / Math.max(width, height))
+    return {
+      source: { x: 0, y: 0, width, height },
+      width: Math.max(1, Math.round(width * scale)),
+      height: Math.max(1, Math.round(height * scale)),
+    }
+  })
 }

@@ -1,5 +1,12 @@
+// The image types a photo or icon may be, told from the bytes themselves.
+
 const photoTypes = ['image/jpeg', 'image/png', 'image/webp'] as const
 export type PhotoType = (typeof photoTypes)[number]
+
+/** Whether `value` names one of the image types a photo may be. */
+export function isPhotoType(value: unknown): value is PhotoType {
+  return photoTypes.includes(value as PhotoType)
+}
 
 /**
  * What the bytes really are, from their first bytes: a declared type alone

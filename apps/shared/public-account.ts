@@ -1,3 +1,5 @@
+import type { ShelfView } from './list-view'
+
 // A public account's page as the API answers it (`GET /api/v1/public/{handle}`,
 // docs/accounts-design.md A3) and portfolio.shizuku86.com shows it.
 
@@ -8,6 +10,11 @@ export interface PublicAccount {
   /** Changes with each new icon; null without one. */
   iconVersion: number | null
   books: PublicBook[]
+  /**
+   * How the owner has the shelf open for others (its sort and grouping).
+   * Answers from before it came lack it.
+   */
+  view?: ShelfView
 }
 
 export interface PublicBook {

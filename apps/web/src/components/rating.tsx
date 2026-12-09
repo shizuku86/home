@@ -9,7 +9,7 @@ import {
 
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import type { RatingSummary } from '#/lib/book-list/ratings'
+import type { RatingSummary } from '../../../shared/ratings'
 import { cn } from '#/lib/utils'
 
 export const ratingValues = [1, 2, 3, 4, 5] as const

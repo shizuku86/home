@@ -177,6 +177,7 @@ describe('public accounts', () => {
       bio: '',
       iconVersion: null,
       books: [book],
+      view: {},
     })
     // Never the persona's ID, nor whose it is.
     expect(JSON.stringify(body)).not.toContain(work)
@@ -223,9 +224,10 @@ describe('public accounts', () => {
     ).toBe(200)
     const body = await (
       await call('/public/owner_1')
-    ).json<{ bio: string; books: unknown[] }>()
+    ).json<{ bio: string; books: unknown[]; view: unknown }>()
     expect(body.bio).toBe('こんにちは')
     expect(body.books).toEqual([book])
+    expect(body.view).toEqual({})
     for (const bad of [
       { ...book, title: '' },
       { ...book, coverImageUrl: 'javascript:alert(1)' },
@@ -239,6 +241,19 @@ describe('public accounts', () => {
     ])
       expect((await putShelf([bad])).status).toBe(400)
     expect(shelfOf({ shelf: 2, books: [] })).toBeUndefined()
+    // How the shelf opens: kept when valid, left out when not.
+    const table = { sort: 'title', group: 'series', layout: 'table' }
+    expect(
+      shelfOf({
+        shelf: 1,
+        books: [],
+        view: { books: table, magazines: { ...table, sort: 'updated' } },
+      }),
+    ).toEqual({ shelf: 1, books: [], view: { books: table } })
+    expect(shelfOf({ shelf: 1, books: [], view: 'x' })).toEqual({
+      shelf: 1,
+      books: [],
+    })
     // Older shelves lack the later fields.
     expect(
       shelfOf({

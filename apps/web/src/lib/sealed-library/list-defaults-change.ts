@@ -1,6 +1,6 @@
 import type { VaultContents } from '../keys/keyring-types'
-import type { ListDefaults, ListKind } from '../book-list/list-defaults'
-import { listDefaultsOf, sameListDefaults } from '../book-list/list-defaults'
+import type { ListDefaults, ListKind } from '../../../../shared/list-view'
+import { listDefaultsOf, sameListDefaults } from '../../../../shared/list-view'
 import type { LibraryVault } from './library-vault'
 
 /**

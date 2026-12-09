@@ -1,7 +1,8 @@
 import type { BookView } from '../books/book-view'
 import { shelfMagazineOf } from './shelf-book'
 import type { Shelf } from './shelf-book'
-import { defaultShelfSettings, shelfViewOf } from './shelf-settings'
+import { defaultShelfSettings } from './shelf-settings'
+import { shelfViewOf } from '../../../../shared/list-view'
 import type { ShelfSettings } from './shelf-settings'
 
 /**

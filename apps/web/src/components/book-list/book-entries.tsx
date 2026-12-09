@@ -1,6 +1,8 @@
+import type { ListedBook } from '#/lib/library-cache'
 import { Button } from '#/components/ui/button'
-import type { BookLayout, BookSort } from '#/lib/book-list/options'
-import type { ListEntry } from '#/lib/book-list/series-groups'
+import type { BookLayout } from '../../../../shared/list-view'
+import type { BookSort } from '../../../../shared/book-order'
+import type { ListEntry } from '../../../../shared/series-groups'
 import { BookCard } from './book-card'
 import { BookTable } from './book-table'
 import { CoverGrid } from './cover-grid'
@@ -17,7 +19,7 @@ export function BookEntries({
   reveal,
   onExpand: expandSeries,
 }: {
-  entries: ListEntry[]
+  entries: ListEntry<ListedBook>[]
   layout: BookLayout
   sort: BookSort | undefined
   selection: Selection

@@ -1,4 +1,4 @@
-import type { ListDefaults } from '#/lib/book-list/list-defaults'
+import type { ListDefaults } from '../../../../shared/list-view'
 import { SaveListDefaults } from './save-list-defaults'
 import { ViewControls } from './view-controls'
 

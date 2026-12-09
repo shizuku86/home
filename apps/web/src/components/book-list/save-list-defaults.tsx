@@ -2,8 +2,8 @@ import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { errorText } from '#/lib/error-text'
-import { sameListDefaults } from '#/lib/book-list/list-defaults'
-import type { ListDefaults } from '#/lib/book-list/list-defaults'
+import { sameListDefaults } from '../../../../shared/list-view'
+import type { ListDefaults } from '../../../../shared/list-view'
 
 /**
  * Keeps the list's 並び順, まとめ方 and 表示 as the user's defaults, so the

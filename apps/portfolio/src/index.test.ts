@@ -30,6 +30,7 @@ const account: PublicAccount = {
       magazine: null,
     },
   ],
+  view: {},
 }
 
 function api(routes: Record<string, () => Response>) {
@@ -118,6 +119,45 @@ describe('the portfolio site', () => {
     expect(await (await open(books, '/@shizuku')).text()).not.toContain(
       '雑誌（',
     )
+  })
+
+  it('orders and groups the books as the owner chose for others', async () => {
+    const volume = (n: number, title = `シリーズ ${n}`) => ({
+      ...account.books[0],
+      title,
+      seriesName: title.startsWith('シリーズ') ? 'シリーズ' : null,
+      volumeNumber: title.startsWith('シリーズ') ? String(n) : null,
+      rating: n,
+    })
+    const books = [volume(1), volume(3, 'あいう'), volume(2)]
+    const page = async (view: PublicAccount['view']) => {
+      const { fetcher } = api({
+        [`${base}/shizuku`]: () => Response.json({ ...account, books, view }),
+      })
+      return (await open(fetcher, '/@shizuku')).text()
+    }
+    // Unchosen: every book on its own, by series and volume.
+    const plain = await page({})
+    expect(plain.indexOf('シリーズ 1')).toBeLessThan(
+      plain.indexOf('シリーズ 2'),
+    )
+    expect(plain).not.toContain('2冊（1〜2巻）')
+    // By score, each series once.
+    const chosen = await page({
+      books: { sort: 'rating', group: 'series', layout: 'table' },
+    })
+    expect(chosen).toContain('2冊（1〜2巻）')
+    expect(chosen).toContain('★1.0〜2.0')
+    expect(chosen).not.toContain('シリーズ 1')
+    expect(chosen.indexOf('あいう')).toBeLessThan(
+      chosen.indexOf('2冊（1〜2巻）'),
+    )
+    // Answers from before the view still show.
+    const { fetcher } = api({
+      [`${base}/shizuku`]: () =>
+        Response.json({ ...account, books, view: undefined }),
+    })
+    expect((await open(fetcher, '/@shizuku')).status).toBe(200)
   })
 
   it('says not found for an account that is not public, or a bad ID', async () => {

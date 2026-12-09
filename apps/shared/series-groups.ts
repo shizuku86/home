@@ -1,21 +1,21 @@
-import type { ListedBook } from '../library-cache'
 import { bySeries, volumeOf } from './book-order'
+import type { OrderedBook } from './book-order'
 import { summarizeRatings } from './ratings'
 import type { RatingSummary } from './ratings'
 
 /** A series shown as one entry: its lowest volume stands for all of them. */
-export interface SeriesGroup {
+export interface SeriesGroup<T extends OrderedBook> {
   seriesName: string
   /** In series and volume order; the first is the representative. */
-  books: ListedBook[]
+  books: T[]
   rating: RatingSummary | null
 }
 
-export type ListEntry =
-  { kind: 'book'; book: ListedBook } | ({ kind: 'series' } & SeriesGroup)
+export type ListEntry<T extends OrderedBook> =
+  { kind: 'book'; book: T } | ({ kind: 'series' } & SeriesGroup<T>)
 
 /** The volume range, such as `1〜72巻`, or null without numeric volumes. */
-export function volumeRange(books: ListedBook[]) {
+export function volumeRange(books: readonly OrderedBook[]) {
   const volumes = books.map(volumeOf).filter((value) => !Number.isNaN(value))
   if (volumes.length === 0) return null
   const [low, high] = [Math.min(...volumes), Math.max(...volumes)]
@@ -27,18 +27,18 @@ export function volumeRange(books: ListedBook[]) {
  * placed where its first book appears in the given order. Series listed in
  * `expanded` (chosen in the series filter) keep every volume.
  */
-export function groupBySeries(
-  books: ListedBook[],
+export function groupBySeries<T extends OrderedBook>(
+  books: readonly T[],
   expanded: readonly string[] = [],
-): ListEntry[] {
-  const members = new Map<string, ListedBook[]>()
+): ListEntry<T>[] {
+  const members = new Map<string, T[]>()
   for (const book of books) {
     if (!book.seriesName || expanded.includes(book.seriesName)) continue
     const list = members.get(book.seriesName) ?? []
     list.push(book)
     members.set(book.seriesName, list)
   }
-  const entries: ListEntry[] = []
+  const entries: ListEntry<T>[] = []
   const placed = new Set<string>()
   for (const book of books) {
     const list = book.seriesName ? members.get(book.seriesName) : undefined

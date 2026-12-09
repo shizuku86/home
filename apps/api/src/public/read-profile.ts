@@ -1,5 +1,6 @@
 import { handlePattern, publicVisibility } from '../personas/persona-rules'
 import type { PublicApp } from './public-app'
+import { shelfViewOf } from '../../../shared/list-view'
 import type { PublicAccount, PublicBook } from '../../../shared/public-account'
 
 interface PublicRow {
@@ -27,15 +28,17 @@ export function routeReadProfile(publicApp: PublicApp) {
     if (!row) return c.json({ error: 'Not found' }, 404)
     c.header('Cache-Control', 'no-store')
     c.header('X-Robots-Tag', 'noindex')
+    const shelf = row.body
+      ? (JSON.parse(row.body) as { books: PublicBook[]; view?: unknown })
+      : undefined
     const account: PublicAccount = {
       handle: row.handle,
       name: row.name,
       bio: row.bio,
       // Shown from the portfolio's own path, never the persona's ID.
       iconVersion: row.icon_type ? row.icon_version : null,
-      books: row.body
-        ? (JSON.parse(row.body) as { books: PublicBook[] }).books
-        : [],
+      books: shelf?.books ?? [],
+      view: shelfViewOf(shelf?.view),
     }
     return c.json(account)
   })

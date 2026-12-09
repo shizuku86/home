@@ -6,8 +6,8 @@ import {
 } from './book-list/book-list-view'
 import { coverState } from './book-list/cover-state'
 import { filterAndSortBooks } from './book-list/filter-books'
-import { summarizeRatings } from './book-list/ratings'
-import { groupBySeries, volumeRange } from './book-list/series-groups'
+import { summarizeRatings } from '../../../shared/ratings'
+import { groupBySeries, volumeRange } from '../../../shared/series-groups'
 import { tableColumns } from './book-list/table-columns'
 import type { ListedBook } from './library-cache'
 

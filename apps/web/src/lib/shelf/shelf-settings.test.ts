@@ -2,11 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { changeShelfSettings } from '../sealed-library/change-shelf-settings'
 import { shelfSettingsChange } from '../sealed-library/shelf-settings-change'
-import {
-  defaultShelfSettings,
-  shelfSettingsOf,
-  shelfViewOf,
-} from './shelf-settings'
+import { defaultShelfSettings, shelfSettingsOf } from './shelf-settings'
+import { shelfViewOf } from '../../../../shared/list-view'
 
 const table = { sort: 'title', group: 'series', layout: 'table' } as const
 

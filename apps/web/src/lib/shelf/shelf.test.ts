@@ -3,6 +3,7 @@ import type { BookView } from '../books/book-view'
 import type { Person } from './person'
 import { readShelf, readShelves } from './read-shelves'
 import { readSleep } from './read-sleep'
+import type { Shelf } from './shelf-book'
 import { shelfBooks } from './shelf-books'
 import { createShelfCache } from './shelf-cache'
 import { shelfOf } from './shelf-of'
@@ -166,6 +167,21 @@ describe('the shelf', () => {
     expect(text).not.toMatch(/秘密|1234|書斎|メモ|鞄|2026-12-01|T12/)
   })
 
+  it('shows only the rated books, and how it opens, when so chosen', () => {
+    const books = [book('評価'), book('未評価', { rating: null })]
+    const titles = (text: string) =>
+      (JSON.parse(text) as Shelf).books.map((b) => b.title)
+    expect(titles(shelfOf(books))).toEqual(['未評価', '評価'])
+    const view = {
+      books: { sort: 'rating', group: 'series', layout: 'table' },
+    } as const
+    const text = shelfOf(books, undefined, { ratedOnly: true, view })
+    expect(titles(text)).toEqual(['評価'])
+    expect((JSON.parse(text) as Shelf).view).toEqual(view)
+    // Nothing chosen: no view at all, as before.
+    expect(JSON.parse(shelfOf(books))).not.toHaveProperty('view')
+  })
+
   it('leaves out the books that are not public', () => {
     const books = [
       book('公開'),
@@ -182,9 +198,14 @@ describe('the shelf', () => {
 
   it('creates nothing while nobody follows', async () => {
     const memory = memoryStore()
-    await syncShelfWith(memory.store, false, async () => [book('本')], {
-      ...api([person('asking', 'asked')]),
-    })
+    await syncShelfWith(
+      memory.store,
+      false,
+      async () => shelfOf([book('本')]),
+      {
+        ...api([person('asking', 'asked')]),
+      },
+    )
     expect(memory.calls).toEqual([])
   })
 
@@ -194,7 +215,7 @@ describe('the shelf', () => {
     await syncShelfWith(
       memory.store,
       false,
-      async () => books,
+      async () => shelfOf(books),
       api([
         person('friend', 'accepted'),
         person('asking', 'asked'),
@@ -214,7 +235,7 @@ describe('the shelf', () => {
     await syncShelfWith(
       memory.store,
       true,
-      async () => books,
+      async () => shelfOf(books),
       api([person('friend', 'accepted')]),
     )
     expect(memory.calls).toEqual([])
@@ -223,7 +244,7 @@ describe('the shelf', () => {
     await syncShelfWith(
       memory.store,
       true,
-      async () => books,
+      async () => shelfOf(books),
       api([person('friend', 'none')]),
     )
     expect(memory.calls).toEqual(['remove friend', 'write'])
@@ -243,13 +264,23 @@ describe('the shelf', () => {
     }
     // `changed` alone would not be retried; `friend` offline is.
     expect(
-      await syncShelfWith(memory.store, false, async () => books, people),
+      await syncShelfWith(
+        memory.store,
+        false,
+        async () => shelfOf(books),
+        people,
+      ),
     ).toEqual({ incomplete: true })
     // The shelf is written all the same.
     expect(memory.calls).toContain('write')
     offline = false
     expect(
-      await syncShelfWith(memory.store, true, async () => books, people),
+      await syncShelfWith(
+        memory.store,
+        true,
+        async () => shelfOf(books),
+        people,
+      ),
     ).toEqual({ incomplete: false })
     expect([...memory.members]).toEqual(['friend'])
   })
@@ -258,10 +289,10 @@ describe('the shelf', () => {
     const memory = memoryStore()
     const books = [book('本')]
     const people = api([person('friend', 'accepted')])
-    await syncShelfWith(memory.store, false, async () => books, people)
+    await syncShelfWith(memory.store, false, async () => shelfOf(books), people)
     memory.ungranted.add('friend')
     memory.calls.length = 0
-    await syncShelfWith(memory.store, true, async () => books, people)
+    await syncShelfWith(memory.store, true, async () => shelfOf(books), people)
     expect(memory.calls).toEqual(['pin friend', 'add friend'])
   })
 
@@ -415,9 +446,9 @@ describe('the shelf', () => {
         problems: { missing: [], mismatched: [], unlisted: [] },
       }),
     }
-    expect((await readShelf(store, 'friend'))?.map((b) => b.title)).toEqual([
-      '本',
-    ])
+    expect(
+      (await readShelf(store, 'friend'))?.books.map((b) => b.title),
+    ).toEqual(['本'])
     expect(await readShelf(store, 'other')).toBeUndefined()
   })
 })
@@ -462,7 +493,7 @@ describe('the shared sleep records', () => {
   it('is written when public, changed when the records change, deleted when private', async () => {
     const memory = memoryStore()
     const people = api([person('friend', 'accepted')])
-    const books = async () => [book('本')]
+    const books = async () => shelfOf([book('本')])
     let shared: string | null = sleepShareOf(records, 5)
     const sleep = async () => shared
     await syncShelfWith(memory.store, false, books, people, sleep)
@@ -497,7 +528,7 @@ describe('the shared sleep records', () => {
   it('is left alone when the sync is not given it', async () => {
     const memory = memoryStore()
     const people = api([person('friend', 'accepted')])
-    const books = async () => [book('本')]
+    const books = async () => shelfOf([book('本')])
     await syncShelfWith(memory.store, false, books, people, async () =>
       sleepShareOf(records, 5),
     )
@@ -537,7 +568,7 @@ describe('the shared sleep records', () => {
     }
     expect((await readSleep(reader, 'owner'))?.records).toHaveLength(2)
     expect(await readSleep(reader, 'someone else')).toBeUndefined()
-    expect((await readShelf(reader, 'owner'))?.[0]?.title).toBe('本')
+    expect((await readShelf(reader, 'owner'))?.books[0]?.title).toBe('本')
     items[1].state = 2
     expect(await readSleep(reader, 'owner')).toBeUndefined()
   })

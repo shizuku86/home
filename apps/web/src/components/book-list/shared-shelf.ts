@@ -1,5 +1,4 @@
 import { createContext, useContext } from 'react'
-import type { BookSort } from '#/lib/book-list/options'
 import type { TableColumn } from '#/lib/book-list/table-columns'
 
 /**
@@ -18,5 +17,3 @@ export const ownerColumns = new Set<TableColumn>([
   'copies',
   'updated',
 ])
-
-export const ownerSorts = new Set<BookSort>(['updated'])

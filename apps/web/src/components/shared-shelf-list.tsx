@@ -4,6 +4,7 @@ import { BookList } from '#/components/book-list/book-list'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import type { BookListView } from '#/lib/book-list/book-list-view'
 import { useListDefaults } from '#/lib/book-list/use-list-defaults'
+import type { ShelfView } from '#/lib/shelf/shelf-settings'
 import type { ListedBook } from '#/lib/library-cache'
 
 /**
@@ -14,24 +15,23 @@ export function SharedShelfList({
   books,
   view,
   onViewChange,
+  ownerView,
 }: {
   books: ListedBook[]
   view: BookListView
   onViewChange: (view: BookListView) => void
+  /** How the owner has it open for others. */
+  ownerView?: ShelfView
 }) {
-  // A shelf is shown as the user's own books are.
-  const { defaults } = useListDefaults('books')
+  // As the owner has it open; else as the viewer's own books are.
+  const own = useListDefaults('books').defaults
   const magazines = books.filter((book) => book.magazine)
   const others = books.filter((book) => !book.magazine)
   const [kind, setKind] = useState<'books' | 'magazines'>('books')
   const both = magazines.length > 0 && others.length > 0
-  const shown = both
-    ? kind === 'books'
-      ? others
-      : magazines
-    : magazines.length
-      ? magazines
-      : others
+  const shownKind = both ? kind : magazines.length ? 'magazines' : 'books'
+  const defaults = ownerView?.[shownKind] ?? own
+  const shown = shownKind === 'books' ? others : magazines
   return (
     <>
       {both && (

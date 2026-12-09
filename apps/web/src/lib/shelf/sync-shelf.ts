@@ -1,8 +1,6 @@
 import type { Store, WirePublicKey } from '@shizuku86/e2ee'
-import type { BookView } from '../books/book-view'
 import type { Person } from './person'
 import { SHELF, SLEEP, liveItem } from './shelf-items'
-import { shelfOf } from './shelf-of'
 
 // No network here, so the rules can be tested over a store in memory.
 
@@ -26,8 +24,11 @@ export type ShelfStore = Pick<
 export async function syncShelfWith(
   store: ShelfStore,
   hasAudience: boolean,
-  /** Undefined while the library is not encrypted: the shelf is left alone. */
-  books: (() => Promise<BookView[]>) | undefined,
+  /**
+   * The shelf to write, as text (`shelfOf`). Undefined while the library
+   * is not encrypted: the shelf is left alone.
+   */
+  shelf: (() => Promise<string>) | undefined,
   api: {
     listPeople: () => Promise<Person[]>
     fetchKey: (id: string) => Promise<WirePublicKey>
@@ -38,12 +39,10 @@ export async function syncShelfWith(
    * not given.
    */
   sleep?: () => Promise<string | null>,
-  /** The added account the shelf is for; the main account's when left out. */
-  persona?: string,
 ) {
   // Read first: with nothing to share and no audience yet, none is made.
   const shared = sleep ? await sleep() : undefined
-  if (!books && shared == null && !hasAudience) return { incomplete: false }
+  if (!shelf && shared == null && !hasAudience) return { incomplete: false }
   const people = await api.listPeople()
   const followers = people.filter((p) => p.follower === 'accepted')
   if (!followers.length && !hasAudience) return { incomplete: false }
@@ -75,7 +74,7 @@ export async function syncShelfWith(
   for (const member of members)
     if (member.listed && !wanted.has(member.id))
       await store.removeMember(audienceId, member.id)
-  const text = books && shelfOf(await books(), persona)
+  const text = shelf && (await shelf())
   const { items } = await store.readAudience(audienceId)
   const current = liveItem(items, SHELF)
   if (text !== undefined && current?.json !== text)

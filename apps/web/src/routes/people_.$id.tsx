@@ -19,7 +19,7 @@ import {
   shelfBooks,
 } from '#/lib/follows'
 import type { SharedSleep } from '#/lib/shared-sleep'
-import type { ShelfBook } from '#/lib/follows'
+import type { Shelf } from '#/lib/follows'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { useActingAccount } from '#/lib/acting-account'
 import type { Store } from '@shizuku86/e2ee'
@@ -101,7 +101,7 @@ function Books({
     cachedPeople(viewer)?.find((p) => p.id === id),
   )
   const name = person?.name
-  const [shelf, setShelf] = useState<ShelfBook[] | null | undefined>(() =>
+  const [shelf, setShelf] = useState<Shelf | null | undefined>(() =>
     cachedShelf(viewer, id),
   )
   const [message, setMessage] = useState<string>()
@@ -133,7 +133,7 @@ function Books({
     }
   }, [store, viewer, acting, id])
 
-  const books = useMemo(() => shelf && shelfBooks(shelf), [shelf])
+  const books = useMemo(() => shelf && shelfBooks(shelf.books), [shelf])
 
   return (
     <>
@@ -184,6 +184,7 @@ function Books({
       ) : (
         <SharedShelfList
           books={books}
+          ownerView={shelf?.view}
           view={view}
           onViewChange={(next: BookListView) =>
             void navigate({ search: next, replace: true, resetScroll: false })

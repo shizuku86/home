@@ -54,6 +54,9 @@ export function OwnShelfSettings() {
           <Link to="/people/me">フォロワーからの見え方を確認</Link>
         </Button>
         <Button size="sm" variant="ghost" asChild>
+          <Link to="/settings/shelf">本棚の見せ方</Link>
+        </Button>
+        <Button size="sm" variant="ghost" asChild>
           <Link to="/settings/profile">プロフィールを編集</Link>
         </Button>
       </div>

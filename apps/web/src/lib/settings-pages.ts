@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  LibraryBig,
   Eye,
   Moon,
   ShieldCheck,
@@ -27,6 +28,12 @@ export const settingsPages = [
     label: '蔵書の表示',
     description: '一覧を開いたときの並び順・まとめ方・表示',
     icon: BookOpen,
+  },
+  {
+    to: '/settings/shelf',
+    label: '本棚の見せ方',
+    description: '評価した本だけ見せる・ほかの人が開いたときの表示',
+    icon: LibraryBig,
   },
   {
     to: '/settings/sleep',

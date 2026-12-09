@@ -5,7 +5,7 @@ import { StatusMessage } from '#/components/status-message'
 import type { Notice } from '#/components/status-message'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
-import { SettingCheckbox } from './setting-checkbox'
+import { SettingCheckbox } from '#/components/setting-checkbox'
 
 /** Whether accepted followers see the sleep records (4.9). */
 export function SleepSharing() {

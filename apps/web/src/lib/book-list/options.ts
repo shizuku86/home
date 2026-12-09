@@ -13,6 +13,9 @@ export const bookSorts = {
 export type BookSort = keyof typeof bookSorts
 export const defaultSort: BookSort = 'series'
 
+/** Sorts by what only the owner has, left out of a shelf others see. */
+export const ownerSorts = new Set<BookSort>(['updated'])
+
 /** Cards, a text table, or a wall of large covers (書影). */
 export type BookLayout = 'card' | 'table' | 'cover'
 export const bookLayouts: readonly BookLayout[] = ['card', 'table', 'cover']

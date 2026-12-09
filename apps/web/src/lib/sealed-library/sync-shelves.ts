@@ -7,7 +7,9 @@ import { personaStore } from '../personas/persona-store'
 import { putPublicShelf } from '../personas/public-shelf-copy'
 import type { PersonaKeyring } from '../personas/persona-store'
 import { writePublicShelves } from '../public-shelf'
-import type { SyncOptions } from './library-vault'
+import { shelfOf } from '../shelf/shelf-of'
+import { shelfSettingsOf } from '../shelf/shelf-settings'
+import type { LibraryVault, SyncOptions } from './library-vault'
 import { syncAddedAccounts } from './sync-added-accounts'
 
 /**
@@ -43,8 +45,19 @@ export async function syncShelves({
       const all = await library.all()
       return options.books ? options.books(all) : all
     })
-  const main = await syncFollowers(store, hasFollowersAudience, books, () =>
-    sharedSleep(),
+  // How each account shows its shelf: as about to be saved, or as kept.
+  const kept = (readVault() as LibraryVault | undefined)?.shelfSettings
+  const settingsOf = (persona: string) =>
+    options.shelf?.[persona] ?? shelfSettingsOf(kept?.[persona])
+  /** The shelf of `persona` (the main account's when left out), as text. */
+  const shelfFor = (persona?: string) =>
+    books &&
+    (async () => shelfOf(await books(), persona, settingsOf(persona ?? user)))
+  const main = await syncFollowers(
+    store,
+    hasFollowersAudience,
+    shelfFor(),
+    () => sharedSleep(),
   )
   // Then each added account's followers and shelf (A2-4).
   const added = await syncAddedAccounts({
@@ -62,7 +75,7 @@ export async function syncShelves({
       syncFollowers(
         await personaStore(keyring, persona),
         hasAudience,
-        books,
+        shelfFor(persona),
         // Shared only when chosen for this account (A2-4c).
         sleep ? () => sleepShare() : async () => null,
         persona,
@@ -71,7 +84,10 @@ export async function syncShelves({
   })
   // Then each public account's copy, in plain text (A3). A sync that
   // narrows who sees a book must write them all before it is saved.
-  const strict = options.books !== undefined || options.required !== undefined
+  const strict =
+    options.books !== undefined ||
+    options.required !== undefined ||
+    options.shelf !== undefined
   let published = { incomplete: false }
   if (library) {
     const personas = await listPersonas().catch((cause: unknown) => {
@@ -82,6 +98,7 @@ export async function syncShelves({
       ? await writePublicShelves({
           user,
           personas,
+          settings: settingsOf,
           read: async (fresh) => {
             const read = await library.snapshot(fresh)
             return {

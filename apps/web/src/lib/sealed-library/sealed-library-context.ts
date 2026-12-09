@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
-import type { ShelfBook } from '../shelf/shelf-book'
+import type { Shelf } from '../shelf/shelf-book'
+import type { ShelfSettings } from '../shelf/shelf-settings'
 import type { Visibility } from '../books/stored-book'
 import type { SyncOptions } from './library-vault'
 
@@ -15,7 +16,14 @@ export interface SealedLibrary {
   defaultVisibility: Visibility
   setDefaultVisibility: (visibility: Visibility) => Promise<void>
   /** The shelf followers see now; undefined while the library is closed. */
-  ownShelf: () => Promise<ShelfBook[] | undefined>
+  ownShelf: () => Promise<Shelf | undefined>
+  /** How `persona` (the user's ID for the main account) shows its shelf. */
+  shelfSettings: (persona: string) => ShelfSettings
+  /**
+   * Saves how `persona` shows its shelf and brings the shelves in line;
+   * showing fewer books, it resolves only once they are gone from them.
+   */
+  setShelfSettings: (persona: string, settings: ShelfSettings) => Promise<void>
   /** Whether followers see the sleep records. */
   sleepVisibility: Visibility
   /**

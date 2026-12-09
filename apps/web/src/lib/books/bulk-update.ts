@@ -8,6 +8,7 @@ import { writeBook } from './library-entries'
 import type { Change, Plan } from './library-entries'
 import { answer } from '../sealed-records/record-response'
 import type { RecordResponse } from '../sealed-records/record-response'
+import { ratingOnceRead } from './rating-once-read'
 import { refuse } from './refusal'
 import {
   has,
@@ -60,6 +61,7 @@ export function planBulk(
       ? undefined
       : priceOf(changes.purchasePrice)
   const planned: Change[] = []
+  const live = entries.live()
   for (const id of new Set(ids as string[])) {
     const entry = entries.get(id)
     if (!entry) continue
@@ -92,6 +94,7 @@ export function planBulk(
     if (removeTags) book.tags = book.tags.filter((t) => !removeTags.has(t))
     if (genres) book.genres = genres
     if (language) book.language = language
+    book.ratingTenths = ratingOnceRead(live, id, entry.value, book)
     planned.push(writeBook(id, entry.version, book))
   }
   return {

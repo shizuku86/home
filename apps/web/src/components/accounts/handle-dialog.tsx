@@ -2,8 +2,8 @@ import { useState } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { Dialog } from '#/components/ui/dialog'
-import { handlePattern } from '#/lib/personas'
-import type { Persona } from '#/lib/personas'
+import { handlePattern } from '#/lib/personas/persona'
+import type { Persona } from '#/lib/personas/persona'
 import { HandleField } from './handle-field'
 import { useAccountAction } from './use-account-action'
 

@@ -78,7 +78,7 @@ export function SealedLibraryProvider({
     return sleepShareOf(records, settings.dayStartHour)
   }, [])
   const storeUser = keyring.authUserId
-  const { readVault, updateVault } = keyring
+  const { readVault, updateVault, currentUnlock } = keyring
   // The sleep records are shared even before the library is encrypted.
   const sync = useMemo(
     () =>
@@ -87,7 +87,12 @@ export function SealedLibraryProvider({
             syncShelves({
               library: engine,
               store: fullStore,
-              keyring: { authUserId: storeUser, readVault, updateVault },
+              keyring: {
+                authUserId: storeUser,
+                readVault,
+                updateVault,
+                currentUnlock,
+              },
               hasFollowersAudience,
               sharedSleep,
               sleepShare,
@@ -103,6 +108,7 @@ export function SealedLibraryProvider({
       sleepShare,
       readVault,
       updateVault,
+      currentUnlock,
     ],
   )
   const syncShelf = useShelfSync(sync)

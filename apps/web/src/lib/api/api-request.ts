@@ -22,10 +22,15 @@ export async function apiRequest(
 ): Promise<Response> {
   const response = await apiFetch(path, init)
   if (response.ok) return response
-  const message = failure.messages?.[response.status] ?? failure.fallback
-  throw failure.error
-    ? failure.error(message, response.status)
-    : new ApiError(message, response.status)
+  throw refusal(failure, response.status)
+}
+
+/** The error a refusal with `status` is thrown as, said as `failure`. */
+export function refusal(failure: ApiFailure, status: number): Error {
+  const message = failure.messages?.[status] ?? failure.fallback
+  return failure.error
+    ? failure.error(message, status)
+    : new ApiError(message, status)
 }
 
 /** Sends a request and reads its JSON answer (see `apiRequest`). */

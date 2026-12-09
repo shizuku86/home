@@ -1,4 +1,4 @@
-import type { LibraryReadAt } from './personas'
+import type { LibraryReadAt } from './personas/public-shelf-copy'
 import type { BookView } from './books/book-view'
 import { shelfOf } from './shelf/shelf-of'
 

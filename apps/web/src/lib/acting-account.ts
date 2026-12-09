@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Store } from '@shizuku86/e2ee'
 
 import { useKeyring } from '#/lib/keys/keyring-context'
-import { listPersonas, personaStore } from './personas'
-import type { Persona } from './personas'
+import { listPersonas } from './personas/persona-accounts'
+import { personaStore } from './personas/persona-store'
+import type { Persona } from './personas/persona'
 import { readStored, writeStored } from './stored'
 
 // Which account the people pages act as (docs/accounts-design.md A2-4,
@@ -30,7 +31,7 @@ export function useActingAccount() {
     setChosen(readStored<string>('session', key(user)))
     setFailed(false)
     let current = true
-    listPersonas(user)
+    listPersonas()
       .then((list) => {
         known = { user, personas: list }
         if (current) setPersonas(list)
@@ -53,13 +54,16 @@ export function useActingAccount() {
       ? chosen
       : undefined
   const unlocked = keyring.status === 'unlocked'
-  const { readVault, updateVault } = keyring
+  const { readVault, updateVault, currentUnlock } = keyring
   const [added, setAdded] = useState<{ id: string; store: Store }>()
   useEffect(() => {
     setAdded(undefined)
     if (!acting || resolving || !unlocked || !user) return
     let current = true
-    personaStore({ authUserId: user, readVault, updateVault }, acting)
+    personaStore(
+      { authUserId: user, readVault, updateVault, currentUnlock },
+      acting,
+    )
       .then((store) => {
         if (current) setAdded({ id: acting, store })
       })
@@ -67,7 +71,7 @@ export function useActingAccount() {
     return () => {
       current = false
     }
-  }, [acting, resolving, unlocked, user, readVault, updateVault])
+  }, [acting, resolving, unlocked, user, readVault, updateVault, currentUnlock])
 
   return useMemo(() => {
     const store = resolving

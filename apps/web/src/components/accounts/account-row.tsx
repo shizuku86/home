@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router'
 
 import { Button } from '#/components/ui/button'
-import { portfolioOrigin } from '#/lib/personas'
-import type { Persona } from '#/lib/personas'
+import { portfolioOrigin } from '#/lib/personas/persona'
+import type { Persona } from '#/lib/personas/persona'
 
 /** Which window is open, and for which account. */
 export type AccountWindow =

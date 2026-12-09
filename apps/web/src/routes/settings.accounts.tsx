@@ -57,6 +57,7 @@ function Accounts() {
       ? {
           authUserId: user,
           readVault: keyring.readVault,
+          currentUnlock: keyring.currentUnlock,
           updateVault: keyring.updateVault,
         }
       : undefined

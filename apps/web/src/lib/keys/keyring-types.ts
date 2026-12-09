@@ -41,6 +41,12 @@ export interface Keyring {
    * just returned); undefined while locked.
    */
   readVault: () => VaultContents | undefined
+  /**
+   * The keys' current unlock, as a mark to compare: the same object until
+   * they are locked (or the user signs out), a new one at the next unlock;
+   * undefined while locked.
+   */
+  currentUnlock: () => object | undefined
   refresh: () => Promise<void>
   /**
    * Creates the keys, guarded by the login password: the one this tab

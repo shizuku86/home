@@ -395,6 +395,8 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     [],
   )
 
+  const currentUnlock = useCallback(() => secrets.current, [])
+
   const value = useMemo<Keyring>(
     () => ({
       status,
@@ -407,6 +409,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       vault,
       updateVault,
       readVault,
+      currentUnlock,
       refresh,
       prepareSetup,
       unlock,
@@ -426,6 +429,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       vault,
       updateVault,
       readVault,
+      currentUnlock,
       refresh,
       prepareSetup,
       unlock,

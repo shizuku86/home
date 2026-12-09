@@ -54,13 +54,16 @@ export function useActingAccount() {
       ? chosen
       : undefined
   const unlocked = keyring.status === 'unlocked'
-  const { readVault, updateVault } = keyring
+  const { readVault, updateVault, currentUnlock } = keyring
   const [added, setAdded] = useState<{ id: string; store: Store }>()
   useEffect(() => {
     setAdded(undefined)
     if (!acting || resolving || !unlocked || !user) return
     let current = true
-    personaStore({ authUserId: user, readVault, updateVault }, acting)
+    personaStore(
+      { authUserId: user, readVault, updateVault, currentUnlock },
+      acting,
+    )
       .then((store) => {
         if (current) setAdded({ id: acting, store })
       })
@@ -68,7 +71,7 @@ export function useActingAccount() {
     return () => {
       current = false
     }
-  }, [acting, resolving, unlocked, user, readVault, updateVault])
+  }, [acting, resolving, unlocked, user, readVault, updateVault, currentUnlock])
 
   return useMemo(() => {
     const store = resolving

@@ -18,6 +18,8 @@ export interface PersonaKeyring {
   updateVault: (
     change: (vault: VaultContents) => VaultContents | undefined,
   ) => Promise<VaultContents>
+  /** The keys' current unlock (`useKeyring().currentUnlock`). */
+  currentUnlock: () => object | undefined
 }
 
 /** The store that acts as the persona `personaId` (not the first). */
@@ -26,6 +28,9 @@ export async function personaStore(
   personaId: string,
 ): Promise<Store> {
   const { e2ee, sodium } = await loadCrypto()
+  // Like the user's own store, it works only while the keys stay open as
+  // they were when it was made: locked once, it is done for good.
+  const unlock = keyring.currentUnlock()
   const locked = () => new PersonaError('先にパスワードを入力してください。')
   // Read afresh each time: the user's store or another persona's may have
   // pinned someone meanwhile (the people pinned are shared).
@@ -34,6 +39,7 @@ export async function personaStore(
     if (!vault) throw locked()
     return vault
   }
+  if (!unlock) throw locked()
   const entry = e2ee.personaEntry(current(), personaId)
   if (!entry) throw new PersonaError('このアカウントの情報が見つかりません。')
   return e2ee.createStore({
@@ -52,7 +58,7 @@ export async function personaStore(
     checkpoints: storeCheckpoints,
     transport: storeTransport(
       keyring.authUserId,
-      () => keyring.readVault() !== undefined,
+      () => keyring.currentUnlock() === unlock,
       personaId,
     ),
   })

@@ -25,6 +25,7 @@ import { Route as PeopleMeRouteImport } from './routes/people_.me'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAccountsRouteImport } from './routes/settings.accounts'
 import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
+import { Route as SettingsLibraryRouteImport } from './routes/settings.library'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
 import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
@@ -109,6 +110,11 @@ const SettingsInvitesRoute = SettingsInvitesRouteImport.update({
   path: '/settings/invites',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsLibraryRoute = SettingsLibraryRouteImport.update({
+  id: '/settings/library',
+  path: '/settings/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsProfileRoute = SettingsProfileRouteImport.update({
   id: '/settings/profile',
   path: '/settings/profile',
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
   '/settings/invites': typeof SettingsInvitesRoute
+  '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/sleep': typeof SettingsSleepRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
   '/settings/invites': typeof SettingsInvitesRoute
+  '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/sleep': typeof SettingsSleepRoute
@@ -184,6 +192,7 @@ export interface FileRoutesById {
   '/people_/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
   '/settings/invites': typeof SettingsInvitesRoute
+  '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/sleep': typeof SettingsSleepRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/people/me'
     | '/settings/accounts'
     | '/settings/invites'
+    | '/settings/library'
     | '/settings/profile'
     | '/settings/security'
     | '/settings/sleep'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/people/me'
     | '/settings/accounts'
     | '/settings/invites'
+    | '/settings/library'
     | '/settings/profile'
     | '/settings/security'
     | '/settings/sleep'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/people_/me'
     | '/settings/accounts'
     | '/settings/invites'
+    | '/settings/library'
     | '/settings/profile'
     | '/settings/security'
     | '/settings/sleep'
@@ -271,6 +283,7 @@ export interface RootRouteChildren {
   PeopleMeRoute: typeof PeopleMeRoute
   SettingsAccountsRoute: typeof SettingsAccountsRoute
   SettingsInvitesRoute: typeof SettingsInvitesRoute
+  SettingsLibraryRoute: typeof SettingsLibraryRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
   SettingsSleepRoute: typeof SettingsSleepRoute
@@ -391,6 +404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsInvitesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/library': {
+      id: '/settings/library'
+      path: '/settings/library'
+      fullPath: '/settings/library'
+      preLoaderRoute: typeof SettingsLibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/profile': {
       id: '/settings/profile'
       path: '/settings/profile'
@@ -431,6 +451,7 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleMeRoute: PeopleMeRoute,
   SettingsAccountsRoute: SettingsAccountsRoute,
   SettingsInvitesRoute: SettingsInvitesRoute,
+  SettingsLibraryRoute: SettingsLibraryRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,
   SettingsSleepRoute: SettingsSleepRoute,

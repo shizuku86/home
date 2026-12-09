@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Eye,
   Moon,
   ShieldCheck,
@@ -20,6 +21,12 @@ export const settingsPages = [
     label: 'アカウント',
     description: 'アカウントの追加・ID',
     icon: UsersRound,
+  },
+  {
+    to: '/settings/library',
+    label: '蔵書の表示',
+    description: '一覧を開いたときの並び順・まとめ方・表示',
+    icon: BookOpen,
   },
   {
     to: '/settings/sleep',

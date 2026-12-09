@@ -206,8 +206,25 @@ describe('rating filter', () => {
       ratingMin: 3.5,
       ratingMax: undefined,
       unrated: true,
-      ungrouped: true,
+      group: 'book',
     })
+  })
+
+  it('reads the grouping, and the older links that named it', () => {
+    const options = { statuses: [], genres: [] }
+    const group = (search: Record<string, unknown>) =>
+      parseBookListView(search, options).group
+    expect(group({ group: 'series' })).toBe('series')
+    expect(group({ group: 'book' })).toBe('book')
+    expect(group({ group: 'shelf' })).toBeUndefined()
+    expect(group({ grouped: 'true' })).toBe('series')
+    expect(group({ ungrouped: true })).toBe('book')
+    expect(group({})).toBeUndefined()
+  })
+
+  it('keeps a sort the address names, even the usual one', () => {
+    const options = { statuses: [], genres: [] }
+    expect(parseBookListView({ sort: 'series' }, options).sort).toBe('series')
   })
 })
 

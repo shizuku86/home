@@ -1,10 +1,13 @@
 import type { BookView } from '../books/book-view'
 import type { Visibility } from '../books/stored-book'
+import type { ListDefaults, ListKind } from '../book-list/list-defaults'
 
 /** What this user's vault keeps for the library. */
 export interface LibraryVault {
   /** Who sees a newly added book (4.9); private when unset. */
   libraryDefaults?: { visibility: Visibility }
+  /** How each list is shown when its address does not say. */
+  listDefaults?: Partial<Record<ListKind, ListDefaults>>
   /** Whether followers see the sleep records; private when unset. */
   sleepSharing?: { visibility: Visibility }
 }

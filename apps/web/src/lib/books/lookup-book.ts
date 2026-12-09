@@ -1,6 +1,6 @@
 import { catalogSuggestion } from '../../../../shared/book-catalog'
 import type { CatalogRecord } from '../../../../shared/book-catalog'
-import { normalizeIsbn } from './book-codes'
+import { normalizeIsbn } from '../../../../shared/ean13'
 import type { LibraryEntries } from './library-entries'
 import { namesBy, seriesAuthors } from './library-queries'
 import { answer, fail } from '../sealed-records/record-response'

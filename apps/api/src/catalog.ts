@@ -5,26 +5,11 @@ import { errorResponse, json } from './http/openapi-responses'
 import { sessionUser } from './http/signed-in-user'
 import type { AuthBindings } from './auth'
 import { lookupBook } from './book-lookup'
+import { normalizeIsbn } from '../../shared/ean13'
 
 // What the catalogs (openBD, NDL, Google Books) say about an ISBN, and
 // nothing of the user's library: the browser matches it against the
 // encrypted library itself (`catalogSuggestion`).
-
-/** The ISBN-13 with its check digit verified; null when it is not one. */
-export function normalizeIsbn(value?: string) {
-  if (!value) return null
-  const normalized = value.replace(/[-\s]/g, '').toUpperCase()
-  if (!/^\d{13}$/.test(normalized)) return null
-  const expected = Number(normalized[12])
-  const sum = normalized
-    .slice(0, 12)
-    .split('')
-    .reduce(
-      (total, digit, index) => total + Number(digit) * (index % 2 ? 3 : 1),
-      0,
-    )
-  return (10 - (sum % 10)) % 10 === expected ? normalized : null
-}
 
 const contributor = z.object({ name: z.string(), role: z.string().nullable() })
 

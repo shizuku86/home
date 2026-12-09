@@ -1,6 +1,6 @@
 import { bookOf } from './book-of'
-import { maxShelfBooks } from './public-book'
-import type { PublicBook } from './public-book'
+import type { PublicBook } from '../../../shared/public-account'
+import { maxShelfBooks } from './shelf-limits'
 
 /** `{"shelf":1,"books":[...]}` as the browser sends it, checked. */
 export function shelfOf(value: unknown) {

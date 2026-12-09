@@ -1,6 +1,6 @@
 import { handlePattern, publicVisibility } from '../personas/persona-rules'
 import type { PublicApp } from './public-app'
-import type { PublicBook } from './public-book'
+import type { PublicAccount, PublicBook } from '../../../shared/public-account'
 
 interface PublicRow {
   id: string
@@ -27,7 +27,7 @@ export function routeReadProfile(publicApp: PublicApp) {
     if (!row) return c.json({ error: 'Not found' }, 404)
     c.header('Cache-Control', 'no-store')
     c.header('X-Robots-Tag', 'noindex')
-    return c.json({
+    const account: PublicAccount = {
       handle: row.handle,
       name: row.name,
       bio: row.bio,
@@ -36,6 +36,7 @@ export function routeReadProfile(publicApp: PublicApp) {
       books: row.body
         ? (JSON.parse(row.body) as { books: PublicBook[] }).books
         : [],
-    })
+    }
+    return c.json(account)
   })
 }

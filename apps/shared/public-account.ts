@@ -1,6 +1,14 @@
-/** The largest copy accepted, and the most books in it. */
-export const maxShelfBytes = 1024 * 1024
-export const maxShelfBooks = 5000
+// A public account's page as the API answers it (`GET /api/v1/public/{handle}`,
+// docs/accounts-design.md A3) and portfolio.shizuku86.com shows it.
+
+export interface PublicAccount {
+  handle: string
+  name: string
+  bio: string
+  /** Changes with each new icon; null without one. */
+  iconVersion: number | null
+  books: PublicBook[]
+}
 
 export interface PublicBook {
   title: string

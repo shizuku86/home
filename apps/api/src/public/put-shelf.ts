@@ -1,6 +1,6 @@
 import { publicVisibility } from '../personas/persona-rules'
 import type { PublicApp } from './public-app'
-import { maxShelfBytes } from './public-book'
+import { maxShelfBytes } from './shelf-limits'
 import { readAtOf } from './read-at'
 import { shelfOf } from './shelf-of'
 

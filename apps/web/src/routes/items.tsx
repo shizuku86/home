@@ -15,7 +15,7 @@ import { SpaceGate } from '#/components/space-gate'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { changedFields } from '#/lib/items'
-import type { Item } from '#/lib/items'
+import type { ItemView } from '#/lib/items/item-types'
 import { itemsRequest, itemsRoute } from '#/lib/items-route'
 import { useRecordList } from '#/lib/use-record-list'
 
@@ -34,7 +34,7 @@ function GatedItems() {
 }
 
 const readItems = (path: string, signal: AbortSignal) =>
-  itemsRequest<Item[]>(path, { signal })
+  itemsRequest<ItemView[]>(path, { signal })
 
 /** A change of the items, answered in this tab. */
 const change = (path: string, method: string, body?: unknown) =>
@@ -43,7 +43,7 @@ const change = (path: string, method: string, body?: unknown) =>
     body: body === undefined ? undefined : JSON.stringify(body),
   })
 
-const itemPath = (item: Item) => `/${encodeURIComponent(item.id)}`
+const itemPath = (item: ItemView) => `/${encodeURIComponent(item.id)}`
 
 /** The list's filter as the API takes it. */
 function queryOf(filter: string) {
@@ -61,9 +61,9 @@ function Items() {
     query: queryOf(filter),
     read: readItems,
   })
-  const [editor, setEditor] = useState<{ item?: Item } | null>(null)
+  const [editor, setEditor] = useState<{ item?: ItemView } | null>(null)
   /** The item asked about, before it is deleted. */
-  const [deleting, setDeleting] = useState<Item | null>(null)
+  const [deleting, setDeleting] = useState<ItemView | null>(null)
   // Nothing typed for one account is left open for the next.
   useEffect(() => {
     setEditor(null)

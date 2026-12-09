@@ -1,4 +1,4 @@
-import type { PublicMagazine } from './public-book'
+import type { PublicMagazine } from '../../../shared/public-account'
 import { whole } from './field-values'
 
 /** A magazine issue, or null for a book: undefined if it is off. */

@@ -2,33 +2,10 @@ import {
   bookGenreLabels,
   readingStatusLabels,
 } from '../../shared/book-classification'
+import type { PublicAccount, PublicBook } from '../../shared/public-account'
 
 // portfolio.shizuku86.com (docs/accounts-design.md 4, A3): the pages of
 // public accounts, rendered here with no script in the browser.
-
-export interface PublicBook {
-  title: string
-  subtitle: string | null
-  authors: string[]
-  seriesName: string | null
-  volumeNumber: string | null
-  publisher: string | null
-  coverImageUrl: string | null
-  tags: string[]
-  readingStatus: string
-  rating: number | null
-  genres: string[]
-  /** A magazine issue (雑誌); books have none. */
-  magazine?: { year: number; issue: number; week: number | null } | null
-}
-
-export interface PublicAccount {
-  handle: string
-  name: string
-  bio: string
-  iconVersion: number | null
-  books: PublicBook[]
-}
 
 export function escapeHtml(text: string) {
   return text.replace(

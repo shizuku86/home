@@ -1,3 +1,5 @@
+import type { SealedStore } from './sealed-records/sealed-store'
+
 // The sleep settings in encrypted storage (docs/e2ee-design.md 5.1.6): one
 // item, of kind `sleepSettings`, in the sleep records' audience; the
 // defaults until the user changes them.
@@ -23,27 +25,8 @@ interface StoredSettings extends SleepSettingsValue {
   updatedAt: number
 }
 
-export interface SettingsStore {
-  readAudience: (audienceId: string) => Promise<{
-    items: {
-      id: string
-      kind: number
-      version: bigint
-      state: number
-      json: string
-    }[]
-    problems: { missing: string[]; mismatched: string[]; unlisted: string[] }
-  }>
-  writeItems: (
-    audienceId: string,
-    writes: {
-      kind: typeof SLEEP_SETTINGS_KIND
-      id?: string
-      json?: string
-      expectedVersion?: bigint
-    }[],
-  ) => Promise<string[]>
-}
+/** The parts of the encrypted store the settings use. */
+export type SettingsStore = SealedStore<typeof SLEEP_SETTINGS_KIND>
 
 export interface SealedSleepSettingsDeps {
   store: SettingsStore

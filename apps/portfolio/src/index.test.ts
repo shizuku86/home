@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import worker from './index'
-import type { PublicAccount } from './page'
+import type { PublicAccount } from '../../shared/public-account'
 
 const account: PublicAccount = {
   handle: 'shizuku',
@@ -20,7 +20,14 @@ const account: PublicAccount = {
       tags: [],
       readingStatus: 'finished',
       rating: 4.5,
+      isbn13: null,
+      label: null,
+      labelNumber: null,
       genres: ['novel'],
+      language: 'ja',
+      publishedDate: null,
+      addedOn: null,
+      magazine: null,
     },
   ],
 }
@@ -81,7 +88,13 @@ describe('the portfolio site', () => {
       title: `雑誌 2026年${n}月号`,
       seriesName: '雑誌',
       volumeNumber: `2026年${n}月号`,
-      magazine: { year: 2026, issue: n, week: null },
+      magazine: {
+        code: '0123456',
+        year: 2026,
+        issue: n,
+        week: null,
+        extra: false,
+      },
     })
     const { fetcher } = api({
       [`${base}/shizuku`]: () =>

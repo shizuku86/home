@@ -1,6 +1,6 @@
 import { coverUrl, isText, optional, texts } from './field-values'
 import { magazineOf } from './magazine-of'
-import type { PublicBook } from './public-book'
+import type { PublicBook } from '../../../shared/public-account'
 
 /**
  * The book as it is kept: only the known fields, each checked, so nothing

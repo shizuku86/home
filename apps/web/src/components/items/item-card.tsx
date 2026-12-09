@@ -1,5 +1,5 @@
 import { Button } from '#/components/ui/button'
-import type { Item } from '#/lib/items'
+import type { ItemView } from '#/lib/items/item-types'
 import { statuses } from './item-statuses'
 
 const dateLabel = (value: string | null) =>
@@ -14,7 +14,7 @@ export function ItemCard({
   onAcknowledge,
   onDelete,
 }: {
-  item: Item
+  item: ItemView
   busy: boolean
   onEdit: () => void
   onStatus: (status: 'consumed' | 'discarded') => void

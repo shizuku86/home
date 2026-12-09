@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { localDateTime } from '#/lib/items'
-import type { Item, ItemInput } from '#/lib/items'
+import type { ItemInput } from '#/lib/items'
+import type { ItemView } from '#/lib/items/item-types'
 import { statuses } from './item-statuses'
 
 /** The form for a new or saved item. */
@@ -13,7 +14,7 @@ export function ItemForm({
   onCancel,
   onSave,
 }: {
-  item?: Item
+  item?: ItemView
   busy: boolean
   onCancel: () => void
   onSave: (input: ItemInput) => void

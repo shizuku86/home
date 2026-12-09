@@ -1,18 +1,10 @@
-export interface ItemInput {
-  name: string
-  category: string | null
-  notes: string | null
-  startedAt: string | null
-  lifetimeDays: number | null
-  expiresAt: string | null
-  reminderLeadDays: number
-  status: 'active' | 'consumed' | 'discarded'
-}
-export interface Item extends ItemInput {
-  id: string
-  remindAt: string | null
-  notifiedAt: string | null
-}
+import type { ItemView } from './items/item-types'
+
+/** What the item form edits: an item as the API answers it, less what it sets. */
+export type ItemInput = Omit<
+  ItemView,
+  'id' | 'remindAt' | 'notifiedAt' | 'createdAt' | 'updatedAt'
+>
 
 // datetime-local displays the user's local time; API values always include a zone.
 export function localDateTime(value: string | null) {

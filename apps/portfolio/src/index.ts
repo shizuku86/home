@@ -1,5 +1,5 @@
 import { accountPage, messagePage } from './page'
-import type { PublicAccount } from './page'
+import type { PublicAccount } from '../../shared/public-account'
 
 interface Env {
   API: Fetcher

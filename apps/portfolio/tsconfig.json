@@ -7,5 +7,9 @@
     "strict": true,
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["src", "../shared/book-classification.ts"]
+  "include": [
+    "src",
+    "../shared/book-classification.ts",
+    "../shared/public-account.ts"
+  ]
 }

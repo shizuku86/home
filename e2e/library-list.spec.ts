@@ -84,7 +84,12 @@ test('the list shows every book as it scrolls, with filters and sort', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(
+    page,
+    owner,
+    library,
+    '/library?layout=card&ungrouped=true',
+  )
   const cards = page.getByTestId('book-list').locator('article')
   // The first visit may wait for the dev server to compile the page.
   await expect(page.getByText('70冊のタイトルを登録中')).toBeVisible({
@@ -158,7 +163,12 @@ test('status-first sorts put 積読 or 読書中 on top', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(
+    page,
+    owner,
+    library,
+    '/library?layout=card&ungrouped=true',
+  )
   const cards = page.getByTestId('book-list').locator('article')
   await page.getByLabel('並び順').selectOption('unreadFirst')
   // シリーズA 1 is unread; 本 00 (finished) moves below every unread book.
@@ -172,7 +182,12 @@ test('a card or a table row opens the book', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(
+    page,
+    owner,
+    library,
+    '/library?layout=card&ungrouped=true',
+  )
   const card = page.getByTestId('book-list').locator('article').first()
   // The old text link is gone; the Amazon link is a larger button instead.
   await expect(card.getByRole('link', { name: '詳細・編集' })).toHaveCount(0)
@@ -181,7 +196,7 @@ test('a card or a table row opens the book', async ({
   await card.click({ position: { x: 200, y: 100 } })
   await expect(page).toHaveURL(pageOf(ids[1]))
 
-  await page.goto('/library?layout=card')
+  await page.goto('/library?layout=card&ungrouped=true')
   await page.getByRole('radio', { name: '表', exact: true }).click()
   await expect(page).toHaveURL(/layout=table/)
   const rows = page.getByTestId('book-table').locator('tbody tr')
@@ -296,12 +311,18 @@ test('no price and an unknown price are not a price still to enter', async ({
     acquisitionCondition: 'new',
     purchasePrice,
   })
-  const ids = await enter(page, owner, library, '/library?layout=table', [
-    book(10, { copies: [copy('none')] }),
-    book(12, { copies: [copy('unknown')] }),
-    book(11),
-    book(1),
-  ])
+  const ids = await enter(
+    page,
+    owner,
+    library,
+    '/library?layout=table&ungrouped=true',
+    [
+      book(10, { copies: [copy('none')] }),
+      book(12, { copies: [copy('unknown')] }),
+      book(11),
+      book(1),
+    ],
+  )
   const prices = async () =>
     (await library.book(ids[2]))?.copies.map((c) => [
       c.purchasePrice,
@@ -372,8 +393,9 @@ test('series collapse into one entry and open again', async ({
   await expect(page.getByText('70冊のタイトルを登録中')).toBeVisible({
     timeout: 20_000,
   })
-  await page.getByRole('radio', { name: 'シリーズごと' }).click()
-  await expect(page).toHaveURL(/grouped=true/)
+  // Series are shown once unless asked otherwise.
+  await expect(page.getByRole('radio', { name: 'シリーズごと' })).toBeChecked()
+  await expect(page).not.toHaveURL(/ungrouped/)
   // 35 odd books of シリーズA become one entry next to 35 loose books.
   await expect(page.getByText('（シリーズをまとめて36件）')).toBeVisible()
   const series = page.getByTestId('series-card')
@@ -427,14 +449,14 @@ test('sort and filters survive opening a book until the library is left', async 
     timeout: 20_000,
   })
   await page.getByLabel('並び順').selectOption('added')
-  await page.getByRole('radio', { name: 'シリーズごと' }).click()
+  await page.getByRole('radio', { name: '1冊ずつ' }).click()
   await expect(page).toHaveURL(/sort=added/)
 
   await page.getByTestId('book-list').getByRole('link').first().click()
   await expect(page).toHaveURL(/\/library\/[\w-]{22}$/)
   await page.getByRole('link', { name: '蔵書へ戻る' }).first().click()
   await expect(page.getByLabel('並び順')).toHaveValue('added')
-  await expect(page).toHaveURL(/grouped=true/)
+  await expect(page).toHaveURL(/ungrouped=true/)
 
   // Leaving the library forgets them.
   await page.getByRole('link', { name: 'ホーム', exact: true }).first().click()
@@ -442,6 +464,7 @@ test('sort and filters survive opening a book until the library is left', async 
   await page.goto('/library?layout=card')
   await expect(page.getByLabel('並び順')).toHaveValue('series')
   await expect(page).not.toHaveURL(/sort=/)
+  await expect(page.getByRole('radio', { name: 'シリーズごと' })).toBeChecked()
 })
 
 test('on phones the table only scrolls sideways and stops at its edges', async ({
@@ -639,7 +662,12 @@ test('books chosen together get one setting at once', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(
+    page,
+    owner,
+    library,
+    '/library?layout=card&ungrouped=true',
+  )
   const cards = page.getByTestId('book-list').locator('article')
   await expect(cards).toHaveCount(30, { timeout: 20_000 })
   const bar = page.getByTestId('bulk-bar')
@@ -697,12 +725,7 @@ test('a series or every shown book is chosen at once', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(
-    page,
-    owner,
-    library,
-    '/library?layout=table&grouped=true',
-  )
+  const ids = await enter(page, owner, library, '/library?layout=table')
   await expect(page.getByTestId('series-row')).toHaveCount(1, {
     timeout: 20_000,
   })
@@ -766,16 +789,16 @@ test('windows close from their own button, never from a second press', async ({
   await expect(filters(page)).toBeHidden()
 
   // A chosen option stays chosen when pressed again.
-  const grouped = page.getByRole('radio', { name: 'シリーズごと' })
-  await grouped.dblclick()
-  await expect(grouped).toBeChecked()
-  await page.getByRole('radio', { name: '1冊ずつ' }).click()
-  await expect(grouped).not.toBeChecked()
+  const perBook = page.getByRole('radio', { name: '1冊ずつ' })
+  await perBook.dblclick()
+  await expect(perBook).toBeChecked()
+  await page.getByRole('radio', { name: 'シリーズごと' }).click()
+  await expect(perBook).not.toBeChecked()
   // A radio group: the arrow keys move the choice.
-  await page.getByRole('radio', { name: '1冊ずつ' }).press('ArrowRight')
-  await expect(grouped).toBeChecked()
-  await expect(grouped).toBeFocused()
-  await expect(page).toHaveURL(/grouped=true/)
+  await page.getByRole('radio', { name: 'シリーズごと' }).press('ArrowRight')
+  await expect(perBook).toBeChecked()
+  await expect(perBook).toBeFocused()
+  await expect(page).toHaveURL(/ungrouped=true/)
 })
 
 test('emptying a setting on chosen books asks first', async ({
@@ -850,7 +873,12 @@ test('coming back shows the list again and keeps the choice', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(
+    page,
+    owner,
+    library,
+    '/library?layout=card&ungrouped=true',
+  )
   const cards = page.getByTestId('book-list').locator('article')
   await expect(cards).toHaveCount(30, { timeout: 20_000 })
   await page.getByRole('checkbox', { name: '本 01を選択' }).check()

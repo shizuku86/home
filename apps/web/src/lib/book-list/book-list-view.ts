@@ -52,8 +52,11 @@ export interface BookListView {
   ratingMax?: number
   /** Also keep books without a score. */
   unrated?: boolean
-  /** Show each series once, by its lowest volume. */
-  grouped?: boolean
+  /**
+   * Show every book on its own. Unset shows each series once, by its
+   * lowest volume.
+   */
+  ungrouped?: boolean
   sort?: BookSort
   /** Unset follows the screen: a table on phones, cards elsewhere. */
   layout?: BookLayout
@@ -138,7 +141,7 @@ export function parseBookListView(
     ratingMin: rating(search.ratingMin),
     ratingMax: rating(search.ratingMax),
     unrated: flag(search.unrated),
-    grouped: flag(search.grouped),
+    ungrouped: flag(search.ungrouped),
     sort: sort === defaultSort ? undefined : sort,
     layout: bookLayouts.includes(search.layout as BookLayout)
       ? (search.layout as BookLayout)

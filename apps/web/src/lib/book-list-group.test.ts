@@ -199,14 +199,14 @@ describe('rating filter', () => {
     const options = { statuses: [], genres: [] }
     expect(
       parseBookListView(
-        { ratingMin: '3.5', ratingMax: 9, unrated: 'true', grouped: true },
+        { ratingMin: '3.5', ratingMax: 9, unrated: 'true', ungrouped: true },
         options,
       ),
     ).toMatchObject({
       ratingMin: 3.5,
       ratingMax: undefined,
       unrated: true,
-      grouped: true,
+      ungrouped: true,
     })
   })
 })

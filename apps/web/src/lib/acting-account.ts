@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Store } from '@shizuku86/e2ee'
 
 import { useKeyring } from '#/lib/keys/keyring-context'
-import { listPersonas, personaStore } from './personas'
-import type { Persona } from './personas'
+import { listPersonas } from './personas/persona-accounts'
+import { personaStore } from './personas/persona-store'
+import type { Persona } from './personas/persona'
 import { readStored, writeStored } from './stored'
 
 // Which account the people pages act as (docs/accounts-design.md A2-4,
@@ -30,7 +31,7 @@ export function useActingAccount() {
     setChosen(readStored<string>('session', key(user)))
     setFailed(false)
     let current = true
-    listPersonas(user)
+    listPersonas()
       .then((list) => {
         known = { user, personas: list }
         if (current) setPersonas(list)

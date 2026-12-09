@@ -22,8 +22,8 @@ import {
   deletePersona,
   listPersonas,
   setPersonaPublic,
-} from '#/lib/personas'
-import type { Persona } from '#/lib/personas'
+} from '#/lib/personas/persona-accounts'
+import type { Persona } from '#/lib/personas/persona'
 
 export const Route = createFileRoute('/settings/accounts')({
   component: Accounts,
@@ -40,7 +40,7 @@ function Accounts() {
   const load = useCallback(async () => {
     if (!user) return
     try {
-      setPersonas(await listPersonas(user))
+      setPersonas(await listPersonas())
     } catch (cause) {
       setMessage(errorText(cause))
     }

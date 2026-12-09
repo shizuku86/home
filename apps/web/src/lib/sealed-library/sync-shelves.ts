@@ -2,8 +2,10 @@ import type { Store } from '@shizuku86/e2ee'
 
 import type { SealedBooks } from '../sealed-books'
 import { syncFollowers } from '../follows'
-import { listPersonas, personaStore, putPublicShelf } from '../personas'
-import type { PersonaKeyring } from '../personas'
+import { listPersonas } from '../personas/persona-accounts'
+import { personaStore } from '../personas/persona-store'
+import { putPublicShelf } from '../personas/public-shelf-copy'
+import type { PersonaKeyring } from '../personas/persona-store'
 import { writePublicShelves } from '../public-shelf'
 import type { SyncOptions } from './library-vault'
 import { syncAddedAccounts } from './sync-added-accounts'
@@ -72,7 +74,7 @@ export async function syncShelves({
   const strict = options.books !== undefined || options.required !== undefined
   let published = { incomplete: false }
   if (library) {
-    const personas = await listPersonas(user).catch((cause: unknown) => {
+    const personas = await listPersonas().catch((cause: unknown) => {
       if (strict) throw cause
       return undefined
     })

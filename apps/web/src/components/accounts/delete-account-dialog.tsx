@@ -1,5 +1,5 @@
 import { ConfirmDialog } from '#/components/confirm-dialog'
-import type { Persona } from '#/lib/personas'
+import type { Persona } from '#/lib/personas/persona'
 import { useAccountAction } from './use-account-action'
 
 /** Deleting an account (not the first): asked first, as it cannot be undone. */

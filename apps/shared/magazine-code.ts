@@ -1,3 +1,5 @@
+import { hasEan13CheckDigit } from './ean13'
+
 /**
  * The barcode of Japanese magazines (定期刊行物JANコード, JPO 2025 guide):
  *
@@ -39,18 +41,6 @@ export function looksLikeMagazineCode(value: string) {
   return /^491\d{10}(\d{5})?$/.test(value)
 }
 
-function validEan13(value: string) {
-  const sum = value
-    .slice(0, 12)
-    .split('')
-    .reduce(
-      (total, digit, index) =>
-        total + Number(digit) * (index % 2 === 0 ? 1 : 3),
-      0,
-    )
-  return (10 - (sum % 10)) % 10 === Number(value[12])
-}
-
 /** Weekly magazines (隔週刊・月2回刊 too): the first digit 2 or 3, or 82-84, 88. */
 function isWeekly(code: string) {
   return /^[23]/.test(code) || /^8[2348]/.test(code)
@@ -67,7 +57,7 @@ export function parseMagazineCode(
   const digits = value.replace(/[-\s]/g, '')
   if (!looksLikeMagazineCode(digits)) return null
   const jan = digits.slice(0, 13)
-  if (!validEan13(jan)) return null
+  if (!hasEan13CheckDigit(jan)) return null
   const extension = digits.length === 18 ? digits.slice(13) : addOn
   const tens = Number(jan[3])
   const ones = Number(jan[11])

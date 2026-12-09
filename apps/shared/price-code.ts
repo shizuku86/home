@@ -1,3 +1,5 @@
+import { hasEan13CheckDigit } from './ean13'
+
 /**
  * The second barcode of Japanese books: `19F` + 4-digit C-code + 5-digit price
  * + EAN check digit. The flag `192` (from April 1997) carries the price before
@@ -22,15 +24,7 @@ export function parsePriceCode(value?: string | null): PriceCode | null {
   if (!value) return null
   const normalized = value.replace(/[-\s]/g, '')
   if (!looksLikePriceCode(normalized)) return null
-  const sum = normalized
-    .slice(0, 12)
-    .split('')
-    .reduce(
-      (total, digit, index) =>
-        total + Number(digit) * (index % 2 === 0 ? 1 : 3),
-      0,
-    )
-  if ((10 - (sum % 10)) % 10 !== Number(normalized[12])) return null
+  if (!hasEan13CheckDigit(normalized)) return null
   return {
     priceCode: normalized,
     cCode: normalized.slice(3, 7),

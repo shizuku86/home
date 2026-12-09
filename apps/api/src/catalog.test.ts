@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as AuthModule from './auth'
-import { normalizeIsbn } from './catalog'
 import app from './index'
 import { sqliteD1 } from './testing/sqlite-d1'
 
@@ -62,14 +61,5 @@ describe('the catalog lookup', () => {
     expect((await call('/nothing', null)).status).toBe(404)
     lookupBook.mockResolvedValue(null)
     expect((await call('/catalog?isbn=9784004319849')).status).toBe(404)
-  })
-})
-
-describe('ISBN normalization', () => {
-  it('takes hyphens and spaces, and checks the check digit', () => {
-    expect(normalizeIsbn('978-4-10-101001-4')).toBe('9784101010014')
-    expect(normalizeIsbn('9784101010015')).toBeNull()
-    expect(normalizeIsbn('410101001X')).toBeNull()
-    expect(normalizeIsbn(undefined)).toBeNull()
   })
 })

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 
+import { hasEan13CheckDigit } from '../../../../shared/ean13'
 import { looksLikePriceCode } from '../../../../shared/price-code'
 import { Button } from '#/components/ui/button'
 import { BarcodeScannerDialog } from './barcode-scanner-dialog'
@@ -9,19 +10,6 @@ import type { ReadBarcode } from './use-barcode-camera'
 export interface ScannedBookCodes {
   isbn: string
   priceCode?: string
-}
-
-function hasValidEan13CheckDigit(value: string) {
-  if (!/^\d{13}$/.test(value)) return false
-  const sum = value
-    .slice(0, 12)
-    .split('')
-    .reduce(
-      (total, digit, index) =>
-        total + Number(digit) * (index % 2 === 0 ? 1 : 3),
-      0,
-    )
-  return (10 - (sum % 10)) % 10 === Number(value[12])
 }
 
 /** Reads a book's ISBN and then its price code (the second barcode). */
@@ -39,7 +27,7 @@ export function IsbnScanner({
   const [priceCode, setPriceCode] = useState<string>()
 
   function read({ code }: ReadBarcode) {
-    if (completedRef.current || !hasValidEan13CheckDigit(code)) return
+    if (completedRef.current || !hasEan13CheckDigit(code)) return
     if (/^(978|979)/.test(code)) {
       isbnRef.current = code
       setIsbn(code)

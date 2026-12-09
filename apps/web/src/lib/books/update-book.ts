@@ -11,14 +11,11 @@ import { parsePriceCode } from '../../../../shared/price-code'
 import type { BookContext } from './book-context'
 import { normalizeIsbn } from '../../../../shared/ean13'
 import { priceFields } from './book-codes'
+import { ratingOnceRead } from './rating-once-read'
 import { viewOf } from './book-view'
 import { writeBook } from './library-entries'
 import type { Plan } from './library-entries'
-import {
-  duplicateIsbn,
-  duplicateIssue,
-  seriesRatingTenths,
-} from './library-queries'
+import { duplicateIsbn, duplicateIssue } from './library-queries'
 import { answer } from '../sealed-records/record-response'
 import type { RecordResponse } from '../sealed-records/record-response'
 import { magazineOf } from './magazine'
@@ -178,19 +175,8 @@ export function planUpdate(
   book.readingStatus = nextStatus
   if (Array.isArray(body.genres))
     book.genres = normalizeGenres(body.genres as string[])
-  if (rating !== undefined) {
-    book.ratingTenths = toTenths(rating)
-  } else if (
-    !canRate(existing.readingStatus) &&
-    canRate(nextStatus) &&
-    existing.ratingTenths === null &&
-    book.genres.includes('manga') &&
-    existing.seriesName &&
-    !has(body, 'seriesName')
-  ) {
-    // A manga volume that has just been read takes the series' rating.
-    book.ratingTenths = seriesRatingTenths(live, existing.seriesName, id)
-  }
+  if (rating !== undefined) book.ratingTenths = toTenths(rating)
+  else book.ratingTenths = ratingOnceRead(live, id, existing, book)
   if (newCopyPrice.price !== null) {
     // Only copies bought new whose price is empty or still the old
     // code's price; a price typed by hand stays.

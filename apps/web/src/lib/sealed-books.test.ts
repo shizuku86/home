@@ -334,6 +334,39 @@ describe('the encrypted library', () => {
     ])
   })
 
+  it('gives the series’ score to manga volumes read together', async () => {
+    const books = library()
+    const volume = (isbn: string, status: string, rating?: number) =>
+      json<BookView>(books, 'POST', '', {
+        isbn,
+        title: '巻',
+        seriesName: 'ワンピース',
+        genres: ['manga'],
+        readingStatus: status,
+        ...(rating ? { rating } : {}),
+      })
+    const { json: one } = await volume(ISBN, 'finished', 4.2)
+    const { json: two } = await volume(OTHER_ISBN, 'unread')
+    const { json: other } = await json<BookView>(books, 'POST', '', {
+      isbn: '9784088820477',
+      title: '別の本',
+      genres: ['novel'],
+      readingStatus: 'unread',
+    })
+    const result = await books.request('POST', '/bulk', {
+      ids: [two.id, other.id],
+      changes: { readingStatus: 'finished' },
+    })
+    expect(result.status).toBe(200)
+    const list = (await json<BookView[]>(books, 'GET', '')).json
+    const rating = (id: string) => list.find((b) => b.id === id)?.rating
+    // As when read on its own page: the series' score, and none for a
+    // book that is in no series.
+    expect(rating(two.id)).toBe(4.2)
+    expect(rating(other.id)).toBeNull()
+    expect(rating(one.id)).toBe(4.2)
+  })
+
   it('edits many books at once and lists names newest first', async () => {
     const books = library()
     const { json: a } = await json<BookView>(books, 'POST', '', {

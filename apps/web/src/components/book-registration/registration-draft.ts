@@ -1,6 +1,4 @@
-import type { Language } from '#/lib/books/book-language'
 import {
-  normalizeAmazonProductUrl,
   amazonProductUrlFromIsbn,
   amazonSearchUrl,
 } from '../../../../shared/amazon-url'
@@ -8,36 +6,19 @@ import type { Contributor } from '../../../../shared/book-contributors'
 import type {
   BookGenre,
   GenreClues,
-  ReadingStatus,
 } from '../../../../shared/book-classification'
 import { looksLikePriceCode } from '../../../../shared/price-code'
-import { authorsForRequest } from '#/components/author-input'
 import { priceValue } from '#/components/price-input'
+import {
+  bookFieldsRequest,
+  emptyBookFields,
+} from '#/components/book-fields/book-fields-draft'
+import type { BookFieldsDraft } from '#/components/book-fields/book-fields-draft'
 import type { PriceDraft } from '#/components/price-input'
 
 // The form for registering a book, and what it sends.
 
-export interface RegistrationDraft {
-  isbn: string
-  priceCode: string
-  seriesName: string
-  volumeNumber: string
-  label: string
-  labelNumber: string
-  language: Language
-  tags: string[]
-  readingStatus: ReadingStatus
-  genres: BookGenre[]
-  locationName: string
-  title: string
-  subtitle: string
-  publisher: string
-  publishedDate: string
-  description: string
-  coverImageUrl: string
-  amazonUrl: string
-  amazonProductUrl: string
-  authors: Contributor[]
+export interface RegistrationDraft extends BookFieldsDraft {
   metadataSource: 'manual' | 'openbd' | 'ndl' | 'google_books'
   metadataSourceId: string
   acquisitionCondition: 'unknown' | 'new' | 'used'
@@ -47,26 +28,7 @@ export interface RegistrationDraft {
 }
 
 export const emptyDraft: RegistrationDraft = {
-  isbn: '',
-  priceCode: '',
-  seriesName: '',
-  volumeNumber: '',
-  label: '',
-  labelNumber: '',
-  language: 'ja',
-  tags: [],
-  readingStatus: 'unread',
-  genres: [],
-  locationName: '',
-  title: '',
-  subtitle: '',
-  publisher: '',
-  publishedDate: '',
-  description: '',
-  coverImageUrl: '',
-  amazonUrl: '',
-  amazonProductUrl: '',
-  authors: [],
+  ...emptyBookFields,
   metadataSource: 'manual',
   metadataSourceId: '',
   acquisitionCondition: 'new',
@@ -190,28 +152,9 @@ export function draftFromLookup(
 /** The new book as the library takes it: one paper copy. */
 export function registrationRequest(draft: RegistrationDraft) {
   return {
-    isbn: draft.isbn,
-    priceCode: draft.priceCode || null,
-    seriesName: draft.seriesName || null,
-    volumeNumber: draft.volumeNumber || null,
-    label: draft.label || null,
-    labelNumber: draft.labelNumber || null,
-    language: draft.language,
-    tags: draft.tags,
-    readingStatus: draft.readingStatus,
-    genres: draft.genres,
-    locationName: draft.locationName || null,
-    title: draft.title,
-    subtitle: draft.subtitle || null,
-    publisher: draft.publisher || null,
-    publishedDate: draft.publishedDate || null,
-    description: draft.description || null,
-    coverImageUrl: draft.coverImageUrl || null,
-    amazonUrl: draft.amazonUrl || null,
-    amazonProductUrl: normalizeAmazonProductUrl(draft.amazonProductUrl) || null,
+    ...bookFieldsRequest(draft),
     metadataSource: draft.metadataSource,
     metadataSourceId: draft.metadataSourceId || null,
-    authors: authorsForRequest(draft.authors),
     copies: [
       {
         format: 'paper',

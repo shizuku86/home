@@ -59,10 +59,10 @@ export function BookList({
   // The table is text only, so it shows every row; cards load in steps.
   const entries = useMemo<ListEntry[]>(
     () =>
-      view.grouped
+      !view.ungrouped
         ? groupBySeries(shown, view.series ?? [])
         : shown.map((book) => ({ kind: 'book', book })),
-    [shown, view.grouped, view.series],
+    [shown, view.ungrouped, view.series],
   )
   // Opens a collapsed series: the series filter shows just its volumes,
   // and clearing filters collapses it again.
@@ -100,7 +100,7 @@ export function BookList({
     onViewChange({
       sort: view.sort,
       layout: view.layout,
-      grouped: view.grouped,
+      ungrouped: view.ungrouped,
     })
   }
   const total = newPurchaseTotal(books)
@@ -110,7 +110,7 @@ export function BookList({
     onViewChange({
       sort: view.sort,
       layout: view.layout,
-      grouped: view.grouped,
+      ungrouped: view.ungrouped,
       condition: ['new'],
       price: ['unpriced'],
     })
@@ -130,7 +130,7 @@ export function BookList({
         bookCount={books.length}
         conditions={conditions}
         entryCount={entries.length}
-        grouped={view.grouped}
+        grouped={!view.ungrouped}
         shared={shared}
         shownCount={shown.length}
         shownTotal={shownTotal}
@@ -188,7 +188,7 @@ export function BookList({
                   q: view.q,
                   sort: view.sort,
                   layout: view.layout,
-                  grouped: view.grouped,
+                  ungrouped: view.ungrouped,
                 })
               }
             >

@@ -59,11 +59,11 @@ export function ViewSettings({
         className="contents sm:flex"
         label="まとめ方"
         options={[
-          { value: 'book', label: '1冊ずつ' },
           { value: 'series', label: 'シリーズごと' },
+          { value: 'book', label: '1冊ずつ' },
         ]}
-        value={view.grouped ? 'series' : 'book'}
-        onChange={(value) => set({ grouped: value === 'series' || undefined })}
+        value={view.ungrouped ? 'book' : 'series'}
+        onChange={(value) => set({ ungrouped: value === 'book' || undefined })}
       />
       <SegmentedControl
         className="contents sm:flex"

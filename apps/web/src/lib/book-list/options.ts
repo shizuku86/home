@@ -1,25 +1,5 @@
 import type { ListedBook } from '../library-cache'
 
-export const bookSorts = {
-  series: 'シリーズ・巻順',
-  unreadFirst: '積読を上に',
-  readingFirst: '読書中を上に',
-  rating: '評価が高い順',
-  added: '登録が新しい順',
-  updated: '更新が新しい順',
-  title: 'タイトル順',
-  published: '発売日が新しい順',
-} as const
-export type BookSort = keyof typeof bookSorts
-export const defaultSort: BookSort = 'series'
-
-/** Sorts by what only the owner has, left out of a shelf others see. */
-export const ownerSorts = new Set<BookSort>(['updated'])
-
-/** Cards, a text table, or a wall of large covers (書影). */
-export type BookLayout = 'card' | 'table' | 'cover'
-export const bookLayouts: readonly BookLayout[] = ['card', 'table', 'cover']
-
 export type AcquisitionCondition =
   ListedBook['copies'][number]['acquisitionCondition']
 export const acquisitionConditionLabels: Record<AcquisitionCondition, string> =

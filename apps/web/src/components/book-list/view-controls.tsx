@@ -2,9 +2,9 @@ import { Images, LayoutGrid, Table2 } from 'lucide-react'
 
 import { inputClassName } from '#/components/auth-card'
 import { SegmentedControl } from '#/components/ui/segmented-control'
-import type { ListDefaults } from '#/lib/book-list/list-defaults'
-import { bookSorts, ownerSorts } from '#/lib/book-list/options'
-import type { BookSort } from '#/lib/book-list/options'
+import type { ListDefaults } from '../../../../shared/list-view'
+import { bookSorts, ownerSorts } from '../../../../shared/book-order'
+import type { BookSort } from '../../../../shared/book-order'
 
 /**
  * 並び順, まとめ方 and 表示, side by side: on a list, and where its

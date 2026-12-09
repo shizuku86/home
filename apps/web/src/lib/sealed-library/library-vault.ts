@@ -1,6 +1,6 @@
 import type { BookView } from '../books/book-view'
 import type { Visibility } from '../books/stored-book'
-import type { ListDefaults, ListKind } from '../book-list/list-defaults'
+import type { ListDefaults, ListKind } from '../../../../shared/list-view'
 import type { ShelfSettings } from '../shelf/shelf-settings'
 
 /** What this user's vault keeps for the library. */

@@ -1,7 +1,7 @@
 import type { Store } from '@shizuku86/e2ee'
 import type { Shelf } from './shelf-book'
 import { SHELF, liveItem } from './shelf-items'
-import { shelfViewOf } from './shelf-settings'
+import { shelfViewOf } from '../../../../shared/list-view'
 
 export type ShelfReader = Pick<Store, 'readAudience' | 'listAudiences'>
 

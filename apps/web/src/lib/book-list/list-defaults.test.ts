@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { listDefaultsChange } from '../sealed-library/list-defaults-change'
-import { fallbackListDefaults, listDefaultsOf } from './list-defaults'
+import {
+  fallbackListDefaults,
+  listDefaultsOf,
+} from '../../../../shared/list-view'
 
 describe('listDefaultsOf', () => {
   it('reads valid defaults', () => {

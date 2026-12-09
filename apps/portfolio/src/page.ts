@@ -3,6 +3,11 @@ import {
   readingStatusLabels,
 } from '../../shared/book-classification'
 import type { PublicAccount, PublicBook } from '../../shared/public-account'
+import type { RatingSummary } from '../../shared/ratings'
+import { volumeRange } from '../../shared/series-groups'
+import type { ListEntry, SeriesGroup } from '../../shared/series-groups'
+import { shelfEntries } from './shelf-entries'
+import type { ShelfEntryBook } from './shelf-entries'
 
 // portfolio.shizuku86.com (docs/accounts-design.md 4, A3): the pages of
 // public accounts, rendered here with no script in the browser.
@@ -80,21 +85,45 @@ ${body}
 </html>`
 }
 
-/** Magazine issues by magazine, then by year, month and week. */
-function byIssue(a: PublicBook, b: PublicBook) {
-  const order = (m: NonNullable<PublicBook['magazine']>) =>
-    m.year * 1000 + m.issue * 10 + (m.week ?? 0)
-  return (
-    (a.seriesName ?? a.title).localeCompare(b.seriesName ?? b.title, 'ja') ||
-    order(a.magazine!) - order(b.magazine!)
-  )
+/** The score of a series: one value, or the spread of several. */
+function seriesRating(rating: RatingSummary | null) {
+  if (!rating) return ''
+  return rating.kind === 'same'
+    ? `★${rating.value.toFixed(1)}`
+    : `★${rating.min.toFixed(1)}〜${rating.max.toFixed(1)}`
+}
+
+/** A series shown once: its first book's cover, the count and range. */
+function series(group: SeriesGroup<ShelfEntryBook>) {
+  const first = group.books[0]
+  const range = volumeRange(group.books)
+  const meta = [
+    `${group.books.length}冊${range ? `（${range}）` : ''}`,
+    seriesRating(group.rating),
+  ].filter(Boolean)
+  return `<li class="book">
+${cover(first.coverImageUrl)}
+<div>
+<p class="title">${escapeHtml(group.seriesName)}</p>
+${first.authors.length ? `<p class="sub">${escapeHtml(first.authors.join('、'))}</p>` : ''}
+<p class="sub">${meta.map(escapeHtml).join(' ・ ')}</p>
+</div>
+</li>`
+}
+
+function entries(list: ListEntry<ShelfEntryBook>[]) {
+  return list
+    .map((entry) => (entry.kind === 'book' ? book(entry.book) : series(entry)))
+    .join('')
 }
 
 export function accountPage(account: PublicAccount, nonce: string) {
   const handle = escapeHtml(account.handle)
-  // Books and magazines apart, as in the owner's library.
+  // Books and magazines apart, as in the owner's library, each in the
+  // order the owner chose for others (older answers carry no view).
+  const view = account.view ?? {}
   const books = account.books.filter((b) => !b.magazine)
-  const magazines = account.books.filter((b) => b.magazine).sort(byIssue)
+  const magazines = account.books.filter((b) => b.magazine)
   const icon =
     account.iconVersion !== null
       ? `<img class="icon" src="/@${handle}/icon?v=${account.iconVersion}" alt="">`
@@ -112,13 +141,13 @@ ${account.bio ? `<p class="bio">${escapeHtml(account.bio)}</p>` : ''}
 <h2>本棚（${books.length}冊）</h2>
 ${
   books.length
-    ? `<ul class="books">${books.map(book).join('')}</ul>`
+    ? `<ul class="books">${entries(shelfEntries(books, view.books))}</ul>`
     : '<p class="sub">まだ本はありません。</p>'
 }${
       magazines.length
         ? `
 <h2>雑誌（${magazines.length}冊）</h2>
-<ul class="books">${magazines.map(book).join('')}</ul>`
+<ul class="books">${entries(shelfEntries(magazines, view.magazines))}</ul>`
         : ''
     }`,
     nonce,

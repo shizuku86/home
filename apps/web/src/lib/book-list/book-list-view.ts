@@ -7,20 +7,14 @@ import type { AmazonLinkState } from '../../../../shared/amazon-url'
 import {
   acquisitionConditions,
   amazonLinkStates,
-  bookLayouts,
-  bookSorts,
   coverStates,
   priceStates,
 } from './options'
-import { bookGroupings } from './list-defaults'
-import type { BookGrouping } from './list-defaults'
-import type {
-  AcquisitionCondition,
-  BookLayout,
-  BookSort,
-  CoverState,
-  PriceState,
-} from './options'
+import { bookLayouts, bookGroupings } from '../../../../shared/list-view'
+import { bookSorts } from '../../../../shared/book-order'
+import type { BookGrouping, BookLayout } from '../../../../shared/list-view'
+import type { AcquisitionCondition, CoverState, PriceState } from './options'
+import type { BookSort } from '../../../../shared/book-order'
 
 /**
  * The list's view, kept in the URL. Each filter holds the values to keep;

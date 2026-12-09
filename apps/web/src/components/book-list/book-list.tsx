@@ -7,12 +7,12 @@ import { Dialog } from '#/components/ui/dialog'
 import { activeFilterCount, sharedView } from '#/lib/book-list/book-list-view'
 import { filterAndSortBooks, filterBooks } from '#/lib/book-list/filter-books'
 import { readingCandidates } from '#/lib/book-list/reading-draw'
-import { groupBySeries } from '#/lib/book-list/series-groups'
+import { groupBySeries } from '../../../../shared/series-groups'
 import { newPurchaseTotal } from '#/lib/book-list/totals'
 import type { BookListView } from '#/lib/book-list/book-list-view'
-import { fallbackListDefaults } from '#/lib/book-list/list-defaults'
-import type { ListDefaults } from '#/lib/book-list/list-defaults'
-import type { ListEntry } from '#/lib/book-list/series-groups'
+import { fallbackListDefaults } from '../../../../shared/list-view'
+import type { ListDefaults } from '../../../../shared/list-view'
+import type { ListEntry } from '../../../../shared/series-groups'
 import type { ListedBook } from '#/lib/library-cache'
 import { BookEntries } from '#/components/book-list/book-entries'
 import { describeConditions } from '#/components/book-list/describe-conditions'
@@ -21,7 +21,7 @@ import { ListSummary } from '#/components/book-list/list-summary'
 import { SearchBar } from '#/components/book-list/search-bar'
 import { SelectionTools } from '#/components/book-list/selection-tools'
 import { SharedShelf } from '#/components/book-list/shared-shelf'
-import { ownerSorts } from '#/lib/book-list/options'
+import { ownerSorts } from '../../../../shared/book-order'
 import { useBookSelection } from '#/components/book-list/use-book-selection'
 import { useProgressiveReveal } from '#/components/book-list/use-progressive-reveal'
 import { useSearchQuery } from '#/components/book-list/use-search-query'
@@ -78,7 +78,7 @@ export function BookList({
   const layout = current.layout
 
   // The table is text only, so it shows every row; cards load in steps.
-  const entries = useMemo<ListEntry[]>(
+  const entries = useMemo<ListEntry<ListedBook>[]>(
     () =>
       current.group === 'series'
         ? groupBySeries(shown, view.series ?? [])

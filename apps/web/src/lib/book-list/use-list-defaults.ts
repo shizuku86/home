@@ -3,8 +3,11 @@ import { useCallback, useMemo } from 'react'
 import { useKeyring } from '../keys/keyring-context'
 import type { LibraryVault } from '../sealed-library/library-vault'
 import { listDefaultsChange } from '../sealed-library/list-defaults-change'
-import { fallbackListDefaults, listDefaultsOf } from './list-defaults'
-import type { ListDefaults, ListKind } from './list-defaults'
+import {
+  fallbackListDefaults,
+  listDefaultsOf,
+} from '../../../../shared/list-view'
+import type { ListDefaults, ListKind } from '../../../../shared/list-view'
 
 /** The user's defaults for the `kind` list, and the way to change them. */
 export function useListDefaults(kind: ListKind) {

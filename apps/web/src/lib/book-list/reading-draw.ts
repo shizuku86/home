@@ -1,5 +1,9 @@
 import type { ListedBook } from '../library-cache'
-import { bySeries, readingStatusOf, volumeOf } from './book-order'
+import {
+  bySeries,
+  readingStatusOf,
+  volumeOf,
+} from '../../../../shared/book-order'
 
 /**
  * Books to choose from when deciding what to read next: 積読 and 読書中 only.

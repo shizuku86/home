@@ -10,6 +10,10 @@
   "include": [
     "src",
     "../shared/book-classification.ts",
-    "../shared/public-account.ts"
+    "../shared/book-order.ts",
+    "../shared/list-view.ts",
+    "../shared/public-account.ts",
+    "../shared/ratings.ts",
+    "../shared/series-groups.ts"
   ]
 }

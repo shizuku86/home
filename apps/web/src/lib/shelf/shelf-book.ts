@@ -1,6 +1,6 @@
 import { magazineOf } from '../books/magazine'
 import type { StoredMagazine } from '../books/magazine'
-import type { ShelfView } from './shelf-settings'
+import type { ShelfView } from '../../../../shared/list-view'
 
 // The shelf (docs/e2ee-design.md 4.9): what accepted followers see of the
 // books, kept as one encrypted item in the followers audience.

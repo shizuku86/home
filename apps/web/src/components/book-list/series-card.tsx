@@ -1,11 +1,12 @@
+import type { ListedBook } from '#/lib/library-cache'
 import { Link } from '@tanstack/react-router'
 import { encodeBookId } from '../../../../shared/book-url-id'
 import { formatAuthors } from '#/components/author-input'
 import { BookCover } from '#/components/book-cover'
 import { RatingSummaryView } from '#/components/rating'
 import { cn } from '#/lib/utils'
-import { volumeRange } from '#/lib/book-list/series-groups'
-import type { SeriesGroup } from '#/lib/book-list/series-groups'
+import { volumeRange } from '../../../../shared/series-groups'
+import type { SeriesGroup } from '../../../../shared/series-groups'
 import { SelectBox } from '#/components/book-list/select-box'
 import type { Selection } from '#/components/book-list/selection'
 import { useShared } from '#/components/book-list/shared-shelf'
@@ -17,7 +18,7 @@ export function SeriesCard({
   selection,
   onExpand,
 }: {
-  group: SeriesGroup
+  group: SeriesGroup<ListedBook>
   selection: Selection
   onExpand: (seriesName: string) => void
 }) {

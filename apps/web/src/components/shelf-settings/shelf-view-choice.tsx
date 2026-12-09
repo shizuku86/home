@@ -1,7 +1,7 @@
 import { ViewControls } from '#/components/book-list/view-controls'
 import { SettingCheckbox } from '#/components/setting-checkbox'
-import { fallbackListDefaults } from '#/lib/book-list/list-defaults'
-import type { ListDefaults } from '#/lib/book-list/list-defaults'
+import { fallbackListDefaults } from '../../../../shared/list-view'
+import type { ListDefaults } from '../../../../shared/list-view'
 
 /**
  * How one list of a shelf opens for others: as each viewer's own

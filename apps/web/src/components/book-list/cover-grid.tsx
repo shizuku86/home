@@ -1,9 +1,10 @@
+import type { ListedBook } from '#/lib/library-cache'
 import { formatAuthors } from '#/components/author-input'
 import { BookCover } from '#/components/book-cover'
 import { RatingStars, RatingSummaryView } from '#/components/rating'
 import { cn } from '#/lib/utils'
-import { volumeRange } from '#/lib/book-list/series-groups'
-import type { ListEntry } from '#/lib/book-list/series-groups'
+import { volumeRange } from '../../../../shared/series-groups'
+import type { ListEntry } from '../../../../shared/series-groups'
 import { BookLink } from '#/components/book-list/book-link'
 import { SelectBox } from '#/components/book-list/select-box'
 import type { Selection } from '#/components/book-list/selection'
@@ -17,7 +18,7 @@ export function CoverGrid({
   selection,
   onExpand,
 }: {
-  entries: ListEntry[]
+  entries: ListEntry<ListedBook>[]
   selection: Selection
   onExpand: (seriesName: string) => void
 }) {

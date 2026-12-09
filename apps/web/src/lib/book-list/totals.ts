@@ -1,6 +1,6 @@
 import type { ReadingStatus } from '../../../../shared/book-classification'
 import type { ListedBook } from '../library-cache'
-import { readingStatusOf } from './book-order'
+import { readingStatusOf } from '../../../../shared/book-order'
 import { priceState } from './price-state'
 
 /** What was paid for books bought new: price × quantity of each new copy. */

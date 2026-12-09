@@ -1,12 +1,48 @@
-import type { ReadingStatus } from '../../../../shared/book-classification'
-import type { ListedBook } from '../library-cache'
-import type { BookSort } from './options'
+import type { ReadingStatus } from './book-classification'
+
+// How a list of books is ordered: in the library, on a shelf others see,
+// and on a public page (portfolio.shizuku86.com), the same way.
+
+export const bookSorts = {
+  series: 'シリーズ・巻順',
+  unreadFirst: '積読を上に',
+  readingFirst: '読書中を上に',
+  rating: '評価が高い順',
+  added: '登録が新しい順',
+  updated: '更新が新しい順',
+  title: 'タイトル順',
+  published: '発売日が新しい順',
+} as const
+export type BookSort = keyof typeof bookSorts
+export const defaultSort: BookSort = 'series'
+
+/** Sorts by what only the owner has, left out of a shelf others see. */
+export const ownerSorts = new Set<BookSort>(['updated'])
+
+/** What the order reads of a book; a shelf's books lack the owner-only parts. */
+export interface OrderedBook {
+  title: string
+  seriesName?: string | null
+  volumeNumber?: string | null
+  readingStatus?: string | null
+  rating?: number | null
+  /** When it was added (a day or a time): 登録が新しい順. */
+  createdAt?: string | null
+  updatedAt?: string | null
+  publishedDate?: string | null
+  magazine?: {
+    year: number
+    issue: number
+    week: number | null
+    extra: boolean
+  } | null
+}
 
 const collator = new Intl.Collator('ja', { numeric: true, sensitivity: 'base' })
 
 /** Newest first; books without the value keep their place at the end. */
-function byDateDesc(read: (book: ListedBook) => string | null | undefined) {
-  return (a: ListedBook, b: ListedBook) => {
+function byDateDesc(read: (book: OrderedBook) => string | null | undefined) {
+  return (a: OrderedBook, b: OrderedBook) => {
     const left = read(a) ?? ''
     const right = read(b) ?? ''
     if (!left || !right) return left ? -1 : right ? 1 : 0
@@ -15,14 +51,15 @@ function byDateDesc(read: (book: ListedBook) => string | null | undefined) {
 }
 
 /** The numeric volume, or NaN for `上`, `特装版`, or none. */
-export function volumeOf(book: ListedBook) {
+export function volumeOf(book: OrderedBook) {
   const text = (book.volumeNumber ?? '').normalize('NFKC').trim()
   return /^\d+(?:\.\d+)?$/.test(text) ? Number(text) : Number.NaN
 }
 
 /** A book's reading status; 積読 when it has none. */
-export const readingStatusOf = (book: ListedBook): ReadingStatus =>
-  book.readingStatus ?? 'unread'
+export const readingStatusOf = (book: {
+  readingStatus?: ReadingStatus | null
+}): ReadingStatus => book.readingStatus ?? 'unread'
 
 /** 上 before 中 before 下, like 1, 2, 3. */
 const volumeWords: Partial<Record<string, number>> = {
@@ -43,7 +80,7 @@ const volumeWords: Partial<Record<string, number>> = {
 }
 
 /** The volume's place in its series: numbers, then 上・中・下. */
-function volumeOrder(book: ListedBook) {
+function volumeOrder(book: OrderedBook) {
   const number = volumeOf(book)
   if (!Number.isNaN(number)) return number
   const word = (book.volumeNumber ?? '').normalize('NFKC').trim()
@@ -51,7 +88,7 @@ function volumeOrder(book: ListedBook) {
 }
 
 /** A magazine issue's place among the issues: by year, month and week. */
-function issueOrder(book: ListedBook) {
+function issueOrder(book: OrderedBook) {
   const m = book.magazine
   return m
     ? m.year * 10000 + m.issue * 100 + (m.week ?? 0) * 10 + (m.extra ? 1 : 0)
@@ -59,7 +96,7 @@ function issueOrder(book: ListedBook) {
 }
 
 /** By series (or title), then issue, then volume, then title. */
-export function bySeries(a: ListedBook, b: ListedBook) {
+export function bySeries(a: OrderedBook, b: OrderedBook) {
   const sameSeries = collator.compare(
     a.seriesName ?? a.title,
     b.seriesName ?? b.title,
@@ -78,8 +115,9 @@ export function bySeries(a: ListedBook, b: ListedBook) {
 
 /** Books with the given status first, then by series and volume. */
 function statusFirst(first: ReadingStatus) {
-  return (a: ListedBook, b: ListedBook) => {
-    const rank = (book: ListedBook) => (readingStatusOf(book) === first ? 0 : 1)
+  return (a: OrderedBook, b: OrderedBook) => {
+    const rank = (book: OrderedBook) =>
+      (book.readingStatus ?? 'unread') === first ? 0 : 1
     return rank(a) - rank(b) || bySeries(a, b)
   }
 }
@@ -87,7 +125,7 @@ function statusFirst(first: ReadingStatus) {
 /** How each sort orders the books. */
 export const bookCompare: Record<
   BookSort,
-  (a: ListedBook, b: ListedBook) => number
+  (a: OrderedBook, b: OrderedBook) => number
 > = {
   series: bySeries,
   unreadFirst: statusFirst('unread'),

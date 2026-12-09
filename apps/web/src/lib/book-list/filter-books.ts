@@ -1,10 +1,13 @@
 import { amazonLinkState } from '../../../../shared/amazon-url'
 import type { ListedBook } from '../library-cache'
 import type { BookListView } from './book-list-view'
-import { bookCompare, readingStatusOf } from './book-order'
+import {
+  bookCompare,
+  readingStatusOf,
+  defaultSort,
+} from '../../../../shared/book-order'
 import { bookLocations } from './book-places'
 import { coverState } from './cover-state'
-import { defaultSort } from './options'
 import { priceState } from './price-state'
 
 /** Lowercase and fold full-width forms so `ＷＩＮＤ` finds `WIND`. */

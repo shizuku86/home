@@ -4,7 +4,7 @@ import { BookList } from '#/components/book-list/book-list'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import type { BookListView } from '#/lib/book-list/book-list-view'
 import { useListDefaults } from '#/lib/book-list/use-list-defaults'
-import type { ShelfView } from '#/lib/shelf/shelf-settings'
+import type { ShelfView } from '../../../shared/list-view'
 import type { ListedBook } from '#/lib/library-cache'
 
 /**

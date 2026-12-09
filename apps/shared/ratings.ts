@@ -1,5 +1,3 @@
-import type { ListedBook } from '../library-cache'
-
 /** Scores of a set of books: one shared value, or the spread of several. */
 export type RatingSummary =
   | { kind: 'same'; value: number; rated: number }
@@ -11,7 +9,9 @@ export type RatingSummary =
       rated: number
     }
 
-export function summarizeRatings(books: ListedBook[]): RatingSummary | null {
+export function summarizeRatings(
+  books: readonly { rating?: number | null }[],
+): RatingSummary | null {
   const scores = books
     .map((book) => book.rating)
     .filter((rating): rating is number => rating != null)

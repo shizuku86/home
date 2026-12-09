@@ -3,8 +3,8 @@ import { useRef } from 'react'
 import { encodeBookId } from '../../../../shared/book-url-id'
 import { cn } from '#/lib/utils'
 import { tableColumns } from '#/lib/book-list/table-columns'
-import type { BookSort } from '#/lib/book-list/options'
-import type { ListEntry } from '#/lib/book-list/series-groups'
+import type { BookSort } from '../../../../shared/book-order'
+import type { ListEntry } from '../../../../shared/series-groups'
 import type { ListedBook } from '#/lib/library-cache'
 import { BookLink } from '#/components/book-list/book-link'
 import { columnSpecs } from '#/components/book-list/column-specs'
@@ -27,7 +27,7 @@ export function BookTable({
   sort,
   onExpand,
 }: {
-  entries: ListEntry[]
+  entries: ListEntry<ListedBook>[]
   selection: Selection
   sort: BookSort | undefined
   onExpand: (seriesName: string) => void

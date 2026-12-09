@@ -4,7 +4,7 @@ import { ViewControls } from '#/components/book-list/view-controls'
 import { StatusMessage } from '#/components/status-message'
 import type { Notice } from '#/components/status-message'
 import { errorText } from '#/lib/error-text'
-import type { ListKind } from '#/lib/book-list/list-defaults'
+import type { ListKind } from '../../../../shared/list-view'
 import { useListDefaults } from '#/lib/book-list/use-list-defaults'
 
 /** The defaults of one list, each saved as soon as it changes. */

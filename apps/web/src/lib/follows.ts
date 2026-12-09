@@ -1,6 +1,5 @@
 import type { Store, WirePublicKey } from '@shizuku86/e2ee'
 import { apiJson, SESSION_CHANGED } from './api/api-request'
-import type { BookView } from './books/book-view'
 import type { Person } from './shelf/person'
 import { readShelves } from './shelf/read-shelves'
 import { createShelfCache } from './shelf/shelf-cache'
@@ -13,7 +12,7 @@ import { syncShelfWith } from './shelf/sync-shelf'
 // places and notes stay in the private library.
 
 export type { Person, Relation } from './shelf/person'
-export type { ShelfBook } from './shelf/shelf-book'
+export type { Shelf, ShelfBook } from './shelf/shelf-book'
 export { readShelf } from './shelf/read-shelves'
 export { readSleep } from './shelf/read-sleep'
 export { shelfBooks } from './shelf/shelf-books'
@@ -96,18 +95,17 @@ export function removeFollower(user: string, id: string, persona?: Acting) {
 export function syncFollowers(
   store: Store,
   hasAudience: boolean,
-  books: (() => Promise<BookView[]>) | undefined,
+  shelf: (() => Promise<string>) | undefined,
   sleep?: () => Promise<string | null>,
-  /** An added account: its store, followers and shelf. */
+  /** An added account: its store and followers. */
   persona?: Acting,
 ) {
   return syncShelfWith(
     store,
     hasAudience,
-    books,
+    shelf,
     { listPeople: () => listPeople(persona), fetchKey },
     sleep,
-    persona,
   )
 }
 

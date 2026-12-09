@@ -2,7 +2,7 @@ import { PageLoading } from '#/components/loading'
 import { StatusMessage } from '#/components/status-message'
 import { AccountSleepSharing } from './account-sleep-sharing'
 import { DayStartSelect } from './day-start-select'
-import { SettingCheckbox } from './setting-checkbox'
+import { SettingCheckbox } from '#/components/setting-checkbox'
 import { SleepSharing } from './sleep-sharing'
 import { useSleepSettings } from './use-sleep-settings'
 

@@ -16,6 +16,7 @@ import { createSealedBooks } from '../../web/src/lib/sealed-books'
 import type { BookView } from '../../web/src/lib/books/book-view'
 import { readShelves } from '../../web/src/lib/shelf/read-shelves'
 import { shelfBooks } from '../../web/src/lib/shelf/shelf-books'
+import { shelfOf } from '../../web/src/lib/shelf/shelf-of'
 import { syncShelfWith } from '../../web/src/lib/shelf/sync-shelf'
 
 // The encrypted store of packages/e2ee against this API and a real SQLite
@@ -597,15 +598,20 @@ describe('the library in encrypted storage (stage 4)', () => {
       },
     }
     expect(
-      await syncShelfWith(owner.store, false, () => books.all(), people),
+      await syncShelfWith(
+        owner.store,
+        false,
+        async () => shelfOf(await books.all()),
+        people,
+      ),
     ).toEqual({ incomplete: false })
 
     const shelves = await readShelves(friend.store, ['owner'])
     const shelf = shelves.get('owner')
-    expect(shelf?.map((b) => b.title)).toEqual(['見せる本'])
-    const text = JSON.stringify(shelfBooks(shelf ?? []))
+    expect(shelf?.books.map((b) => b.title)).toEqual(['見せる本'])
+    const text = JSON.stringify(shelfBooks(shelf?.books ?? []))
     expect(text).not.toMatch(/隠す|4321|秘密|内緒|誰にも|鞄/)
-    expect(shelfBooks(shelf ?? [])[0]).toMatchObject({
+    expect(shelfBooks(shelf?.books ?? [])[0]).toMatchObject({
       rating: 4,
       tags: ['漫画'],
       readingStatus: 'finished',

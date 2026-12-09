@@ -1,6 +1,7 @@
 import type { LibraryReadAt } from './personas/public-shelf-copy'
 import type { BookView } from './books/book-view'
 import { shelfOf } from './shelf/shelf-of'
+import type { ShelfSettings } from './shelf/shelf-settings'
 
 // Public accounts (docs/accounts-design.md 4, A3): each public persona's
 // shelf is copied in plain text for anyone to read, made here from the
@@ -25,6 +26,7 @@ const reasonOf = (cause: unknown) => (cause as { reason?: string }).reason
 export async function writePublicShelves({
   user,
   personas,
+  settings,
   read,
   write,
   strict,
@@ -32,6 +34,8 @@ export async function writePublicShelves({
   /** The user: their first persona shows the books made public. */
   user: string
   personas: { id: string; public: boolean }[]
+  /** How each account shows its shelf. */
+  settings: (persona: string) => ShelfSettings
   /** The books, read from the server again if `fresh`. */
   read: (fresh: boolean) => Promise<LibrarySnapshot>
   write: (
@@ -52,7 +56,7 @@ export async function writePublicShelves({
         if (!snapshot.readAt) break
         await write(
           id,
-          shelfOf(snapshot.books, id === user ? undefined : id),
+          shelfOf(snapshot.books, id === user ? undefined : id, settings(id)),
           snapshot.readAt,
         )
         break

@@ -1,5 +1,6 @@
 import { magazineOf } from '../books/magazine'
 import type { StoredMagazine } from '../books/magazine'
+import type { ShelfView } from './shelf-settings'
 
 // The shelf (docs/e2ee-design.md 4.9): what accepted followers see of the
 // books, kept as one encrypted item in the followers audience.
@@ -49,4 +50,6 @@ export function shelfMagazineOf(value: unknown): ShelfMagazine | undefined {
 export interface Shelf {
   shelf: 1
   books: ShelfBook[]
+  /** How the owner has it open for others; older shelves lack it. */
+  view?: ShelfView
 }

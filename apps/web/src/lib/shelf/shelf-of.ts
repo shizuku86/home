@@ -1,6 +1,8 @@
 import type { BookView } from '../books/book-view'
 import { shelfMagazineOf } from './shelf-book'
 import type { Shelf } from './shelf-book'
+import { defaultShelfSettings, shelfViewOf } from './shelf-settings'
+import type { ShelfSettings } from './shelf-settings'
 
 /**
  * Which books a shelf shows: the main account's, those made public (4.9;
@@ -12,11 +14,21 @@ export function shownOn(persona?: string) {
     persona ? book.shownTo.includes(persona) : book.visibility === 'public'
 }
 
-export function shelfOf(books: BookView[], persona?: string): string {
+/**
+ * The shelf others are given, as text: the books shown on it (only the
+ * rated ones, if so chosen), each as `ShelfBook`, and how it opens.
+ */
+export function shelfOf(
+  books: BookView[],
+  persona?: string,
+  settings: ShelfSettings = defaultShelfSettings,
+): string {
+  const view = shelfViewOf(settings.view)
   const shelf: Shelf = {
     shelf: 1,
     books: books
       .filter(shownOn(persona))
+      .filter((book) => !settings.ratedOnly || book.rating !== null)
       .map((book) => ({
         title: book.title,
         subtitle: book.subtitle,
@@ -45,6 +57,7 @@ export function shelfOf(books: BookView[], persona?: string): string {
           }) ||
           a.title.localeCompare(b.title),
       ),
+    ...(Object.keys(view).length ? { view } : {}),
   }
   return JSON.stringify(shelf)
 }

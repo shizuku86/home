@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { writePublicShelves } from './public-shelf'
+import { defaultShelfSettings } from './shelf/shelf-settings'
 import type { BookView } from './books/book-view'
 
 const work = '11111111-1111-4111-8111-111111111111'
@@ -43,6 +44,7 @@ describe('public shelves', () => {
   it('writes each public account’s books only, none of a private one', async () => {
     const written = new Map<string, string[]>()
     await writePublicShelves({
+      settings: () => defaultShelfSettings,
       user: 'me',
       personas: [
         { id: 'me', public: true },
@@ -68,6 +70,7 @@ describe('public shelves', () => {
     const personas = [{ id: 'me', public: true }]
     expect(
       await writePublicShelves({
+        settings: () => defaultShelfSettings,
         user: 'me',
         personas,
         read,
@@ -77,6 +80,7 @@ describe('public shelves', () => {
     ).toEqual({ incomplete: true })
     await expect(
       writePublicShelves({
+        settings: () => defaultShelfSettings,
         user: 'me',
         personas,
         read,
@@ -86,6 +90,7 @@ describe('public shelves', () => {
     ).rejects.toThrow('offline')
     expect(
       await writePublicShelves({
+        settings: () => defaultShelfSettings,
         user: 'me',
         personas,
         read,
@@ -104,6 +109,7 @@ describe('public shelves', () => {
     const reads: boolean[] = []
     const written: string[] = []
     await writePublicShelves({
+      settings: () => defaultShelfSettings,
       user: 'me',
       personas: [{ id: 'me', public: true }],
       read: async (fresh) => {
@@ -128,6 +134,7 @@ describe('public shelves', () => {
     // Always out of date: given up, and thrown when narrowing.
     await expect(
       writePublicShelves({
+        settings: () => defaultShelfSettings,
         user: 'me',
         personas: [{ id: 'me', public: true }],
         read,

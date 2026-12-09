@@ -6,13 +6,17 @@ import { createSealedBooks } from '../sealed-books'
 import { useSealedSpace } from '../sealed-space/use-sealed-space'
 import { sleepShareOf, SHARED_SLEEPS } from '../shared-sleep'
 import { shelfOf } from '../shelf/shelf-of'
-import type { ShelfBook } from '../shelf/shelf-book'
+import type { Shelf } from '../shelf/shelf-book'
+import { shelfSettingsOf } from '../shelf/shelf-settings'
+import type { ShelfSettings } from '../shelf/shelf-settings'
 import { changeAccountSleep } from '../shown-to'
 import { sleepRequest } from '../sleep/sleep-route'
 import { loadSleepSettings } from '../sleep/sleep-settings'
 import type { SleepRecord } from '../sleep/sleep-types'
 import type { Visibility } from '../books/stored-book'
 import { accountSleepChange } from './account-sleep-change'
+import { changeShelfSettings } from './change-shelf-settings'
+import { shelfSettingsChange } from './shelf-settings-change'
 import { catalog } from './catalog-request'
 import type { LibraryVault, SyncOptions } from './library-vault'
 import { SealedLibraryContext } from './sealed-library-context'
@@ -145,11 +149,31 @@ export function SealedLibraryProvider({
       }),
     [keyring, syncShelf],
   )
+  const keptShelfSettings = vault?.shelfSettings
+  const shelfSettings = useCallback(
+    (persona: string) => shelfSettingsOf(keptShelfSettings?.[persona]),
+    [keptShelfSettings],
+  )
+  const setShelfSettings = useCallback(
+    async (persona: string, settings: ShelfSettings) => {
+      if (!storeUser) throw new Error('not signed in')
+      await changeShelfSettings({
+        persona,
+        user: storeUser,
+        settings,
+        current: shelfSettings(persona),
+        sync: syncShelf,
+        save: () => keyring.updateVault(shelfSettingsChange(persona, settings)),
+      })
+    },
+    [keyring, storeUser, shelfSettings, syncShelf],
+  )
   const ownShelf = useCallback(async () => {
-    if (!engine) return undefined
-    return (JSON.parse(shelfOf(await engine.all())) as { books: ShelfBook[] })
-      .books
-  }, [engine])
+    if (!engine || !storeUser) return undefined
+    return JSON.parse(
+      shelfOf(await engine.all(), undefined, shelfSettings(storeUser)),
+    ) as Shelf
+  }, [engine, storeUser, shelfSettings])
 
   const value = useMemo(
     () => ({
@@ -157,6 +181,8 @@ export function SealedLibraryProvider({
       defaultVisibility,
       setDefaultVisibility,
       ownShelf,
+      shelfSettings,
+      setShelfSettings,
       sleepVisibility,
       setSleepVisibility,
       setAccountSleep,
@@ -171,6 +197,8 @@ export function SealedLibraryProvider({
       defaultVisibility,
       setDefaultVisibility,
       ownShelf,
+      shelfSettings,
+      setShelfSettings,
     ],
   )
   return (

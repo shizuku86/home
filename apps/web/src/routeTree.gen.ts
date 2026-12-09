@@ -28,6 +28,7 @@ import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
 import { Route as SettingsLibraryRouteImport } from './routes/settings.library'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
+import { Route as SettingsShelfRouteImport } from './routes/settings.shelf'
 import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
 
 const IndexRoute = IndexRouteImport.update({
@@ -125,6 +126,11 @@ const SettingsSecurityRoute = SettingsSecurityRouteImport.update({
   path: '/settings/security',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsShelfRoute = SettingsShelfRouteImport.update({
+  id: '/settings/shelf',
+  path: '/settings/shelf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsSleepRoute = SettingsSleepRouteImport.update({
   id: '/settings/sleep',
   path: '/settings/sleep',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
+  '/settings/shelf': typeof SettingsShelfRoute
   '/settings/sleep': typeof SettingsSleepRoute
   '/settings/': typeof SettingsIndexRoute
 }
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
+  '/settings/shelf': typeof SettingsShelfRoute
   '/settings/sleep': typeof SettingsSleepRoute
   '/settings': typeof SettingsIndexRoute
 }
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/security': typeof SettingsSecurityRoute
+  '/settings/shelf': typeof SettingsShelfRoute
   '/settings/sleep': typeof SettingsSleepRoute
   '/settings/': typeof SettingsIndexRoute
 }
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/settings/library'
     | '/settings/profile'
     | '/settings/security'
+    | '/settings/shelf'
     | '/settings/sleep'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/settings/library'
     | '/settings/profile'
     | '/settings/security'
+    | '/settings/shelf'
     | '/settings/sleep'
     | '/settings'
   id:
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/settings/library'
     | '/settings/profile'
     | '/settings/security'
+    | '/settings/shelf'
     | '/settings/sleep'
     | '/settings/'
   fileRoutesById: FileRoutesById
@@ -286,6 +298,7 @@ export interface RootRouteChildren {
   SettingsLibraryRoute: typeof SettingsLibraryRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
+  SettingsShelfRoute: typeof SettingsShelfRoute
   SettingsSleepRoute: typeof SettingsSleepRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
 }
@@ -425,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsSecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/shelf': {
+      id: '/settings/shelf'
+      path: '/settings/shelf'
+      fullPath: '/settings/shelf'
+      preLoaderRoute: typeof SettingsShelfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/sleep': {
       id: '/settings/sleep'
       path: '/settings/sleep'
@@ -454,6 +474,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsLibraryRoute: SettingsLibraryRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,
+  SettingsShelfRoute: SettingsShelfRoute,
   SettingsSleepRoute: SettingsSleepRoute,
   SettingsIndexRoute: SettingsIndexRoute,
 }

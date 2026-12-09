@@ -17,7 +17,7 @@ import { loadSleepSettings } from '#/lib/sleep/sleep-settings'
 import { parseBookListView, sharedView } from '#/lib/book-list/book-list-view'
 import type { BookListView } from '#/lib/book-list/book-list-view'
 import { shelfBooks } from '#/lib/shelf/shelf-books'
-import type { ShelfBook } from '#/lib/shelf/shelf-book'
+import type { Shelf } from '#/lib/shelf/shelf-book'
 import {
   bookGenres,
   readingStatuses,
@@ -68,15 +68,15 @@ function Books() {
   const { ownShelf } = useSealedLibrary()
   const view = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
-  const [shelf, setBooks] = useState<ShelfBook[] | null>()
-  const books = useMemo(() => shelf && shelfBooks(shelf), [shelf])
+  const [shelf, setShelf] = useState<Shelf | null>()
+  const books = useMemo(() => shelf && shelfBooks(shelf.books), [shelf])
   const [message, setMessage] = useState<string>()
 
   useEffect(() => {
     let current = true
     ownShelf()
       .then((own) => {
-        if (current) setBooks(own ?? null)
+        if (current) setShelf(own ?? null)
       })
       .catch((cause: unknown) => {
         if (current) setMessage(errorText(cause))
@@ -108,6 +108,7 @@ function Books() {
       ) : (
         <SharedShelfList
           books={books}
+          ownerView={shelf?.view}
           view={view}
           onViewChange={(next: BookListView) =>
             void navigate({ search: next, replace: true, resetScroll: false })

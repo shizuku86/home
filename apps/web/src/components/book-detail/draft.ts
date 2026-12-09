@@ -1,10 +1,7 @@
-import {
-  normalizeAmazonProductUrl,
-  amazonProductUrlFromIsbn,
-} from '../../../../shared/amazon-url'
-import { authorsForRequest } from '#/components/author-input'
+import { amazonProductUrlFromIsbn } from '../../../../shared/amazon-url'
 import { emptyPrice, priceDraft, priceValue } from '#/components/price-input'
 import type { PriceValue } from '#/components/price-input'
+import { bookFieldsRequest } from '#/components/book-fields/book-fields-draft'
 import type { Book, BookDraft } from './types'
 
 /** The price every copy shares, or undefined when they differ or none exist. */
@@ -66,26 +63,7 @@ export function draftChange(book: Book, draft: BookDraft) {
   const priceChanged =
     draft.priceTouched && (shared === undefined || price !== shared)
   return {
-    isbn: draft.isbn || null,
-    priceCode: draft.priceCode || null,
-    seriesName: draft.seriesName || null,
-    volumeNumber: draft.volumeNumber || null,
-    label: draft.label || null,
-    labelNumber: draft.labelNumber || null,
-    language: draft.language,
-    tags: draft.tags,
-    readingStatus: draft.readingStatus,
-    genres: draft.genres,
-    locationName: draft.locationName || null,
-    title: draft.title,
-    subtitle: draft.subtitle || null,
-    publisher: draft.publisher || null,
-    publishedDate: draft.publishedDate || null,
-    description: draft.description || null,
-    coverImageUrl: draft.coverImageUrl || null,
-    amazonUrl: draft.amazonUrl || null,
-    amazonProductUrl: normalizeAmazonProductUrl(draft.amazonProductUrl) || null,
-    authors: authorsForRequest(draft.authors),
+    ...bookFieldsRequest(draft),
     ...(priceChanged ? { purchasePrice: price } : {}),
   }
 }

@@ -1,7 +1,7 @@
 import { ImagePlus } from 'lucide-react'
 
 import { Button } from '#/components/ui/button'
-import { photosPerRecord } from '#/lib/photo'
+import { photosPerRecord } from '#/lib/food/photo-rules'
 import { PhotoImage } from './photo-image'
 import type { PhotoDraft } from './use-photo-changes'
 

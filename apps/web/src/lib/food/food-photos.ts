@@ -10,7 +10,8 @@ import type {
   StoredPhoto,
 } from './food-types'
 import { photoAd } from './photo-cipher'
-import { maxPhotoBytes, photosPerRecord, sniffPhotoType } from './photo-rules'
+import { sniffPhotoType } from '../../../../shared/photo-type'
+import { maxPhotoBytes, photosPerRecord } from './photo-rules'
 
 const urlOf = (bytes: Uint8Array, type: string) =>
   URL.createObjectURL(new Blob([bytes.slice().buffer], { type }))

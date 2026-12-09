@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { errorText } from '#/lib/error-text'
 
-import { photosPerRecord, shrinkPhoto } from '#/lib/photo'
+import { photosPerRecord } from '#/lib/food/photo-rules'
+import { shrinkPhoto } from '#/lib/photo'
 import type { FoodPhoto, PhotoChanges } from './food-record'
 
 type AddedPhoto = { blob: Blob; preview: string }

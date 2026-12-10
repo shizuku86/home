@@ -1,6 +1,7 @@
 name: iOS app
 
-# The iOS and iPadOS app (apps/ios, Swift): the Xcode project is generated
+# The iOS and iPadOS app (apps/ios, Swift): the rules of the night
+# restriction (crates/) are built for iOS, the Xcode project is generated
 # with XcodeGen, built without signing and tested on a simulator. No
 # secrets; nothing is sent to App Store Connect here.
 
@@ -8,11 +9,13 @@ on:
   pull_request:
     paths:
       - apps/ios/**
+      - crates/**
       - .github/workflows/ios.yml
   push:
     branches: [main]
     paths:
       - apps/ios/**
+      - crates/**
       - .github/workflows/ios.yml
 
 concurrency:
@@ -32,6 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: brew install xcodegen
+      - run: scripts/build-rust.sh
       - run: xcodegen generate
       - name: Test on a simulator
         run: |

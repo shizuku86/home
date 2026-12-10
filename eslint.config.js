@@ -10,6 +10,8 @@ export default [
       '**/worker-configuration.d.ts',
       'apps/windows/target/**',
       'apps/windows/app/gen/**',
+      'crates/target/**',
+      'apps/ios/Generated/**',
       'eslint.config.js',
       'prettier.config.js',
     ],

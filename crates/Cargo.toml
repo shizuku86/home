@@ -1,0 +1,5 @@
+# Rust shared by the apps: the rules of the night restriction, and their
+# bindings for Swift (the iOS app).
+[workspace]
+resolver = "3"
+members = ["restriction", "restriction-ffi"]

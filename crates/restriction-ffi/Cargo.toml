@@ -1,0 +1,27 @@
+[package]
+name = "home-restriction-ffi"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+home-restriction = { version = "0.1.0", path = "../restriction" }
+serde_json = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+uniffi = "0.33.0"
+
+# A static library for the iOS app, and a dynamic one that the binding
+# generator reads.
+[lib]
+crate-type = ["lib", "staticlib", "cdylib"]
+
+# The binding generator, built only on the machine that writes the Swift
+# bindings: `cargo run --features bindgen --bin uniffi-bindgen`.
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+bindgen = ["uniffi/cli"]

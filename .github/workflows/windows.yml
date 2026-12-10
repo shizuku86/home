@@ -1,17 +1,20 @@
 name: Windows app
 
-# The Windows app (apps/windows, Rust and Tauri): formatted, linted and
-# tested on Windows. No secrets; nothing is built for release here.
+# The Windows app (apps/windows, Rust and Tauri) and the rules it shares
+# with the iOS app (crates/): linted and tested on Windows. No secrets;
+# nothing is built for release here.
 
 on:
   pull_request:
     paths:
       - apps/windows/**
+      - crates/**
       - .github/workflows/windows.yml
   push:
     branches: [main]
     paths:
       - apps/windows/**
+      - crates/**
       - .github/workflows/windows.yml
 
 concurrency:
@@ -35,3 +38,8 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      - name: Test the shared rules on Windows
+        working-directory: crates
+        run: |
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked

@@ -42,6 +42,16 @@ impl SettingsBook {
         &self.current
     }
 
+    /// Whether the settings in force and the waiting ones can be used: a
+    /// book read back from storage is checked before it is trusted.
+    pub fn check(&self) -> Result<(), SettingsError> {
+        self.current.check()?;
+        match &self.pending {
+            Some(pending) => pending.settings.check(),
+            None => Ok(()),
+        }
+    }
+
     /// The waiting change and when it takes effect.
     pub fn pending(&self) -> Option<(&Settings, NaiveDateTime)> {
         self.pending
@@ -120,6 +130,19 @@ mod tests {
         );
         assert_eq!(book.pending(), None);
         assert_eq!(book.current(time("2026-12-12 00:00")), &Settings::default());
+    }
+
+    #[test]
+    fn checks_the_settings_in_force_and_the_waiting_ones() {
+        let mut book = SettingsBook::new(Settings::default());
+        assert_eq!(book.check(), Ok(()));
+        book.pending = Some(Pending {
+            settings: with(|s| s.wait_minutes = 0),
+            from: time("2026-12-11 22:00"),
+        });
+        assert_eq!(book.check(), Err(SettingsError::Wait));
+        let book = SettingsBook::new(with(|s| s.phrase = "短い".into()));
+        assert_eq!(book.check(), Err(SettingsError::Phrase));
     }
 
     #[test]

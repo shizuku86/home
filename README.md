@@ -221,8 +221,6 @@ cd apps/windows
 cargo run
 ```
 
-制限の規則（就寝・起床の時刻、おやすみ・おはよう、緊急解除、緩める設定の遅れ）は
-`apps/windows/restriction` のライブラリにあり、時刻を差し替えて試験します。
 いまは、アプリの中で本番の Web（`https://home.shizuku86.com`）を開き、タスクトレイに常駐します。
 ほかのサイトへのリンクは既定のブラウザで開きます。検査は `cargo fmt --check`・
 `cargo clippy -- -D warnings`・`cargo test` で、`apps/windows` を変えた Pull Request では
@@ -230,9 +228,16 @@ GitHub Actions（`windows.yml`）が Windows で同じ検査を行います。
 
 iOS・iPadOS アプリ（`apps/ios`、[設計](docs/ios-app-design.md)）は Swift で作ります。Mac が無くても
 進められるよう、Xcode のプロジェクトは XcodeGen の `apps/ios/project.yml` から作り、ビルドと試験は
-GitHub Actions（`ios.yml`）の macOS で、署名せずにシミュレーターで行います（`apps/ios` を変えた
-Pull Request で動きます）。いまは、アプリの中で本番の Web を開き、ほかのサイトへのリンクは Safari で開きます。
-Mac があれば、`cd apps/ios && xcodegen generate` で `Home.xcodeproj` を作って Xcode で開けます。
+GitHub Actions（`ios.yml`）の macOS で、署名せずにシミュレーターで行います（`apps/ios` か `crates/` を
+変えた Pull Request で動きます）。いまは、アプリの中で本番の Web を開き、ほかのサイトへのリンクは Safari で開きます。
+Mac があれば、`apps/ios/scripts/build-rust.sh` のあと `cd apps/ios && xcodegen generate` で
+`Home.xcodeproj` を作って Xcode で開けます。
+
+制限の規則（就寝・起床の時刻、おやすみ・おはよう、緊急解除、緩める設定の遅れ）は、Windows と iOS で
+共通の Rust のライブラリ `crates/restriction` にあり、時刻を差し替えて試験します。iOS からは
+`crates/restriction-ffi`（UniFFI）を通して Swift で呼びます（`build-rust.sh` が iOS 用にビルドし、Swift の
+橋渡しのコードを作ります）。`crates/` を変えた Pull Request では、GitHub Actions（`rust.yml`）が
+`cargo fmt --check`・`cargo clippy -- -D warnings`・`cargo test` を行います。
 
 ## Quality checks
 

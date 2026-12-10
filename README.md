@@ -219,6 +219,8 @@ cd apps/windows
 cargo run
 ```
 
+制限の規則（就寝・起床の時刻、おやすみ・おはよう、緊急解除、緩める設定の遅れ）は
+`apps/windows/restriction` のライブラリにあり、時刻を差し替えて試験します。
 いまは、アプリの中で本番の Web（`https://home.shizuku86.com`）を開き、タスクトレイに常駐します。
 ほかのサイトへのリンクは既定のブラウザで開きます。検査は `cargo fmt --check`・
 `cargo clippy -- -D warnings`・`cargo test` で、`apps/windows` を変えた Pull Request では

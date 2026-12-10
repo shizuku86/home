@@ -6,3 +6,7 @@ pnpm-lock.yaml
 
 # Verbatim audit evidence (including incomplete registry responses)
 security/dependency-audit/
+
+# The Windows app's build output (Rust)
+apps/windows/target
+apps/windows/app/gen

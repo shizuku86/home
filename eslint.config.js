@@ -8,6 +8,8 @@ export default [
       '**/.wrangler/**',
       '**/routeTree.gen.ts',
       '**/worker-configuration.d.ts',
+      'apps/windows/target/**',
+      'apps/windows/app/gen/**',
       'eslint.config.js',
       'prettier.config.js',
     ],

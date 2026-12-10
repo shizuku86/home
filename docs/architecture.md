@@ -3,7 +3,7 @@
 ## Decisions
 
 - The first client is an online-only web application.
-- A future iOS client will use Expo and be distributed privately with TestFlight.
+- A future iOS and iPadOS client will be a Swift app that opens the web app and restricts the device at night with Screen Time; it is distributed with TestFlight (docs/ios-app-design.md).
 - Web and iOS clients communicate through the same versioned HTTP API.
 - The API uses REST and publishes an OpenAPI 3.1 document.
 - Cloudflare Workers hosts the web application, API, and canonical-domain redirect.

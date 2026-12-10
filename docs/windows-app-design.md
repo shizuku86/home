@@ -222,4 +222,4 @@
 
 - 緊急解除で入力する文。
 - 出来事を置く記録の種類（睡眠の範囲に新しい種類を足すか、睡眠の記録の中に持つか）。
-- スマホ（iOS）アプリでの同じ仕組み（FamilyControls）は別に設計する。
+- iOS・iPadOS での同じ仕組みは [ios-app-design.md](ios-app-design.md) で設計した。

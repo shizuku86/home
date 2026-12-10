@@ -188,6 +188,7 @@ Issue と Pull Request を歓迎します。脆弱性は Issue ではなく
 | `apps/admin`     | Cloudflare Workers（サーバーで描画）    | `https://admin.shizuku86.com`     |
 | `apps/portfolio` | Cloudflare Workers（サーバーで描画）    | `https://portfolio.shizuku86.com` |
 | `apps/redirect`  | Cloudflare Workers                      | `sizuku86.com` → `shizuku86.com`  |
+| `apps/windows`   | Tauri 2（Rust、WebView2）               | Windows アプリ（開発中）          |
 
 データベースには Cloudflare D1 と Drizzle ORM、認証には Better Auth と Passkey
 を使用します。将来の iOS アプリは同じ OpenAPI を利用する Expo アプリとして追加します。
@@ -209,6 +210,19 @@ pnpm dev:api
 
 Web は `http://localhost:3000`、API は Wrangler が表示するローカル URL で起動します。
 APIの疎通確認は `/api/v1/health`、OpenAPI文書は `/api/v1/openapi.json` です。
+
+Windows アプリ（`apps/windows`、[設計](docs/windows-app-design.md)）は Rust で作ります。
+Rust（`apps/windows/rust-toolchain.toml` の版）と Visual Studio の C++ ビルドツールが要ります。
+
+```sh
+cd apps/windows
+cargo run
+```
+
+いまは、アプリの中で本番の Web（`https://home.shizuku86.com`）を開き、タスクトレイに常駐します。
+ほかのサイトへのリンクは既定のブラウザで開きます。検査は `cargo fmt --check`・
+`cargo clippy -- -D warnings`・`cargo test` で、`apps/windows` を変えた Pull Request では
+GitHub Actions（`windows.yml`）が Windows で同じ検査を行います。
 
 ## Quality checks
 

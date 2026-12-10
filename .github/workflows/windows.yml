@@ -1,0 +1,37 @@
+name: Windows app
+
+# The Windows app (apps/windows, Rust and Tauri): formatted, linted and
+# tested on Windows. No secrets; nothing is built for release here.
+
+on:
+  pull_request:
+    paths:
+      - apps/windows/**
+      - .github/workflows/windows.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/windows/**
+      - .github/workflows/windows.yml
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/windows
+    steps:
+      - uses: actions/checkout@v7
+      # rust-toolchain.toml names the version; rustup installs it.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked

@@ -10,3 +10,5 @@ security/dependency-audit/
 # The Windows app's build output (Rust)
 apps/windows/target
 apps/windows/app/gen
+crates/target
+apps/ios/Generated

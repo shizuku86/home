@@ -17,7 +17,7 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
 | 対象       | iPhone と iPad（1 本のアプリ）                                                                         |
 | 作り方     | Swift（SwiftUI）。画面は WKWebView で本番の Web を開く。Expo は使わない（3 節）                        |
 | 制限       | iOS のスクリーンタイムの仕組み（Family Controls・Managed Settings・Device Activity）を本人の許可で使う |
-| 規則       | Windows と同じ（`apps/windows/restriction` の規則を共有する。5 節）                                    |
+| 規則       | Windows と同じ（`crates/restriction` の規則を共有する。5 節）                                          |
 | 開発者登録 | Apple Developer Program に登録する（年額の費用。持ち主が登録する）                                     |
 | ビルド     | Mac は無い。GitHub Actions の macOS ランナーでビルドする（公開リポジトリなので費用なし）               |
 | 配布       | TestFlight。自分の端末と、仲の良い人（外部テスター）に配る                                             |
@@ -61,9 +61,12 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
 
 ## 5. 規則の共有
 
-- 夜の数え方・おやすみ・おはよう・緊急解除・緩める設定の遅れは、`apps/windows/restriction`（Rust）と同じものを使う。
-  同じ規則を 2 か所に書かないため、Rust のライブラリを UniFFI で Swift から呼べるようにし、iOS 用に
-  ビルドした静的ライブラリをアプリと拡張に入れる。ライブラリは置き場所を `packages/` 側へ移すことも I0 で決める。
+- 夜の数え方・おやすみ・おはよう・緊急解除・緩める設定の遅れは、Windows と同じ Rust のライブラリ
+  `crates/restriction` を使う。同じ規則を 2 か所に書かないため、`crates/restriction-ffi` が UniFFI で Swift から
+  呼べる形（`Night`）にし、`apps/ios/scripts/build-rust.sh` が iOS 用の静的ライブラリ（XCFramework）と Swift の
+  橋渡しのコードを作る（生成物はリポジトリに入れない）。拡張にも同じものを入れる。
+- `Night` は端末 1 台の状態と設定を持ち、`save` の JSON で起動をまたいで残す。時刻は端末の時計の現地時刻を
+  文字列（`2026-12-10T23:15:00`）で渡し、設定と出来事は JSON（規則の serde と同じ形）で受け渡す。
 - 拡張はメモリの上限が小さいため、拡張の中では規則の結果（次に覆う・外す時刻）を使うだけにし、計算はアプリで行って
   App Group に置く。
 

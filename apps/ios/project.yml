@@ -1,6 +1,7 @@
 # The Xcode project of the iOS and iPadOS app (docs/ios-app-design.md),
 # generated with XcodeGen: `xcodegen generate` writes Home.xcodeproj, which
-# is not kept in the repository.
+# is not kept in the repository. Run scripts/build-rust.sh first: it writes
+# Generated/, the rules of the night restriction (crates/) for Swift.
 name: Home
 options:
   bundleIdPrefix: com.shizuku86
@@ -16,7 +17,10 @@ targets:
   Home:
     type: application
     platform: iOS
-    sources: [Home]
+    sources: [Home, Generated/Swift]
+    dependencies:
+      - framework: Generated/RestrictionFFI.xcframework
+        embed: false
     settings:
       base:
         # Not final: the app's ID is decided when the app is registered.

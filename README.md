@@ -190,6 +190,7 @@ Issue と Pull Request を歓迎します。脆弱性は Issue ではなく
 | `apps/portfolio` | Cloudflare Workers（サーバーで描画）    | `https://portfolio.shizuku86.com` |
 | `apps/redirect`  | Cloudflare Workers                      | `sizuku86.com` → `shizuku86.com`  |
 | `apps/windows`   | Tauri 2（Rust、WebView2）               | Windows アプリ（開発中）          |
+| `apps/ios`       | Swift（SwiftUI、WKWebView）             | iOS・iPadOS アプリ（準備中）      |
 
 データベースには Cloudflare D1 と Drizzle ORM、認証には Better Auth と Passkey
 を使用します。将来の iOS・iPadOS アプリは、Windows アプリと同じく本番の Web を開く Swift のアプリとして追加します（[設計](docs/ios-app-design.md)）。
@@ -226,6 +227,12 @@ cargo run
 ほかのサイトへのリンクは既定のブラウザで開きます。検査は `cargo fmt --check`・
 `cargo clippy -- -D warnings`・`cargo test` で、`apps/windows` を変えた Pull Request では
 GitHub Actions（`windows.yml`）が Windows で同じ検査を行います。
+
+iOS・iPadOS アプリ（`apps/ios`、[設計](docs/ios-app-design.md)）は Swift で作ります。Mac が無くても
+進められるよう、Xcode のプロジェクトは XcodeGen の `apps/ios/project.yml` から作り、ビルドと試験は
+GitHub Actions（`ios.yml`）の macOS で、署名せずにシミュレーターで行います（`apps/ios` を変えた
+Pull Request で動きます）。いまは、アプリの中で本番の Web を開き、ほかのサイトへのリンクは Safari で開きます。
+Mac があれば、`cd apps/ios && xcodegen generate` で `Home.xcodeproj` を作って Xcode で開けます。
 
 ## Quality checks
 

@@ -1,0 +1,42 @@
+name: iOS app
+
+# The iOS and iPadOS app (apps/ios, Swift): the Xcode project is generated
+# with XcodeGen, built without signing and tested on a simulator. No
+# secrets; nothing is sent to App Store Connect here.
+
+on:
+  pull_request:
+    paths:
+      - apps/ios/**
+      - .github/workflows/ios.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/ios/**
+      - .github/workflows/ios.yml
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  swift:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Test on a simulator
+        run: |
+          device=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          echo "Simulator: $device"
+          xcodebuild test -project Home.xcodeproj -scheme Home \
+            -destination "id=$device" CODE_SIGNING_ALLOWED=NO

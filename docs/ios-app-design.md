@@ -5,8 +5,8 @@ Windows アプリ（[windows-app-design.md](windows-app-design.md)）と同じ�
 
 ## 1. 目的
 
-- 夜は決めた時刻から、許可したアプリしか使えないようにする。外したことは記録に残り、睡眠を見せている
-  フォロワーにも見える。
+- 夜は決めた時刻から、許可したアプリしか使えないようにする。このアプリでの操作（おやすみ・おはよう・緊急解除）は
+  記録に残り、睡眠を見せているフォロワーにも見える。スクリーンタイムの仕組みから得た情報は端末の外に出さない（6 節）。
 - アプリの中で本番の Web を開き、Web の全機能をそのまま使う。
 
 ## 2. 決定事項（2026-12-10）
@@ -68,24 +68,36 @@ Windows アプリ（[windows-app-design.md](windows-app-design.md)）と同じ�
 
 ## 6. 記録（外したことを残す）
 
-| 出来事                         | 見分け方                                                               |
-| ------------------------------ | ---------------------------------------------------------------------- |
-| 制限の開始・終了               | 拡張とアプリの状態の変化（App Group に置く）                           |
-| 緊急解除                       | アプリの画面からの操作（入力した理由も）                               |
-| スクリーンタイムの許可が外れた | 次にアプリが動いたとき（開いたとき・裏での更新）に許可の状態を確かめる |
-| アプリの削除（の疑い）         | Windows と同じ「動いている記録」が途絶える                             |
+- **Apple の規約による線引き**: Apple Developer Program License Agreement（3.3.3(P)）は、Family Controls から
+  得た端末・利用の情報を、本人とその端末の外へ出すことを認めていない。そこで、
+  - 端末の外に出さないもの: スクリーンタイムの許可の状態、覆っているかどうか、選んだアプリ（印）、利用の情報。
+    これらは端末の中で、本人に見せるだけにする。
+  - 記録に書いて共有するもの: このアプリの画面で本人が行った操作（おやすみ・おはよう・緊急解除と入力した理由）と、
+    「アプリが動いている」という印（Family Controls の状態は含めない）。サーバーから見てこの印が途絶えた区間は、
+    Windows と同じく「記録が途絶えた区間あり」と出す。
+  - 線引きが規約に合っているかは、I1 で Family Controls の申請をするときに確かめ、合わなければ共有をさらに狭める。
+
+| 出来事                         | 見分け方                                           | 共有                       |
+| ------------------------------ | -------------------------------------------------- | -------------------------- |
+| おやすみ・おはよう             | アプリの画面からの操作                             | する                       |
+| 緊急解除                       | アプリの画面からの操作（入力した理由も）           | する                       |
+| 記録が途絶えた                 | サーバーから見て「アプリが動いている」印が途絶える | する                       |
+| 時刻での制限の開始・終了       | 拡張の動き（App Group に置く）                     | しない                     |
+| スクリーンタイムの許可が外れた | 次にアプリが動いたとき、許可の状態を確かめる       | しない（本人にだけ見せる） |
 
 - **Windows より弱いところ**: 持ち主は、設定アプリでスクリーンタイムの許可を外したり、アプリを消したりできる。
-  iOS ではこれを止められない。iOS では裏で定期的に動き続けられないので、「動いている記録」の間隔も長くなり、
-  いつ外れたかまでは分からないことがある。フォロワーには「許可が外れていた」「記録が途絶えた区間あり」と出す。
-- 出来事は App Group にため、画面（Web）が暗号化した記録として書く。ID・冪等・渡し直し（`eventsSeen`）は
+  iOS ではこれを止められず、フォロワーに「許可が外れた」とは見せられない。iOS では裏で定期的に動き続けられない
+  ので、「アプリが動いている」印の間隔も長くなる。
+- 共有する出来事は App Group にため、画面（Web）が暗号化した記録として書く。ID・冪等・渡し直し（`eventsSeen`）は
   Windows の 7 節と同じ。
 
 ## 7. ログインと鍵
 
-- ログイン・鍵の開け方は Web と同じ。WKWebView で Passkey を使うには、アプリに
-  `webcredentials:home.shizuku86.com` の Associated Domains を付け、Web に
-  `/.well-known/apple-app-site-association` を置く（チーム ID とアプリの ID）。
+- ログイン・鍵の開け方は Web と同じ。WKWebView で Passkey を使うには、Associated Domains に Passkey の RP ID を
+  使う。本番の RP ID は `shizuku86.com`（`apps/api/src/auth.ts`）なので、アプリに `webcredentials:shizuku86.com` を
+  付け、`https://shizuku86.com/.well-known/apple-app-site-association` の `webcredentials.apps` にチーム ID と
+  アプリの ID を載せる。画面の Origin は `home.shizuku86.com` のまま。`shizuku86.com` はこのリポジトリのアプリが
+  配信していないので、置き場所は I1 で決める。
 - PRF（鍵を Passkey で開く仕組み）は iOS 18 から使えるため、対象は iOS・iPadOS 18 以降にする。I1 で、
   WKWebView の中で PRF の結果を受け取れることを確かめる。使えなければパスワードで開く。
 
@@ -100,9 +112,11 @@ Windows アプリ（[windows-app-design.md](windows-app-design.md)）と同じ�
 - **Mac を使わない**: Xcode のプロジェクトは XcodeGen の `project.yml` から CI で作る（生成物は入れない）。
   ビルド・署名・TestFlight への送信は GitHub Actions の macOS ランナーで行う。
 - **署名**: App Store Connect の API キー（管理者の権限）で、Xcode の自動署名（`-allowProvisioningUpdates`）に任せる。
-  秘密情報は API キー（キー ID・発行者 ID・`.p8`）だけで、持ち主が GitHub の Secrets に入れる。CI では送信の
-  ステップにだけ渡し（`scripts/workflow-boundaries.mjs` の決まり）、Pull Request では送信しない
-  （`main` への push と手動の実行だけ）。
+  自動署名は archive・export・送信のすべてで API キーを使う。
+  - Pull Request のビルドは署名せず、ビルドと試験だけを行い、秘密情報を使わない。
+  - 署名・export・送信は 1 つの release ジョブにまとめ、`main` と手動の実行だけで、保護した environment の中で動かす。
+    API キーは、そのジョブで `xcodebuild` を呼ぶステップの env にだけ渡す（`scripts/workflow-boundaries.mjs` の決まり）。
+  - 秘密情報は API キー（キー ID・発行者 ID・`.p8`）だけで、持ち主がその environment の Secrets に入れる。
 - **Family Controls の配布用の利用申請**: 開発用は登録だけで使えるが、TestFlight で配るには Apple に申請して
   承認を受ける必要がある。アプリと拡張の ID ごとに申請する。承認まで日数がかかるため、I1 の最初に出す。
 - **TestFlight**: 自分は内部テスター。仲の良い人は外部テスターとして招く（各版の最初の配布に Beta App Review がある）。
@@ -123,4 +137,5 @@ Windows アプリ（[windows-app-design.md](windows-app-design.md)）と同じ�
 
 - アプリの ID（例: `com.shizuku86.home`）と、App Store Connect に出す名前。
 - 15 分より短い緊急解除の扱い（4 節）。
+- Family Controls の規約の線引き（6 節）が Apple の解釈と合っているか。
 - 仲の良い人の端末でも同じ制限を使えるようにするか（各自のアカウントで、各自の睡眠の設定を使う形になる）。

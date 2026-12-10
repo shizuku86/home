@@ -14,7 +14,7 @@ pub enum Event {
     /// おはよう ended it.
     Woke { at: NaiveDateTime },
     /// The emergency unlock was asked for; it opens at `ready_at` and
-    /// lasts until `until`.
+    /// lasts until `until`, with the settings at the time asked.
     UnlockAsked {
         at: NaiveDateTime,
         ready_at: NaiveDateTime,

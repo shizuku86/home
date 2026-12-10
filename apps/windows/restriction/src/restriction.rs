@@ -22,15 +22,23 @@ struct Asleep {
     unlock: Option<Unlock>,
 }
 
+/// An emergency unlock. Only when it started is kept: the wait and the
+/// minutes are read from the settings in force, so a stricter change applies
+/// to an unlock already asked for or open.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 enum Unlock {
-    Waiting {
-        ready_at: NaiveDateTime,
-        until: NaiveDateTime,
-    },
-    Open {
-        until: NaiveDateTime,
-    },
+    Waiting { asked_at: NaiveDateTime },
+    Open { opened_at: NaiveDateTime },
+}
+
+impl Unlock {
+    fn ready_at(asked_at: NaiveDateTime, settings: &Settings) -> NaiveDateTime {
+        asked_at + Duration::minutes(settings.wait_minutes.into())
+    }
+
+    fn until(opened_at: NaiveDateTime, settings: &Settings) -> NaiveDateTime {
+        opened_at + Duration::minutes(settings.unlock_minutes.into())
+    }
 }
 
 impl Restriction {
@@ -40,14 +48,15 @@ impl Restriction {
         let mut events = Vec::new();
         let night = Nights::of(settings).during(now);
         match (&mut self.asleep, night) {
+            // Found late (after a restart): it still started on schedule.
             (None, Some(night)) => {
                 self.asleep = Some(Asleep {
-                    since: now,
+                    since: night.starts_at,
                     wake_at: night.wake_at,
                     unlock: None,
                 });
                 events.push(Event::Slept {
-                    at: now,
+                    at: night.starts_at,
                     by: Trigger::Schedule,
                 });
             }
@@ -58,20 +67,24 @@ impl Restriction {
             _ => {}
         }
         if let Some(asleep) = &mut self.asleep {
-            if let Some(Unlock::Waiting { ready_at, until }) = asleep.unlock
-                && now >= ready_at
-            {
-                asleep.unlock = Some(Unlock::Open { until });
-                events.push(Event::Unlocked {
-                    at: ready_at,
-                    until,
-                });
+            if let Some(Unlock::Waiting { asked_at }) = asleep.unlock {
+                let ready_at = Unlock::ready_at(asked_at, settings);
+                if now >= ready_at {
+                    asleep.unlock = Some(Unlock::Open {
+                        opened_at: ready_at,
+                    });
+                    events.push(Event::Unlocked {
+                        at: ready_at,
+                        until: Unlock::until(ready_at, settings),
+                    });
+                }
             }
-            if let Some(Unlock::Open { until }) = asleep.unlock
-                && now >= until
-            {
-                asleep.unlock = None;
-                events.push(Event::Relocked { at: until });
+            if let Some(Unlock::Open { opened_at }) = asleep.unlock {
+                let until = Unlock::until(opened_at, settings);
+                if now >= until {
+                    asleep.unlock = None;
+                    events.push(Event::Relocked { at: until });
+                }
             }
         }
         events
@@ -133,13 +146,12 @@ impl Restriction {
         if phrase.trim() != settings.phrase.trim() {
             return Err(Refusal::WrongPhrase);
         }
-        let ready_at = now + Duration::minutes(settings.wait_minutes.into());
-        let until = ready_at + Duration::minutes(settings.unlock_minutes.into());
-        asleep.unlock = Some(Unlock::Waiting { ready_at, until });
+        let ready_at = Unlock::ready_at(now, settings);
+        asleep.unlock = Some(Unlock::Waiting { asked_at: now });
         events.push(Event::UnlockAsked {
             at: now,
             ready_at,
-            until,
+            until: Unlock::until(ready_at, settings),
             reason: reason.filter(|reason| !reason.trim().is_empty()),
         });
         *self = next;
@@ -166,10 +178,10 @@ impl Restriction {
         match &current.asleep {
             Some(Asleep {
                 wake_at,
-                unlock: Some(Unlock::Open { until }),
+                unlock: Some(Unlock::Open { opened_at }),
                 ..
             }) => Phase::Unlocked {
-                until: *until,
+                until: Unlock::until(*opened_at, settings),
                 wake_at: *wake_at,
             },
             Some(Asleep {
@@ -177,7 +189,9 @@ impl Restriction {
             }) => Phase::Restricted {
                 wake_at: *wake_at,
                 unlock_at: match unlock {
-                    Some(Unlock::Waiting { ready_at, .. }) => Some(*ready_at),
+                    Some(Unlock::Waiting { asked_at }) => {
+                        Some(Unlock::ready_at(*asked_at, settings))
+                    }
                     _ => None,
                 },
             },
@@ -232,6 +246,57 @@ mod tests {
         assert_eq!(
             restriction.advance(time("2026-12-10 23:16"), &settings),
             vec![]
+        );
+    }
+
+    #[test]
+    fn dates_a_night_found_late_from_its_start() {
+        let settings = Settings::default();
+        let mut restriction = Restriction::default();
+        assert_eq!(
+            restriction.advance(time("2026-12-11 02:00"), &settings),
+            vec![Event::Slept {
+                at: time("2026-12-10 23:15"),
+                by: Trigger::Schedule
+            }]
+        );
+    }
+
+    #[test]
+    fn applies_a_stricter_unlock_setting_to_an_asked_unlock() {
+        let mut settings = Settings::default();
+        let mut restriction = Restriction::default();
+        restriction.advance(time("2026-12-10 23:15"), &settings);
+        restriction
+            .ask_unlock(time("2026-12-11 01:00"), &settings, &phrase(), None)
+            .unwrap();
+        // The wait grows to 10 minutes: not open at 01:05.
+        settings.wait_minutes = 10;
+        assert_eq!(
+            restriction.advance(time("2026-12-11 01:05"), &settings),
+            vec![]
+        );
+        // The unlock shrinks to 5 minutes: it closes at 01:15.
+        settings.unlock_minutes = 5;
+        assert_eq!(
+            restriction.advance(time("2026-12-11 01:12"), &settings),
+            vec![Event::Unlocked {
+                at: time("2026-12-11 01:10"),
+                until: time("2026-12-11 01:15")
+            }]
+        );
+        assert_eq!(
+            restriction.phase(time("2026-12-11 01:14"), &settings),
+            Phase::Unlocked {
+                until: time("2026-12-11 01:15"),
+                wake_at: time("2026-12-11 07:00")
+            }
+        );
+        assert_eq!(
+            restriction.advance(time("2026-12-11 01:15"), &settings),
+            vec![Event::Relocked {
+                at: time("2026-12-11 01:15")
+            }]
         );
     }
 

@@ -15,15 +15,23 @@ pub struct Night {
 
 #[uniffi::export]
 impl Night {
-    /// From what `save` returned, or new with the default settings.
+    /// From what `save` returned, or new with the default settings. Saved
+    /// settings that cannot be used are refused, so a damaged or edited save
+    /// cannot ease the restriction.
     #[uniffi::constructor]
     pub fn new(saved: Option<String>) -> Result<Arc<Self>, NightError> {
-        let saved = match saved {
+        let saved: Saved = match saved {
             Some(text) => serde_json::from_str(&text).map_err(|error| NightError::BadSaved {
                 reason: error.to_string(),
             })?,
             None => Saved::default(),
         };
+        saved
+            .settings
+            .check()
+            .map_err(|error| NightError::BadSaved {
+                reason: format!("{error:?}"),
+            })?;
         Ok(Arc::new(Self {
             saved: Mutex::new(saved),
         }))
@@ -191,6 +199,17 @@ mod tests {
         assert_eq!(restored.save(), night.save());
         assert!(matches!(
             Night::new(Some("{}".into())),
+            Err(NightError::BadSaved { .. })
+        ));
+    }
+
+    #[test]
+    fn refuses_saved_settings_that_cannot_be_used() {
+        let night = night();
+        let mut saved: serde_json::Value = serde_json::from_str(&night.save()).unwrap();
+        saved["settings"]["current"]["wait_minutes"] = 0.into();
+        assert!(matches!(
+            Night::new(Some(saved.to_string())),
             Err(NightError::BadSaved { .. })
         ));
     }

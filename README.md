@@ -164,8 +164,9 @@
 - ポートフォリオ: 公開ページ（portfolio.shizuku86.com/@ID）に、本棚のほかイラストや
   ゲーム、ブログを載せられるようにします（[docs/accounts-design.md](docs/accounts-design.md)）。
 - イラストの依頼やコメント用の、誰でも作れるアカウント（home には入れない）。
-- スマートフォンと Windows のアプリ（睡眠と連動した利用時間の制限）。Windows は
-  [docs/windows-app-design.md](docs/windows-app-design.md) で設計中です。
+- iPhone・iPad と Windows のアプリ（睡眠と連動した利用時間の制限）。Windows は
+  [docs/windows-app-design.md](docs/windows-app-design.md)、iPhone・iPad は
+  [docs/ios-app-design.md](docs/ios-app-design.md) で設計しています。
 
 ## License
 
@@ -191,7 +192,7 @@ Issue と Pull Request を歓迎します。脆弱性は Issue ではなく
 | `apps/windows`   | Tauri 2（Rust、WebView2）               | Windows アプリ（開発中）          |
 
 データベースには Cloudflare D1 と Drizzle ORM、認証には Better Auth と Passkey
-を使用します。将来の iOS アプリは同じ OpenAPI を利用する Expo アプリとして追加します。
+を使用します。将来の iOS・iPadOS アプリは、Windows アプリと同じく本番の Web を開く Swift のアプリとして追加します（[設計](docs/ios-app-design.md)）。
 
 ## Requirements
 

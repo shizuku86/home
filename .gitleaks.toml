@@ -1,7 +1,8 @@
 # The default rules, plus an allowlist for:
 # - the public domain name that the generic-api-key rule reads as a key. Only
 #   these exact settings are allowed: any other value under these names is
-#   still reported.
+#   still reported. An Apple associated domain (webcredentials: and the
+#   same domain) is allowed the same way.
 # - the E2EE test vectors and the fixed public test inputs they are made
 #   from (packages/e2ee/src/vectors.test.ts); they protect nothing.
 [extend]
@@ -16,4 +17,5 @@ paths = [
 ]
 regexes = [
   '''(PASSKEY_RP_ID|ZAP_AUTH_HEADER_SITE)["']?\s*[:=]\s*["']?shizuku86\.com\b''',
+  '''webcredentials:shizuku86\.com\b''',
 ]

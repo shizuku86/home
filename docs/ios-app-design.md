@@ -112,7 +112,7 @@ Windows アプリ（[windows-app-design.md](windows-app-design.md)）と同じ�
 - **Mac を使わない**: Xcode のプロジェクトは XcodeGen の `project.yml` から CI で作る（生成物は入れない）。
   ビルド・署名・TestFlight への送信は GitHub Actions の macOS ランナーで行う。
 - **署名**: App Store Connect の API キー（管理者の権限）で、Xcode の自動署名（`-allowProvisioningUpdates`）に任せる。
-  自動署名は archive・export・送信のすべてで API キーを使う。
+  同じ API キーを、archive・export では自動署名とプロビジョニングに、送信では App Store Connect の認証に使う。
   - Pull Request のビルドは署名せず、ビルドと試験だけを行い、秘密情報を使わない。
   - 署名・export・送信は 1 つの release ジョブにまとめ、`main` と手動の実行だけで、保護した environment の中で動かす。
     API キーは、そのジョブで `xcodebuild` を呼ぶステップの env にだけ渡す（`scripts/workflow-boundaries.mjs` の決まり）。
@@ -130,7 +130,7 @@ Windows アプリ（[windows-app-design.md](windows-app-design.md)）と同じ�
 | I1   | 持ち主: 開発者登録、App Store Connect の API キー、Family Controls の申請。こちら: `apps/ios` の雛形（XcodeGen）、CI で TestFlight に送る、WKWebView で本番の Web、Associated Domains、Passkey（PRF）の確認 |
 | I2   | Rust の規則を Swift から使う（UniFFI。CI で iOS 用にビルド）                                                                                                                                                |
 | I3   | スクリーンタイムの許可、アプリの選択、時刻での制限、おやすみ・おはよう・緊急解除、覆う画面                                                                                                                  |
-| I4   | 記録（許可が外れた・途絶えた）と Web との橋渡し（Windows の W4 と共通）                                                                                                                                     |
+| I4   | 記録と Web との橋渡し（Windows の W4 と共通）。Web へ渡すのは共有できる操作と「アプリが動いている」印だけ。許可が外れたことは端末の中で本人に見せるだけ（6 節）                                             |
 | I5   | 仲の良い人への配布（外部テスター、Beta App Review）                                                                                                                                                         |
 
 ## 11. まだ決めていないこと

@@ -76,6 +76,19 @@ fn pull_back(window: HWND) {
     }
 }
 
+/// Covers the taskbar again a moment after a stopped key: the Windows key
+/// raises it even when the key itself is stopped.
+pub fn raise_soon() {
+    if let Some(app) = APP.get() {
+        let app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || overlay::raise(&handle));
+        });
+    }
+}
+
 fn is_shell(window: HWND) -> bool {
     let mut name = [0u16; 64];
     // SAFETY: `name` is large enough for the length passed.

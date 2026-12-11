@@ -6,10 +6,10 @@
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, HC_ACTION, KBDLLHOOKSTRUCT, LLKHF_ALTDOWN,
+    CallNextHookEx, HC_ACTION, KBDLLHOOKSTRUCT, LLKHF_ALTDOWN, LLKHF_UP,
 };
 
-use crate::restriction_flag;
+use crate::{foreground_watch, restriction_flag};
 
 const TAB: u32 = 0x09;
 const ESCAPE: u32 = 0x1B;
@@ -36,6 +36,9 @@ pub unsafe extern "system" fn on_key(code: i32, wparam: WPARAM, lparam: LPARAM) 
         // SAFETY: reads the key's state; no pointers.
         let ctrl = unsafe { GetAsyncKeyState(i32::from(VK_CONTROL.0)) } < 0;
         if blocks(info.vkCode, alt, ctrl) {
+            if info.flags.0 & LLKHF_UP.0 != 0 {
+                foreground_watch::raise_soon();
+            }
             return LRESULT(1);
         }
     }

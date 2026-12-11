@@ -32,6 +32,7 @@ pub fn start(app: AppHandle, keeper: Arc<NightKeeper>, tray: Tray) {
                 tray.update(asleep);
                 if restricted {
                     overlay::show(&handle);
+                    overlay::raise(&handle);
                 } else {
                     overlay::hide(&handle);
                 }

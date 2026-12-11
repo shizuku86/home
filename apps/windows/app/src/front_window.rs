@@ -6,8 +6,26 @@
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
 use windows::Win32::UI::WindowsAndMessaging::{
-    BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, SetForegroundWindow,
+    BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, HWND_TOPMOST, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos,
 };
+
+/// Puts a window above the other always-on-top ones (the taskbar the
+/// Windows key raises), without taking the keyboard.
+pub fn raise(window: HWND) {
+    // SAFETY: a plain call on a window handle.
+    let _ = unsafe {
+        SetWindowPos(
+            window,
+            Some(HWND_TOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    };
+}
 
 pub fn bring(window: HWND) {
     // SAFETY: plain calls on window handles; the threads are joined only

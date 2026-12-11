@@ -36,6 +36,15 @@ pub fn show(app: &AppHandle) {
     }
 }
 
+/// Puts every restriction screen above the taskbar again.
+pub fn raise(app: &AppHandle) {
+    for (_, window) in overlays(app) {
+        if let Ok(handle) = window.hwnd() {
+            front_window::raise(HWND(handle.0));
+        }
+    }
+}
+
 /// Brings the restriction screen back to the front.
 pub fn focus(app: &AppHandle) {
     if let Some((_, window)) = overlays(app).into_iter().next()
@@ -43,6 +52,7 @@ pub fn focus(app: &AppHandle) {
     {
         front_window::bring(HWND(handle.0));
     }
+    raise(app);
 }
 
 /// Uncovers the monitors.

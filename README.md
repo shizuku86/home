@@ -222,7 +222,10 @@ cargo run
 ```
 
 いまは、アプリの中で本番の Web（`https://home.shizuku86.com`）を開き、タスクトレイに常駐します。
-ほかのサイトへのリンクは既定のブラウザで開きます。検査は `cargo fmt --check`・
+ほかのサイトへのリンクは既定のブラウザで開きます。夜の制限は、トレイの「おやすみ」か決めた時刻で始まり、
+すべてのモニターを制限の画面（アプリに同梱したページ `apps/windows/app/overlay`）で覆います。制限の画面だけが
+アプリの命令（状態・おはよう・緊急解除）を呼べ（`capabilities/overlay.json`）、本番の Web のウィンドウは呼べません。
+時刻を決めるまではどの曜日も制限しません。状態は `%LOCALAPPDATA%\com.shizuku86.home` に保存します。検査は `cargo fmt --check`・
 `cargo clippy -- -D warnings`・`cargo test` で、`apps/windows` を変えた Pull Request では
 GitHub Actions（`windows.yml`）が Windows で同じ検査を行います。
 

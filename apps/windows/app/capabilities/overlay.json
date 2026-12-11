@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "overlay",
+  "description": "The restriction screen (the app's own page) reads the state and asks for おはよう and the emergency unlock.",
+  "windows": ["overlay-*"],
+  "permissions": [
+    "allow-night-status",
+    "allow-wake",
+    "allow-ask-unlock",
+    "allow-relock"
+  ]
+}

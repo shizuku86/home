@@ -1,12 +1,26 @@
 //! The Windows app of home.shizuku86.com (docs/windows-app-design.md): the
-//! site in a window, kept in the tray. The night restriction comes later.
+//! site in a window, kept in the tray, and the night restriction.
 
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod clock;
 mod main_window;
+mod night_keeper;
+mod night_view;
+mod overlay;
+mod overlay_commands;
+mod refusal_text;
 mod site;
+mod ticker;
 mod tray;
+
+use std::fs;
+use std::sync::Arc;
+
+use tauri::Manager;
+
+use night_keeper::NightKeeper;
 
 fn main() {
     tauri::Builder::default()
@@ -14,9 +28,20 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             main_window::show(app)
         }))
+        .invoke_handler(tauri::generate_handler![
+            overlay_commands::night_status,
+            overlay_commands::wake,
+            overlay_commands::ask_unlock,
+            overlay_commands::relock,
+        ])
         .setup(|app| {
+            let folder = app.path().app_local_data_dir()?;
+            fs::create_dir_all(&folder)?;
+            let keeper = Arc::new(NightKeeper::open(&folder));
+            app.manage(keeper.clone());
             main_window::create(app.handle())?;
             tray::create(app.handle())?;
+            ticker::start(app.handle().clone(), keeper);
             Ok(())
         })
         .run(tauri::generate_context!())

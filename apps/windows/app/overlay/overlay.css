@@ -1,0 +1,152 @@
+:root {
+  color-scheme: dark;
+  font-family: 'Yu Gothic UI', 'Segoe UI', sans-serif;
+  background: #1e2952;
+  color: #eef1fb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  user-select: none;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: min(32rem, 90vw);
+  text-align: center;
+}
+
+.clock {
+  margin: 0;
+  font-size: 5rem;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  color: #fad678;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.note {
+  margin: 0;
+  min-height: 1.5em;
+  color: #b9c1dd;
+}
+
+.message {
+  margin: 0;
+  min-height: 1.5em;
+  color: #ffb4a8;
+}
+
+button {
+  font: inherit;
+  padding: 0.6rem 1.4rem;
+  border-radius: 0.5rem;
+  border: 1px solid #6d7aa8;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.primary {
+  background: #fad678;
+  border-color: #fad678;
+  color: #1e2952;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 2px solid #fad678;
+  outline-offset: 2px;
+}
+
+.invisible {
+  visibility: hidden;
+}
+
+.unlock {
+  margin-top: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+dialog {
+  width: min(32rem, 90vw);
+  max-height: 90vh;
+  padding: 0;
+  border: 1px solid #6d7aa8;
+  border-radius: 0.75rem;
+  background: #26325f;
+  color: inherit;
+  overflow: hidden;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+}
+
+dialog form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0 1.25rem 1.25rem;
+  overflow-y: auto;
+  max-height: calc(90vh - 4rem);
+  text-align: left;
+}
+
+.phrase {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #1e2952;
+  line-height: 1.6;
+}
+
+textarea,
+input {
+  font: inherit;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid #6d7aa8;
+  background: #1e2952;
+  color: inherit;
+  user-select: text;
+}

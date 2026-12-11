@@ -29,22 +29,12 @@ pub fn blocks(key: u32, alt: bool, ctrl: bool) -> bool {
 
 /// The low-level keyboard hook (`WH_KEYBOARD_LL`).
 pub unsafe extern "system" fn on_key(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    {
-        let i = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        eprintln!(
-            std::time::SystemTime::now(),
-            i.vkCode,
-            i.flags.0,
-            restriction_flag::is_on()
-        );
-    }
     if code == HC_ACTION as i32 && restriction_flag::is_on() {
         // SAFETY: for HC_ACTION, lparam points to the key's KBDLLHOOKSTRUCT.
         let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
         let alt = info.flags.0 & LLKHF_ALTDOWN.0 != 0;
         // SAFETY: reads the key's state; no pointers.
         let ctrl = unsafe { GetAsyncKeyState(i32::from(VK_CONTROL.0)) } < 0;
-        eprintln!(info.vkCode, info.flags.0, wparam.0);
         if blocks(info.vkCode, alt, ctrl) {
             return LRESULT(1);
         }

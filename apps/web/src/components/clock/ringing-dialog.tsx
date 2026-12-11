@@ -21,9 +21,13 @@ export function RingingDialog({ ring }: { ring: Ringing | undefined }) {
   const { change } = useClockData()
   const sounds = useCanChime()
   const [failed, setFailed] = useState(false)
-  const run = (action: Promise<void>) => {
+  const [saving, setSaving] = useState(false)
+  const run = (action: () => Promise<void>) => {
     setFailed(false)
-    action.catch(() => setFailed(true))
+    setSaving(true)
+    action()
+      .catch(() => setFailed(true))
+      .finally(() => setSaving(false))
   }
   const alarm = ring?.kind === 'alarm'
   return (
@@ -33,13 +37,14 @@ export function RingingDialog({ ring }: { ring: Ringing | undefined }) {
       key={ring?.key}
       closable={false}
       description={
-        ring && alarm ? clockTime.format(new Date(ring.startedAt)) : undefined
+        ring && alarm ? clockTime.format(new Date(ring.due)) : undefined
       }
       footer={
         ring && (
           <>
             {alarm ? (
               <Button
+                disabled={saving}
                 variant="outline"
                 onClick={() => snooze(ring, Date.now())}
               >
@@ -48,12 +53,16 @@ export function RingingDialog({ ring }: { ring: Ringing | undefined }) {
             ) : (
               <Button
                 variant="outline"
-                onClick={() => run(extend(ring, change, Date.now()))}
+                disabled={saving}
+                onClick={() => run(() => extend(ring, change, Date.now()))}
               >
                 1分延ばす
               </Button>
             )}
-            <Button onClick={() => run(stopRinging(ring, change))}>
+            <Button
+              disabled={saving}
+              onClick={() => run(() => stopRinging(ring, change))}
+            >
               止める
             </Button>
           </>
@@ -74,7 +83,7 @@ export function RingingDialog({ ring }: { ring: Ringing | undefined }) {
       )}
       {failed && (
         <p className="mt-2 text-sm text-destructive" role="alert">
-          ほかの端末に伝えられませんでした。通信を確かめてください。
+          止めたことを保存できませんでした。通信を確かめて、もう一度押してください。
         </p>
       )}
     </Dialog>

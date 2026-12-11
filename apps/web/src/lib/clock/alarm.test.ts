@@ -52,6 +52,12 @@ describe('alarm times', () => {
     expect(nextRing({ ...daily, on: false }, 0)).toBeUndefined()
   })
 
+  it('finds a one-time alarm days later, to tell it as missed', () => {
+    const once = alarm({ date: '2026-12-13', since: local(2026, 12, 12) })
+    expect(lastRing(once, local(2026, 12, 20, 9))).toBe(local(2026, 12, 13, 7))
+    expect(lastRing(once, local(2026, 12, 13, 6))).toBeUndefined()
+  })
+
   it('sets a one-time alarm for today, or tomorrow once past', () => {
     expect(nextDate('07:00', new Date(local(2026, 12, 12, 6)))).toBe(
       '2026-12-12',

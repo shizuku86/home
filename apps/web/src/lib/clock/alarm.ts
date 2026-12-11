@@ -76,10 +76,19 @@ function ringsBetween(alarm: Alarm, from: Date, to: Date) {
 
 /**
  * The last time it was to ring, at or before `now` and not before it was
- * made or changed; undefined if none in the last two days.
+ * made or changed; undefined if none (a repeating one: in the last two
+ * days).
  */
 export function lastRing(alarm: Alarm, now: number) {
   if (!alarm.on) return undefined
+  // Once: its own date, however long ago, so a page closed for days still
+  // finds it (and tells it as missed).
+  if (alarm.days.length === 0) {
+    if (!alarm.date) return undefined
+    const [y, m, d] = alarm.date.split('-').map(Number)
+    const at = atTime(new Date(y, m - 1, d), alarm.time).getTime()
+    return at <= now && at >= alarm.since ? at : undefined
+  }
   const from = Math.max(alarm.since, now - 2 * 86_400_000)
   return ringsBetween(alarm, new Date(from), new Date(now)).at(-1)
 }

@@ -14,6 +14,9 @@ export interface Ringing {
   snoozeMinutes: number
   /** A one-time alarm: turned off once it has rung. */
   once: boolean
+  /** When it was to ring. */
+  due: number
+  /** When it began to sound here: it stops by itself ten minutes on. */
   startedAt: number
 }
 

@@ -7,7 +7,7 @@ import { clockOf } from '#/lib/clock/clock-data'
 import { readClock, updateClock, useClock } from '#/lib/clock/clock-store'
 import type { Ringing } from '#/lib/clock/clock-store'
 import { isDue } from '#/lib/clock/clock-timer'
-import { stopRinging } from '#/lib/clock/ring-actions'
+import { giveUp } from '#/lib/clock/ring-actions'
 import { lastRung, markRung } from '#/lib/clock/rung-alarms'
 import { useClockData } from '#/lib/clock/use-clock-data'
 import { useNow } from '#/lib/clock/use-now'
@@ -76,7 +76,8 @@ export function ClockWatcher() {
         sound: alarm.sound,
         snoozeMinutes: alarm.snoozeMinutes,
         once: alarm.days.length === 0,
-        startedAt: at,
+        due: at,
+        startedAt: now,
       }
       if (now - at >= longest)
         updateClock((state) => ({
@@ -101,7 +102,8 @@ export function ClockWatcher() {
           sound: alarm.sound,
           snoozeMinutes: alarm.snoozeMinutes,
           once: alarm.days.length === 0,
-          startedAt: until,
+          due: until,
+          startedAt: now,
         })
     }
     for (const timer of clock.timers) {
@@ -143,7 +145,8 @@ export function ClockWatcher() {
             sound: 'beep',
             snoozeMinutes: 0,
             once: false,
-            startedAt: endsAt,
+            due: endsAt,
+            startedAt: Date.now(),
           })
         })
     }
@@ -153,7 +156,7 @@ export function ClockWatcher() {
   const first = ringing.at(0)
   useEffect(() => {
     if (first && now - first.startedAt >= longest)
-      stopRinging(first, change).catch(() => undefined)
+      giveUp(first, change).catch(() => undefined)
   }, [first, now, change])
 
   const sound = first?.sound

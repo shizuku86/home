@@ -5,12 +5,17 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod clock;
+mod foreground_watch;
+mod front_window;
+mod hook_thread;
+mod key_block;
 mod main_window;
 mod night_keeper;
 mod night_view;
 mod overlay;
 mod overlay_commands;
 mod refusal_text;
+mod restriction_flag;
 mod site;
 mod ticker;
 mod tray;
@@ -41,6 +46,7 @@ fn main() {
             app.manage(keeper.clone());
             main_window::create(app.handle())?;
             let tray = tray::create(app.handle())?;
+            hook_thread::start(app.handle().clone());
             ticker::start(app.handle().clone(), keeper, tray);
             Ok(())
         })

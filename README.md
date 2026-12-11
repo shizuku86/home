@@ -225,7 +225,9 @@ cargo run
 ほかのサイトへのリンクは既定のブラウザで開きます。夜の制限は、トレイの「おやすみ」か決めた時刻で始まり、
 すべてのモニターを制限の画面（アプリに同梱したページ `apps/windows/app/overlay`）で覆います。制限の画面だけが
 アプリの命令（状態・おはよう・緊急解除）を呼べ（`capabilities/overlay.json`）、本番の Web のウィンドウは呼べません。
-時刻を決めるまではどの曜日も制限しません。状態は `%LOCALAPPDATA%\com.shizuku86.home` に保存します。検査は `cargo fmt --check`・
+制限中は、ほかのアプリが前に出ると最小化して制限の画面を前に戻し、Windows キー・Alt+Tab・Ctrl+Esc・
+Ctrl+Shift+Esc・Alt+F4 を止めます（Ctrl+Alt+Del は Windows のもので止められません。Windows キーで
+タスクバーが一瞬出ることはあります）。時刻を決めるまではどの曜日も制限しません。状態は `%LOCALAPPDATA%\com.shizuku86.home` に保存します。検査は `cargo fmt --check`・
 `cargo clippy -- -D warnings`・`cargo test` で、`apps/windows` を変えた Pull Request では
 GitHub Actions（`windows.yml`）が Windows で同じ検査を行います。
 

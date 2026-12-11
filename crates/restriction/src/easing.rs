@@ -1,14 +1,21 @@
 use crate::Settings;
 
 /// Whether `new` makes the restriction easier than `old` anywhere: a night
-/// that starts later or ends earlier on some day, a shorter wait, a longer
-/// unlock or a shorter phrase. Such a change takes effect a day later
+/// that starts later, ends earlier or is gone on some day, a shorter wait, a
+/// longer unlock or a shorter phrase. Such a change takes effect a day later
 /// (`SettingsBook`), so it cannot be made just before bed.
 pub fn eases(old: &Settings, new: &Settings) -> bool {
-    let shorter_night = new.schedule.days().any(|(day, times)| {
-        new.start_offset(day) > old.start_offset(day)
-            || times.wake_offset() < old.schedule.on(day).wake_offset()
-    });
+    let shorter_night =
+        new.schedule
+            .days()
+            .any(|(day, times)| match (old.schedule.on(day), times) {
+                (Some(_), None) => true,
+                (Some(before), Some(after)) => {
+                    new.start_offset(&after) > old.start_offset(&before)
+                        || after.wake_offset() < before.wake_offset()
+                }
+                (None, _) => false,
+            });
     shorter_night
         || new.wait_minutes < old.wait_minutes
         || new.unlock_minutes > old.unlock_minutes
@@ -36,7 +43,7 @@ mod tests {
             s.schedule = s
                 .schedule
                 .clone()
-                .with_day(Weekday::Sat, NightTimes::new(bed, wake))
+                .with_day(Weekday::Sat, Some(NightTimes::new(bed, wake)))
         })
     }
 
@@ -48,6 +55,15 @@ mod tests {
         // A night after midnight starts later, not earlier.
         assert!(eases(&old, &on_saturday(at(0, 30), at(7, 0))));
         assert!(eases(&old, &with(|s| s.grace_minutes = 30)));
+    }
+
+    #[test]
+    fn eases_a_day_without_a_night_but_not_a_new_night() {
+        let old = Settings::default();
+        let day_off = with(|s| s.schedule = s.schedule.clone().with_day(Weekday::Sun, None));
+        assert!(eases(&old, &day_off));
+        assert!(!eases(&day_off, &old));
+        assert!(!eases(&Settings::without_nights(), &old));
     }
 
     #[test]

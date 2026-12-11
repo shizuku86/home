@@ -1,4 +1,4 @@
-use chrono::{NaiveTime, Weekday};
+use chrono::NaiveTime;
 use serde::{Deserialize, Serialize};
 
 use crate::{NightTimes, Schedule, SettingsError};
@@ -40,10 +40,19 @@ impl Default for Settings {
 }
 
 impl Settings {
-    /// Minutes from noon of the evening to the start of the restriction on
-    /// `day`.
-    pub fn start_offset(&self, day: Weekday) -> i64 {
-        self.schedule.on(day).bed_offset() + i64::from(self.grace_minutes)
+    /// The default values, with no night on any day: the restriction does
+    /// nothing until times are set.
+    pub fn without_nights() -> Self {
+        Self {
+            schedule: Schedule::no_nights(),
+            ..Self::default()
+        }
+    }
+
+    /// Minutes from noon of the evening to the start of the restriction on a
+    /// night with `times`.
+    pub fn start_offset(&self, times: &NightTimes) -> i64 {
+        times.bed_offset() + i64::from(self.grace_minutes)
     }
 
     /// Whether these settings can be used.
@@ -61,7 +70,9 @@ impl Settings {
             return Err(SettingsError::Phrase);
         }
         for (day, times) in self.schedule.days() {
-            if self.start_offset(day) >= times.wake_offset() {
+            if let Some(times) = times
+                && self.start_offset(&times) >= times.wake_offset()
+            {
                 return Err(SettingsError::NoNight(day));
             }
         }
@@ -72,6 +83,7 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::Weekday;
 
     #[test]
     fn starts_with_usable_defaults() {
@@ -110,7 +122,7 @@ mod tests {
         // Bed at 06:50 and the grace of 15 minutes pass the wake at 07:00.
         settings.schedule = settings
             .schedule
-            .with_day(Weekday::Wed, NightTimes::new(at(6, 50), at(7, 0)));
+            .with_day(Weekday::Wed, Some(NightTimes::new(at(6, 50), at(7, 0))));
         assert_eq!(settings.check(), Err(SettingsError::NoNight(Weekday::Wed)));
     }
 }

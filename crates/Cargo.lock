@@ -290,7 +290,6 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "home-restriction",
- "serde",
  "serde_json",
  "thiserror",
  "uniffi",

@@ -1,52 +1,54 @@
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use home_restriction::{Event, Settings};
+use home_restriction::{Change, Event, LoadError, NightState, Refusal, Settings};
 
-use crate::saved::Saved;
 use crate::{NightError, Phase, time};
 
-/// The night restriction of one device: its state and its settings, kept
-/// across launches with `save`. Every change returns the events to record,
-/// as JSON.
+/// The night restriction of one device (`home_restriction::NightState`),
+/// kept across launches with `save`. Every change returns the events to
+/// record, as JSON. A new one restricts nothing until settings with times
+/// are proposed.
 #[derive(uniffi::Object)]
 pub struct Night {
-    saved: Mutex<Saved>,
+    state: Mutex<NightState>,
+}
+
+/// The suggested settings (23:00 to 07:00 every day, grace 15, wait 5,
+/// unlock 15), as JSON: a start for the settings screen.
+#[uniffi::export]
+pub fn default_settings() -> String {
+    serde_json::to_string(&Settings::default()).expect("settings are plain data")
 }
 
 #[uniffi::export]
 impl Night {
-    /// From what `save` returned, or new with the default settings. Saved
-    /// settings that cannot be used are refused, so a damaged or edited save
-    /// cannot ease the restriction.
+    /// From what `save` returned, or new. Saved settings that cannot be used
+    /// are refused, so a damaged or edited save cannot ease the restriction.
     #[uniffi::constructor]
     pub fn new(saved: Option<String>) -> Result<Arc<Self>, NightError> {
-        let saved: Saved = match saved {
-            Some(text) => serde_json::from_str(&text).map_err(|error| NightError::BadSaved {
-                reason: error.to_string(),
+        let state = match saved {
+            Some(text) => NightState::from_json(&text).map_err(|error| NightError::BadSaved {
+                reason: match error {
+                    LoadError::Json(reason) => reason,
+                    LoadError::Settings(error) => format!("{error:?}"),
+                },
             })?,
-            None => Saved::default(),
+            None => NightState::default(),
         };
-        saved
-            .settings
-            .check()
-            .map_err(|error| NightError::BadSaved {
-                reason: format!("{error:?}"),
-            })?;
         Ok(Arc::new(Self {
-            saved: Mutex::new(saved),
+            state: Mutex::new(state),
         }))
     }
 
     /// Everything to keep, as JSON.
     pub fn save(&self) -> String {
-        serde_json::to_string(&*self.saved()).expect("the state is plain data")
+        self.state().to_json()
     }
 
     /// The settings in force at `now`, as JSON.
     pub fn settings(&self, now: String) -> Result<String, NightError> {
         let now = time::parse(&now)?;
-        let mut saved = self.saved();
-        Ok(serde_json::to_string(saved.settings.current(now)).expect("settings are plain data"))
+        Ok(serde_json::to_string(self.state().settings(now)).expect("settings are plain data"))
     }
 
     /// Takes new settings (JSON). Returns when they take effect if they ease
@@ -62,37 +64,33 @@ impl Night {
                 reason: error.to_string(),
             })?;
         let change = self
-            .saved()
-            .settings
-            .propose(settings, now)
+            .state()
+            .propose_settings(settings, now)
             .map_err(|error| NightError::BadSettings {
                 reason: format!("{error:?}"),
             })?;
         Ok(match change {
-            home_restriction::Change::Now => None,
-            home_restriction::Change::From(from) => Some(time::format(from)),
+            Change::Now => None,
+            Change::From(from) => Some(time::format(from)),
         })
     }
 
     /// Brings the state to `now`.
     pub fn advance(&self, now: String) -> Result<Vec<String>, NightError> {
-        self.change(&now, |saved, now, settings| {
-            Ok(saved.restriction.advance(now, settings))
-        })
+        let now = time::parse(&now)?;
+        Ok(json(self.state().advance(now)))
     }
 
     /// おやすみ.
     pub fn sleep(&self, now: String) -> Result<Vec<String>, NightError> {
-        self.change(&now, |saved, now, settings| {
-            Ok(saved.restriction.sleep(now, settings))
-        })
+        let now = time::parse(&now)?;
+        Ok(json(self.state().sleep(now)))
     }
 
     /// おはよう.
     pub fn wake(&self, now: String) -> Result<Vec<String>, NightError> {
-        self.change(&now, |saved, now, settings| {
-            Ok(saved.restriction.wake(now, settings)?)
-        })
+        let now = time::parse(&now)?;
+        refused(self.state().wake(now))
     }
 
     /// Asks for an emergency unlock with the phrase.
@@ -102,62 +100,62 @@ impl Night {
         phrase: String,
         reason: Option<String>,
     ) -> Result<Vec<String>, NightError> {
-        self.change(&now, |saved, now, settings| {
-            Ok(saved
-                .restriction
-                .ask_unlock(now, settings, &phrase, reason)?)
-        })
+        let now = time::parse(&now)?;
+        refused(self.state().ask_unlock(now, &phrase, reason))
     }
 
     /// Calls off an asked unlock, or ends an open one early.
     pub fn relock(&self, now: String) -> Result<Vec<String>, NightError> {
-        self.change(&now, |saved, now, settings| {
-            Ok(saved.restriction.relock(now, settings))
-        })
+        let now = time::parse(&now)?;
+        Ok(json(self.state().relock(now)))
     }
 
     /// What the restriction is at `now`.
     pub fn phase(&self, now: String) -> Result<Phase, NightError> {
         let now = time::parse(&now)?;
-        let mut saved = self.saved();
-        let settings = saved.settings.current(now).clone();
-        Ok(saved.restriction.phase(now, &settings).into())
+        Ok(self.state().phase(now).into())
     }
 }
 
 impl Night {
-    fn saved(&self) -> MutexGuard<'_, Saved> {
+    fn state(&self) -> MutexGuard<'_, NightState> {
         // A panic while holding the lock leaves plain data behind: use it.
-        self.saved
+        self.state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
+}
 
-    /// Runs a change of the restriction with the settings in force at `now`
-    /// and returns its events as JSON.
-    fn change(
-        &self,
-        now: &str,
-        run: impl FnOnce(&mut Saved, chrono::NaiveDateTime, &Settings) -> Result<Vec<Event>, NightError>,
-    ) -> Result<Vec<String>, NightError> {
-        let now = time::parse(now)?;
-        let mut saved = self.saved();
-        let settings = saved.settings.current(now).clone();
-        let events = run(&mut saved, now, &settings)?;
-        Ok(events
-            .iter()
-            .map(|event| serde_json::to_string(event).expect("events are plain data"))
-            .collect())
-    }
+/// Events as JSON.
+fn json(events: Vec<Event>) -> Vec<String> {
+    events
+        .iter()
+        .map(|event| serde_json::to_string(event).expect("events are plain data"))
+        .collect()
+}
+
+fn refused(result: Result<Vec<Event>, Refusal>) -> Result<Vec<String>, NightError> {
+    Ok(json(result?))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    // Defaults: 23:00 to 07:00, grace 15, wait 5, unlock 15.
+    // With the suggested settings: 23:00 to 07:00, grace 15.
     fn night() -> Arc<Night> {
-        Night::new(None).unwrap()
+        let night = Night::new(None).unwrap();
+        night
+            .propose_settings(default_settings(), "2026-12-10T12:00:00".into())
+            .unwrap();
+        night
+    }
+
+    #[test]
+    fn restricts_nothing_until_settings_are_proposed() {
+        let night = Night::new(None).unwrap();
+        assert_eq!(night.advance("2026-12-11T02:00:00".into()), Ok(vec![]));
+        assert_eq!(night.phase("2026-12-11T02:00:00".into()), Ok(Phase::Free));
     }
 
     #[test]

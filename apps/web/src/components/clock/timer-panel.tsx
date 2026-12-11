@@ -1,9 +1,14 @@
 import { useState } from 'react'
+import { X } from 'lucide-react'
 
 import { inputClassName } from '#/components/auth-card'
+import { SoundNotice } from '#/components/clock/sound-notice'
+import { StatusMessage } from '#/components/status-message'
+import type { Notice } from '#/components/status-message'
 import { Button } from '#/components/ui/button'
-import { prepareChime, useCanChime } from '#/lib/clock/chime'
-import { updateClock, useClock } from '#/lib/clock/clock-store'
+import { prepareChime } from '#/lib/clock/chime'
+import { changeById } from '#/lib/clock/clock-data'
+import type { ClockData } from '#/lib/clock/clock-data'
 import {
   isRunning,
   pauseTimer,
@@ -13,68 +18,118 @@ import {
 } from '#/lib/clock/clock-timer'
 import type { ClockTimer } from '#/lib/clock/clock-timer'
 import { formatDuration } from '#/lib/clock/format-duration'
+import { useClockData } from '#/lib/clock/use-clock-data'
 import { useNow } from '#/lib/clock/use-now'
-import { cn } from '#/lib/utils'
 
-const quick = [1, 3, 5, 10, 25] as const
-
-function begin(name: string, length: number) {
-  // Starting is a press, which lets the page sound when the timer ends.
-  prepareChime()
-  updateClock((state) => ({
-    ...state,
-    timers: [
-      ...state.timers,
-      startTimer(crypto.randomUUID(), name, length, Date.now()),
-    ],
-  }))
-}
-
-function change(id: string, step: (timer: ClockTimer) => ClockTimer | null) {
-  updateClock((state) => ({
-    ...state,
-    timers: state.timers.flatMap((timer) => {
-      if (timer.id !== id) return [timer]
-      const next = step(timer)
-      return next ? [next] : []
-    }),
-  }))
-}
-
-/** Starting timers, and the ones going: several at once. */
+/**
+ * Starting timers, and the ones going: several at once, the same on every
+ * device (kept in the vault).
+ */
 export function TimerPanel() {
-  const { timers } = useClock()
+  const { clock, change } = useClockData()
+  const { timers, presets } = clock
   const now = useNow(timers.length ? 'second' : 'still')
-  const sounds = useCanChime()
   const [length, setLength] = useState({ h: '', m: '', s: '' })
   const [name, setName] = useState('')
+  const [keep, setKeep] = useState(false)
+  const [message, setMessage] = useState<Notice>()
   const typed =
     (Number(length.h) * 3600 + Number(length.m) * 60 + Number(length.s)) * 1000
   const valid = Number.isFinite(typed) && typed > 0 && typed < 100 * 3600_000
+
+  async function save(step: (clock: ClockData) => ClockData | undefined) {
+    setMessage(undefined)
+    try {
+      await change(step)
+      return true
+    } catch {
+      setMessage({
+        error: true,
+        text: '保存できませんでした。通信を確かめてください。',
+      })
+      return false
+    }
+  }
+  const begin = (label: string, ms: number, alsoKeep = false) => {
+    // Starting is a press, which lets the page sound when the timer ends.
+    prepareChime()
+    return save((data) => ({
+      ...data,
+      timers: [
+        ...data.timers,
+        startTimer(crypto.randomUUID(), label, ms, Date.now()),
+      ],
+      presets: alsoKeep
+        ? [
+            ...data.presets,
+            {
+              id: crypto.randomUUID(),
+              name: label || formatDuration(ms),
+              length: ms,
+            },
+          ]
+        : data.presets,
+    }))
+  }
+  const step = (id: string, next: (timer: ClockTimer) => ClockTimer | null) =>
+    void save((data) => {
+      const changed = changeById(data.timers, id, next)
+      return changed && { ...data, timers: changed }
+    })
+
   return (
     <section aria-label="タイマー" className="grid gap-6 py-6">
       <div className="grid gap-3">
-        <h2 className="text-sm font-medium">すぐ始める</h2>
-        <div className="flex flex-wrap gap-2">
-          {quick.map((minutes) => (
-            <Button
-              key={minutes}
-              variant="outline"
-              onClick={() => begin(`${minutes}分`, minutes * 60_000)}
-            >
-              {minutes}分
-            </Button>
-          ))}
-        </div>
+        <h2 className="text-sm font-medium">よく使う長さ</h2>
+        {presets.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            下で長さを決めるときに「よく使う長さに保存する」を選ぶと、ここに並びます。
+          </p>
+        ) : (
+          <ul className="flex flex-wrap gap-2">
+            {presets.map((preset) => (
+              <li className="flex" key={preset.id}>
+                <Button
+                  className="rounded-r-none"
+                  variant="outline"
+                  onClick={() => void begin(preset.name, preset.length)}
+                >
+                  {preset.name}
+                </Button>
+                <Button
+                  aria-label={`${preset.name}を消す`}
+                  className="rounded-l-none border-l-0"
+                  size="icon"
+                  variant="outline"
+                  onClick={() =>
+                    void save((data) => {
+                      const kept = changeById(
+                        data.presets,
+                        preset.id,
+                        () => null,
+                      )
+                      return kept && { ...data, presets: kept }
+                    })
+                  }
+                >
+                  <X />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <form
         className="grid gap-3"
         onSubmit={(event) => {
           event.preventDefault()
           if (!valid) return
-          begin(name.trim(), typed)
-          setLength({ h: '', m: '', s: '' })
-          setName('')
+          void begin(name.trim(), typed, keep).then((saved) => {
+            if (!saved) return
+            setLength({ h: '', m: '', s: '' })
+            setName('')
+            setKeep(false)
+          })
         }}
       >
         <h2 className="text-sm font-medium">長さを決めて始める</h2>
@@ -113,7 +168,17 @@ export function TimerPanel() {
             開始
           </Button>
         </div>
+        <label className="inline-flex items-center gap-2 text-sm">
+          <input
+            checked={keep}
+            className="size-4"
+            type="checkbox"
+            onChange={(event) => setKeep(event.target.checked)}
+          />
+          よく使う長さに保存する
+        </label>
       </form>
+      <StatusMessage message={message} />
       <div className="grid gap-2">
         <h2 className="text-sm font-medium">動いているタイマー</h2>
         {timers.length === 0 ? (
@@ -142,7 +207,7 @@ export function TimerPanel() {
                     size="sm"
                     variant="outline"
                     onClick={() =>
-                      change(timer.id, (t) => pauseTimer(t, Date.now()))
+                      step(timer.id, (t) => pauseTimer(t, Date.now()))
                     }
                   >
                     一時停止
@@ -152,7 +217,7 @@ export function TimerPanel() {
                     size="sm"
                     variant="outline"
                     onClick={() =>
-                      change(timer.id, (t) => resumeTimer(t, Date.now()))
+                      step(timer.id, (t) => resumeTimer(t, Date.now()))
                     }
                   >
                     再開
@@ -160,7 +225,7 @@ export function TimerPanel() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => change(timer.id, () => null)}
+                    onClick={() => step(timer.id, () => null)}
                   >
                     取りやめ
                   </Button>
@@ -169,23 +234,9 @@ export function TimerPanel() {
             })}
           </ul>
         )}
-        {/* Kept in place while hidden, so nothing moves under the pointer. */}
-        <div
-          className={cn(
-            'flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm',
-            (sounds || timers.length === 0) && 'invisible',
-          )}
-          role="status"
-        >
-          <span className="flex-1">
-            このブラウザは、いまは音を出させていません。タイマーが終わっても音が鳴りません。
-          </span>
-          <Button size="sm" variant="outline" onClick={prepareChime}>
-            音を鳴らせるようにする
-          </Button>
-        </div>
+        <SoundNotice shown={timers.length > 0} />
         <p className="text-xs text-muted-foreground">
-          タイマーは、このタブを開いている間だけ動きます。ほかのページに移っても鳴りますが、ブラウザは裏のタブの処理を遅らせることがあるので、時刻どおりに鳴るとは限りません。
+          タイマーはどの端末でも同じで、開いている端末で鳴ります。ある端末で止めると、ほかの端末でも止まります。ブラウザは裏のタブの処理を遅らせることがあるので、時刻どおりに鳴るとは限りません。
         </p>
       </div>
     </section>

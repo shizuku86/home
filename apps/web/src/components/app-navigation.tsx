@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 
 import { AccountMenu } from '#/components/account-menu'
-import { TimerAlert } from '#/components/clock/timer-alert'
+import { ClockWatcher } from '#/components/clock/clock-watcher'
 import { clearClock } from '#/lib/clock/clock-store'
 import { SleepPrompt } from '#/components/sleep-prompt'
 import { authClient } from '#/lib/auth-client'
@@ -71,7 +71,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
         </Link>
         <AccountMenu />
       </header>
-      <TimerAlert />
+      <ClockWatcher />
       <SleepPrompt user={session.data.user.id}>
         {(closed) => (
           <div

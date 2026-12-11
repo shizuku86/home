@@ -3,7 +3,7 @@ import { inputClassName } from '#/components/auth-card'
 import { CheckGroup } from '#/components/book-list/check-group'
 
 /**
- * Check boxes for many names (publishers, authors): a search box narrows the
+ * Check boxes for many names (series, labels, publishers, authors): a search box narrows the
  * list, and the most common names show first until the list is opened.
  */
 export function SearchableCheckGroup({

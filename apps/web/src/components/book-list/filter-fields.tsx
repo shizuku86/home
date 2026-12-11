@@ -1,11 +1,10 @@
-import { useId, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import {
   bookGenreLabels,
   bookGenres,
   readingStatusLabels,
   readingStatuses,
 } from '../../../../shared/book-classification'
-import { inputClassName } from '#/components/auth-card'
 import { bookLocations } from '#/lib/book-list/book-places'
 import {
   acquisitionConditionLabels,
@@ -47,8 +46,6 @@ export function FilterFields({
   shared: boolean
   onChange: (patch: Partial<BookListView>) => void
 }) {
-  const seriesFilterId = useId()
-  const [seriesQuery, setSeriesQuery] = useState('')
   const locations = useMemo(
     () =>
       [...new Set(books.flatMap(bookLocations))].sort((a, b) =>
@@ -56,13 +53,10 @@ export function FilterFields({
       ),
     [books],
   )
-  const series = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const book of books)
-      if (book.seriesName)
-        counts.set(book.seriesName, (counts.get(book.seriesName) ?? 0) + 1)
-    return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b, 'ja'))
-  }, [books])
+  const series = useMemo(
+    () => countBy(books.map((book) => book.seriesName)),
+    [books],
+  )
   const labels = useMemo(
     () => countBy(books.map((book) => book.label)),
     [books],
@@ -79,14 +73,6 @@ export function FilterFields({
         ]),
       ),
     [books],
-  )
-  const seriesWords = seriesQuery.normalize('NFKC').toLowerCase().trim()
-  const selectedSeries = view.series ?? []
-  const listedSeries = series.filter(
-    ([name]) =>
-      selectedSeries.includes(name) ||
-      !seriesWords ||
-      name.normalize('NFKC').toLowerCase().includes(seriesWords),
   )
   const empty = <T,>(values: T[]) => (values.length ? values : undefined)
 
@@ -136,27 +122,12 @@ export function FilterFields({
             }
           />
         )}
-        <CheckGroup
+        <SearchableCheckGroup
           legend="シリーズ"
-          options={listedSeries.map(([value, count]) => ({
-            value,
-            label: `${value}（${count}）`,
-          }))}
-          selected={selectedSeries}
+          counts={series}
+          selected={view.series ?? []}
           onChange={(values) => onChange({ series: empty(values) })}
-        >
-          <label className="mt-2 block" htmlFor={seriesFilterId}>
-            <span className="sr-only">シリーズを探す</span>
-            <input
-              className={inputClassName}
-              id={seriesFilterId}
-              placeholder="シリーズを探す"
-              type="search"
-              value={seriesQuery}
-              onChange={(event) => setSeriesQuery(event.target.value)}
-            />
-          </label>
-        </CheckGroup>
+        />
         <SearchableCheckGroup
           legend="レーベル"
           counts={labels}

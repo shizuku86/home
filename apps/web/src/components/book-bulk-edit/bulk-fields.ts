@@ -8,6 +8,7 @@ export const fields = {
   locationName: 'しまっている場所',
   temporaryLocation: '一時的な場所',
   seriesName: 'シリーズ',
+  authors: '著者',
   publisher: '出版社',
   label: 'レーベル',
   genres: 'ジャンル',

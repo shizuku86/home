@@ -8,6 +8,8 @@ import type {
 } from '../../../../shared/book-classification'
 import { emptyPrice, formatPrice, priceValue } from '#/components/price-input'
 import type { PriceDraft } from '#/components/price-input'
+import { authorsForRequest, formatAuthors } from '#/components/author-input'
+import type { Contributor } from '../../../../shared/book-contributors'
 import { languageLabels } from '#/lib/books/book-language'
 import type { Language } from '#/lib/books/book-language'
 import { textFields } from './bulk-fields'
@@ -22,6 +24,8 @@ export interface Draft {
   visible: boolean
   genres: BookGenre[]
   language: Language
+  /** Every chosen book's authors become these. */
+  authors: Contributor[]
 }
 
 export const emptyDraft: Draft = {
@@ -40,6 +44,7 @@ export const emptyDraft: Draft = {
   visible: true,
   genres: [],
   language: 'ja',
+  authors: [{ name: '', role: '著者' }],
 }
 
 /** `漫画, 少年` or `漫画、少年`: several tags at once. */
@@ -76,6 +81,8 @@ export function summary(field: Field, draft: Draft) {
       )
     case 'language':
       return languageLabels[draft.language]
+    case 'authors':
+      return formatAuthors(authorsForRequest(draft.authors)) || 'なし'
     case 'addTags':
       return `${tagList(text)
         .map((tag) => `「${tag}」`)
@@ -114,6 +121,9 @@ export function changesOf(chosen: Field[], draft: Draft) {
       case 'language':
         changes.language = draft.language
         break
+      case 'authors':
+        changes.authors = authorsForRequest(draft.authors)
+        break
       case 'addTags':
       case 'removeTags':
         changes[field] = tagList(draft.text[field])
@@ -136,11 +146,13 @@ export function emptiedFields(chosen: Field[], draft: Draft) {
       ? priceValue(draft.price) === null
       : field === 'genres'
         ? draft.genres.length === 0
-        : textFields.has(field) &&
-          field !== 'temporaryLocation' &&
-          field !== 'addTags' &&
-          field !== 'removeTags' &&
-          !draft.text[field as TextField].trim(),
+        : field === 'authors'
+          ? authorsForRequest(draft.authors).length === 0
+          : textFields.has(field) &&
+            field !== 'temporaryLocation' &&
+            field !== 'addTags' &&
+            field !== 'removeTags' &&
+            !draft.text[field as TextField].trim(),
   )
 }
 

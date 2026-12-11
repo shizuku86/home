@@ -13,7 +13,7 @@ function names(values: (string | null | undefined)[]) {
 export function bulkSuggestions(
   books: ListedBook[],
   selectedIds: ReadonlySet<string>,
-): Record<TextField, string[]> {
+): Record<TextField | 'authors', string[]> {
   return {
     locationName: names(books.flatMap(bookLocations)),
     temporaryLocation: names([
@@ -23,6 +23,9 @@ export function bulkSuggestions(
     publisher: names(books.map((book) => book.publisher)),
     label: names(books.map((book) => book.label)),
     seriesName: names(books.map((book) => book.seriesName)),
+    authors: names(
+      books.flatMap((book) => book.authors.map((author) => author.name)),
+    ),
     addTags: names(books.flatMap((book) => book.tags)),
     // Only the tags the chosen books have.
     removeTags: names(

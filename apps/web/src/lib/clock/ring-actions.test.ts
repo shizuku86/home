@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { clearClock, readClock, updateClock } from './clock-store'
+import { clearClock, readClock, startFirst, updateClock } from './clock-store'
 import type { Ringing } from './clock-store'
 import type { ClockData } from './clock-data'
 import { extend, giveUp, stopRinging } from './ring-actions'
@@ -27,6 +27,16 @@ const working = (step: (clock: ClockData) => ClockData | undefined) => {
   if (next) saved.push(next)
   return Promise.resolve()
 }
+
+describe('the line of what sounds', () => {
+  it('starts the ten minutes only when one comes first', () => {
+    const waiting = { ...ring, key: 'b', startedAt: null }
+    let state = { ...readClock(), ringing: [ring, waiting] }
+    expect(startFirst(state, 50)).toBe(state)
+    state = { ...state, ringing: [waiting] }
+    expect(startFirst(state, 50).ringing[0].startedAt).toBe(50)
+  })
+})
 
 describe('ending what sounds', () => {
   beforeEach(() => {

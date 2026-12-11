@@ -16,8 +16,11 @@ export interface Ringing {
   once: boolean
   /** When it was to ring. */
   due: number
-  /** When it began to sound here: it stops by itself ten minutes on. */
-  startedAt: number
+  /**
+   * When it began to sound here, first in line (null while it waits
+   * behind another): it stops by itself ten minutes on.
+   */
+  startedAt: number | null
 }
 
 /** An alarm the page could not sound in time (the tab was asleep). */
@@ -58,6 +61,15 @@ export function updateClock(change: (current: ClockState) => ClockState) {
 }
 
 export const readClock = () => state
+
+/** The first in line begins to sound now, if it has not yet. */
+export function startFirst(current: ClockState, now: number): ClockState {
+  const first = current.ringing.at(0)
+  const rest = current.ringing.slice(1)
+  return first?.startedAt === null
+    ? { ...current, ringing: [{ ...first, startedAt: now }, ...rest] }
+    : current
+}
 
 /** Back to nothing: when the person signing in changes. */
 export function clearClock() {

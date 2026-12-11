@@ -4,7 +4,12 @@ import { RingingDialog } from '#/components/clock/ringing-dialog'
 import { lastRing } from '#/lib/clock/alarm'
 import { startChime, stopChime } from '#/lib/clock/chime'
 import { clockOf } from '#/lib/clock/clock-data'
-import { readClock, updateClock, useClock } from '#/lib/clock/clock-store'
+import {
+  readClock,
+  startFirst,
+  updateClock,
+  useClock,
+} from '#/lib/clock/clock-store'
 import type { Ringing } from '#/lib/clock/clock-store'
 import { isDue } from '#/lib/clock/clock-timer'
 import { giveUp } from '#/lib/clock/ring-actions'
@@ -77,7 +82,7 @@ export function ClockWatcher() {
         snoozeMinutes: alarm.snoozeMinutes,
         once: alarm.days.length === 0,
         due: at,
-        startedAt: now,
+        startedAt: null,
       }
       if (now - at >= longest)
         updateClock((state) => ({
@@ -103,7 +108,7 @@ export function ClockWatcher() {
           snoozeMinutes: alarm.snoozeMinutes,
           once: alarm.days.length === 0,
           due: until,
-          startedAt: now,
+          startedAt: null,
         })
     }
     for (const timer of clock.timers) {
@@ -146,7 +151,7 @@ export function ClockWatcher() {
             snoozeMinutes: 0,
             once: false,
             due: endsAt,
-            startedAt: Date.now(),
+            startedAt: null,
           })
         })
     }
@@ -155,7 +160,10 @@ export function ClockWatcher() {
   // Rung too long: stops by itself.
   const first = ringing.at(0)
   useEffect(() => {
-    if (first && now - first.startedAt >= longest)
+    if (!first) return
+    if (first.startedAt === null)
+      updateClock((state) => startFirst(state, Date.now()))
+    else if (now - first.startedAt >= longest)
       giveUp(first, change).catch(() => undefined)
   }, [first, now, change])
 

@@ -1,9 +1,7 @@
 //! The thread of the hooks, with the message loop they need. The foreground
 //! watch is set once and acts only while restricted (`restriction_flag`).
-//! The keyboard hook is set when the restriction starts and removed when it
-//! ends: the hook set last is asked first, so another app's hook (one that
-//! takes the Windows key) does not come before it, and no key is looked at
-//! while nothing is restricted.
+//! The keyboard hook is there only while restricted, so no key is looked at
+//! otherwise.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
@@ -62,7 +60,7 @@ pub fn start(app: AppHandle) {
 }
 
 /// Sets the keyboard hook while restricted and removes it after. Called
-/// every second; the hook thread sets or removes it only on a change.
+/// every second.
 pub fn keyboard(on: bool) {
     let thread = THREAD.load(Ordering::Acquire);
     if thread != 0 {
@@ -72,22 +70,29 @@ pub fn keyboard(on: bool) {
 }
 
 /// SAFETY: called on the hook thread only.
+///
+/// While restricted, the hook is set again every second, the new one before
+/// the old one is removed: the hook set last is asked first, and hooks set
+/// after this one (the web view's own while full screen, PowerToys) took
+/// the Windows key and Ctrl+Esc before it.
 unsafe fn set_keyboard(hook: Option<HHOOK>, on: bool) -> Option<HHOOK> {
-    match (hook, on) {
-        (None, true) => {
-            let module = unsafe { GetModuleHandleW(None) }.ok().map(Into::into);
-            match unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(key_block::on_key), module, 0) } {
-                Ok(hook) => Some(hook),
-                Err(error) => {
-                    eprintln!("the keyboard hook could not be set: {error}");
-                    None
-                }
-            }
-        }
-        (Some(hook), false) => {
+    if !on {
+        if let Some(hook) = hook {
             let _ = unsafe { UnhookWindowsHookEx(hook) };
-            None
         }
-        (hook, _) => hook,
+        return None;
+    }
+    let module = unsafe { GetModuleHandleW(None) }.ok().map(Into::into);
+    match unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(key_block::on_key), module, 0) } {
+        Ok(new) => {
+            if let Some(old) = hook {
+                let _ = unsafe { UnhookWindowsHookEx(old) };
+            }
+            Some(new)
+        }
+        Err(error) => {
+            eprintln!("the keyboard hook could not be set: {error}");
+            hook
+        }
     }
 }

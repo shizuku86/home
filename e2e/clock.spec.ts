@@ -7,7 +7,9 @@ test('the clock shows the time to the second, and the stopwatch counts', async (
   page,
   owner,
 }) => {
-  await owner.enter(page, '/clock')
+  // The clock reads nothing of the account: no keys are asked for.
+  owner.signInBrowser()
+  await page.goto('/clock')
   const navigation = page.getByRole('navigation', {
     name: 'メインナビゲーション',
   })
@@ -51,7 +53,8 @@ test('a timer rings on any page until it is stopped or extended', async ({
   page,
   owner,
 }) => {
-  await owner.enter(page, '/clock?tab=timer')
+  owner.signInBrowser()
+  await page.goto('/clock?tab=timer')
   await page.getByLabel('秒').fill('2')
   await page.getByLabel('名前（任意）').fill('お茶')
   await page.getByRole('button', { name: '開始' }).click()

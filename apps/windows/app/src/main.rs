@@ -18,7 +18,7 @@ mod tray;
 use std::fs;
 use std::sync::Arc;
 
-use tauri::Manager;
+use tauri::{Manager, RunEvent};
 
 use night_keeper::NightKeeper;
 
@@ -40,10 +40,19 @@ fn main() {
             let keeper = Arc::new(NightKeeper::open(&folder));
             app.manage(keeper.clone());
             main_window::create(app.handle())?;
-            tray::create(app.handle())?;
-            ticker::start(app.handle().clone(), keeper);
+            let tray = tray::create(app.handle())?;
+            ticker::start(app.handle().clone(), keeper, tray);
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("the app could not start");
+        .build(tauri::generate_context!())
+        .expect("the app could not start")
+        .run(|app, event| {
+            // The app does not quit while the restriction is on or lifted
+            // for an emergency unlock (signing out still ends it).
+            if let RunEvent::ExitRequested { api, .. } = event
+                && app.state::<Arc<NightKeeper>>().is_asleep()
+            {
+                api.prevent_exit();
+            }
+        });
 }

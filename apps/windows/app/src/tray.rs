@@ -1,17 +1,31 @@
 //! The app's icon in the tray: the window comes back from it, and おやすみ
-//! and 制限に戻す are on its menu.
+//! and 制限に戻す are on its menu. 終了 is off while the restriction is on
+//! or lifted for an emergency unlock (`Tray::update`).
 
 use std::sync::Arc;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Wry};
 
 use crate::main_window;
 use crate::night_keeper::NightKeeper;
 
+/// The tray's menu items that change with the restriction.
+#[derive(Clone)]
+pub struct Tray {
+    quit: MenuItem<Wry>,
+}
+
+impl Tray {
+    /// Turns 終了 off while the app may not quit.
+    pub fn update(&self, asleep: bool) {
+        let _ = self.quit.set_enabled(!asleep);
+    }
+}
+
 /// Puts the icon in the tray.
-pub fn create(app: &AppHandle) -> tauri::Result<()> {
+pub fn create(app: &AppHandle) -> tauri::Result<Tray> {
     let open = MenuItem::with_id(app, "open", "開く", true, None::<&str>)?;
     let sleep = MenuItem::with_id(app, "sleep", "おやすみ", true, None::<&str>)?;
     let relock = MenuItem::with_id(
@@ -32,7 +46,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             "open" => main_window::show(app),
             "sleep" => app.state::<Arc<NightKeeper>>().sleep(),
             "relock" => app.state::<Arc<NightKeeper>>().relock(),
-            "quit" => app.exit(0),
+            "quit" if !app.state::<Arc<NightKeeper>>().is_asleep() => app.exit(0),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -49,5 +63,5 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         tray = tray.icon(icon.clone());
     }
     tray.build(app)?;
-    Ok(())
+    Ok(Tray { quit })
 }

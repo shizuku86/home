@@ -69,6 +69,15 @@ impl NightKeeper {
         (phase, state.settings(now).clone(), now)
     }
 
+    /// Whether the restriction is on now, or only lifted for an emergency
+    /// unlock: the app may not quit then.
+    pub fn is_asleep(&self) -> bool {
+        matches!(
+            self.phase().0,
+            Phase::Restricted { .. } | Phase::Unlocked { .. }
+        )
+    }
+
     fn state(&self) -> MutexGuard<'_, NightState> {
         self.state
             .lock()
@@ -104,11 +113,33 @@ impl NightKeeper {
         }
     }
 
-    /// Saves the state: written beside the file, then put in its place.
+    /// Saves the state: written beside the file, then put in its place
+    /// (`fs::rename` replaces the old file on Windows too).
     fn save(&self, state: &NightState) {
         let next = self.file.with_extension("json.next");
-        if fs::write(&next, state.to_json()).is_ok() {
-            let _ = fs::rename(&next, &self.file);
+        let saved = fs::write(&next, state.to_json()).and_then(|()| fs::rename(&next, &self.file));
+        if let Err(error) = saved {
+            eprintln!("the night state could not be saved: {error}");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saves_over_the_last_save() {
+        let folder = std::env::temp_dir().join(format!("home-night-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let keeper = NightKeeper::open(&folder);
+        // No times set: おやすみ, then おはよう at once.
+        keeper.sleep();
+        assert!(NightKeeper::open(&folder).is_asleep());
+        keeper.wake().unwrap();
+        assert!(!NightKeeper::open(&folder).is_asleep());
+        let log = fs::read_to_string(folder.join("events.jsonl")).unwrap();
+        assert_eq!(log.lines().count(), 2);
+        fs::remove_dir_all(&folder).unwrap();
     }
 }

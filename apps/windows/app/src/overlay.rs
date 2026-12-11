@@ -1,15 +1,18 @@
-//! The restriction screen: one borderless, always-on-top window on each
-//! monitor, made when the restriction starts and closed when it ends.
+//! The restriction screen: one borderless, full-screen, always-on-top window
+//! on each monitor while the restriction is on. Each call matches the
+//! windows to the monitors there are now: a monitor plugged in gets one,
+//! and a window that could not be made is tried again.
 
-use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use std::collections::HashSet;
+
+use tauri::{
+    AppHandle, Manager, Monitor, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent,
+};
 
 const PREFIX: &str = "overlay-";
 
-/// Covers every monitor, if not covered yet.
+/// Covers every monitor.
 pub fn show(app: &AppHandle) {
-    if shown(app) {
-        return;
-    }
     let monitors = match app.available_monitors() {
         Ok(monitors) => monitors,
         Err(error) => {
@@ -17,9 +20,29 @@ pub fn show(app: &AppHandle) {
             return;
         }
     };
-    for (index, monitor) in monitors.iter().enumerate() {
-        let label = format!("{PREFIX}{index}");
-        let built = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("index.html".into()))
+    let wanted: HashSet<String> = monitors.iter().map(label).collect();
+    for (label, window) in overlays(app) {
+        if !wanted.contains(&label) {
+            let _ = window.destroy();
+        }
+    }
+    for monitor in &monitors {
+        if app.get_webview_window(&label(monitor)).is_none() {
+            cover(app, monitor);
+        }
+    }
+}
+
+/// Uncovers the monitors.
+pub fn hide(app: &AppHandle) {
+    for (_, window) in overlays(app) {
+        let _ = window.destroy();
+    }
+}
+
+fn cover(app: &AppHandle, monitor: &Monitor) {
+    let built =
+        WebviewWindowBuilder::new(app, label(monitor), WebviewUrl::App("index.html".into()))
             .title("おやすみ中")
             .decorations(false)
             .resizable(false)
@@ -27,42 +50,39 @@ pub fn show(app: &AppHandle) {
             .skip_taskbar(true)
             .visible(false)
             .build();
-        let window = match built {
-            Ok(window) => window,
-            Err(error) => {
-                eprintln!("the restriction screen could not be made: {error}");
-                continue;
-            }
-        };
-        let _ = window.set_position(PhysicalPosition::new(
-            monitor.position().x,
-            monitor.position().y,
-        ));
-        // Alt+F4 and the like do not close it; `hide` destroys it.
-        window.on_window_event(|event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-            }
-        });
-        // Full screen on the monitor it was put on: covers it to the edge,
-        // the taskbar included.
-        let _ = window.set_fullscreen(true);
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
-}
-
-/// Uncovers the monitors.
-pub fn hide(app: &AppHandle) {
-    for (label, window) in app.webview_windows() {
-        if label.starts_with(PREFIX) {
-            let _ = window.destroy();
+    let window = match built {
+        Ok(window) => window,
+        Err(error) => {
+            eprintln!("the restriction screen could not be made: {error}");
+            return;
         }
-    }
+    };
+    let _ = window.set_position(PhysicalPosition::new(
+        monitor.position().x,
+        monitor.position().y,
+    ));
+    // Alt+F4 and the like do not close it; `hide` destroys it.
+    window.on_window_event(|event| {
+        if let WindowEvent::CloseRequested { api, .. } = event {
+            api.prevent_close();
+        }
+    });
+    // Full screen on the monitor it was put on: covers it to the edge, the
+    // taskbar included.
+    let _ = window.set_fullscreen(true);
+    let _ = window.show();
+    let _ = window.set_focus();
 }
 
-fn shown(app: &AppHandle) -> bool {
+/// A window label for each monitor, from where the monitor is.
+fn label(monitor: &Monitor) -> String {
+    let at = monitor.position();
+    format!("{PREFIX}{}_{}", at.x, at.y).replace('-', "m")
+}
+
+fn overlays(app: &AppHandle) -> Vec<(String, tauri::WebviewWindow)> {
     app.webview_windows()
-        .keys()
-        .any(|label| label.starts_with(PREFIX))
+        .into_iter()
+        .filter(|(label, _)| label.starts_with(PREFIX))
+        .collect()
 }

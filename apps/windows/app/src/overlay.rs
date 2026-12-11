@@ -5,6 +5,9 @@
 
 use std::collections::HashSet;
 
+use crate::front_window;
+use windows::Win32::Foundation::HWND;
+
 use tauri::{
     AppHandle, Manager, Monitor, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
@@ -31,6 +34,25 @@ pub fn show(app: &AppHandle) {
             cover(app, monitor);
         }
     }
+}
+
+/// Puts every restriction screen above the taskbar again.
+pub fn raise(app: &AppHandle) {
+    for (_, window) in overlays(app) {
+        if let Ok(handle) = window.hwnd() {
+            front_window::raise(HWND(handle.0));
+        }
+    }
+}
+
+/// Brings the restriction screen back to the front.
+pub fn focus(app: &AppHandle) {
+    if let Some((_, window)) = overlays(app).into_iter().next()
+        && let Ok(handle) = window.hwnd()
+    {
+        front_window::bring(HWND(handle.0));
+    }
+    raise(app);
 }
 
 /// Uncovers the monitors.

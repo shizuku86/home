@@ -11,6 +11,8 @@ import { cn } from '#/lib/utils'
  * only when the parent agrees. For a moment after opening it ignores the
  * pointer, outside as well as inside, so the second press of a double
  * press on its opener neither closes it nor presses something in it.
+ * Not `closable` (a ringing timer), it has no 閉じる and Esc and a click
+ * outside do nothing: only its own buttons end it.
  */
 export function Dialog({
   open,
@@ -19,6 +21,7 @@ export function Dialog({
   onClose,
   footer,
   className,
+  closable = true,
   children,
 }: {
   open: boolean
@@ -27,6 +30,7 @@ export function Dialog({
   onClose: () => void
   footer?: React.ReactNode
   className?: string
+  closable?: boolean
   children?: React.ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -72,7 +76,7 @@ export function Dialog({
       ref={ref}
       // A click outside the window lands on the dialog element itself.
       onClick={(event) => {
-        if (armed && event.target === event.currentTarget) onClose()
+        if (closable && armed && event.target === event.currentTarget) onClose()
       }}
       // Esc asks the parent like 閉じる does, which may keep the window
       // open (while deleting, for one); it only closes once `open` is false.
@@ -81,7 +85,7 @@ export function Dialog({
       onCancel={(event) => {
         if (event.target !== event.currentTarget) return
         event.preventDefault()
-        onClose()
+        if (closable) onClose()
       }}
       // Browsers may still close on a repeated Esc. Ask the parent, and
       // show the window again if it is to stay open.
@@ -115,15 +119,17 @@ export function Dialog({
                 </p>
               )}
             </div>
-            <Button
-              className="shrink-0"
-              size="sm"
-              type="button"
-              variant="ghost"
-              onClick={onClose}
-            >
-              <X /> 閉じる
-            </Button>
+            {closable && (
+              <Button
+                className="shrink-0"
+                size="sm"
+                type="button"
+                variant="ghost"
+                onClick={onClose}
+              >
+                <X /> 閉じる
+              </Button>
+            )}
           </header>
           <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
             {children}

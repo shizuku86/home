@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 import { Button } from '#/components/ui/button'
 import { Dialog } from '#/components/ui/dialog'
-import { startChime, stopChime } from '#/lib/clock/chime'
+import { startChime, stopChime, useCanChime } from '#/lib/clock/chime'
 import { updateClock, useClock } from '#/lib/clock/clock-store'
 import { extendTimer, isDue } from '#/lib/clock/clock-timer'
 import { formatDuration } from '#/lib/clock/format-duration'
@@ -31,6 +31,7 @@ export function TimerAlert() {
     if (overdue) drop(overdue)
   }, [overdue])
   const ringing = !!due && !overdue
+  const sounds = useCanChime()
   useEffect(() => {
     if (!ringing) return
     startChime()
@@ -72,6 +73,11 @@ export function TimerAlert() {
       <p className="text-lg font-medium">
         {due?.name || 'タイマーが終わりました'}
       </p>
+      {!sounds && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          このブラウザが音を出させないため、音は鳴っていません。
+        </p>
+      )}
     </Dialog>
   )
 }

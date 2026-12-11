@@ -3,20 +3,47 @@
  * with Web Audio. Browsers let a page sound only after it has been used,
  * so `prepare` is called from a press (starting a timer) to allow it.
  */
+import { useSyncExternalStore } from 'react'
+
 let context: AudioContext | undefined
 let ringing: ReturnType<typeof setInterval> | undefined
+const listeners = new Set<() => void>()
+const tell = () => {
+  for (const listener of listeners) listener()
+}
 
 function audio() {
-  context ??= new AudioContext()
+  if (!context) {
+    context = new AudioContext()
+    // The browser may stop the sound again later (another tab, sleep).
+    context.addEventListener('statechange', tell)
+  }
   return context
 }
 
+/** Asks the browser to let the page sound; call it from a press. */
 export function prepareChime() {
-  void audio().resume()
+  audio()
+    .resume()
+    .catch(() => undefined)
+    .finally(tell)
 }
 
-/** Whether the browser lets the page sound now. */
-export const canChime = () => context?.state === 'running'
+/** Whether the page may sound: false until a press lets it, or after the browser stops it. */
+export function canChime() {
+  return context?.state === 'running'
+}
+
+/** `canChime`, kept up to date for a page. */
+export const useCanChime = () =>
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    canChime,
+    () => false,
+  )
 
 function beep(at: number, frequency: number) {
   const sound = audio()

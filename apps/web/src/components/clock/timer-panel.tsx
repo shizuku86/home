@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import { prepareChime } from '#/lib/clock/chime'
+import { prepareChime, useCanChime } from '#/lib/clock/chime'
 import { updateClock, useClock } from '#/lib/clock/clock-store'
 import {
   isRunning,
@@ -14,6 +14,7 @@ import {
 import type { ClockTimer } from '#/lib/clock/clock-timer'
 import { formatDuration } from '#/lib/clock/format-duration'
 import { useNow } from '#/lib/clock/use-now'
+import { cn } from '#/lib/utils'
 
 const quick = [1, 3, 5, 10, 25] as const
 
@@ -44,6 +45,7 @@ function change(id: string, step: (timer: ClockTimer) => ClockTimer | null) {
 export function TimerPanel() {
   const { timers } = useClock()
   const now = useNow(timers.length ? 'second' : 'still')
+  const sounds = useCanChime()
   const [length, setLength] = useState({ h: '', m: '', s: '' })
   const [name, setName] = useState('')
   const typed =
@@ -167,6 +169,21 @@ export function TimerPanel() {
             })}
           </ul>
         )}
+        {/* Kept in place while hidden, so nothing moves under the pointer. */}
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm',
+            (sounds || timers.length === 0) && 'invisible',
+          )}
+          role="status"
+        >
+          <span className="flex-1">
+            このブラウザは、いまは音を出させていません。タイマーが終わっても音が鳴りません。
+          </span>
+          <Button size="sm" variant="outline" onClick={prepareChime}>
+            音を鳴らせるようにする
+          </Button>
+        </div>
         <p className="text-xs text-muted-foreground">
           タイマーは、このタブを開いている間だけ動きます。ほかのページに移っても鳴りますが、ブラウザは裏のタブの処理を遅らせることがあるので、時刻どおりに鳴るとは限りません。
         </p>

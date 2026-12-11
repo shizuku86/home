@@ -66,7 +66,6 @@ fn pull_back(window: HWND) {
     if process == std::process::id() {
         return;
     }
-    eprintln!(std::time::SystemTime::now(), is_shell(window));
     if !is_shell(window) {
         // SAFETY: asks the window's own thread to minimize it; no waiting.
         let _ = unsafe { ShowWindowAsync(window, SW_MINIMIZE) };

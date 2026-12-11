@@ -2,6 +2,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import {
   BookOpen,
+  Clock,
   Home,
   Moon,
   Package,
@@ -13,6 +14,8 @@ import {
 } from 'lucide-react'
 
 import { AccountMenu } from '#/components/account-menu'
+import { TimerAlert } from '#/components/clock/timer-alert'
+import { clearClock } from '#/lib/clock/clock-store'
 import { SleepPrompt } from '#/components/sleep-prompt'
 import { authClient } from '#/lib/auth-client'
 import { forgetListView } from '#/lib/library-view-memory'
@@ -26,6 +29,7 @@ const destinations = [
   { to: '/sleep', label: '睡眠DB', icon: Moon },
   { to: '/meals', label: '食事・自炊', icon: Utensils },
   { to: '/items', label: '日用品・食品', icon: Package },
+  { to: '/clock', label: '時計', icon: Clock },
 ] as const
 
 const subLinkClassName =
@@ -44,6 +48,9 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!inLibrary) forgetListView()
   }, [inLibrary])
+  // One person's stopwatch and timers do not carry over to the next.
+  const userId = session.data?.user.id
+  useEffect(() => clearClock(), [userId])
   if (!session.data || pathname === '/login' || pathname === '/setup')
     return children
 
@@ -64,6 +71,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
         </Link>
         <AccountMenu />
       </header>
+      <TimerAlert />
       <SleepPrompt user={session.data.user.id}>
         {(closed) => (
           <div

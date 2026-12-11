@@ -1,0 +1,94 @@
+import { Button } from '#/components/ui/button'
+import { updateClock, useClock } from '#/lib/clock/clock-store'
+import { formatDuration } from '#/lib/clock/format-duration'
+import {
+  elapsed,
+  lapWatch,
+  pauseWatch,
+  resetWatch,
+  splits,
+  startWatch,
+} from '#/lib/clock/stopwatch'
+import type { Stopwatch } from '#/lib/clock/stopwatch'
+import { useNow } from '#/lib/clock/use-now'
+
+/**
+ * The stopwatch: its four buttons always in the same places, each pressable
+ * only when it does something.
+ */
+export function StopwatchPanel() {
+  const { stopwatch } = useClock()
+  const running = stopwatch.startedAt !== null
+  const now = useNow(running ? 'frame' : 'still')
+  const shown = elapsed(stopwatch, now)
+  const change = (step: (watch: Stopwatch, at: number) => Stopwatch) =>
+    updateClock((state) => ({
+      ...state,
+      stopwatch: step(state.stopwatch, Date.now()),
+    }))
+  const laps = splits(stopwatch.laps)
+  const shortest = laps.length > 1 ? Math.min(...laps) : undefined
+  const longest = laps.length > 1 ? Math.max(...laps) : undefined
+  return (
+    <section aria-label="ストップウォッチ" className="py-8">
+      <p
+        className="text-center text-6xl font-light tracking-tight tabular-nums sm:text-7xl"
+        data-testid="stopwatch-time"
+      >
+        {formatDuration(shown, { hundredths: true })}
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <Button disabled={running} onClick={() => change(startWatch)}>
+          開始
+        </Button>
+        <Button
+          disabled={!running}
+          variant="outline"
+          onClick={() => change(pauseWatch)}
+        >
+          一時停止
+        </Button>
+        <Button
+          disabled={!running}
+          variant="outline"
+          onClick={() => change(lapWatch)}
+        >
+          ラップ
+        </Button>
+        <Button
+          disabled={running || shown === 0}
+          variant="outline"
+          onClick={() => change((watch) => resetWatch(watch))}
+        >
+          リセット
+        </Button>
+      </div>
+      {laps.length > 0 && (
+        <ol className="mx-auto mt-6 grid max-w-sm gap-1 text-sm tabular-nums">
+          {laps
+            .map((split, index) => (
+              <li
+                className="flex justify-between gap-4 border-b py-1.5"
+                key={index}
+              >
+                <span>ラップ {index + 1}</span>
+                <span>
+                  {formatDuration(split, { hundredths: true })}
+                  {split === shortest && (
+                    <span className="ml-2 text-xs text-emerald-700">最短</span>
+                  )}
+                  {split === longest && (
+                    <span className="ml-2 text-xs text-destructive">最長</span>
+                  )}
+                </span>
+                <span className="text-muted-foreground">
+                  {formatDuration(stopwatch.laps[index], { hundredths: true })}
+                </span>
+              </li>
+            ))
+            .reverse()}
+        </ol>
+      )}
+    </section>
+  )
+}

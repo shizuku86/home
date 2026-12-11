@@ -33,6 +33,13 @@ pub fn show(app: &AppHandle) {
     }
 }
 
+/// Brings the restriction screen back to the front.
+pub fn focus(app: &AppHandle) {
+    if let Some((_, window)) = overlays(app).into_iter().next() {
+        let _ = window.set_focus();
+    }
+}
+
 /// Uncovers the monitors.
 pub fn hide(app: &AppHandle) {
     for (_, window) in overlays(app) {

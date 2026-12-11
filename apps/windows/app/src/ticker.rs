@@ -9,8 +9,8 @@ use tauri::AppHandle;
 
 use crate::night_keeper::NightKeeper;
 use crate::night_view::NightView;
-use crate::overlay;
 use crate::tray::Tray;
+use crate::{foreground_watch, hook_thread, overlay, restriction_flag};
 
 pub fn start(app: AppHandle, keeper: Arc<NightKeeper>, tray: Tray) {
     thread::spawn(move || {
@@ -20,6 +20,11 @@ pub fn start(app: AppHandle, keeper: Arc<NightKeeper>, tray: Tray) {
             // Windows are made and closed on the main thread: made from
             // another one, they wait for it forever.
             let restricted = NightView::of(phase, &settings, now).is_restricted();
+            if restriction_flag::is_on() != restricted {
+                hook_thread::keyboard(restricted);
+            }
+            restriction_flag::set(restricted);
+            foreground_watch::check();
             let asleep = keeper.is_asleep();
             let handle = app.clone();
             let tray = tray.clone();

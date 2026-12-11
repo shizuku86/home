@@ -712,6 +712,22 @@ test('books chosen together get one setting at once', async ({
     ['reading', null],
   ])
 
+  // The authors are put in place of each book's own.
+  await edit.getByRole('checkbox', { name: '著者' }).check()
+  await edit.getByLabel('著者名 1').fill('共著 太郎')
+  await edit.getByRole('button', { name: '著者を追加' }).click()
+  await edit.getByLabel('著者名 2').fill('訳 花子')
+  await edit.getByLabel('著者 2 の役割').selectOption('訳者')
+  await edit.getByRole('button', { name: '2冊に1項目を適用' }).click()
+  await expect(edit.getByRole('status')).toHaveText(
+    '2冊を更新しました（著者：共著 太郎、訳 花子（訳者））。',
+  )
+  for (const id of [ids[1], ids[3]])
+    expect((await library.book(id))?.authors).toEqual([
+      { name: '共著 太郎', role: '著者' },
+      { name: '訳 花子', role: '訳者' },
+    ])
+
   await edit.getByRole('button', { name: '閉じる' }).click()
   await expect(edit).toBeHidden()
   await page.getByRole('button', { name: '選択を解除' }).click()

@@ -11,6 +11,7 @@ import type { RecordResponse } from '../sealed-records/record-response'
 import { ratingOnceRead } from './rating-once-read'
 import { refuse } from './refusal'
 import {
+  authorsOf,
   has,
   normalizeGenres,
   priceOf,
@@ -52,6 +53,9 @@ export function planBulk(
     : undefined
   if (has(changes, 'language') && !language)
     return refuse(400, 'Invalid request')
+  const authors = has(changes, 'authors')
+    ? authorsOf(changes.authors)
+    : undefined
   const readingStatus = statusOf(changes.readingStatus)
   const visibility = visibilityOf(changes.visibility)
   if (has(changes, 'visibility') && !visibility)
@@ -94,6 +98,7 @@ export function planBulk(
     if (removeTags) book.tags = book.tags.filter((t) => !removeTags.has(t))
     if (genres) book.genres = genres
     if (language) book.language = language
+    if (authors) book.authors = authors.map((author) => ({ ...author }))
     book.ratingTenths = ratingOnceRead(live, id, entry.value, book)
     planned.push(writeBook(id, entry.version, book))
   }

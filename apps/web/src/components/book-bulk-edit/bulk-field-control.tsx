@@ -6,6 +6,7 @@ import {
 } from '../../../../shared/book-classification'
 import type { ReadingStatus } from '../../../../shared/book-classification'
 import { inputClassName } from '#/components/auth-card'
+import { AuthorInput } from '#/components/author-input'
 import { PriceInput } from '#/components/price-input'
 import type { Draft } from './bulk-draft'
 import { fields } from './bulk-fields'
@@ -22,7 +23,7 @@ export function BulkFieldControl({
 }: {
   field: Field
   draft: Draft
-  suggestions: Record<TextField, string[]>
+  suggestions: Record<TextField | 'authors', string[]>
   onChange: (draft: Draft) => void
 }) {
   switch (field) {
@@ -121,6 +122,20 @@ export function BulkFieldControl({
             </label>
           ))}
         </div>
+      )
+    case 'authors':
+      return (
+        <>
+          <AuthorInput
+            id="bulk-authors"
+            authors={draft.authors}
+            suggestions={suggestions.authors}
+            onChange={(authors) => onChange({ ...draft, authors })}
+          />
+          <span className="mt-1 block text-xs text-muted-foreground">
+            選んだ本の著者を、ここに並べた著者に置き換えます。
+          </span>
+        </>
       )
     case 'language':
       return (

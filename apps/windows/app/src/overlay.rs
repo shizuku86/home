@@ -76,8 +76,14 @@ fn cover(app: &AppHandle, monitor: &Monitor) {
 
 /// A window label for each monitor, from where the monitor is.
 fn label(monitor: &Monitor) -> String {
-    let at = monitor.position();
-    format!("{PREFIX}{}_{}", at.x, at.y).replace('-', "m")
+    label_at(monitor.position().x, monitor.position().y)
+}
+
+/// `overlay-` and the position, with `m` for a minus sign (a label cannot
+/// hold one there).
+fn label_at(x: i32, y: i32) -> String {
+    let number = |n: i32| n.to_string().replace('-', "m");
+    format!("{PREFIX}{}_{}", number(x), number(y))
 }
 
 fn overlays(app: &AppHandle) -> Vec<(String, tauri::WebviewWindow)> {
@@ -85,4 +91,16 @@ fn overlays(app: &AppHandle) -> Vec<(String, tauri::WebviewWindow)> {
         .into_iter()
         .filter(|(label, _)| label.starts_with(PREFIX))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn labels_each_monitor_under_the_prefix() {
+        assert_eq!(label_at(0, 0), "overlay-0_0");
+        assert_eq!(label_at(-1920, 120), "overlay-m1920_120");
+        assert!(label_at(-1, -1).starts_with(PREFIX));
+    }
 }

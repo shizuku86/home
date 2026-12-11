@@ -61,7 +61,8 @@ pub fn start(app: AppHandle) {
     });
 }
 
-/// Sets the keyboard hook while restricted and removes it after.
+/// Sets the keyboard hook while restricted and removes it after. Called
+/// every second; the hook thread sets or removes it only on a change.
 pub fn keyboard(on: bool) {
     let thread = THREAD.load(Ordering::Acquire);
     if thread != 0 {

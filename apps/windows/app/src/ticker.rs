@@ -20,9 +20,9 @@ pub fn start(app: AppHandle, keeper: Arc<NightKeeper>, tray: Tray) {
             // Windows are made and closed on the main thread: made from
             // another one, they wait for it forever.
             let restricted = NightView::of(phase, &settings, now).is_restricted();
-            if restriction_flag::is_on() != restricted {
-                hook_thread::keyboard(restricted);
-            }
+            // Told every second: a message lost before the hook thread
+            // was ready, or a hook that could not be set, is tried again.
+            hook_thread::keyboard(restricted);
             restriction_flag::set(restricted);
             foreground_watch::check();
             let asleep = keeper.is_asleep();

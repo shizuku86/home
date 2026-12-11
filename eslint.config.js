@@ -12,6 +12,8 @@ export default [
       'apps/windows/app/gen/**',
       'crates/target/**',
       'apps/ios/Generated/**',
+      // A plain page of the Windows app, outside the TypeScript projects.
+      'apps/windows/app/overlay/**',
       'eslint.config.js',
       'prettier.config.js',
     ],

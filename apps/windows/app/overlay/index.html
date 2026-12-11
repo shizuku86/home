@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>おやすみ中</title>
+    <link rel="stylesheet" href="overlay.css" />
+    <script src="overlay.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <p id="clock" class="clock" aria-live="off">--:--</p>
+      <h1>おやすみの時間です</h1>
+      <p id="wake-note" class="note"></p>
+      <button id="wake" type="button" class="primary" disabled>おはよう</button>
+      <p id="message" class="message" role="status" aria-live="polite"></p>
+
+      <section class="unlock" aria-labelledby="unlock-heading">
+        <h2 id="unlock-heading">どうしても使うとき</h2>
+        <button id="open-unlock" type="button">緊急解除</button>
+        <p id="unlock-note" class="note"></p>
+        <button id="cancel-unlock" type="button" class="invisible">
+          解除を取りやめる
+        </button>
+      </section>
+    </main>
+
+    <dialog id="unlock-dialog" aria-labelledby="dialog-heading">
+      <header>
+        <h2 id="dialog-heading">緊急解除</h2>
+        <button id="close-dialog" type="button">閉じる</button>
+      </header>
+      <form id="unlock-form" method="dialog">
+        <p id="dialog-note"></p>
+        <p id="phrase" class="phrase"></p>
+        <label for="phrase-input">上の文を入力してください</label>
+        <textarea
+          id="phrase-input"
+          rows="3"
+          autocomplete="off"
+          spellcheck="false"
+          required
+        ></textarea>
+        <label for="reason-input">理由（任意。記録に残ります）</label>
+        <input id="reason-input" type="text" autocomplete="off" />
+        <p id="dialog-message" class="message" role="alert"></p>
+        <button id="submit-unlock" type="submit" class="primary">
+          解除を申し込む
+        </button>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -13,16 +13,16 @@ impl<'a> Nights<'a> {
         Self { settings }
     }
 
-    /// The night whose evening is `evening`.
-    pub fn on(&self, evening: NaiveDate) -> Night {
+    /// The night whose evening is `evening`, if that day has one.
+    pub fn on(&self, evening: NaiveDate) -> Option<Night> {
         let noon = evening.and_time(NaiveTime::from_hms_opt(12, 0, 0).expect("noon"));
-        let times = self.settings.schedule.on(evening.weekday());
+        let times = self.settings.schedule.on(evening.weekday())?;
         let bed = noon + Duration::minutes(times.bed_offset());
-        Night {
+        Some(Night {
             warns_at: bed - Duration::minutes(WARNING_MINUTES),
-            starts_at: noon + Duration::minutes(self.settings.start_offset(evening.weekday())),
+            starts_at: noon + Duration::minutes(self.settings.start_offset(&times)),
             wake_at: noon + Duration::minutes(times.wake_offset()),
-        }
+        })
     }
 
     /// The night whose restriction is on at `now`.
@@ -49,7 +49,7 @@ impl<'a> Nights<'a> {
     /// its evening's noon.
     fn near(&self, now: NaiveDateTime) -> impl Iterator<Item = Night> + '_ {
         let today = now.date();
-        (-2..=1).map(move |days| self.on(today + Duration::days(days)))
+        (-2..=1).filter_map(move |days| self.on(today + Duration::days(days)))
     }
 }
 
@@ -71,7 +71,9 @@ mod tests {
     fn places_a_night_from_its_evening() {
         // 2026-12-10 is a Thursday. Defaults: 23:00 to 07:00, grace 15.
         let settings = Settings::default();
-        let night = Nights::of(&settings).on(time("2026-12-10 00:00").date());
+        let night = Nights::of(&settings)
+            .on(time("2026-12-10 00:00").date())
+            .unwrap();
         assert_eq!(night.warns_at, time("2026-12-10 22:30"));
         assert_eq!(night.starts_at, time("2026-12-10 23:15"));
         assert_eq!(night.wake_at, time("2026-12-11 07:00"));
@@ -82,10 +84,10 @@ mod tests {
         let mut settings = Settings::default();
         settings.schedule = settings
             .schedule
-            .with_day(Weekday::Fri, NightTimes::new(at(1, 0), at(10, 0)));
+            .with_day(Weekday::Fri, Some(NightTimes::new(at(1, 0), at(10, 0))));
         let nights = Nights::of(&settings);
         // Friday's night starts on Saturday at 01:15 and ends at 10:00.
-        let friday = nights.on(time("2026-12-11 00:00").date());
+        let friday = nights.on(time("2026-12-11 00:00").date()).unwrap();
         assert_eq!(friday.starts_at, time("2026-12-12 01:15"));
         assert_eq!(friday.wake_at, time("2026-12-12 10:00"));
         // Thursday's night is not moved.
@@ -104,6 +106,20 @@ mod tests {
         assert!(nights.during(time("2026-12-10 23:15")).is_some());
         assert!(nights.during(time("2026-12-11 03:00")).is_some());
         assert!(nights.during(time("2026-12-11 07:00")).is_none());
+    }
+
+    #[test]
+    fn has_no_night_on_a_day_without_times() {
+        let mut settings = Settings::default();
+        settings.schedule = settings.schedule.with_day(Weekday::Thu, None);
+        let nights = Nights::of(&settings);
+        assert_eq!(nights.on(time("2026-12-10 00:00").date()), None);
+        assert!(nights.during(time("2026-12-11 03:00")).is_none());
+        assert!(nights.warning(time("2026-12-10 22:45")).is_none());
+        // Wednesday's night is still there.
+        assert!(nights.during(time("2026-12-10 03:00")).is_some());
+        let none = Settings::without_nights();
+        assert!(Nights::of(&none).during(time("2026-12-11 03:00")).is_none());
     }
 
     #[test]

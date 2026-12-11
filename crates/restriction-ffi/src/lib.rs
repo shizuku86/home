@@ -6,10 +6,9 @@
 mod night;
 mod night_error;
 mod phase;
-mod saved;
 mod time;
 
-pub use night::Night;
+pub use night::{Night, default_settings};
 pub use night_error::NightError;
 pub use phase::Phase;
 

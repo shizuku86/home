@@ -65,7 +65,7 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
   `crates/restriction` を使う。同じ規則を 2 か所に書かないため、`crates/restriction-ffi` が UniFFI で Swift から
   呼べる形（`Night`）にし、`apps/ios/scripts/build-rust.sh` が iOS 用の静的ライブラリ（XCFramework）と Swift の
   橋渡しのコードを作る（生成物はリポジトリに入れない）。拡張にも同じものを入れる。
-- `Night` は端末 1 台の状態と設定を持ち、`save` の JSON で起動をまたいで残す。時刻は端末の時計の現地時刻を
+- `Night` は端末 1 台の状態と設定（規則のライブラリの `NightState`。Windows と共通）を持ち、`save` の JSON で起動をまたいで残す。時刻は端末の時計の現地時刻を
   文字列（`2026-12-10T23:15:00`）で渡し、設定と出来事は JSON（規則の serde と同じ形）で受け渡す。
 - 拡張はメモリの上限が小さいため、拡張の中では規則の結果（次に覆う・外す時刻）を使うだけにし、計算はアプリで行って
   App Group に置く。

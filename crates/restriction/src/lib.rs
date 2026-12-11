@@ -7,7 +7,9 @@
 
 mod easing;
 mod event;
+mod load_error;
 mod night;
+mod night_state;
 mod night_times;
 mod nights;
 mod phase;
@@ -20,7 +22,9 @@ mod settings_error;
 
 pub use easing::eases;
 pub use event::{Event, Trigger};
+pub use load_error::LoadError;
 pub use night::Night;
+pub use night_state::NightState;
 pub use night_times::NightTimes;
 pub use nights::Nights;
 pub use phase::Phase;

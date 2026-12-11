@@ -6,6 +6,7 @@
 
 mod clock;
 mod foreground_watch;
+mod front_window;
 mod hook_thread;
 mod key_block;
 mod main_window;

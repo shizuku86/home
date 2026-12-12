@@ -8,6 +8,7 @@ import { StatusMessage } from '#/components/status-message'
 import type { Notice } from '#/components/status-message'
 import { Button } from '#/components/ui/button'
 import { nextDate, nextRing } from '#/lib/clock/alarm'
+import { appBridge } from '#/lib/clock/app-bridge'
 import type { Alarm } from '#/lib/clock/alarm'
 import { changeById } from '#/lib/clock/clock-data'
 import { useClockData } from '#/lib/clock/use-clock-data'
@@ -40,6 +41,8 @@ export function AlarmPanel() {
   const [message, setMessage] = useState<Notice>()
   const [canNotify, setCanNotify] = useState(
     () =>
+      // The Windows app tells with its own notifications.
+      appBridge() !== undefined ||
       typeof Notification === 'undefined' ||
       Notification.permission !== 'default',
   )

@@ -15,6 +15,7 @@ import { isDue } from '#/lib/clock/clock-timer'
 import { giveUp } from '#/lib/clock/ring-actions'
 import { lastRung, markRung } from '#/lib/clock/rung-alarms'
 import { useClockData } from '#/lib/clock/use-clock-data'
+import { useClockRereads } from '#/lib/clock/use-clock-rereads'
 import { useNow } from '#/lib/clock/use-now'
 import { useKeyring } from '#/lib/keys/keyring-context'
 
@@ -51,20 +52,7 @@ export function ClockWatcher() {
   const now = useNow(busy || ringing.length ? 'second' : 'still')
   const checking = useRef(new Set<string>())
 
-  // Changes made on other devices: every minute, and on coming back.
-  useEffect(() => {
-    if (!busy) return
-    const read = () => {
-      if (document.visibilityState === 'visible')
-        reread().catch(() => undefined)
-    }
-    const timer = setInterval(read, 60_000)
-    document.addEventListener('visibilitychange', read)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', read)
-    }
-  }, [busy, reread])
+  useClockRereads(busy, reread)
 
   useEffect(() => {
     if (!open || !user) return

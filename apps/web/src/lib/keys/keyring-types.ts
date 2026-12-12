@@ -41,6 +41,8 @@ export interface Keyring {
    * just returned); undefined while locked.
    */
   readVault: () => VaultContents | undefined
+  /** The version of the vault `readVault` gives; undefined while locked. */
+  readVaultVersion: () => bigint | undefined
   /**
    * The keys' current unlock, as a mark to compare: the same object until
    * they are locked (or the user signs out), a new one at the next unlock;

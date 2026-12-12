@@ -100,8 +100,13 @@
   「止める」「スヌーズ」（タイマーは「1分延ばす」）でだけ終わり、10分で自動で止まります。ブラウザは裏の
   タブを止めることがあるので、時刻どおりに鳴るとは限りません。10分以上遅れて気づいたものは
   「鳴らせなかったアラーム」として出します。
-- ストップウォッチはそのタブの中だけで動きます。Windows アプリで閉じていても鳴らすことと、起床アラームは
-  [docs/clock-design.md](docs/clock-design.md) の順に作ります。
+- Windows アプリでは、アプリが鳴らします。ウィンドウを閉じていても、鍵が閉じていても、夜の制限の画面が
+  出ていても、時刻どおりに音と小さなウィンドウ（「止める」「スヌーズ」「1分延ばす」）と Windows の通知で
+  知らせます。アプリの中の Web の画面は自分では鳴らさず、鍵が開いているときに、復号したアラームとタイマーを
+  アプリに渡します。アプリはそれを PC のアプリのフォルダーに、Windows のユーザー単位の保護（DPAPI）で
+  包んで置き、ログアウトしたときと別のアカウントに変わったときに消します。アプリで止めたタイマーや
+  1分延ばしたことは、次に画面が開いているときに保管庫へ保存され、ほかの端末に伝わります。
+- ストップウォッチはそのタブの中だけで動きます。起床アラームは [docs/clock-design.md](docs/clock-design.md) の順に作ります。
 
 ### 暗号化（エンドツーエンド暗号化）
 
@@ -238,9 +243,12 @@ cargo run
 ほかのサイトへのリンクは既定のブラウザで開きます。夜の制限は、トレイの「おやすみ」か決めた時刻で始まり、
 すべてのモニターを制限の画面（アプリに同梱したページ `apps/windows/app/overlay`）で覆います。制限の画面だけが
 アプリの命令（状態・おはよう・緊急解除）を呼べ（`capabilities/overlay.json`）、本番の Web のウィンドウは呼べません。
+本番の Web のウィンドウが呼べるのは、`https://home.shizuku86.com` から時計を渡す2つの命令（`clock_changed`・
+`clock_actions_done`、`capabilities/site.json`）だけです。アラームとタイマーは、アプリが自分の時計で鳴らします
+（鳴っているときの小さなウィンドウは同梱のページ `ring.html` で、`capabilities/ring.json` の命令だけを呼べます）。
 制限中は、ほかのアプリが前に出ると最小化して制限の画面を前に戻し、Windows キー・Alt+Tab・Ctrl+Esc・
 Ctrl+Shift+Esc・Alt+F4 を止めます（Ctrl+Alt+Del は Windows のもので止められません。Windows キーで
-タスクバーが一瞬出ることはあります）。時刻を決めるまではどの曜日も制限しません。状態は `%LOCALAPPDATA%\com.shizuku86.home` に保存します。検査は `cargo fmt --check`・
+タスクバーが一瞬出ることはあります）。時刻を決めるまではどの曜日も制限しません。状態と時計は `%LOCALAPPDATA%\com.shizuku86.home` に保存します（時計は DPAPI で包んだ `clock.sealed`）。検査は `cargo fmt --check`・
 `cargo clippy -- -D warnings`・`cargo test` で、`apps/windows` を変えた Pull Request では
 GitHub Actions（`windows.yml`）が Windows で同じ検査を行います。
 

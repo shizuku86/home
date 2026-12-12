@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "ring",
+  "description": "The ringing window (the app's own page) reads what rings and ends it.",
+  "windows": ["ring"],
+  "permissions": [
+    "allow-ring-status",
+    "allow-ring-stop",
+    "allow-ring-snooze",
+    "allow-ring-extend"
+  ]
+}

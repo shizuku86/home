@@ -149,3 +149,80 @@ test('an alarm rings at its time, snoozes, and a one-time one turns off', async 
   // Rung once, it is off, and stays in the list.
   await expect(row.getByRole('checkbox', { name: /鳴らす/ })).not.toBeChecked()
 })
+
+interface AppCall {
+  command: string
+  args: {
+    snapshot?: { timers: { id: string; name: string }[] } | null
+    ids?: string[]
+  }
+}
+
+test('in the Windows app, the app rings: the page hands it the clock and saves what was done there', async ({
+  page,
+  owner,
+}) => {
+  // The app's bridge, played here: it keeps the calls, and gives back the
+  // changes "made in its ringing window" until told they are saved.
+  await page.addInitScript(() => {
+    const calls: unknown[] = []
+    let actions: { id: string }[] = []
+    Object.assign(window, {
+      appCalls: calls,
+      setAppActions: (next: { id: string }[]) => {
+        actions = next
+      },
+      __TAURI_INTERNALS__: {
+        invoke: (command: string, args?: { ids?: string[] }) => {
+          calls.push({ command, args: structuredClone(args ?? {}) })
+          if (command === 'clock_actions_done')
+            actions = actions.filter((a) => !args?.ids?.includes(a.id))
+          return Promise.resolve(command === 'clock_changed' ? actions : null)
+        },
+      },
+    })
+  })
+  const calls = () =>
+    page.evaluate(() => (window as unknown as { appCalls: AppCall[] }).appCalls)
+  const handed = async () =>
+    (await calls()).filter((call) => call.command === 'clock_changed').at(-1)
+      ?.args.snapshot
+
+  await owner.enter(page, '/clock?tab=timer')
+  await page.getByLabel('秒').fill('1')
+  await page.getByLabel('名前（任意）').fill('お茶')
+  await page.getByRole('button', { name: '開始' }).click()
+  await expect
+    .poll(async () => (await handed())?.timers.map((t) => t.name))
+    .toEqual(['お茶'])
+  // The page does not ring itself, nor ask to sound.
+  await page.waitForTimeout(2500)
+  await expect(page.getByRole('dialog', { name: 'タイマー' })).toHaveCount(0)
+  await expect(page.getByText('音を鳴らせるようにする')).toBeHidden()
+
+  // 止める in the app's window: saved in the vault, for every device.
+  const id = (await handed())?.timers[0].id ?? ''
+  await page.evaluate(
+    (timer) =>
+      (
+        window as unknown as { setAppActions: (a: unknown[]) => void }
+      ).setAppActions([{ id: '1', kind: 'stopTimer', timer }]),
+    id,
+  )
+  await expect
+    .poll(
+      async () => ((await owner.readVaultNow()) as KeptClock).clock?.timers,
+      { timeout: 10_000 },
+    )
+    .toEqual([])
+  await expect
+    .poll(async () =>
+      (await calls()).some(
+        (call) =>
+          call.command === 'clock_actions_done' &&
+          call.args.ids?.join() === '1',
+      ),
+    )
+    .toBe(true)
+  await expect(page.getByRole('listitem', { name: 'お茶' })).toHaveCount(0)
+})

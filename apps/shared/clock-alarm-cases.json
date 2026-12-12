@@ -1,0 +1,66 @@
+{
+  "about": "When an alarm rings, as the web (apps/web/src/lib/clock/alarm.test.ts) and the Windows app (apps/windows/app/src/alarm_rules.rs) both test it. Times are on the device's wall clock; 2026-12-12 is a Saturday.",
+  "cases": [
+    {
+      "name": "a weekday alarm, just rung",
+      "alarm": { "time": "07:00", "days": [1, 2, 3, 4, 5] },
+      "now": "2026-12-14T07:03",
+      "last": "2026-12-14T07:00",
+      "next": "2026-12-15T07:00"
+    },
+    {
+      "name": "a weekday alarm on a Saturday: Friday's was the last",
+      "alarm": { "time": "07:00", "days": [1, 2, 3, 4, 5] },
+      "now": "2026-12-12T08:00",
+      "last": "2026-12-11T07:00",
+      "next": "2026-12-14T07:00"
+    },
+    {
+      "name": "rings at its very minute",
+      "alarm": { "time": "07:00", "days": [6] },
+      "now": "2026-12-12T07:00",
+      "last": "2026-12-12T07:00",
+      "next": "2026-12-19T07:00"
+    },
+    {
+      "name": "a one-time alarm found days later",
+      "alarm": {
+        "time": "07:00",
+        "date": "2026-12-13",
+        "since": "2026-12-12T00:00"
+      },
+      "now": "2026-12-20T09:00",
+      "last": "2026-12-13T07:00",
+      "next": null
+    },
+    {
+      "name": "a one-time alarm before its time",
+      "alarm": {
+        "time": "07:00",
+        "date": "2026-12-13",
+        "since": "2026-12-12T00:00"
+      },
+      "now": "2026-12-13T06:00",
+      "last": null,
+      "next": "2026-12-13T07:00"
+    },
+    {
+      "name": "nothing before it was made or changed",
+      "alarm": {
+        "time": "07:00",
+        "days": [0, 1, 2, 3, 4, 5, 6],
+        "since": "2026-12-14T07:01"
+      },
+      "now": "2026-12-14T07:05",
+      "last": null,
+      "next": "2026-12-15T07:00"
+    },
+    {
+      "name": "turned off",
+      "alarm": { "time": "07:00", "days": [0, 1, 2, 3, 4, 5, 6], "on": false },
+      "now": "2026-12-14T07:05",
+      "last": null,
+      "next": null
+    }
+  ]
+}

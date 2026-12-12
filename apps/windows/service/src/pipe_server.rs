@@ -2,14 +2,18 @@
 //! and the user who installed the service may open it, never from another
 //! computer, and each connection is checked again by who is on the other
 //! end. Each connection gets one request, answered by the service's rules,
-//! on its own thread, so a connection that sends nothing holds up no other.
+//! on its own thread, within 2 seconds; at most 8 at a time, so
+//! connections that send nothing hold up nothing for long.
 
 use std::fs::File;
 use std::io::BufReader;
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
+use std::time::Duration;
 
+use home_night::io_deadline::IoDeadline;
 use home_night::names::PIPE;
 use home_night::night_file::NightFile;
 use home_night::night_request::NightRequest;
@@ -66,22 +70,60 @@ pub fn start(night: Arc<NightFile>, user: String) -> Result<(), String> {
             if !connected {
                 continue;
             }
+            let Some(slot) = Slot::take() else {
+                // Too many at once: this one is closed unanswered.
+                continue;
+            };
             let night = night.clone();
             let user = user.clone();
-            thread::spawn(move || serve(&file, &night, &user));
+            thread::spawn(move || {
+                serve(&file, &night, &user);
+                drop(slot);
+            });
         }
     });
     Ok(())
 }
 
+/// The longest a connection is served.
+const WAIT: Duration = Duration::from_secs(2);
+/// The most connections served at once.
+const MOST: usize = 8;
+
+static SERVED: AtomicUsize = AtomicUsize::new(0);
+
+/// One of the `MOST` places, given back when dropped.
+struct Slot;
+
+impl Slot {
+    fn take() -> Option<Self> {
+        SERVED
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |served| {
+                (served < MOST).then_some(served + 1)
+            })
+            .ok()
+            .map(|_| Self)
+    }
+}
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        SERVED.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
 fn serve(file: &File, night: &NightFile, user: &str) {
+    let deadline = IoDeadline::start(file, WAIT);
+    // The client can be told apart only once something was read from it.
+    let request = line_io::read::<NightRequest>(&mut BufReader::new(file));
+    let Ok(request) = request else {
+        return;
+    };
     if !pipe_client_check::is_user(HANDLE(file.as_raw_handle()), user) {
         return;
     }
-    let Ok(request) = line_io::read::<NightRequest>(&mut BufReader::new(file)) else {
-        return;
-    };
     let answer = request.answer(night, local_time::now());
     let mut writer = file;
     let _ = line_io::write(&mut writer, &answer);
+    drop(deadline);
 }

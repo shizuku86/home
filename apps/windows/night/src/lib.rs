@@ -4,6 +4,7 @@
 //! the restriction once installed; without it, the app keeps it itself
 //! with the same `NightFile`.
 
+pub mod io_deadline;
 pub mod line_io;
 pub mod local_time;
 pub mod names;

@@ -10,6 +10,7 @@
 mod app_keeper;
 mod app_launcher;
 mod data_folder;
+mod folder_trust;
 mod installer;
 mod known_folders;
 mod pipe_client_check;

@@ -98,10 +98,13 @@ impl NightKeeper {
             let (phase, settings) = self.local.phase(now);
             return (phase, settings, now);
         }
+        // Asked before the lock is taken: a slow answer holds up no one
+        // else reading what was said last.
+        let answer = self.ask(&NightRequest::Status);
         let mut last = self.last();
         if let Some(NightAnswer::Status {
             phase, settings, ..
-        }) = self.ask(&NightRequest::Status)
+        }) = answer
         {
             *last = Some((phase, settings));
         }

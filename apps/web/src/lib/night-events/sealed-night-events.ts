@@ -1,6 +1,8 @@
 import type { SealedStore } from '../sealed-records/sealed-store'
-import { NIGHT_EVENT_KIND } from './night-event'
+import { NIGHT_EVENT_KIND, nightEventOf } from './night-event'
 import type { NightEvent, RecordedNightEvent } from './night-event'
+import { marksOf } from './night-marks'
+import type { NightMark } from './night-marks'
 
 // The night's events in encrypted storage: a record each (kind
 // `nightEvent` = 9) in the sleep records' audience, its id the event's,
@@ -27,13 +29,18 @@ export interface SealedNightEventsDeps {
 export function createSealedNightEvents(deps: SealedNightEventsDeps) {
   const now = deps.now ?? (() => Date.now())
 
-  /** The ids of every item in the audience (an id is never used twice). */
-  async function idsHeld() {
+  /** The audience's items, once they match their signed index. */
+  async function items() {
     const content = await deps.store.readAudience(deps.audienceId)
     const { missing, mismatched, unlisted } = content.problems
     if (missing.length || mismatched.length || unlisted.length)
       throw new Error('the stored sleep records do not match their index')
-    return new Set(content.items.map((item) => item.id))
+    return content.items
+  }
+
+  /** The ids of every item in the audience (an id is never used twice). */
+  async function idsHeld() {
+    return new Set((await items()).map((item) => item.id))
   }
 
   /**
@@ -74,7 +81,22 @@ export function createSealedNightEvents(deps: SealedNightEventsDeps) {
     }
   }
 
-  return { record }
+  /** The marks of every event recorded (the newest first). */
+  async function marks(): Promise<NightMark[]> {
+    const events = (await items()).flatMap((item) => {
+      if (item.kind !== NIGHT_EVENT_KIND || item.state !== 1) return []
+      try {
+        const stored = JSON.parse(item.json) as Partial<StoredNightEvent>
+        const event = stored.schema === 1 && nightEventOf(stored.event)
+        return event ? [event] : []
+      } catch {
+        return []
+      }
+    })
+    return marksOf(events)
+  }
+
+  return { record, marks }
 }
 
 export type SealedNightEvents = ReturnType<typeof createSealedNightEvents>

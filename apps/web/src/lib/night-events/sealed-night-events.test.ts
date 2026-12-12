@@ -77,6 +77,35 @@ describe('createSealedNightEvents', () => {
     expect(await events.record([woke('e1')], ['e1'])).toEqual(['e1'])
   })
 
+  it('reads the marks of the events recorded', async () => {
+    const m = memory()
+    const events = createSealedNightEvents({ store: m.store, audienceId: 'a' })
+    await events.record(
+      [
+        {
+          id: 'e1',
+          event: {
+            kind: 'unlocked',
+            at: '2026-12-13T01:00:00',
+            until: '2026-12-13T01:15:00',
+          },
+        },
+        woke('e2'),
+      ],
+      [],
+    )
+    // Other kinds and unreadable items are passed over.
+    m.rows.set('s1', { kind: 6, version: 1n, state: 1, json: '{}' })
+    m.rows.set('e3', { kind: 9, version: 1n, state: 1, json: 'x' })
+    expect(await events.marks()).toEqual([
+      {
+        kind: 'unlock',
+        at: new Date('2026-12-13T01:00:00').toISOString(),
+        minutes: 15,
+      },
+    ])
+  })
+
   it('refuses records that do not match their index', async () => {
     const m = memory()
     const events = createSealedNightEvents({ store: m.store, audienceId: 'a' })

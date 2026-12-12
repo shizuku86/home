@@ -484,6 +484,7 @@ describe('the shared sleep records', () => {
     })
     expect(parseSleepShare(text)).toEqual({
       dayStartHour: 4,
+      marks: [],
       records: JSON.parse(text).records,
     })
     expect(parseSleepShare('{"shelf":1,"books":[]}')).toBeUndefined()

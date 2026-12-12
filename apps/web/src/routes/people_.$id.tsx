@@ -163,6 +163,7 @@ function Books({
         <SleepAnalysis
           dayStartHour={sleep.dayStartHour}
           shared={sleep.records}
+          sharedMarks={sleep.marks}
           title="睡眠"
         />
       )}

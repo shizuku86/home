@@ -1,3 +1,4 @@
+import { marksText } from '#/lib/night-events/night-marks'
 import { averageClock, clockText, hoursText } from '#/lib/sleep/nights'
 import { SleepChart } from './sleep-chart'
 import type { Column } from './sleep-columns'
@@ -12,14 +13,24 @@ export function SleepSummary({
   shared: boolean
 }) {
   const nights = columns.flatMap((column) => column.nights)
+  const marked = marksText(columns.flatMap((column) => column.marks))
+  // Shown with or without sleeps to count.
+  const markLine = marked && (
+    <p className="mt-3 text-sm" data-testid="sleep-marks">
+      この期間の夜の制限: {marked}
+    </p>
+  )
   const slept = columns.filter((column) => column.hours !== null)
   if (!nights.length)
     return (
-      <p className="mt-4 rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-        {shared
-          ? 'この期間に、睡眠時間がわかる記録はありません。'
-          : 'この期間に、睡眠時間がわかる記録はありません。「おやすみ」から「おはよう」までが睡眠時間になり、ここに出ます。'}
-      </p>
+      <>
+        <p className="mt-4 rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+          {shared
+            ? 'この期間に、睡眠時間がわかる記録はありません。'
+            : 'この期間に、睡眠時間がわかる記録はありません。「おやすみ」から「おはよう」までが睡眠時間になり、ここに出ます。'}
+        </p>
+        {markLine}
+      </>
     )
   const average =
     slept.reduce((sum, column) => sum + column.hours!, 0) / slept.length
@@ -46,6 +57,7 @@ export function SleepSummary({
           </div>
         ))}
       </dl>
+      {markLine}
       <SleepChart average={average} columns={columns} />
       <SleepTable columns={columns} />
     </>

@@ -135,6 +135,7 @@ describe('where the records requests go', () => {
             json: { method, settings: body },
           }),
           nightEvents: async () => [],
+          nightMarks: async () => [],
         },
       })
       expect(

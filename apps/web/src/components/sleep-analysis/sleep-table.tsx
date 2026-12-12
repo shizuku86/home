@@ -1,3 +1,4 @@
+import { marksText } from '#/lib/night-events/night-marks'
 import { hoursText } from '#/lib/sleep/nights'
 import { clockOf, dayLabel } from './day-label'
 import type { Column } from './sleep-columns'
@@ -16,6 +17,7 @@ export function SleepTable({ columns }: { columns: Column[] }) {
             <th className="py-1 font-medium">睡眠時間</th>
             <th className="py-1 font-medium">おやすみ</th>
             <th className="py-1 font-medium">おはよう</th>
+            <th className="py-1 font-medium">夜の制限</th>
           </tr>
         </thead>
         <tbody>
@@ -31,6 +33,7 @@ export function SleepTable({ columns }: { columns: Column[] }) {
               <td className="py-1">
                 {column.nights.map((n) => clockOf(n.wokeAt)).join('・')}
               </td>
+              <td className="py-1">{marksText(column.marks)}</td>
             </tr>
           ))}
         </tbody>

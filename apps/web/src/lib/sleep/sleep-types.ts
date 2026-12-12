@@ -29,6 +29,8 @@ export interface SleepEngine {
   ) => Promise<{ status: number; json?: unknown }>
   /** Writes the Windows app's night events; which checked ids are held. */
   nightEvents: SealedNightEvents['record']
+  /** The marks of the night's events recorded. */
+  nightMarks: SealedNightEvents['marks']
 }
 
 /** What one press did, so it can be taken back. */

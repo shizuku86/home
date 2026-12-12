@@ -9,6 +9,7 @@
 
 mod app_keeper;
 mod app_launcher;
+mod clock_watch;
 mod data_folder;
 mod folder_trust;
 mod installer;
@@ -18,6 +19,8 @@ mod pipe_server;
 mod security_descriptor;
 mod service_args;
 mod service_names;
+mod service_stop;
+mod service_trail;
 mod session_processes;
 
 use std::process::ExitCode;

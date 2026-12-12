@@ -20,28 +20,43 @@ use crate::session_processes;
 /// No session is attached to the console.
 const NO_SESSION: u32 = 0xFFFF_FFFF;
 
+/// What a check found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AppCheck {
+    /// The user is not at the console.
+    Away,
+    /// The app runs.
+    Running,
+    /// The app did not run, and was started (or tried).
+    Started,
+}
+
 /// Starts `app` for `user` if it should run and does not.
-pub fn ensure(user: &str, app: &Path) {
+pub fn ensure(user: &str, app: &Path) -> AppCheck {
     // SAFETY: no arguments.
     let session = unsafe { WTSGetActiveConsoleSessionId() };
     if session == NO_SESSION {
-        return;
+        return AppCheck::Away;
     }
     let mut token = HANDLE::default();
     // SAFETY: `token` is closed below. Fails when no one is signed in.
     if unsafe { WTSQueryUserToken(session, &mut token) }.is_err() {
-        return;
+        return AppCheck::Away;
     }
     let file_name = app.file_name().and_then(|name| name.to_str());
-    if token_user::sid_of(token).as_deref() == Some(user)
-        && let Some(file_name) = file_name
-        && !session_processes::runs(session, file_name)
-        && let Err(error) = launch(token, app)
-    {
-        eprintln!("the app could not be started: {error}");
-    }
+    let check = if token_user::sid_of(token).as_deref() != Some(user) {
+        AppCheck::Away
+    } else if file_name.is_none_or(|name| session_processes::runs(session, name)) {
+        AppCheck::Running
+    } else {
+        if let Err(error) = launch(token, app) {
+            eprintln!("the app could not be started: {error}");
+        }
+        AppCheck::Started
+    };
     // SAFETY: opened above.
     let _ = unsafe { CloseHandle(token) };
+    check
 }
 
 fn launch(token: HANDLE, app: &Path) -> windows::core::Result<()> {

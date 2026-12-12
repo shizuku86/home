@@ -50,7 +50,9 @@ mod tests {
             serde_json::json!([
                 "allow-clock-changed",
                 "allow-clock-actions-done",
-                "allow-sleep-changed"
+                "allow-sleep-changed",
+                "allow-pending-events",
+                "allow-events-seen"
             ])
         );
         // The app's own pages take nothing from a remote page.

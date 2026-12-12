@@ -14,6 +14,7 @@ mod clock_keeper;
 mod clock_ringer;
 mod clock_snapshot;
 mod cover_view;
+mod event_commands;
 mod foreground_watch;
 mod front_window;
 mod hook_thread;
@@ -70,6 +71,8 @@ fn main() {
             clock_commands::clock_changed,
             clock_commands::clock_actions_done,
             sleep_commands::sleep_changed,
+            event_commands::pending_events,
+            event_commands::events_seen,
         ])
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;

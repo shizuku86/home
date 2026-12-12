@@ -17,6 +17,8 @@ const COMMANDS: &[&str] = &[
     "clock_changed",
     "clock_actions_done",
     "sleep_changed",
+    "pending_events",
+    "events_seen",
 ];
 
 fn main() {

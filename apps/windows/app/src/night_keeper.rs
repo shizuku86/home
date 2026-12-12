@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use chrono::NaiveDateTime;
+use home_night::event_log::Pending;
 use home_night::night_file::NightFile;
 use home_night::night_request::{NightAnswer, NightRequest};
 use home_night::pipe_client;
@@ -111,6 +112,27 @@ impl NightKeeper {
         match &*last {
             Some((phase, settings)) => (*phase, settings.clone(), now),
             None => (Phase::Free, Settings::without_nights(), now),
+        }
+    }
+
+    /// The events to write to the sleep records, and the ids to check
+    /// (the service out of reach: none this time).
+    pub fn pending_events(&self) -> Pending {
+        if !self.via_service() {
+            return self.local.events().pending();
+        }
+        match self.ask(&NightRequest::PendingEvents) {
+            Some(NightAnswer::Events { pending }) => pending,
+            _ => Pending::default(),
+        }
+    }
+
+    /// Of the ids checked, the ones the sleep records have.
+    pub fn events_seen(&self, ids: Vec<String>) {
+        if self.via_service() {
+            let _ = self.ask(&NightRequest::EventsSeen { ids });
+        } else {
+            self.local.events().seen_on_server(&ids);
         }
     }
 

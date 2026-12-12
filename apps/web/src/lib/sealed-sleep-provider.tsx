@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react'
 import type { Store } from '@shizuku86/e2ee'
 
 import { authClient } from './auth-client'
+import { createSealedNightEvents } from './night-events/sealed-night-events'
 import { createSealedSleep } from './sealed-sleep'
 import { createSealedSleepSettings } from './sealed-sleep-settings'
 import { useSealedSpace } from './sealed-space/use-sealed-space'
@@ -29,6 +30,7 @@ export function SealedSleepProvider({
         store: store,
         audienceId,
       }).request,
+      nightEvents: createSealedNightEvents({ store, audienceId }).record,
     }),
     [],
   )

@@ -1,3 +1,4 @@
+import type { SealedNightEvents } from '../night-events/sealed-night-events'
 import type { SleepSettingsValue } from '../sealed-sleep-settings'
 
 // Sleep records, the one-press おはよう／おやすみ, and the sleep day that
@@ -26,6 +27,8 @@ export interface SleepEngine {
     method: string,
     body?: unknown,
   ) => Promise<{ status: number; json?: unknown }>
+  /** Writes the Windows app's night events; which checked ids are held. */
+  nightEvents: SealedNightEvents['record']
 }
 
 /** What one press did, so it can be taken back. */

@@ -54,7 +54,7 @@ mod tests {
             ServiceTrail::open(&folder, time("2026-12-13 02:00")).1,
             None
         );
-        assert_eq!(night.events().pending().len(), 1);
+        assert_eq!(night.events().pending().events.len(), 1);
         fs::remove_dir_all(&folder).unwrap();
     }
 }

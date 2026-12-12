@@ -24,12 +24,9 @@ impl ClockWatch {
         }
     }
 
-    /// Takes the clock as it is now as right.
-    pub fn rebase(&mut self) {
-        *self = Self::new();
-    }
-
-    /// After Windows said the time changed: the change, if large.
+    /// The change since the last look, if large; the clock now becomes the
+    /// base. Looked at after Windows says the time changed, and every 10
+    /// seconds besides.
     pub fn changed(&mut self) -> Option<Watched> {
         let (clock, tick) = (Utc::now(), tick());
         let change = change(self.clock, self.tick, clock, tick);

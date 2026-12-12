@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
@@ -76,23 +76,27 @@ impl EventLog {
         }
     }
 
-    pub fn add(&self, events: impl IntoIterator<Item = Happening>) {
-        let _held = self.lock();
-        let Ok(mut log) = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.file)
-        else {
-            return;
-        };
+    /// Adds the events; an error says they may not all be kept.
+    pub fn add(&self, events: impl IntoIterator<Item = Happening>) -> io::Result<()> {
+        let mut lines = String::new();
         for event in events {
             let recorded = Recorded {
                 id: new_id(),
                 event,
             };
-            let line = serde_json::to_string(&recorded).expect("events are plain data");
-            let _ = writeln!(log, "{line}");
+            lines += &serde_json::to_string(&recorded).expect("events are plain data");
+            lines.push('\n');
         }
+        if lines.is_empty() {
+            return Ok(());
+        }
+        let _held = self.lock();
+        let mut log = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&self.file)?;
+        log.write_all(lines.as_bytes())?;
+        log.sync_data()
     }
 
     /// Events the server was not found to have, oldest first.
@@ -106,17 +110,17 @@ impl EventLog {
             .collect()
     }
 
-    /// The server has these (more than `MOST_SEEN` ids: none taken).
+    /// The server has these, and no others: the list replaces the last
+    /// one, so an event missing from it is handed over again even if an
+    /// earlier list had it (more than `MOST_SEEN` ids: none taken).
     pub fn seen_on_server(&self, ids: &[String]) {
         if ids.len() > MOST_SEEN {
             return;
         }
         let _held = self.lock();
         let known: HashSet<String> = self.all().into_iter().map(|r| r.id).collect();
-        let mut seen = self.seen();
-        seen.extend(ids.iter().filter(|id| known.contains(*id)).cloned());
-        seen.retain(|id| known.contains(id));
-        let mut list: Vec<&String> = seen.iter().collect();
+        let seen: HashSet<&String> = ids.iter().filter(|id| known.contains(*id)).collect();
+        let mut list: Vec<&String> = seen.into_iter().collect();
         list.sort();
         let next = self.seen_file.with_extension("json.next");
         let text = serde_json::to_vec(&list).expect("plain data");
@@ -174,7 +178,8 @@ mod tests {
             Happening::Watched(Watched::ServiceStopped {
                 at: time("2026-12-13 01:00"),
             }),
-        ]);
+        ])
+        .unwrap();
         let pending = log.pending();
         assert_eq!(pending.len(), 2);
         assert_ne!(pending[0].id, pending[1].id);
@@ -187,7 +192,21 @@ mod tests {
                 .unwrap()
                 .contains("other")
         );
+        // A later list without it: handed over again.
+        log.seen_on_server(&[pending[1].id.clone()]);
+        assert_eq!(log.pending(), vec![pending[0].clone()]);
         fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn says_when_events_could_not_be_kept() {
+        // A folder that is not there: nothing can be written.
+        let log = EventLog::open(&std::env::temp_dir().join("home-events-missing").join("x"));
+        let stopped = Happening::Watched(Watched::ServiceStopped {
+            at: time("2026-12-13 01:00"),
+        });
+        assert!(log.add([stopped]).is_err());
+        assert!(log.add([]).is_ok());
     }
 
     #[test]

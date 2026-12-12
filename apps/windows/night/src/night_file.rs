@@ -94,7 +94,9 @@ impl NightFile {
         let before = state.clone();
         let events = run(&mut state, now)?;
         if *state != before {
-            self.events.add(events.into_iter().map(Happening::Rule));
+            if let Err(error) = self.events.add(events.into_iter().map(Happening::Rule)) {
+                eprintln!("the events could not be recorded: {error}");
+            }
             self.save(&state);
         }
         Ok(())

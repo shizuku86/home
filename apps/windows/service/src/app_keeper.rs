@@ -114,7 +114,7 @@ fn keep() -> windows_service::Result<()> {
     };
     let night = Arc::new(NightFile::open(&folder));
     let (trail, gap) = ServiceTrail::open(&folder, local_time::now());
-    night.events().add(gap.map(Happening::Watched));
+    record(&night, gap);
     let mut clock = ClockWatch::new();
     let mut app_was = AppCheck::Away;
     if let Err(error) = pipe_server::start(night.clone(), user.clone()) {
@@ -131,23 +131,23 @@ fn keep() -> windows_service::Result<()> {
         // Running at the last check, and not now: it was ended (the tray's
         // 終了 is off while the service runs).
         if app_was == AppCheck::Running && app_is == AppCheck::Started && is_night(&night, now) {
-            night
-                .events()
-                .add([Happening::Watched(Watched::AppEnded { at: now })]);
+            record(&night, Some(Watched::AppEnded { at: now }));
         }
         app_was = app_is;
         match receive.recv_timeout(EVERY) {
             Ok(Wake::Check) => {}
-            Err(RecvTimeoutError::Timeout) => clock.rebase(),
-            Ok(Wake::TimeChanged) => {
-                night.events().add(clock.changed().map(Happening::Watched));
+            // Compared every time, also when Windows did not say: a change
+            // just before this would otherwise be taken as the base.
+            Err(RecvTimeoutError::Timeout) | Ok(Wake::TimeChanged) => {
+                record(&night, clock.changed());
             }
             Ok(Wake::Stop) => {
                 let now = local_time::now();
-                night
-                    .events()
-                    .add([Happening::Watched(Watched::ServiceStopped { at: now })]);
-                trail.end(now);
+                // A proper end only once the stop is kept: otherwise the
+                // next start finds a gap, and the stop leaves a trace still.
+                if record(&night, Some(Watched::ServiceStopped { at: now })) {
+                    trail.end(now);
+                }
                 break ServiceExitCode::Win32(0);
             }
             Ok(Wake::Shutdown) => {
@@ -158,6 +158,15 @@ fn keep() -> windows_service::Result<()> {
         }
     };
     stopped(exit_code)
+}
+
+/// Records what was found, if anything; whether it was kept.
+fn record(night: &NightFile, found: Option<Watched>) -> bool {
+    night
+        .events()
+        .add(found.map(Happening::Watched))
+        .inspect_err(|error| eprintln!("the event could not be recorded: {error}"))
+        .is_ok()
 }
 
 /// Whether the night restriction is on, or lifted for an emergency unlock.

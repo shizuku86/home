@@ -19,6 +19,7 @@ mod pipe_server;
 mod security_descriptor;
 mod service_args;
 mod service_names;
+mod service_stop;
 mod service_trail;
 mod session_processes;
 

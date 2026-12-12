@@ -24,7 +24,7 @@ use crate::app_launcher::{self, AppCheck};
 use crate::clock_watch::ClockWatch;
 use crate::service_names::NAME;
 use crate::service_trail::ServiceTrail;
-use crate::{data_folder, pipe_server};
+use crate::{data_folder, pipe_server, service_stop};
 
 /// How often the app is checked between session changes.
 const EVERY: Duration = Duration::from_secs(10);
@@ -142,12 +142,7 @@ fn keep() -> windows_service::Result<()> {
                 record(&night, clock.changed());
             }
             Ok(Wake::Stop) => {
-                let now = local_time::now();
-                // A proper end only once the stop is kept: otherwise the
-                // next start finds a gap, and the stop leaves a trace still.
-                if record(&night, Some(Watched::ServiceStopped { at: now })) {
-                    trail.end(now);
-                }
+                service_stop::record(&night, &trail, local_time::now());
                 break ServiceExitCode::Win32(0);
             }
             Ok(Wake::Shutdown) => {

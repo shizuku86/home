@@ -30,6 +30,7 @@ mod ring_commands;
 mod ring_view;
 mod ring_window;
 mod sealed_file;
+mod service_presence;
 mod site;
 mod sleep_commands;
 mod sleep_follow;

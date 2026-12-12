@@ -1,6 +1,7 @@
 //! The app's icon in the tray: the window comes back from it, and おやすみ,
 //! 制限に戻す and the trial covers are on its menu. 終了 is off while the
-//! restriction is on or lifted for an emergency unlock (`Tray::update`).
+//! restriction is on or lifted for an emergency unlock, and while the
+//! service keeps the app running (`Tray::update`).
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -20,9 +21,10 @@ pub struct Tray {
 }
 
 impl Tray {
-    /// Turns 終了 off while the app may not quit.
-    pub fn update(&self, asleep: bool) {
-        let _ = self.quit.set_enabled(!asleep);
+    /// Turns 終了 off while the app may not quit, or while the service
+    /// would start it again at once.
+    pub fn update(&self, asleep: bool, kept: bool) {
+        let _ = self.quit.set_enabled(!asleep && !kept);
     }
 }
 

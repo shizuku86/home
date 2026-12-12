@@ -1,6 +1,6 @@
 //! Every second: brings the restriction to now, covers or uncovers the
 //! monitors to match (for the night or a trial), turns the tray's 終了 on
-//! or off, and rings the alarms and timers that are due.
+//! or off (asking the service every 10 seconds), and rings the alarms and timers that are due.
 
 use std::sync::Arc;
 use std::thread;
@@ -13,7 +13,9 @@ use crate::cover_view::CoverView;
 use crate::night_keeper::NightKeeper;
 use crate::tray::Tray;
 use crate::trial_cover::TrialCover;
-use crate::{clock_ringer, foreground_watch, hook_thread, overlay, restriction_flag};
+use crate::{
+    clock_ringer, foreground_watch, hook_thread, overlay, restriction_flag, service_presence,
+};
 
 pub fn start(
     app: AppHandle,
@@ -23,7 +25,12 @@ pub fn start(
     tray: Tray,
 ) {
     thread::spawn(move || {
-        loop {
+        let mut kept = false;
+        for second in 0u64.. {
+            // The service is asked about every 10 seconds.
+            if second % 10 == 0 {
+                kept = service_presence::is_running();
+            }
             // Windows are made and closed on the main thread: made from
             // another one, they wait for it forever.
             let covered = CoverView::now(&keeper, &trial).is_covered();
@@ -38,7 +45,7 @@ pub fn start(
             let tray = tray.clone();
             let ringing = clocks.clone();
             let _ = app.run_on_main_thread(move || {
-                tray.update(asleep);
+                tray.update(asleep, kept);
                 if covered {
                     overlay::show(&handle);
                     overlay::raise(&handle);

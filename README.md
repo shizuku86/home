@@ -236,8 +236,25 @@ Rust（`apps/windows/rust-toolchain.toml` の版）と Visual Studio の C++ ビ
 
 ```sh
 cd apps/windows
-cargo run
+cargo run -p home-windows
 ```
+
+サインインしたときや、アプリが終了したときに起動し直すのは、Windows サービス `home-service`（`apps/windows/service`）です。
+SYSTEM として動くので、止めるには管理者の権限が要ります。登録と削除は、管理者のターミナルで行います。
+
+```sh
+cd apps/windows
+cargo build -p home-windows -p home-service
+target\debug\home-service.exe install     # 同じフォルダーの home-windows.exe を、実行した人のために動かし続ける
+target\debug\home-service.exe uninstall   # 止めて削除する
+```
+
+`install` は、サービスのプログラムを管理者しか書き換えられない Program Files（Windows から場所を聞く）の `home\home-service.exe` に複製して登録し
+（SYSTEM で動くものを誰でも差し替えられる場所に置かないため）、実行した人（管理者として実行した本人）とアプリのパスを
+サービスの起動引数に書きます。サービスは 10 秒ごとと、
+サインイン・ロック解除などのたびに、その人がコンソールにいてアプリが動いていなければ、その人としてアプリを起動します
+（`--app <パス>` で別のアプリを指定できます）。サービスが動いている間は、トレイの「終了」は押せません。
+落ちたり、エラーで終わったりしたサービスは 5 秒後に起動し直されます。`uninstall` は複製したプログラムも消します。
 
 いまは、アプリの中で本番の Web（`https://home.shizuku86.com`）を開き、タスクトレイに常駐します。
 ほかのサイトへのリンクは既定のブラウザで開きます。夜の制限は、トレイの「おやすみ」か決めた時刻で始まり、

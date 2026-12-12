@@ -8,7 +8,7 @@ use tauri::State;
 
 use crate::clock;
 use crate::clock_keeper::ClockKeeper;
-use crate::clock_snapshot::{ClockAction, ClockSnapshot};
+use crate::clock_snapshot::{ClockAction, ClockSnapshot, LONGEST_ID, MOST_ITEMS};
 
 /// The clock now (none: signed out); gives back the changes made here
 /// that are still to be saved.
@@ -20,10 +20,13 @@ pub fn clock_changed(
     keeper.receive(snapshot, clock::now_millis())
 }
 
-/// These changes are saved in the vault.
+/// These changes are saved in the vault. Too many ids, or too long, are
+/// refused.
 #[tauri::command]
 pub fn clock_actions_done(keeper: State<'_, Arc<ClockKeeper>>, ids: Vec<String>) {
-    keeper.actions_done(&ids);
+    if ids.len() <= MOST_ITEMS && ids.iter().all(|id| id.len() <= LONGEST_ID) {
+        keeper.actions_done(&ids);
+    }
 }
 
 #[cfg(test)]

@@ -28,6 +28,11 @@ describe('the clock handed to the Windows app', () => {
     expect(sent.timers).toEqual([{ id: 't', name: 'お茶', endsAt: 500 }])
     expect(sent.alarms[0]).toMatchObject({ time: '07:00', snoozeMinutes: 5 })
     expect(sent).not.toHaveProperty('presets')
+    const long = appSnapshot('u', 1n, {
+      ...clock,
+      timers: [{ ...clock.timers[0], name: 'あ'.repeat(150) }],
+    })
+    expect(long.timers[0].name).toHaveLength(100)
   })
 
   it('reads only the changes it knows', () => {

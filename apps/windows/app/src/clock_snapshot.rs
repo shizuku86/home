@@ -8,6 +8,11 @@ use serde::{Deserialize, Serialize};
 
 /// The most alarms or timers taken: a larger snapshot is refused.
 pub const MOST_ITEMS: usize = 500;
+/// The longest id (the user's, an alarm's, a timer's, a change's) taken.
+pub const LONGEST_ID: usize = 100;
+/// The longest name taken, in bytes: the page sends at most 100 UTF-16
+/// units, at most 300 bytes.
+const LONGEST_NAME: usize = 400;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -71,9 +76,28 @@ pub enum ClockChange {
 }
 
 impl ClockSnapshot {
-    /// Whether it is small enough to take.
+    /// Whether it is well formed and small enough to take: a page that
+    /// sends more (the site's window is the only one that may) is refused.
     pub fn fits(&self) -> bool {
-        self.alarms.len() <= MOST_ITEMS && self.timers.len() <= MOST_ITEMS
+        let id = |id: &str| !id.is_empty() && id.len() <= LONGEST_ID;
+        let alarm = |a: &AlarmItem| {
+            id(&a.id)
+                && a.time.len() == 5
+                && a.days.len() <= 7
+                && a.days.iter().all(|d| *d <= 6)
+                && a.date.as_ref().is_none_or(|d| d.len() == 10)
+                && a.name.len() <= LONGEST_NAME
+                && a.sound.len() <= 16
+                && a.snooze_minutes <= 60
+        };
+        let timer = |t: &TimerItem| id(&t.id) && t.name.len() <= LONGEST_NAME;
+        id(&self.user)
+            && self.version.len() <= 39
+            && self.version.parse::<u128>().is_ok()
+            && self.alarms.len() <= MOST_ITEMS
+            && self.timers.len() <= MOST_ITEMS
+            && self.alarms.iter().all(alarm)
+            && self.timers.iter().all(timer)
     }
 
     /// Whether it is older than `kept` (the same user's).
@@ -137,6 +161,37 @@ mod tests {
             serde_json::to_string(&action).unwrap(),
             r#"{"id":"1","kind":"timerEndsAt","timer":"t","endsAt":9}"#
         );
+    }
+
+    #[test]
+    fn refuses_what_is_malformed_or_too_large() {
+        assert!(snapshot("1").fits());
+        assert!(!snapshot("one").fits());
+        assert!(!snapshot(&"9".repeat(40)).fits());
+        let mut long = snapshot("1");
+        long.user = "u".repeat(LONGEST_ID + 1);
+        assert!(!long.fits());
+        let mut many = snapshot("1");
+        many.timers = vec![many.timers[0].clone(); MOST_ITEMS + 1];
+        assert!(!many.fits());
+        let mut named = snapshot("1");
+        named.timers[0].name = "あ".repeat(100);
+        assert!(named.fits());
+        named.timers[0].name = "あ".repeat(134);
+        assert!(!named.fits());
+        let mut days = snapshot("1");
+        days.alarms.push(AlarmItem {
+            id: "a".into(),
+            time: "07:00".into(),
+            days: vec![7],
+            date: None,
+            name: String::new(),
+            sound: "bell".into(),
+            snooze_minutes: 5,
+            on: true,
+            since: 0,
+        });
+        assert!(!days.fits());
     }
 
     #[test]

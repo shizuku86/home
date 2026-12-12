@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::alarm_rules::last_ring;
 use crate::clock;
-use crate::clock_snapshot::{ClockAction, ClockChange, ClockSnapshot};
+use crate::clock_snapshot::{AlarmItem, ClockAction, ClockChange, ClockSnapshot};
 use crate::ring::{Ring, RingKind};
 use crate::sealed_file;
 
@@ -101,13 +101,14 @@ impl ClockKeeper {
         }
         kept.rung
             .retain(|id, _| snapshot.alarms.iter().any(|a| &a.id == id));
-        // A timer stopped or changed on another device stops here too.
-        ringing.retain(|ring| {
-            ring.kind == RingKind::Alarm
-                || snapshot
-                    .timers
-                    .iter()
-                    .any(|t| t.id == ring.id && t.ends_at == Some(ring.due))
+        // A timer stopped or changed on another device stops here too, and
+        // an alarm deleted or turned off there.
+        ringing.retain(|ring| match ring.kind {
+            RingKind::Alarm => snapshot.alarms.iter().any(|a| still_rings(a, ring)),
+            RingKind::Timer => snapshot
+                .timers
+                .iter()
+                .any(|t| t.id == ring.id && t.ends_at == Some(ring.due)),
         });
         kept.snapshot = Some(snapshot);
         self.save(kept);
@@ -180,7 +181,11 @@ impl ClockKeeper {
             .collect();
         for (id, until) in woken {
             snoozed.remove(&id);
-            if let Some(alarm) = snapshot.alarms.iter().find(|a| a.id == id) {
+            if let Some(alarm) = snapshot
+                .alarms
+                .iter()
+                .find(|a| a.id == id && (a.on || a.days.is_empty()))
+            {
                 let ring = Ring {
                     key: format!("snooze:{id}:{until}"),
                     kind: RingKind::Alarm,
@@ -321,6 +326,13 @@ impl ClockKeeper {
     }
 }
 
+/// Whether `alarm` is still the one `ring` sounds for. A one-time alarm
+/// turned off was most likely stopped on another device once it rang, and
+/// stopping there does not stop it here (docs/clock-design.md 4.3).
+fn still_rings(alarm: &AlarmItem, ring: &Ring) -> bool {
+    alarm.id == ring.id && (alarm.on || ring.once)
+}
+
 fn enqueue(ringing: &mut Vec<Ring>, ring: Ring) {
     if !ringing.iter().any(|r| r.key == ring.key) {
         ringing.push(ring);
@@ -382,7 +394,7 @@ fn missed(ring: &Ring) -> Notice {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::clock_snapshot::{AlarmItem, TimerItem};
+    use crate::clock_snapshot::TimerItem;
     use chrono::NaiveDate;
     use std::fs;
 
@@ -593,6 +605,37 @@ mod tests {
         assert!(!folder.join("clock.sealed").exists());
         assert!(ClockKeeper::open(&folder).tick(at(8, 0, 0)).first.is_none());
         fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn an_alarm_deleted_or_turned_off_elsewhere_stops_sounding_here() {
+        let keeper = ClockKeeper::open(&folder("deleted"));
+        let daily = alarm(vec![1], None);
+        keeper.receive(
+            Some(snapshot("u", "1", vec![daily.clone()], vec![])),
+            at(6, 0, 0),
+        );
+        assert!(keeper.tick(at(7, 0, 0)).first.is_some());
+        let off = AlarmItem {
+            on: false,
+            ..daily.clone()
+        };
+        keeper.receive(Some(snapshot("u", "2", vec![off], vec![])), at(7, 0, 5));
+        assert!(keeper.first().is_none());
+
+        let keeper = ClockKeeper::open(&folder("deleted-once"));
+        let once = alarm(vec![], Some("2026-12-14"));
+        keeper.receive(
+            Some(snapshot("u", "1", vec![once.clone()], vec![])),
+            at(6, 0, 0),
+        );
+        assert!(keeper.tick(at(7, 0, 0)).first.is_some());
+        // Stopped on another device (so off there): it rings on here.
+        let stopped = AlarmItem { on: false, ..once };
+        keeper.receive(Some(snapshot("u", "2", vec![stopped], vec![])), at(7, 0, 5));
+        assert!(keeper.first().is_some());
+        keeper.receive(Some(snapshot("u", "3", vec![], vec![])), at(7, 0, 6));
+        assert!(keeper.first().is_none());
     }
 
     #[test]

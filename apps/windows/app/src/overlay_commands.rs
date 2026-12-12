@@ -6,8 +6,8 @@ use std::sync::Arc;
 use tauri::State;
 
 use crate::cover_view::CoverView;
+use crate::night_error::NightError;
 use crate::night_keeper::NightKeeper;
-use crate::refusal_text::refusal_text;
 use crate::trial_cover::TrialCover;
 
 #[tauri::command]
@@ -26,7 +26,7 @@ pub fn end_trial(trial: State<'_, Arc<TrialCover>>) {
 
 #[tauri::command]
 pub fn wake(keeper: State<'_, Arc<NightKeeper>>) -> Result<(), String> {
-    keeper.wake().map_err(refusal_text)
+    keeper.wake().map_err(NightError::text)
 }
 
 #[tauri::command]
@@ -35,7 +35,7 @@ pub fn ask_unlock(
     phrase: String,
     reason: Option<String>,
 ) -> Result<(), String> {
-    keeper.ask_unlock(&phrase, reason).map_err(refusal_text)
+    keeper.ask_unlock(&phrase, reason).map_err(NightError::text)
 }
 
 #[tauri::command]

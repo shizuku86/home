@@ -29,7 +29,9 @@ pub fn start(
         for second in 0u64.. {
             // The service is asked about every 10 seconds.
             if second % 10 == 0 {
-                kept = service_presence::is_running();
+                let presence = service_presence::now();
+                kept = presence == service_presence::Presence::Running;
+                keeper.set_service(presence != service_presence::Presence::Missing);
             }
             // Windows are made and closed on the main thread: made from
             // another one, they wait for it forever.

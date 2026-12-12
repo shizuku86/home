@@ -8,6 +8,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use home_restriction::Refusal;
 
+use crate::night_error::NightError;
 use crate::night_keeper::NightKeeper;
 use crate::sealed_file;
 use crate::sleep_follow::{SleepAct, SleepFollow};
@@ -46,7 +47,11 @@ impl SleepLink {
         match follow.take(&state, now) {
             Some(SleepAct::Sleep) => keeper.sleep(),
             Some(SleepAct::Wake) => {
-                follow.woke(!matches!(keeper.wake(), Err(Refusal::TooEarly { .. })));
+                // Early, or the service out of reach: asked again next time.
+                follow.woke(!matches!(
+                    keeper.wake(),
+                    Err(NightError::Refused(Refusal::TooEarly { .. }) | NightError::Unreachable)
+                ));
             }
             None => {}
         }

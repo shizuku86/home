@@ -13,7 +13,9 @@ use windows::Win32::System::Threading::{
 };
 use windows::core::{PCWSTR, PWSTR};
 
-use crate::{session_processes, token_user};
+use home_night::token_user;
+
+use crate::session_processes;
 
 /// No session is attached to the console.
 const NO_SESSION: u32 = 0xFFFF_FFFF;

@@ -1,0 +1,147 @@
+//! What the app asks the service over the pipe, and the answers. The
+//! service's rules decide every change (docs/windows-app-design.md 3): a
+//! request can do no more than the app's own buttons.
+
+use chrono::NaiveDateTime;
+use home_restriction::{Phase, Refusal, Settings};
+use serde::{Deserialize, Serialize};
+
+use crate::night_file::NightFile;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum NightRequest {
+    Status,
+    Sleep,
+    Wake,
+    AskUnlock {
+        phrase: String,
+        reason: Option<String>,
+    },
+    Relock,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum NightAnswer {
+    /// The restriction now, with the settings in force and the service's
+    /// time.
+    Status {
+        phase: Phase,
+        settings: Settings,
+        now: NaiveDateTime,
+    },
+    Done,
+    Refused {
+        refusal: Refusal,
+    },
+}
+
+/// The longest phrase or reason taken.
+const LONGEST_TEXT: usize = 2000;
+
+impl NightRequest {
+    /// Answers on `night` at `now`. A change brings the state to `now`
+    /// first, like the app's buttons.
+    pub fn answer(self, night: &NightFile, now: NaiveDateTime) -> NightAnswer {
+        night.advance(now);
+        let done = |result: Result<(), Refusal>| match result {
+            Ok(()) => NightAnswer::Done,
+            Err(refusal) => NightAnswer::Refused { refusal },
+        };
+        match self {
+            Self::Status => {
+                let (phase, settings) = night.phase(now);
+                NightAnswer::Status {
+                    phase,
+                    settings,
+                    now,
+                }
+            }
+            Self::Sleep => {
+                night.sleep(now);
+                NightAnswer::Done
+            }
+            Self::Wake => done(night.wake(now)),
+            Self::AskUnlock { phrase, reason } => {
+                if phrase.len() > LONGEST_TEXT
+                    || reason
+                        .as_ref()
+                        .is_some_and(|reason| reason.len() > LONGEST_TEXT)
+                {
+                    return done(Err(Refusal::WrongPhrase));
+                }
+                done(night.ask_unlock(now, &phrase, reason))
+            }
+            Self::Relock => {
+                night.relock(now);
+                NightAnswer::Done
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn time(text: &str) -> NaiveDateTime {
+        NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M").unwrap()
+    }
+
+    #[test]
+    fn answers_with_the_rules() {
+        let folder =
+            std::env::temp_dir().join(format!("home-night-request-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let night = NightFile::open(&folder);
+        let now = time("2026-12-12 23:00");
+        assert!(matches!(
+            NightRequest::Wake.answer(&night, now),
+            NightAnswer::Refused {
+                refusal: Refusal::NotAsleep
+            }
+        ));
+        assert_eq!(NightRequest::Sleep.answer(&night, now), NightAnswer::Done);
+        assert!(matches!(
+            NightRequest::Status.answer(&night, now),
+            NightAnswer::Status {
+                phase: Phase::Restricted { .. },
+                ..
+            }
+        ));
+        let long = NightRequest::AskUnlock {
+            phrase: "a".repeat(LONGEST_TEXT + 1),
+            reason: None,
+        };
+        assert!(matches!(
+            long.answer(&night, now),
+            NightAnswer::Refused {
+                refusal: Refusal::WrongPhrase
+            }
+        ));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn writes_the_shape_both_sides_read() {
+        let request = NightRequest::AskUnlock {
+            phrase: "p".into(),
+            reason: None,
+        };
+        let text = serde_json::to_string(&request).unwrap();
+        assert_eq!(text, r#"{"kind":"askUnlock","phrase":"p","reason":null}"#);
+        assert_eq!(
+            serde_json::from_str::<NightRequest>(&text).unwrap(),
+            request
+        );
+    }
+}

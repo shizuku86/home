@@ -22,7 +22,9 @@ use windows::Win32::Storage::FileSystem::{MOVEFILE_DELAY_UNTIL_REBOOT, MoveFileE
 use windows::core::PCWSTR;
 
 use crate::service_names::{DESCRIPTION, DISPLAY, NAME};
-use crate::{program_files, token_user};
+use home_night::token_user;
+
+use crate::known_folders;
 
 /// The app beside this program, by default.
 const APP: &str = "home-windows.exe";
@@ -32,7 +34,7 @@ const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
 
 /// Where the service's program is kept: `<Program Files>\home\home-service.exe`.
 fn installed_program() -> Result<PathBuf, String> {
-    let folder = program_files::folder().ok_or("Program Files が見つかりません。")?;
+    let folder = known_folders::program_files().ok_or("Program Files が見つかりません。")?;
     Ok(folder.join("home").join("home-service.exe"))
 }
 

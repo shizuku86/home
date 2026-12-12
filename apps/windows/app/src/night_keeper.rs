@@ -1,72 +1,117 @@
-//! The night restriction of this PC: its state and settings, saved in the
-//! app's data folder, and the events to record. Until the service (W3) owns
-//! the state, the app keeps it.
+//! The night restriction as the app sees it. With the service installed
+//! (`apps/windows/service`), the service owns it and is asked over the
+//! pipe; without it, the app keeps it itself in its data folder. Either
+//! way the same rules (`home_night::NightFile`) decide.
 
-use std::fs::{self, OpenOptions};
-use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use chrono::NaiveDateTime;
-use home_restriction::{Event, NightState, Phase, Refusal, Settings};
+use home_night::night_file::NightFile;
+use home_night::night_request::{NightAnswer, NightRequest};
+use home_night::pipe_client;
+use home_restriction::{Phase, Settings};
 
 use crate::clock;
+use crate::night_error::NightError;
 
 pub struct NightKeeper {
-    state: Mutex<NightState>,
-    file: PathBuf,
-    log: PathBuf,
+    local: NightFile,
+    via_service: AtomicBool,
+    /// What the service said last, for a moment it cannot be reached.
+    last: Mutex<Option<(Phase, Settings)>>,
 }
 
 impl NightKeeper {
-    /// The state saved in `folder`, or a new one (no night on any day).
-    pub fn open(folder: &Path) -> Self {
-        let file = folder.join("night.json");
-        let state = fs::read_to_string(&file)
-            .ok()
-            .and_then(|text| NightState::from_json(&text).ok())
-            .unwrap_or_default();
+    pub fn open(folder: &Path, via_service: bool) -> Self {
         Self {
-            state: Mutex::new(state),
-            file,
-            log: folder.join("events.jsonl"),
+            local: NightFile::open(folder),
+            via_service: AtomicBool::new(via_service),
+            last: Mutex::new(None),
         }
     }
 
-    /// Brings the state to now.
+    /// Whether the service is installed (checked every 10 seconds).
+    pub fn set_service(&self, installed: bool) {
+        self.via_service.store(installed, Ordering::Relaxed);
+    }
+
+    fn via_service(&self) -> bool {
+        self.via_service.load(Ordering::Relaxed)
+    }
+
+    /// Brings the state to now (the service does so itself).
     pub fn advance(&self) {
-        self.change(|state, now| Ok(state.advance(now)))
-            .expect("advancing is never refused");
+        if !self.via_service() {
+            self.local.advance(clock::now());
+        }
     }
 
     /// おやすみ.
     pub fn sleep(&self) {
-        self.change(|state, now| Ok(state.sleep(now)))
-            .expect("おやすみ is never refused");
+        if self.via_service() {
+            let _ = self.ask(&NightRequest::Sleep);
+        } else {
+            self.local.sleep(clock::now());
+        }
     }
 
     /// おはよう.
-    pub fn wake(&self) -> Result<(), Refusal> {
-        self.change(|state, now| state.wake(now))
+    pub fn wake(&self) -> Result<(), NightError> {
+        if self.via_service() {
+            self.change(&NightRequest::Wake)
+        } else {
+            self.local.wake(clock::now()).map_err(NightError::Refused)
+        }
     }
 
     /// Asks for an emergency unlock with the phrase.
-    pub fn ask_unlock(&self, phrase: &str, reason: Option<String>) -> Result<(), Refusal> {
-        self.change(|state, now| state.ask_unlock(now, phrase, reason))
+    pub fn ask_unlock(&self, phrase: &str, reason: Option<String>) -> Result<(), NightError> {
+        if self.via_service() {
+            self.change(&NightRequest::AskUnlock {
+                phrase: phrase.into(),
+                reason,
+            })
+        } else {
+            self.local
+                .ask_unlock(clock::now(), phrase, reason)
+                .map_err(NightError::Refused)
+        }
     }
 
     /// Calls off an asked unlock, or ends an open one early.
     pub fn relock(&self) {
-        self.change(|state, now| Ok(state.relock(now)))
-            .expect("relocking is never refused");
+        if self.via_service() {
+            let _ = self.ask(&NightRequest::Relock);
+        } else {
+            self.local.relock(clock::now());
+        }
     }
 
-    /// What the restriction is now, with the settings in force.
+    /// What the restriction is now, with the settings in force. The
+    /// service out of reach: what it said last (nothing yet: no
+    /// restriction, as before it was installed).
     pub fn phase(&self) -> (Phase, Settings, NaiveDateTime) {
         let now = clock::now();
-        let mut state = self.state();
-        let phase = state.phase(now);
-        (phase, state.settings(now).clone(), now)
+        if !self.via_service() {
+            let (phase, settings) = self.local.phase(now);
+            return (phase, settings, now);
+        }
+        // Asked before the lock is taken: a slow answer holds up no one
+        // else reading what was said last.
+        let answer = self.ask(&NightRequest::Status);
+        let mut last = self.last();
+        if let Some(NightAnswer::Status {
+            phase, settings, ..
+        }) = answer
+        {
+            *last = Some((phase, settings));
+        }
+        match &*last {
+            Some((phase, settings)) => (*phase, settings.clone(), now),
+            None => (Phase::Free, Settings::without_nights(), now),
+        }
     }
 
     /// Whether the restriction is on now, or only lifted for an emergency
@@ -78,49 +123,24 @@ impl NightKeeper {
         )
     }
 
-    fn state(&self) -> MutexGuard<'_, NightState> {
-        self.state
+    fn ask(&self, request: &NightRequest) -> Option<NightAnswer> {
+        pipe_client::ask(request)
+            .inspect_err(|error| eprintln!("the service could not be asked: {error}"))
+            .ok()
+    }
+
+    fn change(&self, request: &NightRequest) -> Result<(), NightError> {
+        match self.ask(request) {
+            Some(NightAnswer::Done) => Ok(()),
+            Some(NightAnswer::Refused { refusal }) => Err(NightError::Refused(refusal)),
+            _ => Err(NightError::Unreachable),
+        }
+    }
+
+    fn last(&self) -> MutexGuard<'_, Option<(Phase, Settings)>> {
+        self.last
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-
-    /// Runs a change now; if it did anything, records its events and saves.
-    fn change(
-        &self,
-        run: impl FnOnce(&mut NightState, NaiveDateTime) -> Result<Vec<Event>, Refusal>,
-    ) -> Result<(), Refusal> {
-        let mut state = self.state();
-        let before = state.clone();
-        let events = run(&mut state, clock::now())?;
-        if *state != before {
-            self.record(&events);
-            self.save(&state);
-        }
-        Ok(())
-    }
-
-    /// Adds the events to the local record (sent to the server from W4).
-    fn record(&self, events: &[Event]) {
-        if events.is_empty() {
-            return;
-        }
-        let Ok(mut log) = OpenOptions::new().create(true).append(true).open(&self.log) else {
-            return;
-        };
-        for event in events {
-            let line = serde_json::to_string(event).expect("events are plain data");
-            let _ = writeln!(log, "{line}");
-        }
-    }
-
-    /// Saves the state: written beside the file, then put in its place
-    /// (`fs::rename` replaces the old file on Windows too).
-    fn save(&self, state: &NightState) {
-        let next = self.file.with_extension("json.next");
-        let saved = fs::write(&next, state.to_json()).and_then(|()| fs::rename(&next, &self.file));
-        if let Err(error) = saved {
-            eprintln!("the night state could not be saved: {error}");
-        }
     }
 }
 
@@ -129,17 +149,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn saves_over_the_last_save() {
-        let folder = std::env::temp_dir().join(format!("home-night-{}", std::process::id()));
-        fs::create_dir_all(&folder).unwrap();
-        let keeper = NightKeeper::open(&folder);
+    fn keeps_the_night_itself_without_the_service() {
+        let folder = std::env::temp_dir().join(format!("home-keeper-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let keeper = NightKeeper::open(&folder, false);
         // No times set: おやすみ, then おはよう at once.
         keeper.sleep();
-        assert!(NightKeeper::open(&folder).is_asleep());
+        assert!(keeper.is_asleep());
         keeper.wake().unwrap();
-        assert!(!NightKeeper::open(&folder).is_asleep());
-        let log = fs::read_to_string(folder.join("events.jsonl")).unwrap();
-        assert_eq!(log.lines().count(), 2);
-        fs::remove_dir_all(&folder).unwrap();
+        assert!(!keeper.is_asleep());
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

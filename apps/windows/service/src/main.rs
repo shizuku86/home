@@ -1,19 +1,24 @@
 //! The service of the Windows app (docs/windows-app-design.md 3): runs as
 //! SYSTEM, which only an administrator can stop, and keeps the app running
 //! in the session of the user who installed it: started at sign-in, and
-//! started again when it ends. From W3b it owns the restriction too.
+//! started again when it ends. It owns the night restriction too, and
+//! answers the app over a named pipe (W3b).
 //!
 //! `home-service install [--app <path>]` and `home-service uninstall` are
 //! run as an administrator; `run` is how the service manager starts it.
 
 mod app_keeper;
 mod app_launcher;
+mod data_folder;
+mod folder_trust;
 mod installer;
-mod program_files;
+mod known_folders;
+mod pipe_client_check;
+mod pipe_server;
+mod security_descriptor;
 mod service_args;
 mod service_names;
 mod session_processes;
-mod token_user;
 
 use std::process::ExitCode;
 

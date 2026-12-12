@@ -19,11 +19,11 @@ mod front_window;
 mod hook_thread;
 mod key_block;
 mod main_window;
+mod night_error;
 mod night_keeper;
 mod night_view;
 mod overlay;
 mod overlay_commands;
-mod refusal_text;
 mod restriction_flag;
 mod ring;
 mod ring_commands;
@@ -74,7 +74,8 @@ fn main() {
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;
             fs::create_dir_all(&folder)?;
-            let keeper = Arc::new(NightKeeper::open(&folder));
+            let installed = service_presence::now() != service_presence::Presence::Missing;
+            let keeper = Arc::new(NightKeeper::open(&folder, installed));
             app.manage(keeper.clone());
             let trial = Arc::new(TrialCover::default());
             app.manage(trial.clone());

@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "site",
+  "description": "The site's window hands over the clock it decrypted, and saves the changes made in the app. Only from the site itself, over https.",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["https://home.shizuku86.com/*"]
+  },
+  "permissions": ["allow-clock-changed", "allow-clock-actions-done"]
+}

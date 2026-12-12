@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { atTime, lastRing, nextDate, nextRing } from './alarm'
 import type { Alarm } from './alarm'
+import cases from '../../../../shared/clock-alarm-cases.json'
 
 const local = (y: number, mo: number, d: number, h = 0, mi = 0) =>
   new Date(y, mo - 1, d, h, mi).getTime()
@@ -72,4 +73,29 @@ describe('alarm times', () => {
       local(2026, 12, 12, 6, 45),
     )
   })
+})
+
+interface SharedCase {
+  name: string
+  alarm: Partial<Omit<Alarm, 'since'>> & { since?: string }
+  now: string
+  last: string | null
+  next: string | null
+}
+
+/** `2026-12-14T07:00` on this device's clock, in ms. */
+const wall = (text: string) => {
+  const [y, mo, d, h, mi] = text.split(/[-T:]/).map(Number)
+  return local(y, mo, d, h, mi)
+}
+
+describe('the cases the Windows app also passes', () => {
+  for (const c of (cases as { cases: SharedCase[] }).cases)
+    it(c.name, () => {
+      const { since, ...rest } = c.alarm
+      const a = alarm({ ...rest, since: since ? wall(since) : 0 })
+      const now = wall(c.now)
+      expect(lastRing(a, now)).toBe(c.last === null ? undefined : wall(c.last))
+      expect(nextRing(a, now)).toBe(c.next === null ? undefined : wall(c.next))
+    })
 })

@@ -1,8 +1,20 @@
-//! Only the restriction screen (the app's own page) may call the app's
-//! commands: listing them here makes Tauri require a capability for each
-//! (capabilities/overlay.json). The site's window has none.
+//! Listing the app's commands here makes Tauri require a capability for
+//! each: the restriction screen's (capabilities/overlay.json) and the
+//! ringing window's (ring.json) are the app's own pages; the site's window
+//! may only hand over the clock, and only from the site (site.json).
 
-const COMMANDS: &[&str] = &["night_status", "wake", "ask_unlock", "relock"];
+const COMMANDS: &[&str] = &[
+    "night_status",
+    "wake",
+    "ask_unlock",
+    "relock",
+    "ring_status",
+    "ring_stop",
+    "ring_snooze",
+    "ring_extend",
+    "clock_changed",
+    "clock_actions_done",
+];
 
 fn main() {
     tauri_build::try_build(

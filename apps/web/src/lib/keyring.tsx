@@ -395,6 +395,11 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
     [],
   )
 
+  const readVaultVersion = useCallback(
+    () => (secrets.current ? vaultVersion.current : undefined),
+    [],
+  )
+
   const currentUnlock = useCallback(() => secrets.current, [])
 
   const value = useMemo<Keyring>(
@@ -409,6 +414,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       vault,
       updateVault,
       readVault,
+      readVaultVersion,
       currentUnlock,
       refresh,
       prepareSetup,
@@ -429,6 +435,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       vault,
       updateVault,
       readVault,
+      readVaultVersion,
       currentUnlock,
       refresh,
       prepareSetup,

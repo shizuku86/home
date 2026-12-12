@@ -1,12 +1,11 @@
 //! The PC's local time, the time the rules use, and the moments (ms since
 //! 1970, UTC) the clock data holds.
 
-use chrono::{DateTime, Duration, Local, NaiveDateTime, TimeZone, Timelike, Utc};
+use chrono::{DateTime, Duration, Local, NaiveDateTime, TimeZone, Utc};
 
 /// Now, to the second.
 pub fn now() -> NaiveDateTime {
-    let now = Local::now().naive_local();
-    now.with_nanosecond(0).unwrap_or(now)
+    home_night::local_time::now()
 }
 
 /// Now, in ms.

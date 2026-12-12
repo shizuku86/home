@@ -2,26 +2,40 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <title>おやすみ中</title>
+    <title>制限の画面</title>
     <link rel="stylesheet" href="overlay.css" />
     <script src="overlay.js" defer></script>
   </head>
   <body>
     <main>
       <p id="clock" class="clock" aria-live="off">--:--</p>
-      <h1>おやすみの時間です</h1>
-      <p id="wake-note" class="note"></p>
-      <button id="wake" type="button" class="primary" disabled>おはよう</button>
-      <p id="message" class="message" role="status" aria-live="polite"></p>
 
-      <section class="unlock" aria-labelledby="unlock-heading">
-        <h2 id="unlock-heading">どうしても使うとき</h2>
-        <button id="open-unlock" type="button">緊急解除</button>
-        <p id="unlock-note" class="note"></p>
-        <button id="cancel-unlock" type="button" class="invisible">
-          解除を取りやめる
+      <div id="night-view" class="view" hidden>
+        <h1>おやすみの時間です</h1>
+        <p id="wake-note" class="note"></p>
+        <button id="wake" type="button" class="primary" disabled>
+          おはよう
         </button>
-      </section>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+
+        <section class="unlock" aria-labelledby="unlock-heading">
+          <h2 id="unlock-heading">どうしても使うとき</h2>
+          <button id="open-unlock" type="button">緊急解除</button>
+          <p id="unlock-note" class="note"></p>
+          <button id="cancel-unlock" type="button" class="invisible">
+            解除を取りやめる
+          </button>
+        </section>
+      </div>
+
+      <div id="trial-view" class="view" hidden>
+        <h1>試しに覆っています</h1>
+        <p id="trial-note" class="note"></p>
+        <p class="note">睡眠の記録にも、解除の記録にも残りません。</p>
+        <button id="end-trial" type="button" class="primary">
+          試しを終える
+        </button>
+      </div>
     </main>
 
     <dialog id="unlock-dialog" aria-labelledby="dialog-heading">

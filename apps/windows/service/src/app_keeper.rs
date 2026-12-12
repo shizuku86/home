@@ -75,12 +75,18 @@ fn keep() -> windows_service::Result<()> {
             | ServiceControlAccept::SHUTDOWN
             | ServiceControlAccept::SESSION_CHANGE,
     ))?;
-    loop {
+    // Asked to stop: a normal end. The channel lost: an error, so the
+    // service manager starts it again (failure actions).
+    let exit_code = loop {
         app_launcher::ensure(user, app);
         match receive.recv_timeout(EVERY) {
             Ok(Wake::Check) | Err(RecvTimeoutError::Timeout) => {}
-            Ok(Wake::Stop) | Err(RecvTimeoutError::Disconnected) => break,
+            Ok(Wake::Stop) => break ServiceExitCode::Win32(0),
+            Err(RecvTimeoutError::Disconnected) => break ServiceExitCode::ServiceSpecific(1),
         }
-    }
-    status.set_service_status(state(ServiceState::Stopped, ServiceControlAccept::empty()))
+    };
+    status.set_service_status(ServiceStatus {
+        exit_code,
+        ..state(ServiceState::Stopped, ServiceControlAccept::empty())
+    })
 }

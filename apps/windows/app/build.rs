@@ -4,7 +4,8 @@
 //! may only hand over the clock, and only from the site (site.json).
 
 const COMMANDS: &[&str] = &[
-    "night_status",
+    "cover_status",
+    "end_trial",
     "wake",
     "ask_unlock",
     "relock",

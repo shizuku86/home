@@ -1,6 +1,6 @@
 //! The Windows app of home.shizuku86.com (docs/windows-app-design.md): the
-//! site in a window, kept in the tray, the night restriction, and the
-//! alarms and timers rung with every window closed.
+//! site in a window, kept in the tray, the night restriction (and a trial
+//! cover to try it), and the alarms and timers rung with every window closed.
 
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -13,6 +13,7 @@ mod clock_commands;
 mod clock_keeper;
 mod clock_ringer;
 mod clock_snapshot;
+mod cover_view;
 mod foreground_watch;
 mod front_window;
 mod hook_thread;
@@ -32,6 +33,7 @@ mod sealed_file;
 mod site;
 mod ticker;
 mod tray;
+mod trial_cover;
 
 use std::fs;
 use std::sync::Arc;
@@ -40,6 +42,7 @@ use tauri::{Manager, RunEvent};
 
 use clock_keeper::ClockKeeper;
 use night_keeper::NightKeeper;
+use trial_cover::TrialCover;
 
 fn main() {
     tauri::Builder::default()
@@ -49,7 +52,8 @@ fn main() {
         }))
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
-            overlay_commands::night_status,
+            overlay_commands::cover_status,
+            overlay_commands::end_trial,
             overlay_commands::wake,
             overlay_commands::ask_unlock,
             overlay_commands::relock,
@@ -65,12 +69,14 @@ fn main() {
             fs::create_dir_all(&folder)?;
             let keeper = Arc::new(NightKeeper::open(&folder));
             app.manage(keeper.clone());
+            let trial = Arc::new(TrialCover::default());
+            app.manage(trial.clone());
             let clocks = Arc::new(ClockKeeper::open(&folder));
             app.manage(clocks.clone());
             main_window::create(app.handle())?;
             let tray = tray::create(app.handle())?;
             hook_thread::start(app.handle().clone());
-            ticker::start(app.handle().clone(), keeper, clocks, tray);
+            ticker::start(app.handle().clone(), keeper, trial, clocks, tray);
             Ok(())
         })
         .build(tauri::generate_context!())

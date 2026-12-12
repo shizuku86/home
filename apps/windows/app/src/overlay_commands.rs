@@ -5,15 +5,23 @@ use std::sync::Arc;
 
 use tauri::State;
 
+use crate::cover_view::CoverView;
 use crate::night_keeper::NightKeeper;
-use crate::night_view::NightView;
 use crate::refusal_text::refusal_text;
+use crate::trial_cover::TrialCover;
 
 #[tauri::command]
-pub fn night_status(keeper: State<'_, Arc<NightKeeper>>) -> NightView {
-    keeper.advance();
-    let (phase, settings, now) = keeper.phase();
-    NightView::of(phase, &settings, now)
+pub fn cover_status(
+    keeper: State<'_, Arc<NightKeeper>>,
+    trial: State<'_, Arc<TrialCover>>,
+) -> CoverView {
+    CoverView::now(&keeper, &trial)
+}
+
+/// 試しを終える. It ends only a trial: the night stays as it is.
+#[tauri::command]
+pub fn end_trial(trial: State<'_, Arc<TrialCover>>) {
+    trial.end();
 }
 
 #[tauri::command]

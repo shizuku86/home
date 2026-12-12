@@ -1415,7 +1415,11 @@ dependencies = [
 name = "home-service"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "home-night",
+ "home-restriction",
+ "serde",
+ "serde_json",
  "windows",
  "windows-service",
 ]

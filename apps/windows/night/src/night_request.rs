@@ -6,6 +6,7 @@ use chrono::NaiveDateTime;
 use home_restriction::{Phase, Refusal, Settings};
 use serde::{Deserialize, Serialize};
 
+use crate::event_log::Recorded;
 use crate::night_file::NightFile;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -23,6 +24,12 @@ pub enum NightRequest {
         reason: Option<String>,
     },
     Relock,
+    /// The events the server does not have yet.
+    PendingEvents,
+    /// The ids of the events the server has.
+    EventsSeen {
+        ids: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,6 +49,9 @@ pub enum NightAnswer {
     Done,
     Refused {
         refusal: Refusal,
+    },
+    Events {
+        events: Vec<Recorded>,
     },
 }
 
@@ -83,6 +93,13 @@ impl NightRequest {
             }
             Self::Relock => {
                 night.relock(now);
+                NightAnswer::Done
+            }
+            Self::PendingEvents => NightAnswer::Events {
+                events: night.events().pending(),
+            },
+            Self::EventsSeen { ids } => {
+                night.events().seen_on_server(&ids);
                 NightAnswer::Done
             }
         }

@@ -3,18 +3,19 @@
 //! The service keeps it under ProgramData; without the service, the app
 //! keeps it in its own data folder. Every change takes the time.
 
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use chrono::NaiveDateTime;
 use home_restriction::{Event, NightState, Phase, Refusal, Settings};
 
+use crate::event_log::{EventLog, Happening};
+
 pub struct NightFile {
     state: Mutex<NightState>,
     file: PathBuf,
-    log: PathBuf,
+    events: EventLog,
 }
 
 impl NightFile {
@@ -28,7 +29,7 @@ impl NightFile {
         Self {
             state: Mutex::new(state),
             file,
-            log: folder.join("events.jsonl"),
+            events: EventLog::open(folder),
         }
     }
 
@@ -72,6 +73,11 @@ impl NightFile {
         (phase, state.settings(now).clone())
     }
 
+    /// The events kept with the state.
+    pub fn events(&self) -> &EventLog {
+        &self.events
+    }
+
     fn state(&self) -> MutexGuard<'_, NightState> {
         self.state
             .lock()
@@ -88,24 +94,10 @@ impl NightFile {
         let before = state.clone();
         let events = run(&mut state, now)?;
         if *state != before {
-            self.record(&events);
+            self.events.add(events.into_iter().map(Happening::Rule));
             self.save(&state);
         }
         Ok(())
-    }
-
-    /// Adds the events to the local record (sent to the server from W4c).
-    fn record(&self, events: &[Event]) {
-        if events.is_empty() {
-            return;
-        }
-        let Ok(mut log) = OpenOptions::new().create(true).append(true).open(&self.log) else {
-            return;
-        };
-        for event in events {
-            let line = serde_json::to_string(event).expect("events are plain data");
-            let _ = writeln!(log, "{line}");
-        }
     }
 
     /// Saves the state: written beside the file, then put in its place

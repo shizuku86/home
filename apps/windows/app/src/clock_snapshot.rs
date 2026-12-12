@@ -92,8 +92,9 @@ impl ClockSnapshot {
         };
         let timer = |t: &TimerItem| id(&t.id) && t.name.len() <= LONGEST_NAME;
         id(&self.user)
-            && self.version.len() <= 39
-            && self.version.parse::<u128>().is_ok()
+            // Up to 38 digits: always within a u128.
+            && (1..=38).contains(&self.version.len())
+            && self.version.bytes().all(|b| b.is_ascii_digit())
             && self.alarms.len() <= MOST_ITEMS
             && self.timers.len() <= MOST_ITEMS
             && self.alarms.iter().all(alarm)
@@ -167,7 +168,9 @@ mod tests {
     fn refuses_what_is_malformed_or_too_large() {
         assert!(snapshot("1").fits());
         assert!(!snapshot("one").fits());
-        assert!(!snapshot(&"9".repeat(40)).fits());
+        assert!(snapshot(&"9".repeat(38)).fits());
+        assert!(!snapshot(&"9".repeat(39)).fits());
+        assert!(!snapshot("+1").fits());
         let mut long = snapshot("1");
         long.user = "u".repeat(LONGEST_ID + 1);
         assert!(!long.fits());

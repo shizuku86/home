@@ -181,11 +181,7 @@ impl ClockKeeper {
             .collect();
         for (id, until) in woken {
             snoozed.remove(&id);
-            if let Some(alarm) = snapshot
-                .alarms
-                .iter()
-                .find(|a| a.id == id && (a.on || a.days.is_empty()))
-            {
+            if let Some(alarm) = snapshot.alarms.iter().find(|a| a.id == id && may_ring(a)) {
                 let ring = Ring {
                     key: format!("snooze:{id}:{until}"),
                     kind: RingKind::Alarm,
@@ -330,7 +326,12 @@ impl ClockKeeper {
 /// turned off was most likely stopped on another device once it rang, and
 /// stopping there does not stop it here (docs/clock-design.md 4.3).
 fn still_rings(alarm: &AlarmItem, ring: &Ring) -> bool {
-    alarm.id == ring.id && (alarm.on || ring.once)
+    alarm.id == ring.id && may_ring(alarm)
+}
+
+/// On, or a one-time alarm (off once it has rung on some device).
+fn may_ring(alarm: &AlarmItem) -> bool {
+    alarm.on || alarm.days.is_empty()
 }
 
 fn enqueue(ringing: &mut Vec<Ring>, ring: Ring) {
@@ -635,6 +636,35 @@ mod tests {
         keeper.receive(Some(snapshot("u", "2", vec![stopped], vec![])), at(7, 0, 5));
         assert!(keeper.first().is_some());
         keeper.receive(Some(snapshot("u", "3", vec![], vec![])), at(7, 0, 6));
+        assert!(keeper.first().is_none());
+
+        // What it is now decides, not what it was when it began to ring.
+        let keeper = ClockKeeper::open(&folder("changed-kind"));
+        keeper.receive(
+            Some(snapshot("u", "1", vec![daily.clone()], vec![])),
+            at(6, 0, 0),
+        );
+        assert!(keeper.tick(at(7, 0, 0)).first.is_some());
+        let now_once = AlarmItem {
+            on: false,
+            days: vec![],
+            date: Some("2026-12-15".into()),
+            ..daily.clone()
+        };
+        keeper.receive(
+            Some(snapshot("u", "2", vec![now_once], vec![])),
+            at(7, 0, 5),
+        );
+        assert!(keeper.first().is_some());
+        let keeper = ClockKeeper::open(&folder("changed-kind-back"));
+        let once = alarm(vec![], Some("2026-12-14"));
+        keeper.receive(Some(snapshot("u", "1", vec![once], vec![])), at(6, 0, 0));
+        assert!(keeper.tick(at(7, 0, 0)).first.is_some());
+        let now_daily = AlarmItem { on: false, ..daily };
+        keeper.receive(
+            Some(snapshot("u", "2", vec![now_daily], vec![])),
+            at(7, 0, 5),
+        );
         assert!(keeper.first().is_none());
     }
 

@@ -47,7 +47,7 @@ impl SleepFollow {
             };
         }
         let record = state.record.as_ref()?;
-        let fresh = |at: i64| at <= now + AHEAD && now - at < FRESH;
+        let fresh = |at: i64| at <= now + AHEAD && now - at <= FRESH;
         let same = self.record.as_deref() == Some(record.id.as_str());
         if let Some(woke_at) = record.woke_at {
             let followed = same && self.woke_at == Some(woke_at) && self.woke;
@@ -117,6 +117,17 @@ mod tests {
     #[test]
     fn leaves_old_and_future_presses_alone() {
         let mut follow = SleepFollow::default();
+        // Exactly 12 hours old: followed; a moment older: not.
+        assert_eq!(
+            follow
+                .clone()
+                .take(&state("r0", Some(NOW - 12 * HOUR), None), NOW),
+            Some(SleepAct::Sleep)
+        );
+        assert_eq!(
+            follow.take(&state("r0", Some(NOW - 12 * HOUR - 1), None), NOW),
+            None
+        );
         assert_eq!(
             follow.take(&state("r1", Some(NOW - 13 * HOUR), None), NOW),
             None

@@ -2,19 +2,55 @@ import { useSyncExternalStore } from 'react'
 
 import { idleStopwatch } from './stopwatch'
 import type { Stopwatch } from './stopwatch'
-import type { ClockTimer } from './clock-timer'
+import type { ChimeSound } from './alarm'
+
+/** Something sounding now, in the order it began. */
+export interface Ringing {
+  key: string
+  kind: 'alarm' | 'timer'
+  id: string
+  name: string
+  sound: ChimeSound
+  snoozeMinutes: number
+  /** A one-time alarm: turned off once it has rung. */
+  once: boolean
+  /** When it was to ring. */
+  due: number
+  /**
+   * When it began to sound here, first in line (null while it waits
+   * behind another): it stops by itself ten minutes on.
+   */
+  startedAt: number | null
+}
+
+/** An alarm the page could not sound in time (the tab was asleep). */
+export interface Missed {
+  key: string
+  name: string
+  at: number
+}
 
 /**
- * The stopwatch and the timers of this tab. They live outside any page, so
- * they keep going while another page is open; they are not saved, and a
- * reload starts them over.
+ * What this tab alone keeps of the clock: the stopwatch, what is sounding,
+ * alarms snoozed here, and alarms missed. Not saved; a reload starts over
+ * (the alarms and timers themselves are in the vault).
  */
 export interface ClockState {
   stopwatch: Stopwatch
-  timers: ClockTimer[]
+  ringing: Ringing[]
+  /** Alarm id → when it rings again. */
+  snoozed: Record<string, number>
+  missed: Missed[]
 }
 
-let state: ClockState = { stopwatch: idleStopwatch, timers: [] }
+const empty: ClockState = {
+  stopwatch: idleStopwatch,
+  ringing: [],
+  snoozed: {},
+  missed: [],
+}
+
+let state = empty
 const listeners = new Set<() => void>()
 
 export function updateClock(change: (current: ClockState) => ClockState) {
@@ -24,9 +60,20 @@ export function updateClock(change: (current: ClockState) => ClockState) {
   for (const listener of listeners) listener()
 }
 
+export const readClock = () => state
+
+/** The first in line begins to sound now, if it has not yet. */
+export function startFirst(current: ClockState, now: number): ClockState {
+  const first = current.ringing.at(0)
+  const rest = current.ringing.slice(1)
+  return first?.startedAt === null
+    ? { ...current, ringing: [{ ...first, startedAt: now }, ...rest] }
+    : current
+}
+
 /** Back to nothing: when the person signing in changes. */
 export function clearClock() {
-  updateClock(() => ({ stopwatch: idleStopwatch, timers: [] }))
+  updateClock(() => empty)
 }
 
 const subscribe = (listener: () => void) => {

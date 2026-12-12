@@ -1,5 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 
+import { AlarmPanel } from '#/components/clock/alarm-panel'
+import { KeysGate } from '#/components/clock/keys-gate'
+import { MissedNotice } from '#/components/clock/missed-notice'
 import { StopwatchPanel } from '#/components/clock/stopwatch-panel'
 import { TimePanel } from '#/components/clock/time-panel'
 import { TimerPanel } from '#/components/clock/timer-panel'
@@ -7,6 +10,7 @@ import { SegmentedControl } from '#/components/ui/segmented-control'
 
 const tabs = [
   { value: 'time', label: '時刻' },
+  { value: 'alarm', label: 'アラーム' },
   { value: 'stopwatch', label: 'ストップウォッチ' },
   { value: 'timer', label: 'タイマー' },
 ] as const
@@ -35,9 +39,19 @@ function Clock() {
           void navigate({ search: value === 'time' ? {} : { tab: value } })
         }
       />
+      <MissedNotice />
       {tab === 'time' && <TimePanel />}
+      {tab === 'alarm' && (
+        <KeysGate>
+          <AlarmPanel />
+        </KeysGate>
+      )}
       {tab === 'stopwatch' && <StopwatchPanel />}
-      {tab === 'timer' && <TimerPanel />}
+      {tab === 'timer' && (
+        <KeysGate>
+          <TimerPanel />
+        </KeysGate>
+      )}
     </main>
   )
 }

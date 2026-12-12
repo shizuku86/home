@@ -211,11 +211,17 @@ export class Owner {
     return answer
   }
 
-  /** Changes the vault on the server, as the keyring does. */
   /** The vault as the server keeps it now (read again). */
   readVaultNow() {
     return this.updateVault(() => undefined)
   }
+
+  /** Changes the vault on the server, as another of the user's devices would. */
+  changeVault(change: (vault: Vault) => Vault | undefined) {
+    return this.updateVault(change)
+  }
+
+  /** Changes the vault on the server, as the keyring does. */
 
   private async updateVault(change: (vault: Vault) => Vault | undefined) {
     for (;;) {

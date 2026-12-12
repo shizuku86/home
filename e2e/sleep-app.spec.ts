@@ -36,4 +36,3 @@ test('in the Windows app, the page hands the app the newest sleep record', async
     .not.toBeNull()
   expect((await handed())?.record?.id).toBe(id)
 })
-

@@ -158,8 +158,7 @@ test('in the Windows app, the app rings: the page hands it the clock and saves w
   const app = await FakeApp.install(page)
   const handed = async () =>
     (await app.last('clock_changed'))?.snapshot as
-      | { timers: { id: string; name: string }[] }
-      | undefined
+      { timers: { id: string; name: string }[] } | undefined
 
   await owner.enter(page, '/clock?tab=timer')
   await page.getByLabel('秒').fill('1')

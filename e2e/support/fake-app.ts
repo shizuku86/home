@@ -47,8 +47,9 @@ export class FakeApp {
 
   /** The arguments of the last `command`. */
   async last(command: string) {
-    return (await this.calls()).filter((call) => call.command === command).at(-1)
-      ?.args
+    return (await this.calls())
+      .filter((call) => call.command === command)
+      .at(-1)?.args
   }
 
   /** What the app gives back to `clock_changed` from now on. */

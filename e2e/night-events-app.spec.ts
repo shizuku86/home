@@ -4,13 +4,21 @@ import { expect, test } from './support/fixtures'
 // In the Windows app's window, the page writes the night's events the app
 // keeps (an emergency unlock, the app stopped, the clock set) to the
 // sleep records, a record each with the event's id, and tells the app
-// which of the ids it handed over the records have (docs/windows-app-design.md 7). The
+// which of the ids it handed over the records have, and the sleep analysis
+// marks the day (docs/windows-app-design.md 7). The
 // app is played in the page; what it keeps is tested in Rust.
 
 test('in the Windows app, the page writes the night’s events and says which the records have', async ({
   page,
   owner,
 }) => {
+  // Two hours ago, in the PC's (here the browser's) local time.
+  const local = (at: Date) =>
+    new Date(at.getTime() - at.getTimezoneOffset() * 60_000)
+      .toISOString()
+      .slice(0, 19)
+  const from = local(new Date(Date.now() - 2 * 3_600_000))
+  const to = local(new Date(Date.now() - 7 * 3_600_000))
   const id = crypto.randomUUID()
   const other = crypto.randomUUID()
   const app = await FakeApp.install(page)
@@ -22,8 +30,8 @@ test('in the Windows app, the page writes the night’s events and says which th
         id,
         event: {
           kind: 'clockChanged',
-          from: '2026-12-13T01:00:00',
-          to: '2026-12-12T20:00:00',
+          from,
+          to,
         },
       },
     ],
@@ -36,4 +44,8 @@ test('in the Windows app, the page writes the night’s events and says which th
   await app.keepPending({ events: [], checked: [id, other] })
   await page.reload()
   await expect.poll(seen).toEqual([id])
+  // The sleep analysis marks it, without the times set.
+  await expect(page.getByTestId('sleep-marks')).toHaveText(
+    'この期間の夜の制限: 時計の変更あり',
+  )
 })

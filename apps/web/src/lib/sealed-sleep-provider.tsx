@@ -20,20 +20,15 @@ export function SealedSleepProvider({
   children: React.ReactNode
 }) {
   const userId = authClient.useSession().data?.user.id
-  const build = useCallback(
-    (store: Store, audienceId: string): SleepEngine => ({
-      request: createSealedSleep({
-        store: store,
-        audienceId,
-      }).request,
-      settings: createSealedSleepSettings({
-        store: store,
-        audienceId,
-      }).request,
-      nightEvents: createSealedNightEvents({ store, audienceId }).record,
-    }),
-    [],
-  )
+  const build = useCallback((store: Store, audienceId: string): SleepEngine => {
+    const events = createSealedNightEvents({ store, audienceId })
+    return {
+      request: createSealedSleep({ store, audienceId }).request,
+      settings: createSealedSleepSettings({ store, audienceId }).request,
+      nightEvents: events.record,
+      nightMarks: events.marks,
+    }
+  }, [])
   const engine = useSealedSpace({ space: 'sleep', route: sleepRoute, build })
   // The keys just opened (or closed): the prompt and the pages read the
   // records again.

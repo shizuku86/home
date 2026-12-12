@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 
 import { Loading } from '#/components/loading'
 import { SegmentedControl } from '#/components/ui/segmented-control'
+import type { NightMark } from '#/lib/night-events/night-marks'
 import { nightsOf } from '#/lib/sleep/nights'
 import type { SleepInput } from '#/lib/sleep/sleep-types'
 import { columnsOf } from './sleep-columns'
@@ -19,24 +20,33 @@ export function SleepAnalysis({
   dayStartHour,
   revision = 0,
   shared,
+  sharedMarks,
   title = '睡眠の分析',
 }: {
   dayStartHour: number
   revision?: number
   /** Someone's records shared with this user: shown, not read here. */
   shared?: SleepInput[]
+  /** The marks of their night's events, shared with the records. */
+  sharedMarks?: NightMark[]
   title?: string
 }) {
   const own = useOwnSleeps(revision, shared !== undefined)
   const records = shared ?? own.records
+  const marks = shared ? sharedMarks : own.marks
   const failed = own.failed
   const [period, setPeriod] = useState<Period>('7')
 
   const columns = useMemo(
     () =>
       records &&
-      columnsOf(nightsOf(records, dayStartHour), Number(period), dayStartHour),
-    [records, period, dayStartHour],
+      columnsOf(
+        nightsOf(records, dayStartHour),
+        Number(period),
+        dayStartHour,
+        marks,
+      ),
+    [records, period, dayStartHour, marks],
   )
 
   return (

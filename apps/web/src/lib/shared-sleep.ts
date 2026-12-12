@@ -1,6 +1,11 @@
 // The sleep records followers are shown (docs/e2ee-design.md 4.9), when the
 // owner makes them public: an encrypted item of its own in the followers
-// audience, beside the shelf. Only the times are in it: no record IDs.
+// audience, beside the shelf. Only the times are in it: no record IDs; and
+// the marks of the night's events (an emergency unlock, the records cut
+// off), not the events.
+
+import { parseMarks, SHARED_MARKS } from './night-events/night-marks'
+import type { NightMark } from './night-events/night-marks'
 
 /** At most this many sleeps, the newest: about three months. */
 export const SHARED_SLEEPS = 100
@@ -15,22 +20,34 @@ export interface SharedSleep {
   dayStartHour: number
   /** The newest first. */
   records: SharedSleepRecord[]
+  /** The marks of the night's events, the newest first. */
+  marks: NightMark[]
 }
 
 /** The item's text, made from the owner's records (any order). */
 export function sleepShareOf(
   records: SharedSleepRecord[],
   dayStartHour: number,
+  marks: NightMark[] = [],
 ): string {
   const at = (r: SharedSleepRecord) => Date.parse((r.sleptAt ?? r.wokeAt)!)
+  const shared = records
+    .filter((r) => r.sleptAt || r.wokeAt)
+    .map((r) => ({ sleptAt: r.sleptAt, wokeAt: r.wokeAt }))
+    .sort((a, b) => at(b) - at(a))
+    .slice(0, SHARED_SLEEPS)
+  // Marks only as far back as the sleeps shared (a day before the oldest).
+  const oldest = shared.at(-1)
+  const since = oldest ? at(oldest) - 86_400_000 : Infinity
+  const marked = marks
+    .filter((m) => Date.parse(m.at) >= since)
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, SHARED_MARKS)
   return JSON.stringify({
     sleep: 1,
     dayStartHour,
-    records: records
-      .filter((r) => r.sleptAt || r.wokeAt)
-      .map((r) => ({ sleptAt: r.sleptAt, wokeAt: r.wokeAt }))
-      .sort((a, b) => at(b) - at(a))
-      .slice(0, SHARED_SLEEPS),
+    records: shared,
+    ...(marked.length ? { marks: marked } : {}),
   })
 }
 
@@ -49,6 +66,7 @@ export function parseSleepShare(json: string): SharedSleep | undefined {
     sleep: unknown
     dayStartHour: unknown
     records: unknown
+    marks: unknown
   }>
   if (value.sleep !== 1 || !Array.isArray(value.records)) return undefined
   const hour = Number(value.dayStartHour)
@@ -61,5 +79,6 @@ export function parseSleepShare(json: string): SharedSleep | undefined {
         wokeAt: time(r?.wokeAt),
       }))
       .filter((r) => r.sleptAt || r.wokeAt),
+    marks: parseMarks(value.marks),
   }
 }

@@ -16,7 +16,8 @@ import {
 import { AccountMenu } from '#/components/account-menu'
 import { ClockToApp } from '#/components/clock/clock-to-app'
 import { ClockWatcher } from '#/components/clock/clock-watcher'
-import { appBridge } from '#/lib/clock/app-bridge'
+import { SleepToApp } from '#/components/sleep/sleep-to-app'
+import { appBridge } from '#/lib/app-bridge'
 import { clearClock } from '#/lib/clock/clock-store'
 import { SleepPrompt } from '#/components/sleep-prompt'
 import { authClient } from '#/lib/auth-client'
@@ -54,9 +55,17 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   const userId = session.data?.user.id
   const bridge = appBridge()
   useEffect(() => clearClock(), [userId])
-  // In the Windows app, the app rings the clock; signed out, it is told
-  // to forget it, so this stays on every page.
-  const watcher = bridge ? <ClockToApp bridge={bridge} /> : <ClockWatcher />
+  // In the Windows app, the app rings the clock and follows the sleep
+  // records; signed out, it is told to forget them, so this stays on every
+  // page.
+  const watcher = bridge ? (
+    <>
+      <ClockToApp bridge={bridge} />
+      <SleepToApp bridge={bridge} />
+    </>
+  ) : (
+    <ClockWatcher />
+  )
   if (!session.data || pathname === '/login' || pathname === '/setup')
     return (
       <>

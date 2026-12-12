@@ -1,3 +1,4 @@
+import { FakeApp } from './support/fake-app'
 import { expect, test } from './support/fixtures'
 
 // The clock page: the time to the second and the stopwatch, kept in the
@@ -150,43 +151,15 @@ test('an alarm rings at its time, snoozes, and a one-time one turns off', async 
   await expect(row.getByRole('checkbox', { name: /鳴らす/ })).not.toBeChecked()
 })
 
-interface AppCall {
-  command: string
-  args: {
-    snapshot?: { timers: { id: string; name: string }[] } | null
-    ids?: string[]
-  }
-}
-
 test('in the Windows app, the app rings: the page hands it the clock and saves what was done there', async ({
   page,
   owner,
 }) => {
-  // The app's bridge, played here: it keeps the calls, and gives back the
-  // changes "made in its ringing window" until told they are saved.
-  await page.addInitScript(() => {
-    const calls: unknown[] = []
-    let actions: { id: string }[] = []
-    Object.assign(window, {
-      appCalls: calls,
-      setAppActions: (next: { id: string }[]) => {
-        actions = next
-      },
-      __TAURI_INTERNALS__: {
-        invoke: (command: string, args?: { ids?: string[] }) => {
-          calls.push({ command, args: structuredClone(args ?? {}) })
-          if (command === 'clock_actions_done')
-            actions = actions.filter((a) => !args?.ids?.includes(a.id))
-          return Promise.resolve(command === 'clock_changed' ? actions : null)
-        },
-      },
-    })
-  })
-  const calls = () =>
-    page.evaluate(() => (window as unknown as { appCalls: AppCall[] }).appCalls)
+  const app = await FakeApp.install(page)
   const handed = async () =>
-    (await calls()).filter((call) => call.command === 'clock_changed').at(-1)
-      ?.args.snapshot
+    (await app.last('clock_changed'))?.snapshot as
+      | { timers: { id: string; name: string }[] }
+      | undefined
 
   await owner.enter(page, '/clock?tab=timer')
   await page.getByLabel('秒').fill('1')
@@ -202,13 +175,7 @@ test('in the Windows app, the app rings: the page hands it the clock and saves w
 
   // 止める in the app's window: saved in the vault, for every device.
   const id = (await handed())?.timers[0].id ?? ''
-  await page.evaluate(
-    (timer) =>
-      (
-        window as unknown as { setAppActions: (a: unknown[]) => void }
-      ).setAppActions([{ id: '1', kind: 'stopTimer', timer }]),
-    id,
-  )
+  await app.setActions([{ id: '1', kind: 'stopTimer', timer: id }])
   await expect
     .poll(
       async () => ((await owner.readVaultNow()) as KeptClock).clock?.timers,
@@ -217,10 +184,10 @@ test('in the Windows app, the app rings: the page hands it the clock and saves w
     .toEqual([])
   await expect
     .poll(async () =>
-      (await calls()).some(
+      (await app.calls()).some(
         (call) =>
           call.command === 'clock_actions_done' &&
-          call.args.ids?.join() === '1',
+          (call.args.ids as string[] | undefined)?.join() === '1',
       ),
     )
     .toBe(true)

@@ -41,7 +41,7 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
 - **Web の全機能**: Windows と同じく、本番の Web を開くだけにする。Origin は `https://home.shizuku86.com` のまま。
   ほかのサイトへのリンクは Safari で開く。
 - **橋渡し**: `WKScriptMessageHandler` で、`https://home.shizuku86.com` のメインフレームからの呼び出しだけを受け付ける。
-  命令は Windows と同じ `sleepState`・`scheduleChanged`・`pendingEvents`/`eventsSeen`。制限を弱めうる知らせ
+  命令は Windows と同じ `sleep_changed`（設計時の `sleepState`）・`scheduleChanged`・`pendingEvents`/`eventsSeen`。制限を弱めうる知らせ
   （おはよう、設定の変更）は、アプリが規則で確かめてから使う。Web から制限を直接外す命令は作らない。
 
 ## 4. 制限中の端末（許可したアプリだけ使える）

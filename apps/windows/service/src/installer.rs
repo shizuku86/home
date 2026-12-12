@@ -7,6 +7,7 @@
 
 use std::ffi::{OsStr, OsString};
 use std::fs;
+use std::os::windows::ffi::OsStrExt;
 use std::path::PathBuf;
 use std::thread;
 use std::time::Duration;
@@ -17,16 +18,22 @@ use windows_service::service::{
 };
 use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
 
+use windows::Win32::Storage::FileSystem::{MOVEFILE_DELAY_UNTIL_REBOOT, MoveFileExW};
+use windows::core::PCWSTR;
+
 use crate::service_names::{DESCRIPTION, DISPLAY, NAME};
-use crate::token_user;
+use crate::{program_files, token_user};
 
 /// The app beside this program, by default.
 const APP: &str = "home-windows.exe";
 
-/// Where the service's program is kept: `%ProgramFiles%\home\home-service.exe`.
+/// The service manager's answer when there is no such service.
+const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
+
+/// Where the service's program is kept: `<Program Files>\home\home-service.exe`.
 fn installed_program() -> Result<PathBuf, String> {
-    let folder = std::env::var_os("ProgramFiles").ok_or("Program Files が見つかりません。")?;
-    Ok(PathBuf::from(folder).join("home").join("home-service.exe"))
+    let folder = program_files::folder().ok_or("Program Files が見つかりません。")?;
+    Ok(folder.join("home").join("home-service.exe"))
 }
 
 pub fn install(app: Option<PathBuf>) -> Result<(), String> {
@@ -41,11 +48,15 @@ pub fn install(app: Option<PathBuf>) -> Result<(), String> {
         .map_err(|_| format!("アプリが見つかりません: {}", app.display()))?;
     let user = token_user::current().ok_or("インストールする人が分かりませんでした。")?;
     let manager = manager(ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE)?;
-    if manager
-        .open_service(NAME, ServiceAccess::QUERY_STATUS)
-        .is_ok()
-    {
-        return Err("サービスはもう登録されています。先に uninstall してください。".into());
+    // Only when there is surely none: anything else (no access, being
+    // deleted) leaves the program as it is.
+    match manager.open_service(NAME, ServiceAccess::QUERY_STATUS) {
+        Ok(_) => {
+            return Err("サービスはもう登録されています。先に uninstall してください。".into());
+        }
+        Err(windows_service::Error::Winapi(error))
+            if error.raw_os_error() == Some(ERROR_SERVICE_DOES_NOT_EXIST) => {}
+        Err(error) => return Err(failed("確認", error)),
     }
     if let Some(folder) = program.parent() {
         fs::create_dir_all(folder).map_err(|error| copy_failed(&error))?;
@@ -125,17 +136,26 @@ pub fn uninstall() -> Result<(), String> {
         }
         gone
     });
+    if !removed {
+        // Removed when Windows starts next.
+        let wide: Vec<u16> = program.as_os_str().encode_wide().chain([0]).collect();
+        // SAFETY: `wide` lives across the call.
+        let _ = unsafe {
+            MoveFileExW(
+                PCWSTR(wide.as_ptr()),
+                PCWSTR::null(),
+                MOVEFILE_DELAY_UNTIL_REBOOT,
+            )
+        };
+        return Err(format!(
+            "サービスは削除しましたが、{} は使用中のため消せませんでした。次に Windows を起動したときに消えます。",
+            program.display()
+        ));
+    }
     if let Some(folder) = program.parent() {
         let _ = fs::remove_dir(folder);
     }
-    if removed {
-        println!("サービスを削除しました。");
-    } else {
-        println!(
-            "サービスを削除しました。{} は使用中のため消せませんでした。後で消してください。",
-            program.display()
-        );
-    }
+    println!("サービスを削除しました。");
     Ok(())
 }
 

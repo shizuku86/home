@@ -249,7 +249,7 @@ target\debug\home-service.exe install     # 同じフォルダーの home-window
 target\debug\home-service.exe uninstall   # 止めて削除する
 ```
 
-`install` は、サービスのプログラムを管理者しか書き換えられない `%ProgramFiles%\home\home-service.exe` に複製して登録し
+`install` は、サービスのプログラムを管理者しか書き換えられない Program Files（Windows から場所を聞く）の `home\home-service.exe` に複製して登録し
 （SYSTEM で動くものを誰でも差し替えられる場所に置かないため）、実行した人（管理者として実行した本人）とアプリのパスを
 サービスの起動引数に書きます。サービスは 10 秒ごとと、
 サインイン・ロック解除などのたびに、その人がコンソールにいてアプリが動いていなければ、その人としてアプリを起動します

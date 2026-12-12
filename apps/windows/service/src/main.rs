@@ -9,6 +9,7 @@
 mod app_keeper;
 mod app_launcher;
 mod installer;
+mod program_files;
 mod service_args;
 mod service_names;
 mod session_processes;

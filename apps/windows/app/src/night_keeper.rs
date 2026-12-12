@@ -127,12 +127,13 @@ impl NightKeeper {
         }
     }
 
-    /// Of the ids checked, the ones the sleep records have.
-    pub fn events_seen(&self, ids: Vec<String>) {
+    /// Of the ids handed over (`checked`, and the events), the ones the
+    /// sleep records have.
+    pub fn events_seen(&self, checked: Vec<String>, held: Vec<String>) {
         if self.via_service() {
-            let _ = self.ask(&NightRequest::EventsSeen { ids });
+            let _ = self.ask(&NightRequest::EventsSeen { checked, held });
         } else {
-            self.local.events().seen_on_server(&ids);
+            self.local.events().seen_on_server(&checked, &held);
         }
     }
 

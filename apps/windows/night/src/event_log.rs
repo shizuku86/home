@@ -79,10 +79,38 @@ pub struct Pending {
 
 impl EventLog {
     pub fn open(folder: &Path) -> Self {
-        Self {
+        let log = Self {
             file: folder.join("events.jsonl"),
             seen_file: folder.join("seen.json"),
             lock: Mutex::new(()),
+        };
+        log.give_uuids();
+        log
+    }
+
+    /// Events kept before the ids were UUIDs (the server takes no other)
+    /// get one, once: the file is written anew and put in place whole.
+    fn give_uuids(&self) {
+        let _held = self.lock();
+        let Ok(text) = fs::read_to_string(&self.file) else {
+            return;
+        };
+        let mut changed = false;
+        let mut lines = String::new();
+        for line in text.lines() {
+            match serde_json::from_str::<Recorded>(line) {
+                Ok(mut recorded) if uuid::Uuid::parse_str(&recorded.id).is_err() => {
+                    recorded.id = new_id();
+                    changed = true;
+                    lines += &serde_json::to_string(&recorded).expect("events are plain data");
+                }
+                _ => lines += line,
+            }
+            lines.push('\n');
+        }
+        if changed {
+            let next = self.file.with_extension("jsonl.next");
+            let _ = fs::write(&next, lines).and_then(|()| fs::rename(&next, &self.file));
         }
     }
 
@@ -125,21 +153,21 @@ impl EventLog {
         }
     }
 
-    /// Of the newest `CHECKED` events, the server has these and no others:
-    /// they replace what was found of them before, so an event missing now
-    /// is handed over again even if an earlier list had it. Older events
-    /// stay as found (more than `CHECKED` ids: none taken).
-    pub fn seen_on_server(&self, ids: &[String]) {
-        if ids.len() > CHECKED {
+    /// The server has `held`; of `checked` (the ids handed over to be
+    /// checked), it has those in `held` and no others. What was found of
+    /// `checked` before is replaced, so an event missing now is handed over
+    /// again even if an earlier list had it; other events written (older
+    /// than those checked) are added. Too many ids: none taken.
+    pub fn seen_on_server(&self, checked: &[String], held: &[String]) {
+        if checked.len() > CHECKED || held.len() > CHECKED + MOST_HANDED {
             return;
         }
         let _held = self.lock();
         let all = self.all();
-        let checked: HashSet<&String> = newest(&all).map(|recorded| &recorded.id).collect();
         let known: HashSet<&String> = all.iter().map(|recorded| &recorded.id).collect();
         let mut seen = self.seen();
         seen.retain(|id| known.contains(id) && !checked.contains(id));
-        seen.extend(ids.iter().filter(|id| checked.contains(id)).cloned());
+        seen.extend(held.iter().filter(|id| known.contains(id)).cloned());
         let mut list: Vec<&String> = seen.iter().collect();
         list.sort();
         let next = self.seen_file.with_extension("json.next");
@@ -206,7 +234,8 @@ mod tests {
         assert_ne!(pending[0].id, pending[1].id);
         assert!(matches!(pending[1].event, Happening::Watched(_)));
         // Ids the log does not know are not kept.
-        log.seen_on_server(&[pending[0].id.clone(), "other".into()]);
+        let checked = log.pending().checked;
+        log.seen_on_server(&checked, &[pending[0].id.clone(), "other".into()]);
         assert_eq!(log.pending().events, vec![pending[1].clone()]);
         assert!(
             !fs::read_to_string(folder.join("seen.json"))
@@ -214,7 +243,7 @@ mod tests {
                 .contains("other")
         );
         // A later list without it: handed over again.
-        log.seen_on_server(&[pending[1].id.clone()]);
+        log.seen_on_server(&checked, &[pending[1].id.clone()]);
         assert_eq!(log.pending().events, vec![pending[0].clone()]);
         fs::remove_dir_all(&folder).unwrap();
     }
@@ -240,11 +269,52 @@ mod tests {
             serde_json::to_vec(&[&all[0]]).unwrap(),
         )
         .unwrap();
-        log.seen_on_server(&first.checked);
+        log.seen_on_server(&first.checked, &first.checked);
         assert!(log.pending().events.is_empty());
         // Too many ids: none taken.
-        log.seen_on_server(&vec![String::new(); CHECKED + 1]);
+        log.seen_on_server(&vec![String::new(); CHECKED + 1], &[]);
         assert!(log.pending().events.is_empty());
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn marks_older_events_written_beyond_those_checked() {
+        let folder = std::env::temp_dir().join(format!("home-events-back-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let log = EventLog::open(&folder);
+        let woke = |minute: usize| {
+            Happening::Rule(Event::Woke {
+                at: time("2026-12-13 07:00") + chrono::TimeDelta::minutes(minute as i64),
+            })
+        };
+        log.add((0..CHECKED + 15).map(woke)).unwrap();
+        let first = log.pending();
+        // The oldest ten are handed over, but are not among those checked.
+        assert!(!first.checked.contains(&first.events[0].id));
+        // Events added between the look and the answer.
+        log.add((0..3).map(woke)).unwrap();
+        let written: Vec<String> = first.events.iter().map(|r| r.id.clone()).collect();
+        log.seen_on_server(&first.checked, &[written, first.checked.clone()].concat());
+        let next = log.pending();
+        // The other five old ones, and the three added.
+        assert_eq!(next.events.len(), 8);
+        assert!(next.events.iter().all(|r| !first.checked.contains(&r.id)));
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn gives_uuids_to_events_kept_before() {
+        let folder = std::env::temp_dir().join(format!("home-events-uuid-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(
+            folder.join("events.jsonl"),
+            "{\"id\":\"pc-1\",\"event\":{\"kind\":\"woke\",\"at\":\"2026-12-13T07:00:00\"}}\n",
+        )
+        .unwrap();
+        let id = EventLog::open(&folder).pending().events[0].id.clone();
+        assert!(uuid::Uuid::parse_str(&id).is_ok());
+        // Opened again: the same id.
+        assert_eq!(EventLog::open(&folder).pending().events[0].id, id);
         fs::remove_dir_all(&folder).unwrap();
     }
 

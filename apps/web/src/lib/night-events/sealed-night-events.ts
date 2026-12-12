@@ -37,8 +37,8 @@ export function createSealedNightEvents(deps: SealedNightEventsDeps) {
   }
 
   /**
-   * Writes the events the records do not have yet; answers which of
-   * `checked` (and of the events) the records have afterwards.
+   * Writes the events the records do not have yet; answers which of the
+   * events and of `checked` the records have afterwards.
    */
   async function record(
     events: RecordedNightEvent[],
@@ -63,7 +63,8 @@ export function createSealedNightEvents(deps: SealedNightEventsDeps) {
             })),
           )
         for (const e of missing) held.add(e.id)
-        return checked.filter((id) => held.has(id))
+        const asked = new Set([...events.map((e) => e.id), ...checked])
+        return [...asked].filter((id) => held.has(id))
       } catch (cause) {
         // Another window wrote one of them first: read again.
         if ((cause as { status?: number }).status === 409 && attempt < 3)

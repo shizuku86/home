@@ -18,8 +18,9 @@ pub fn pending_events(keeper: State<'_, Arc<NightKeeper>>) -> Pending {
     keeper.pending_events()
 }
 
-/// Of the ids checked, the ones the sleep records have.
+/// Of the ids handed over (`checked`, and the events), the ones the sleep
+/// records have.
 #[tauri::command]
-pub fn events_seen(keeper: State<'_, Arc<NightKeeper>>, ids: Vec<String>) {
-    keeper.events_seen(ids);
+pub fn events_seen(keeper: State<'_, Arc<NightKeeper>>, checked: Vec<String>, held: Vec<String>) {
+    keeper.events_seen(checked, held);
 }

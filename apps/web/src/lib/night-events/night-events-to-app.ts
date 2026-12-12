@@ -4,8 +4,8 @@ import { appPendingOf } from './app-pending'
 
 /**
  * One look: takes the events the Windows app keeps, writes them to the
- * sleep records, and tells the app which of its checked ids the records
- * have (docs/windows-app-design.md 7). Nothing is said when anything
+ * sleep records, and tells the app which of the ids it handed over (the
+ * events', and those it asked to check) the records have (docs/windows-app-design.md 7). Nothing is said when anything
  * fails: the app hands the same events over at the next look.
  */
 export async function handNightEvents(bridge: AppBridge) {
@@ -14,6 +14,6 @@ export async function handNightEvents(bridge: AppBridge) {
   if (!engine) return
   const pending = appPendingOf(await bridge.invoke('pending_events'))
   if (!pending) return
-  const ids = await engine.nightEvents(pending.events, pending.checked)
-  await bridge.invoke('events_seen', { ids })
+  const held = await engine.nightEvents(pending.events, pending.checked)
+  await bridge.invoke('events_seen', { checked: pending.checked, held })
 }

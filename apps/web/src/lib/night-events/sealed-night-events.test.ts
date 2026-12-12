@@ -48,7 +48,7 @@ describe('createSealedNightEvents', () => {
       audienceId: 'a',
       now: () => 5,
     })
-    expect(await events.record([woke('e1')], ['e0', 'e1'])).toEqual(['e1'])
+    expect(await events.record([woke('e1')], ['e0', 'e2'])).toEqual(['e1'])
     expect(m.rows.get('e1')).toMatchObject({ kind: NIGHT_EVENT_KIND })
     expect(JSON.parse(m.rows.get('e1')!.json)).toEqual({
       schema: 1,
@@ -57,6 +57,7 @@ describe('createSealedNightEvents', () => {
     })
     // Handed over again: nothing is written twice.
     expect(await events.record([woke('e1')], ['e1'])).toEqual(['e1'])
+    expect(await events.record([], ['e0', 'e1'])).toEqual(['e1'])
     expect(m.writes()).toBe(1)
   })
 

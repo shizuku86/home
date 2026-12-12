@@ -4,7 +4,7 @@ import { expect, test } from './support/fixtures'
 // In the Windows app's window, the page writes the night's events the app
 // keeps (an emergency unlock, the app stopped, the clock set) to the
 // sleep records, a record each with the event's id, and tells the app
-// which of its ids the records have (docs/windows-app-design.md 7). The
+// which of the ids it handed over the records have (docs/windows-app-design.md 7). The
 // app is played in the page; what it keeps is tested in Rust.
 
 test('in the Windows app, the page writes the night’s events and says which the records have', async ({
@@ -15,7 +15,7 @@ test('in the Windows app, the page writes the night’s events and says which th
   const other = crypto.randomUUID()
   const app = await FakeApp.install(page)
   const seen = async () =>
-    ((await app.last('events_seen'))?.ids as string[] | undefined) ?? null
+    ((await app.last('events_seen'))?.held as string[] | undefined) ?? null
   await app.keepPending({
     events: [
       {

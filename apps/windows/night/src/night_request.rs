@@ -26,9 +26,10 @@ pub enum NightRequest {
     Relock,
     /// The events the server does not have yet.
     PendingEvents,
-    /// The ids of the events the server has.
+    /// Of the ids handed over, the ones the server has.
     EventsSeen {
-        ids: Vec<String>,
+        checked: Vec<String>,
+        held: Vec<String>,
     },
 }
 
@@ -98,8 +99,8 @@ impl NightRequest {
             Self::PendingEvents => NightAnswer::Events {
                 pending: night.events().pending(),
             },
-            Self::EventsSeen { ids } => {
-                night.events().seen_on_server(&ids);
+            Self::EventsSeen { checked, held } => {
+                night.events().seen_on_server(&checked, &held);
                 NightAnswer::Done
             }
         }

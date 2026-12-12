@@ -669,6 +669,36 @@ mod tests {
     }
 
     #[test]
+    fn a_snooze_rings_again_only_if_the_alarm_may_still_ring() {
+        let daily = alarm(vec![1], None);
+        let snoozed = |name: &str, now_is: AlarmItem| {
+            let keeper = ClockKeeper::open(&folder(name));
+            keeper.receive(
+                Some(snapshot("u", "1", vec![daily.clone()], vec![])),
+                at(6, 0, 0),
+            );
+            let ring = keeper.tick(at(7, 0, 0)).first.unwrap();
+            keeper.snooze(&ring.key, at(7, 0, 1));
+            keeper.receive(Some(snapshot("u", "2", vec![now_is], vec![])), at(7, 1, 0));
+            keeper.tick(at(7, 5, 1)).first.is_some()
+        };
+        // Made one-time (off as one stopped elsewhere): rings again.
+        let once = AlarmItem {
+            on: false,
+            days: vec![],
+            date: Some("2026-12-15".into()),
+            ..daily.clone()
+        };
+        assert!(snoozed("snooze-once", once));
+        // Still repeating, but turned off: does not.
+        let off = AlarmItem {
+            on: false,
+            ..daily.clone()
+        };
+        assert!(!snoozed("snooze-off", off));
+    }
+
+    #[test]
     fn a_timer_stopped_elsewhere_stops_sounding_here() {
         let keeper = ClockKeeper::open(&folder("elsewhere"));
         keeper.receive(

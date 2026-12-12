@@ -140,17 +140,23 @@ pub fn uninstall() -> Result<(), String> {
         // Removed when Windows starts next.
         let wide: Vec<u16> = program.as_os_str().encode_wide().chain([0]).collect();
         // SAFETY: `wide` lives across the call.
-        let _ = unsafe {
+        let later = unsafe {
             MoveFileExW(
                 PCWSTR(wide.as_ptr()),
                 PCWSTR::null(),
                 MOVEFILE_DELAY_UNTIL_REBOOT,
             )
         };
-        return Err(format!(
-            "サービスは削除しましたが、{} は使用中のため消せませんでした。次に Windows を起動したときに消えます。",
-            program.display()
-        ));
+        return Err(match later {
+            Ok(()) => format!(
+                "サービスは削除しましたが、{} は使用中のため消せませんでした。次に Windows を起動したときに消えます。",
+                program.display()
+            ),
+            Err(error) => format!(
+                "サービスは削除しましたが、{} は使用中のため消せず、次の起動時に消す予約もできませんでした（{error}）。手で消してください。",
+                program.display()
+            ),
+        });
     }
     if let Some(folder) = program.parent() {
         let _ = fs::remove_dir(folder);

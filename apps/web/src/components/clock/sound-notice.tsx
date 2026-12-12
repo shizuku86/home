@@ -1,5 +1,5 @@
 import { Button } from '#/components/ui/button'
-import { appBridge } from '#/lib/clock/app-bridge'
+import { appBridge } from '#/lib/app-bridge'
 import { prepareChime, useCanChime } from '#/lib/clock/chime'
 import { cn } from '#/lib/utils'
 

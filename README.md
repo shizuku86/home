@@ -244,13 +244,16 @@ cargo run
 すべてのモニターを制限の画面（アプリに同梱したページ `apps/windows/app/overlay`）で覆います。制限の画面だけが
 アプリの命令（状態・おはよう・緊急解除・試しを終える）を呼べ（`capabilities/overlay.json`）、本番の Web のウィンドウは呼べません。
 本番の Web のウィンドウが呼べるのは、`https://home.shizuku86.com` から時計を渡す2つの命令（`clock_changed`・
-`clock_actions_done`、`capabilities/site.json`）だけです。アラームとタイマーは、アプリが自分の時計で鳴らします
+`clock_actions_done`）と、最新の睡眠の記録を渡す命令（`sleep_changed`）だけです（`capabilities/site.json`）。
+鍵が開いていれば、アプリの中の Web はウィンドウを閉じていても睡眠の記録を 1 分ごとに読み直してアプリに渡すので、
+スマホで押した「おやすみ」で PC も覆われ、「おはよう」で（起床時刻を過ぎていれば）解けます。アラームとタイマーは、アプリが自分の時計で鳴らします
 （鳴っているときの小さなウィンドウは同梱のページ `ring.html` で、`capabilities/ring.json` の命令だけを呼べます）。
 制限中は、ほかのアプリが前に出ると最小化して制限の画面を前に戻し、Windows キー・Alt+Tab・Ctrl+Esc・
 Ctrl+Shift+Esc・Alt+F4 を止めます（Ctrl+Alt+Del は Windows のもので止められません。Windows キーで
 タスクバーが一瞬出ることはあります）。トレイの「試しに覆う（1分／5分）」は、夜でなくても同じ制限の画面・見張り・
 キーの停止を決めた分数だけ効かせます。睡眠の記録にも解除の記録にも書かず、制限の画面の「試しを終える」か時間切れで終わり、
-アプリを起動し直しても消えます（夜の制限が始まっていれば、そちらが優先され、試しを終えても覆ったままです）。時刻を決めるまではどの曜日も制限しません。状態と時計は `%LOCALAPPDATA%\com.shizuku86.home` に保存します（時計は DPAPI で包んだ `clock.sealed`）。検査は `cargo fmt --check`・
+アプリを起動し直しても消えます（夜の制限が始まっていれば、そちらが優先され、試しを終えても覆ったままです）。時刻を決めるまではどの曜日も制限しません。状態と時計は `%LOCALAPPDATA%\com.shizuku86.home` に保存します（時計は DPAPI で包んだ `clock.sealed`、
+従った睡眠の記録は同じく `sleep.sealed`）。検査は `cargo fmt --check`・
 `cargo clippy -- -D warnings`・`cargo test` で、`apps/windows` を変えた Pull Request では
 GitHub Actions（`windows.yml`）が Windows で同じ検査を行います。
 

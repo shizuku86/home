@@ -31,6 +31,10 @@ mod ring_view;
 mod ring_window;
 mod sealed_file;
 mod site;
+mod sleep_commands;
+mod sleep_follow;
+mod sleep_link;
+mod sleep_state;
 mod ticker;
 mod tray;
 mod trial_cover;
@@ -42,6 +46,7 @@ use tauri::{Manager, RunEvent};
 
 use clock_keeper::ClockKeeper;
 use night_keeper::NightKeeper;
+use sleep_link::SleepLink;
 use trial_cover::TrialCover;
 
 fn main() {
@@ -63,6 +68,7 @@ fn main() {
             ring_commands::ring_extend,
             clock_commands::clock_changed,
             clock_commands::clock_actions_done,
+            sleep_commands::sleep_changed,
         ])
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;
@@ -71,6 +77,7 @@ fn main() {
             app.manage(keeper.clone());
             let trial = Arc::new(TrialCover::default());
             app.manage(trial.clone());
+            app.manage(Arc::new(SleepLink::open(&folder)));
             let clocks = Arc::new(ClockKeeper::open(&folder));
             app.manage(clocks.clone());
             main_window::create(app.handle())?;

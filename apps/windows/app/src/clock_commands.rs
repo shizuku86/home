@@ -47,7 +47,11 @@ mod tests {
         );
         assert_eq!(
             site["permissions"],
-            serde_json::json!(["allow-clock-changed", "allow-clock-actions-done"])
+            serde_json::json!([
+                "allow-clock-changed",
+                "allow-clock-actions-done",
+                "allow-sleep-changed"
+            ])
         );
         // The app's own pages take nothing from a remote page.
         for own in [
@@ -57,11 +61,11 @@ mod tests {
             let own = capability(own);
             assert!(own.get("remote").is_none());
             let permissions = own["permissions"].as_array().unwrap();
-            assert!(
-                !permissions
+            assert!(!permissions.iter().any(|p| {
+                ["clock", "sleep"]
                     .iter()
-                    .any(|p| p.as_str().unwrap().contains("clock"))
-            );
+                    .any(|word| p.as_str().unwrap().contains(word))
+            }));
         }
     }
 }

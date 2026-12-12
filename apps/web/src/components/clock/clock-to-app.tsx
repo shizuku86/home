@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-import type { AppBridge } from '#/lib/clock/app-bridge'
+import type { AppBridge } from '#/lib/app-bridge'
 import {
   appActionsOf,
   appSnapshot,

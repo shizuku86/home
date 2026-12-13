@@ -1,14 +1,14 @@
 import { useState } from 'react'
 
 import { inputClassName } from '#/components/auth-card'
+import { ChimeFields } from '#/components/clock/chime-fields'
 import { Button } from '#/components/ui/button'
 import { Dialog } from '#/components/ui/dialog'
-import { chimeSoundLabels, chimeSounds, nextDate } from '#/lib/clock/alarm'
+import { nextDate } from '#/lib/clock/alarm'
 import type { Alarm, ChimeSound } from '#/lib/clock/alarm'
 import { prepareChime } from '#/lib/clock/chime'
 
 const dayNames = ['日', '月', '火', '水', '木', '金', '土']
-const snoozes = [1, 3, 5, 10, 15, 30]
 
 /** A new alarm, or one to change: what it is to become. */
 export function AlarmDialog({
@@ -114,36 +114,12 @@ export function AlarmDialog({
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <div className="flex flex-wrap gap-4">
-          <label className="grid gap-1 text-sm">
-            音
-            <select
-              className={inputClassName}
-              value={sound}
-              onChange={(event) => setSound(event.target.value as ChimeSound)}
-            >
-              {chimeSounds.map((option) => (
-                <option key={option} value={option}>
-                  {chimeSoundLabels[option]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="grid gap-1 text-sm">
-            スヌーズ
-            <select
-              className={inputClassName}
-              value={snoozeMinutes}
-              onChange={(event) => setSnooze(Number(event.target.value))}
-            >
-              {snoozes.map((minutes) => (
-                <option key={minutes} value={minutes}>
-                  {minutes}分
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <ChimeFields
+          snoozeMinutes={snoozeMinutes}
+          sound={sound}
+          onSnooze={setSnooze}
+          onSound={setSound}
+        />
         {error && (
           <p className="text-sm text-destructive" role="alert">
             {error}

@@ -1,7 +1,7 @@
 use chrono::{Duration, NaiveDateTime};
 use serde::{Deserialize, Serialize};
 
-use crate::{Event, Nights, Phase, Refusal, Settings, Trigger};
+use crate::{Event, Nights, Phase, Refusal, Settings, Trigger, WakeTime};
 
 /// How far ahead a wake time holds the restriction after おやすみ: a nap in
 /// the afternoon does not wait for the next morning.
@@ -184,6 +184,20 @@ impl Restriction {
             }
         }
         events
+    }
+
+    /// The wake time of the sleep at `now`, if it has one: not for a nap,
+    /// whose おはよう works at once.
+    pub fn wake_time(&self, now: NaiveDateTime, settings: &Settings) -> Option<WakeTime> {
+        let mut current = self.clone();
+        current.advance(now, settings);
+        current
+            .asleep
+            .filter(|asleep| asleep.wake_at > asleep.since)
+            .map(|asleep| WakeTime {
+                asleep_since: asleep.since,
+                at: asleep.wake_at,
+            })
     }
 
     /// What the restriction is at `now`.
@@ -514,5 +528,45 @@ mod tests {
         let saved = serde_json::to_string(&restriction).unwrap();
         let restored: Restriction = serde_json::from_str(&saved).unwrap();
         assert_eq!(restored, restriction);
+    }
+
+    #[test]
+    fn has_a_wake_time_for_a_night_but_not_for_a_nap() {
+        let settings = Settings::default();
+        let mut restriction = Restriction::default();
+        assert_eq!(
+            restriction.wake_time(time("2026-12-10 22:00"), &settings),
+            None
+        );
+        restriction.sleep(time("2026-12-10 22:00"), &settings);
+        assert_eq!(
+            restriction.wake_time(time("2026-12-10 23:30"), &settings),
+            Some(WakeTime {
+                asleep_since: time("2026-12-10 22:00"),
+                at: time("2026-12-11 07:00"),
+            })
+        );
+        restriction
+            .wake(time("2026-12-11 07:01"), &settings)
+            .unwrap();
+        assert_eq!(
+            restriction.wake_time(time("2026-12-11 07:02"), &settings),
+            None
+        );
+        // A nap in the afternoon: no wake time within reach.
+        restriction.sleep(time("2026-12-11 13:00"), &settings);
+        assert_eq!(
+            restriction.wake_time(time("2026-12-11 13:10"), &settings),
+            None
+        );
+        // The night found on schedule after a restart has one.
+        let found = Restriction::default();
+        assert_eq!(
+            found.wake_time(time("2026-12-12 01:00"), &settings),
+            Some(WakeTime {
+                asleep_since: time("2026-12-11 23:15"),
+                at: time("2026-12-12 07:00"),
+            })
+        );
     }
 }

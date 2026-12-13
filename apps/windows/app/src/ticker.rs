@@ -1,6 +1,7 @@
 //! Every second: brings the restriction to now, covers or uncovers the
 //! monitors to match (for the night or a trial), turns the tray's 終了 on
-//! or off (asking the service every 10 seconds), and rings the alarms and timers that are due.
+//! or off (asking the service every 10 seconds), and rings the alarms,
+//! timers and the wake alarm that are due.
 
 use std::sync::Arc;
 use std::thread;
@@ -42,7 +43,7 @@ pub fn start(
             restriction_flag::set(covered);
             foreground_watch::check();
             let asleep = keeper.is_asleep();
-            clock_ringer::tick(&app, &clocks);
+            clock_ringer::tick(&app, &clocks, keeper.wake_time());
             let handle = app.clone();
             let tray = tray.clone();
             let ringing = clocks.clone();

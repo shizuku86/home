@@ -15,6 +15,7 @@ const COMMANDS: &[&str] = &[
     "ring_stop",
     "ring_snooze",
     "ring_extend",
+    "ring_wake",
     "clock_changed",
     "clock_actions_done",
     "sleep_changed",

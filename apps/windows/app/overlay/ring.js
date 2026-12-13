@@ -1,5 +1,7 @@
 // The ringing window: shows what rings first in line, and ends it only
 // with its buttons (止める; スヌーズ for an alarm, 1分延ばす for a timer).
+// The wake alarm has おはよう apart from them, which works from the wake
+// time and ends the night too; stopping the alarm is not おはよう.
 // The app plays the sound and closes the window once nothing rings.
 
 const invoke = (command, args) =>
@@ -10,14 +12,19 @@ const name = document.getElementById('name')
 const due = document.getElementById('due')
 const second = document.getElementById('second')
 const stop = document.getElementById('stop')
+const waking = document.getElementById('waking')
+const wake = document.getElementById('wake')
+const wakeNote = document.getElementById('wake-note')
 
 let shown
 
+// A refusal of おはよう, shown with the ring it was for.
+let refused
+
 function render(ring) {
   shown = ring
-  const buttons = [second, stop]
   if (!ring) {
-    for (const button of buttons) button.disabled = true
+    for (const button of [second, stop, wake]) button.disabled = true
     return
   }
   document.title = ring.title
@@ -25,9 +32,19 @@ function render(ring) {
   name.textContent = ring.name
   due.textContent = ring.due
   second.textContent =
-    ring.kind === 'alarm' ? `スヌーズ（${ring.snoozeMinutes}分）` : '1分延ばす'
+    ring.kind === 'timer' ? '1分延ばす' : `スヌーズ（${ring.snoozeMinutes}分）`
   second.classList.toggle('invisible', false)
-  for (const button of buttons) button.disabled = false
+  second.disabled = false
+  stop.disabled = false
+  // Kept in place when hidden, so nothing moves under a press.
+  waking.classList.toggle('invisible', ring.kind !== 'wake')
+  wake.disabled = !ring.canWake
+  wakeNote.textContent =
+    refused?.key === ring.key
+      ? refused.text
+      : ring.wakeFrom && !ring.canWake
+        ? `${ring.wakeFrom} から押せます`
+        : ''
 }
 
 async function refresh() {
@@ -50,9 +67,24 @@ async function run(command) {
 }
 
 second.addEventListener('click', () =>
-  run(shown?.kind === 'alarm' ? 'ring_snooze' : 'ring_extend'),
+  run(shown?.kind === 'timer' ? 'ring_extend' : 'ring_snooze'),
 )
 stop.addEventListener('click', () => run('ring_stop'))
+wake.addEventListener('click', async () => {
+  if (!shown) return
+  const key = shown.key
+  render(undefined)
+  try {
+    await invoke('ring_wake', { key })
+  } catch (error) {
+    refused = {
+      key,
+      text: typeof error === 'string' ? error : 'おはようにできませんでした。',
+    }
+  } finally {
+    await refresh()
+  }
+})
 
 refresh()
 setInterval(refresh, 500)

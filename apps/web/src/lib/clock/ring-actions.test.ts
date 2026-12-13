@@ -4,6 +4,7 @@ import { clearClock, readClock, startFirst, updateClock } from './clock-store'
 import type { Ringing } from './clock-store'
 import type { ClockData } from './clock-data'
 import { extend, giveUp, stopRinging } from './ring-actions'
+import { defaultWakeAlarm } from './wake-alarm'
 
 const ring: Ringing = {
   key: 'timer:t:1',
@@ -21,6 +22,7 @@ const saved: ClockData[] = []
 const working = (step: (clock: ClockData) => ClockData | undefined) => {
   const next = step({
     alarms: [],
+    wakeAlarm: defaultWakeAlarm,
     timers: [{ id: 't', name: '', length: 1, endsAt: 1, left: 1 }],
     presets: [],
   })

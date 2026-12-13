@@ -19,6 +19,7 @@ mod schedule;
 mod settings;
 mod settings_book;
 mod settings_error;
+mod wake_time;
 
 pub use easing::eases;
 pub use event::{Event, Trigger};
@@ -34,3 +35,4 @@ pub use schedule::Schedule;
 pub use settings::Settings;
 pub use settings_book::{Change, SettingsBook};
 pub use settings_error::SettingsError;
+pub use wake_time::WakeTime;

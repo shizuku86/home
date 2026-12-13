@@ -69,6 +69,7 @@ fn main() {
             ring_commands::ring_stop,
             ring_commands::ring_snooze,
             ring_commands::ring_extend,
+            ring_commands::ring_wake,
             clock_commands::clock_changed,
             clock_commands::clock_actions_done,
             sleep_commands::sleep_changed,

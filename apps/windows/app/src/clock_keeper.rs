@@ -1,6 +1,6 @@
 //! The clock the app rings on its own (docs/clock-design.md 4.2): what the
 //! site's window last handed over, kept sealed in the app's folder; which
-//! time each alarm and timer last rang; the changes made here, waiting for
+//! time each alarm, timer and the wake alarm last rang; the changes made here, waiting for
 //! the site's window to save them in the vault; and, while the app runs,
 //! the snoozes and what is sounding.
 
@@ -8,11 +8,12 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
+use home_restriction::WakeTime;
 use serde::{Deserialize, Serialize};
 
 use crate::alarm_rules::last_ring;
 use crate::clock;
-use crate::clock_snapshot::{AlarmItem, ClockAction, ClockChange, ClockSnapshot};
+use crate::clock_snapshot::{AlarmItem, ClockAction, ClockChange, ClockSnapshot, WakeAlarmItem};
 use crate::ring::{Ring, RingKind};
 use crate::sealed_file;
 
@@ -27,13 +28,17 @@ struct Kept {
     rung: HashMap<String, i64>,
     /// The timers rung, as `timer:<id>:<end>`.
     rung_timers: Vec<String>,
+    /// The wake time (ms) the wake alarm last rang for.
+    #[serde(default)]
+    rung_wake: Option<i64>,
     next_action: u64,
 }
 
 #[derive(Default)]
 struct Inner {
     kept: Kept,
-    snoozed: HashMap<String, i64>,
+    /// Until when each alarm (or the wake alarm) is snoozed (ms).
+    snoozed: HashMap<(RingKind, String), i64>,
     ringing: Vec<Ring>,
 }
 
@@ -105,6 +110,7 @@ impl ClockKeeper {
         // an alarm deleted or turned off there.
         ringing.retain(|ring| match ring.kind {
             RingKind::Alarm => snapshot.alarms.iter().any(|a| still_rings(a, ring)),
+            RingKind::Wake => wake_alarm_on(&snapshot).is_some(),
             RingKind::Timer => snapshot
                 .timers
                 .iter()
@@ -128,9 +134,10 @@ impl ClockKeeper {
         }
     }
 
-    /// Looks for what is due at `now`; a ring unanswered for ten minutes
+    /// Looks for what is due at `now`, with `wake` the wake time of the
+    /// sleep on (none: awake, or a nap); a ring unanswered for ten minutes
     /// stops by itself.
-    pub fn tick(&self, now: i64) -> Tick {
+    pub fn tick(&self, now: i64, wake: Option<WakeTime>) -> Tick {
         let mut inner = self.inner();
         let Inner {
             kept,
@@ -164,6 +171,7 @@ impl ClockKeeper {
                 snooze_minutes: alarm.snooze_minutes,
                 once: alarm.days.is_empty(),
                 due: at,
+                wake_at: None,
                 started_at: None,
             };
             if now - at >= LONGEST {
@@ -174,13 +182,55 @@ impl ClockKeeper {
             }
         }
 
-        let woken: Vec<(String, i64)> = snoozed
+        // The wake alarm sounds only while asleep: おはよう, here or on
+        // another device, stops it.
+        let waking = wake_alarm_on(snapshot).zip(wake);
+        if waking.is_none() {
+            ringing.retain(|ring| ring.kind != RingKind::Wake);
+            snoozed.retain(|(kind, _), _| *kind != RingKind::Wake);
+        }
+        if let Some((alarm, wake)) = waking {
+            let at = clock::moment(wake.at);
+            let due = at - i64::from(alarm.minutes_before) * 60_000;
+            // Not for a wake time it already rang for, nor for a time
+            // before おやすみ or before it was turned on.
+            if now >= due
+                && kept.rung_wake != Some(at)
+                && due >= clock::moment(wake.asleep_since)
+                && due >= alarm.since
+            {
+                kept.rung_wake = Some(at);
+                changed = true;
+                let ring = wake_ring(alarm, format!("wake:{at}"), due, at);
+                if now - due >= LONGEST {
+                    notices.push(missed(&ring));
+                } else {
+                    notices.push(sounding(&ring));
+                    enqueue(ringing, ring);
+                }
+            }
+        }
+
+        let woken: Vec<((RingKind, String), i64)> = snoozed
             .iter()
             .filter(|(_, until)| **until <= now)
-            .map(|(id, until)| (id.clone(), *until))
+            .map(|(snooze, until)| (snooze.clone(), *until))
             .collect();
-        for (id, until) in woken {
-            snoozed.remove(&id);
+        for ((kind, id), until) in woken {
+            snoozed.remove(&(kind, id.clone()));
+            if kind == RingKind::Wake {
+                if let Some((alarm, wake)) = waking {
+                    let ring = wake_ring(
+                        alarm,
+                        format!("wake-snooze:{until}"),
+                        until,
+                        clock::moment(wake.at),
+                    );
+                    notices.push(sounding(&ring));
+                    enqueue(ringing, ring);
+                }
+                continue;
+            }
             if let Some(alarm) = snapshot.alarms.iter().find(|a| a.id == id && may_ring(a)) {
                 let ring = Ring {
                     key: format!("snooze:{id}:{until}"),
@@ -191,6 +241,7 @@ impl ClockKeeper {
                     snooze_minutes: alarm.snooze_minutes,
                     once: alarm.days.is_empty(),
                     due: until,
+                    wake_at: None,
                     started_at: None,
                 };
                 notices.push(sounding(&ring));
@@ -217,6 +268,7 @@ impl ClockKeeper {
                 snooze_minutes: 0,
                 once: false,
                 due: end,
+                wake_at: None,
                 started_at: None,
             };
             if now - end >= LONGEST {
@@ -281,14 +333,18 @@ impl ClockKeeper {
         }
     }
 
-    /// スヌーズ: the alarm rings again after its snooze, on this PC.
+    /// スヌーズ: the alarm (or the wake alarm) rings again after its
+    /// snooze, on this PC.
     pub fn snooze(&self, key: &str, now: i64) {
         let mut inner = self.inner();
         let Inner {
             snoozed, ringing, ..
         } = &mut *inner;
-        if let Some(ring) = take(ringing, key).filter(|r| r.kind == RingKind::Alarm) {
-            snoozed.insert(ring.id, now + i64::from(ring.snooze_minutes) * 60_000);
+        if let Some(ring) = take(ringing, key).filter(|r| r.kind != RingKind::Timer) {
+            snoozed.insert(
+                (ring.kind, ring.id),
+                now + i64::from(ring.snooze_minutes) * 60_000,
+            );
         }
     }
 
@@ -329,6 +385,27 @@ fn still_rings(alarm: &AlarmItem, ring: &Ring) -> bool {
     alarm.id == ring.id && may_ring(alarm)
 }
 
+/// The wake alarm, if it is on.
+fn wake_alarm_on(snapshot: &ClockSnapshot) -> Option<&WakeAlarmItem> {
+    snapshot.wake_alarm.as_ref().filter(|alarm| alarm.on)
+}
+
+/// The wake alarm sounding for the wake time `wake_at`, from `due`.
+fn wake_ring(alarm: &WakeAlarmItem, key: String, due: i64, wake_at: i64) -> Ring {
+    Ring {
+        key,
+        kind: RingKind::Wake,
+        id: String::new(),
+        name: String::new(),
+        sound: alarm.sound.clone(),
+        snooze_minutes: alarm.snooze_minutes,
+        once: false,
+        due,
+        wake_at: Some(wake_at),
+        started_at: None,
+    }
+}
+
 /// On, or a one-time alarm (off once it has rung on some device).
 fn may_ring(alarm: &AlarmItem) -> bool {
     alarm.on || alarm.days.is_empty()
@@ -354,7 +431,7 @@ fn ending(ring: &Ring) -> Option<ClockChange> {
         RingKind::Alarm if ring.once => Some(ClockChange::AlarmOff {
             alarm: ring.id.clone(),
         }),
-        RingKind::Alarm => None,
+        RingKind::Alarm | RingKind::Wake => None,
     }
 }
 
@@ -374,6 +451,7 @@ fn what(ring: &Ring) -> &'static str {
     match ring.kind {
         RingKind::Alarm => "アラーム",
         RingKind::Timer => "タイマー",
+        RingKind::Wake => "起床アラーム",
     }
 }
 
@@ -440,6 +518,7 @@ mod tests {
             version: version.into(),
             alarms,
             timers,
+            wake_alarm: None,
         }
     }
 
@@ -458,8 +537,8 @@ mod tests {
             Some(snapshot("u", "1", vec![alarm(vec![1], None)], vec![])),
             at(6, 59, 0),
         );
-        assert!(keeper.tick(at(6, 59, 59)).first.is_none());
-        let tick = keeper.tick(at(7, 0, 1));
+        assert!(keeper.tick(at(6, 59, 59), None).first.is_none());
+        let tick = keeper.tick(at(7, 0, 1), None);
         let ring = tick.first.unwrap();
         assert_eq!(ring.name, "朝");
         assert_eq!(
@@ -470,10 +549,10 @@ mod tests {
             }]
         );
         // Found once only.
-        assert!(keeper.tick(at(7, 0, 2)).notices.is_empty());
+        assert!(keeper.tick(at(7, 0, 2), None).notices.is_empty());
         keeper.snooze(&ring.key, at(7, 0, 3));
-        assert!(keeper.tick(at(7, 1, 0)).first.is_none());
-        let again = keeper.tick(at(7, 5, 3)).first.unwrap();
+        assert!(keeper.tick(at(7, 1, 0), None).first.is_none());
+        let again = keeper.tick(at(7, 5, 3), None).first.unwrap();
         keeper.stop(&again.key);
         assert!(keeper.first().is_none());
         // A repeating alarm needs nothing saved in the vault.
@@ -494,7 +573,7 @@ mod tests {
             Some(snapshot("u", "1", vec![alarm(vec![1], None)], vec![])),
             at(7, 3, 0),
         );
-        assert!(keeper.tick(at(7, 3, 1)).first.is_none());
+        assert!(keeper.tick(at(7, 3, 1), None).first.is_none());
     }
 
     #[test]
@@ -503,7 +582,7 @@ mod tests {
         let keeper = ClockKeeper::open(&folder);
         let sent = snapshot("u", "1", vec![], vec![timer(at(7, 0, 0))]);
         keeper.receive(Some(sent.clone()), at(6, 0, 0));
-        let ring = keeper.tick(at(7, 0, 0)).first.unwrap();
+        let ring = keeper.tick(at(7, 0, 0), None).first.unwrap();
         keeper.stop(&ring.key);
         // Sent again before the vault has it: still stopped here.
         let actions = keeper.receive(Some(sent.clone()), at(7, 0, 1));
@@ -511,7 +590,7 @@ mod tests {
             actions.iter().map(|a| a.change.clone()).collect::<Vec<_>>(),
             vec![ClockChange::StopTimer { timer: "t".into() }]
         );
-        assert!(keeper.tick(at(7, 0, 2)).first.is_none());
+        assert!(keeper.tick(at(7, 0, 2), None).first.is_none());
         // Kept across a restart until the site saves it.
         let reopened = ClockKeeper::open(&folder);
         assert_eq!(reopened.receive(Some(sent), at(7, 0, 3)).len(), 1);
@@ -531,10 +610,10 @@ mod tests {
             Some(snapshot("u", "1", vec![], vec![timer(at(7, 0, 0))])),
             at(6, 0, 0),
         );
-        let ring = keeper.tick(at(7, 0, 5)).first.unwrap();
+        let ring = keeper.tick(at(7, 0, 5), None).first.unwrap();
         keeper.extend(&ring.key, at(7, 0, 10));
-        assert!(keeper.tick(at(7, 1, 9)).first.is_none());
-        assert!(keeper.tick(at(7, 1, 10)).first.is_some());
+        assert!(keeper.tick(at(7, 1, 9), None).first.is_none());
+        assert!(keeper.tick(at(7, 1, 10), None).first.is_some());
     }
 
     #[test]
@@ -545,19 +624,19 @@ mod tests {
             Some(snapshot("u", "1", vec![once], vec![timer(at(7, 5, 0))])),
             at(6, 0, 0),
         );
-        keeper.tick(at(7, 0, 0));
-        let waiting = keeper.tick(at(7, 5, 0));
+        keeper.tick(at(7, 0, 0), None);
+        let waiting = keeper.tick(at(7, 5, 0), None);
         assert_eq!(waiting.first.unwrap().kind, RingKind::Alarm);
         // The timer behind it starts its ten minutes only when first.
         assert_eq!(
-            keeper.tick(at(7, 10, 0)).first.unwrap().kind,
+            keeper.tick(at(7, 10, 0), None).first.unwrap().kind,
             RingKind::Timer
         );
         assert_eq!(
-            keeper.tick(at(7, 19, 59)).first.unwrap().kind,
+            keeper.tick(at(7, 19, 59), None).first.unwrap().kind,
             RingKind::Timer
         );
-        assert!(keeper.tick(at(7, 20, 0)).first.is_none());
+        assert!(keeper.tick(at(7, 20, 0), None).first.is_none());
         let actions = keeper.receive(Some(snapshot("u", "1", vec![], vec![])), at(7, 21, 0));
         assert_eq!(
             actions.iter().map(|a| a.change.clone()).collect::<Vec<_>>(),
@@ -575,7 +654,7 @@ mod tests {
             Some(snapshot("u", "1", vec![], vec![timer(at(7, 0, 0))])),
             at(6, 0, 0),
         );
-        let tick = keeper.tick(at(7, 10, 0));
+        let tick = keeper.tick(at(7, 10, 0), None);
         assert!(tick.first.is_none());
         assert_eq!(tick.notices[0].title, "鳴らせなかったタイマー");
         assert_eq!(
@@ -598,13 +677,18 @@ mod tests {
             at(6, 0, 0),
         );
         keeper.receive(Some(snapshot("u", "4", vec![], vec![])), at(6, 0, 1));
-        assert!(keeper.tick(at(7, 0, 0)).first.is_some());
+        assert!(keeper.tick(at(7, 0, 0), None).first.is_some());
         // Another user: nothing of the first user's stays or sounds.
         keeper.receive(Some(snapshot("v", "1", vec![], vec![])), at(7, 0, 1));
         assert!(keeper.first().is_none());
         keeper.receive(None, at(7, 0, 2));
         assert!(!folder.join("clock.sealed").exists());
-        assert!(ClockKeeper::open(&folder).tick(at(8, 0, 0)).first.is_none());
+        assert!(
+            ClockKeeper::open(&folder)
+                .tick(at(8, 0, 0), None)
+                .first
+                .is_none()
+        );
         fs::remove_dir_all(&folder).unwrap();
     }
 
@@ -616,7 +700,7 @@ mod tests {
             Some(snapshot("u", "1", vec![daily.clone()], vec![])),
             at(6, 0, 0),
         );
-        assert!(keeper.tick(at(7, 0, 0)).first.is_some());
+        assert!(keeper.tick(at(7, 0, 0), None).first.is_some());
         let off = AlarmItem {
             on: false,
             ..daily.clone()
@@ -630,7 +714,7 @@ mod tests {
             Some(snapshot("u", "1", vec![once.clone()], vec![])),
             at(6, 0, 0),
         );
-        assert!(keeper.tick(at(7, 0, 0)).first.is_some());
+        assert!(keeper.tick(at(7, 0, 0), None).first.is_some());
         // Stopped on another device (so off there): it rings on here.
         let stopped = AlarmItem { on: false, ..once };
         keeper.receive(Some(snapshot("u", "2", vec![stopped], vec![])), at(7, 0, 5));
@@ -644,7 +728,7 @@ mod tests {
             Some(snapshot("u", "1", vec![daily.clone()], vec![])),
             at(6, 0, 0),
         );
-        assert!(keeper.tick(at(7, 0, 0)).first.is_some());
+        assert!(keeper.tick(at(7, 0, 0), None).first.is_some());
         let now_once = AlarmItem {
             on: false,
             days: vec![],
@@ -659,7 +743,7 @@ mod tests {
         let keeper = ClockKeeper::open(&folder("changed-kind-back"));
         let once = alarm(vec![], Some("2026-12-14"));
         keeper.receive(Some(snapshot("u", "1", vec![once], vec![])), at(6, 0, 0));
-        assert!(keeper.tick(at(7, 0, 0)).first.is_some());
+        assert!(keeper.tick(at(7, 0, 0), None).first.is_some());
         let now_daily = AlarmItem { on: false, ..daily };
         keeper.receive(
             Some(snapshot("u", "2", vec![now_daily], vec![])),
@@ -677,10 +761,10 @@ mod tests {
                 Some(snapshot("u", "1", vec![daily.clone()], vec![])),
                 at(6, 0, 0),
             );
-            let ring = keeper.tick(at(7, 0, 0)).first.unwrap();
+            let ring = keeper.tick(at(7, 0, 0), None).first.unwrap();
             keeper.snooze(&ring.key, at(7, 0, 1));
             keeper.receive(Some(snapshot("u", "2", vec![now_is], vec![])), at(7, 1, 0));
-            keeper.tick(at(7, 5, 1)).first.is_some()
+            keeper.tick(at(7, 5, 1), None).first.is_some()
         };
         // Made one-time (off as one stopped elsewhere): rings again.
         let once = AlarmItem {
@@ -705,8 +789,98 @@ mod tests {
             Some(snapshot("u", "1", vec![], vec![timer(at(7, 0, 0))])),
             at(6, 0, 0),
         );
-        assert!(keeper.tick(at(7, 0, 0)).first.is_some());
+        assert!(keeper.tick(at(7, 0, 0), None).first.is_some());
         keeper.receive(Some(snapshot("u", "2", vec![], vec![])), at(7, 0, 5));
+        assert!(keeper.first().is_none());
+    }
+
+    /// Asleep since 23:00 the night before, おはよう from 07:00.
+    fn night() -> Option<WakeTime> {
+        Some(WakeTime {
+            asleep_since: clock::wall(at(0, 0, 0)) - chrono::Duration::hours(1),
+            at: clock::wall(at(7, 0, 0)),
+        })
+    }
+
+    /// The wake alarm, ten minutes before the wake time, on since 06:00.
+    fn with_wake(on: bool) -> ClockSnapshot {
+        ClockSnapshot {
+            wake_alarm: Some(WakeAlarmItem {
+                on,
+                minutes_before: 10,
+                sound: "bell".into(),
+                snooze_minutes: 5,
+                since: at(0, 0, 0) - 7_200_000,
+            }),
+            ..snapshot("u", "1", vec![], vec![])
+        }
+    }
+
+    #[test]
+    fn rings_the_wake_alarm_before_the_wake_time_until_おはよう() {
+        let keeper = ClockKeeper::open(&folder("wake"));
+        keeper.receive(Some(with_wake(true)), at(6, 0, 0));
+        assert!(keeper.tick(at(6, 49, 59), night()).first.is_none());
+        let tick = keeper.tick(at(6, 50, 0), night());
+        let ring = tick.first.unwrap();
+        assert_eq!(ring.kind, RingKind::Wake);
+        assert_eq!(ring.wake_at, Some(at(7, 0, 0)));
+        assert_eq!(tick.notices[0].title, "起床アラーム");
+        // Stopped, it does not ring again for the same wake time.
+        keeper.stop(&ring.key);
+        assert!(keeper.tick(at(6, 51, 0), night()).first.is_none());
+
+        let keeper = ClockKeeper::open(&folder("wake-snooze"));
+        keeper.receive(Some(with_wake(true)), at(6, 0, 0));
+        let ring = keeper.tick(at(6, 50, 0), night()).first.unwrap();
+        keeper.snooze(&ring.key, at(6, 50, 1));
+        let again = keeper.tick(at(6, 55, 1), night()).first.unwrap();
+        assert_eq!(again.kind, RingKind::Wake);
+        assert_eq!(again.wake_at, Some(at(7, 0, 0)));
+        // おはよう (here or elsewhere) stops it, and a snooze with it.
+        keeper.snooze(&again.key, at(6, 55, 2));
+        assert!(keeper.tick(at(6, 56, 0), None).first.is_none());
+        assert!(keeper.tick(at(7, 0, 2), night()).first.is_none());
+    }
+
+    #[test]
+    fn the_wake_alarm_rings_only_for_a_sleep_it_may() {
+        // A nap, or awake: no wake time.
+        let keeper = ClockKeeper::open(&folder("wake-nap"));
+        keeper.receive(Some(with_wake(true)), at(6, 0, 0));
+        assert!(keeper.tick(at(6, 50, 0), None).first.is_none());
+        // Off.
+        let keeper = ClockKeeper::open(&folder("wake-off"));
+        keeper.receive(Some(with_wake(false)), at(6, 0, 0));
+        assert!(keeper.tick(at(6, 50, 0), night()).first.is_none());
+        // おやすみ after its time: not at once.
+        let keeper = ClockKeeper::open(&folder("wake-late"));
+        keeper.receive(Some(with_wake(true)), at(6, 0, 0));
+        let late = Some(WakeTime {
+            asleep_since: clock::wall(at(6, 55, 0)),
+            at: clock::wall(at(7, 0, 0)),
+        });
+        assert!(keeper.tick(at(6, 55, 1), late).first.is_none());
+        // Found ten minutes late (the PC was off): told, not rung.
+        let keeper = ClockKeeper::open(&folder("wake-missed"));
+        keeper.receive(Some(with_wake(true)), at(6, 0, 0));
+        let tick = keeper.tick(at(7, 0, 0), night());
+        assert!(tick.first.is_none());
+        assert_eq!(tick.notices[0].title, "鳴らせなかった起床アラーム");
+    }
+
+    #[test]
+    fn the_wake_alarm_turned_off_elsewhere_stops_sounding_here() {
+        let keeper = ClockKeeper::open(&folder("wake-elsewhere"));
+        keeper.receive(Some(with_wake(true)), at(6, 0, 0));
+        assert!(keeper.tick(at(6, 50, 0), night()).first.is_some());
+        keeper.receive(
+            Some(ClockSnapshot {
+                version: "2".into(),
+                ..with_wake(false)
+            }),
+            at(6, 50, 5),
+        );
         assert!(keeper.first().is_none());
     }
 }

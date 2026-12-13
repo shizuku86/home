@@ -3,6 +3,8 @@ import { Pencil, Plus, Trash2 } from 'lucide-react'
 
 import { AlarmDialog } from '#/components/clock/alarm-dialog'
 import { SoundNotice } from '#/components/clock/sound-notice'
+import { WakeAlarmDialog } from '#/components/clock/wake-alarm-dialog'
+import { WakeAlarmRow } from '#/components/clock/wake-alarm-row'
 import { ConfirmDialog } from '#/components/confirm-dialog'
 import { StatusMessage } from '#/components/status-message'
 import type { Notice } from '#/components/status-message'
@@ -11,6 +13,7 @@ import { nextDate, nextRing } from '#/lib/clock/alarm'
 import { appBridge } from '#/lib/app-bridge'
 import type { Alarm } from '#/lib/clock/alarm'
 import { changeById } from '#/lib/clock/clock-data'
+import type { ClockData } from '#/lib/clock/clock-data'
 import { useClockData } from '#/lib/clock/use-clock-data'
 import { useNow } from '#/lib/clock/use-now'
 
@@ -30,11 +33,15 @@ function repeatText(alarm: Alarm) {
   return alarm.days.map((day) => dayNames[day]).join('・')
 }
 
-/** The alarms: each turned on or off, changed or deleted, and adding one. */
+/**
+ * The alarms: the wake alarm first, then each alarm turned on or off,
+ * changed or deleted, and adding one.
+ */
 export function AlarmPanel() {
   const { clock, change } = useClockData()
   const now = useNow('second')
   const [editing, setEditing] = useState<{ alarm?: Alarm } | null>(null)
+  const [editingWake, setEditingWake] = useState(false)
   const [deleting, setDeleting] = useState<Alarm>()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
@@ -65,9 +72,30 @@ export function AlarmPanel() {
     }
   }
 
-  const turn = (alarm: Alarm, on: boolean) => {
+  /** A change made at once, as a checkbox is pressed. */
+  const changeNow = (step: (data: ClockData) => ClockData | undefined) => {
     setMessage(undefined)
-    change((data) => {
+    change(step).catch(() =>
+      setMessage({
+        error: true,
+        text: '変えられませんでした。通信を確かめてください。',
+      }),
+    )
+  }
+
+  const turnWake = (on: boolean) =>
+    changeNow((data) => ({
+      ...data,
+      wakeAlarm: {
+        ...data.wakeAlarm,
+        on,
+        // Turned on, it rings from now on.
+        since: on ? Date.now() : data.wakeAlarm.since,
+      },
+    }))
+
+  const turn = (alarm: Alarm, on: boolean) =>
+    changeNow((data) => {
       const alarms = changeById(data.alarms, alarm.id, (kept) => ({
         ...kept,
         on,
@@ -79,13 +107,7 @@ export function AlarmPanel() {
             : {}),
       }))
       return alarms && { ...data, alarms }
-    }).catch(() =>
-      setMessage({
-        error: true,
-        text: '変えられませんでした。通信を確かめてください。',
-      }),
-    )
-  }
+    })
 
   return (
     <section aria-label="アラーム" className="grid gap-4 py-6">
@@ -96,6 +118,11 @@ export function AlarmPanel() {
         </Button>
       </div>
       <StatusMessage message={message} />
+      <WakeAlarmRow
+        alarm={clock.wakeAlarm}
+        onEdit={() => setEditingWake(true)}
+        onTurn={turnWake}
+      />
       {clock.alarms.length === 0 ? (
         <p className="text-sm text-muted-foreground">アラームはありません。</p>
       ) : (
@@ -198,6 +225,24 @@ export function AlarmPanel() {
                   : { ...data, alarms: [...data.alarms, alarm] },
               () => setEditing(null),
               `${alarm.time}のアラームを保存しました。`,
+            )
+          }
+        />
+      )}
+      {editingWake && (
+        <WakeAlarmDialog
+          alarm={clock.wakeAlarm}
+          error={error}
+          saving={saving}
+          onClose={() => {
+            setEditingWake(false)
+            setError(undefined)
+          }}
+          onSave={(wakeAlarm) =>
+            void save(
+              (data) => ({ ...data, wakeAlarm }),
+              () => setEditingWake(false),
+              '起床アラームを保存しました。',
             )
           }
         />

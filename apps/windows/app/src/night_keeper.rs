@@ -12,16 +12,24 @@ use home_night::event_log::Pending;
 use home_night::night_file::NightFile;
 use home_night::night_request::{NightAnswer, NightRequest};
 use home_night::pipe_client;
-use home_restriction::{Change, Phase, Settings};
+use home_restriction::{Change, Phase, Settings, WakeTime};
 
 use crate::clock;
 use crate::night_error::NightError;
+
+/// The restriction, the settings in force and the wake time.
+#[derive(Clone)]
+struct Said {
+    phase: Phase,
+    settings: Settings,
+    wake: Option<WakeTime>,
+}
 
 pub struct NightKeeper {
     local: NightFile,
     via_service: AtomicBool,
     /// What the service said last, for a moment it cannot be reached.
-    last: Mutex<Option<(Phase, Settings)>>,
+    last: Mutex<Option<Said>>,
 }
 
 impl NightKeeper {
@@ -90,29 +98,56 @@ impl NightKeeper {
         }
     }
 
-    /// What the restriction is now, with the settings in force. The
-    /// service out of reach: what it said last (nothing yet: no
-    /// restriction, as before it was installed).
+    /// What the restriction is now, with the settings in force.
     pub fn phase(&self) -> (Phase, Settings, NaiveDateTime) {
+        let (said, now) = self.said();
+        (said.phase, said.settings, now)
+    }
+
+    /// The wake time of the sleep on now, for the wake alarm.
+    pub fn wake_time(&self) -> Option<WakeTime> {
+        self.said().0.wake
+    }
+
+    /// The restriction now. The service out of reach: what it said last
+    /// (nothing yet: no restriction, as before it was installed).
+    fn said(&self) -> (Said, NaiveDateTime) {
         let now = clock::now();
         if !self.via_service() {
             let (phase, settings) = self.local.phase(now);
-            return (phase, settings, now);
+            let wake = self.local.wake_time(now);
+            return (
+                Said {
+                    phase,
+                    settings,
+                    wake,
+                },
+                now,
+            );
         }
         // Asked before the lock is taken: a slow answer holds up no one
         // else reading what was said last.
         let answer = self.ask(&NightRequest::Status);
         let mut last = self.last();
         if let Some(NightAnswer::Status {
-            phase, settings, ..
+            phase,
+            settings,
+            wake,
+            ..
         }) = answer
         {
-            *last = Some((phase, settings));
+            *last = Some(Said {
+                phase,
+                settings,
+                wake,
+            });
         }
-        match &*last {
-            Some((phase, settings)) => (*phase, settings.clone(), now),
-            None => (Phase::Free, Settings::without_nights(), now),
-        }
+        let said = last.clone().unwrap_or_else(|| Said {
+            phase: Phase::Free,
+            settings: Settings::without_nights(),
+            wake: None,
+        });
+        (said, now)
     }
 
     /// The events to write to the sleep records, and the ids to check
@@ -180,7 +215,7 @@ impl NightKeeper {
         }
     }
 
-    fn last(&self) -> MutexGuard<'_, Option<(Phase, Settings)>> {
+    fn last(&self) -> MutexGuard<'_, Option<Said>> {
         self.last
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())

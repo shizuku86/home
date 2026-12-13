@@ -70,8 +70,10 @@ impl NightState {
         settings: Settings,
         now: NaiveDateTime,
     ) -> Result<Change, SettingsError> {
-        // A waiting change whose time has come goes in force here first, so
-        // the night on is counted again with it.
+        // Settings that cannot be used change nothing. Otherwise a waiting
+        // change whose time has come goes in force here first, so the night
+        // on is counted again with it.
+        settings.check()?;
         self.settings_now(now);
         self.settings.propose(settings, now)
     }
@@ -212,6 +214,31 @@ mod tests {
             Ok(Change::Now)
         );
         assert!(state.wake(time("2026-12-11 06:00")).is_ok());
+    }
+
+    #[test]
+    fn changes_nothing_for_settings_that_cannot_be_used() {
+        let mut state = NightState::default();
+        state
+            .propose_settings(Settings::default(), time("2026-12-09 12:00"))
+            .unwrap();
+        let easier = Settings {
+            grace_minutes: 60,
+            ..Settings::default()
+        };
+        state
+            .propose_settings(easier, time("2026-12-10 00:00"))
+            .unwrap();
+        let before = state.to_json();
+        let wrong = Settings {
+            wait_minutes: 0,
+            ..Settings::default()
+        };
+        assert_eq!(
+            state.propose_settings(wrong, time("2026-12-11 00:00")),
+            Err(SettingsError::Wait)
+        );
+        assert_eq!(state.to_json(), before);
     }
 
     #[test]

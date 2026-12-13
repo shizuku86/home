@@ -16,7 +16,7 @@ import {
 import { AccountMenu } from '#/components/account-menu'
 import { ClockToApp } from '#/components/clock/clock-to-app'
 import { ClockWatcher } from '#/components/clock/clock-watcher'
-import { NightEventsToApp } from '#/components/sleep/night-events-to-app'
+import { NightToApp } from '#/components/sleep/night-to-app'
 import { SleepToApp } from '#/components/sleep/sleep-to-app'
 import { appBridge } from '#/lib/app-bridge'
 import { clearClock } from '#/lib/clock/clock-store'
@@ -57,13 +57,13 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   const bridge = appBridge()
   useEffect(() => clearClock(), [userId])
   // In the Windows app, the app rings the clock, follows the sleep records
-  // and has its night's events written to them; signed out, it is told to forget them, so this stays on every
+  // and the night settings, and has its night's events written to them; signed out, it is told to forget them, so this stays on every
   // page.
   const watcher = bridge ? (
     <>
       <ClockToApp bridge={bridge} />
       <SleepToApp bridge={bridge} />
-      <NightEventsToApp bridge={bridge} />
+      <NightToApp bridge={bridge} />
     </>
   ) : (
     <ClockWatcher />

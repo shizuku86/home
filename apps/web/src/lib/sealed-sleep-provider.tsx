@@ -3,6 +3,7 @@ import type { Store } from '@shizuku86/e2ee'
 
 import { authClient } from './auth-client'
 import { createSealedNightEvents } from './night-events/sealed-night-events'
+import { createSealedNightSettings } from './night-settings/sealed-night-settings'
 import { createSealedSleep } from './sealed-sleep'
 import { createSealedSleepSettings } from './sealed-sleep-settings'
 import { useSealedSpace } from './sealed-space/use-sealed-space'
@@ -27,6 +28,7 @@ export function SealedSleepProvider({
       settings: createSealedSleepSettings({ store, audienceId }).request,
       nightEvents: events.record,
       nightMarks: events.marks,
+      nightSettings: createSealedNightSettings({ store, audienceId }),
     }
   }, [])
   const engine = useSealedSpace({ space: 'sleep', route: sleepRoute, build })

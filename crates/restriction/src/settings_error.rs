@@ -12,6 +12,6 @@ pub enum SettingsError {
     Wait,
     /// The minutes of an emergency unlock are out of range.
     Unlock,
-    /// The phrase of the emergency unlock is too short.
+    /// The phrase of the emergency unlock is too short or too long.
     Phrase,
 }

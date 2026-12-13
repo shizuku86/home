@@ -136,6 +136,10 @@ describe('where the records requests go', () => {
           }),
           nightEvents: async () => [],
           nightMarks: async () => [],
+          nightSettings: {
+            get: async () => undefined,
+            put: async () => undefined,
+          },
         },
       })
       expect(

@@ -4,7 +4,14 @@ use crate::Settings;
 /// that starts later, ends earlier or is gone on some day, a shorter wait, a
 /// longer unlock or a shorter phrase. Such a change takes effect a day later
 /// (`SettingsBook`), so it cannot be made just before bed.
+///
+/// Settings with no night on any day restrict nothing (おはよう is open at
+/// any time), so no change from them eases: the first times set take
+/// effect at once, with whatever wait, unlock and phrase come with them.
 pub fn eases(old: &Settings, new: &Settings) -> bool {
+    if old.schedule.days().all(|(_, times)| times.is_none()) {
+        return false;
+    }
     let shorter_night =
         new.schedule
             .days()
@@ -64,6 +71,16 @@ mod tests {
         assert!(eases(&old, &day_off));
         assert!(!eases(&day_off, &old));
         assert!(!eases(&Settings::without_nights(), &old));
+    }
+
+    #[test]
+    fn eases_nothing_from_settings_without_a_night() {
+        let first = with(|s| {
+            s.wait_minutes = 1;
+            s.unlock_minutes = 120;
+            s.phrase = "十文字ちょうどの文です".into();
+        });
+        assert!(!eases(&Settings::without_nights(), &first));
     }
 
     #[test]

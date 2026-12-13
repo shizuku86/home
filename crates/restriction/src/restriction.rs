@@ -90,6 +90,21 @@ impl Restriction {
         events
     }
 
+    /// Counts the wake time of the restriction on now again with settings
+    /// that just came into force: the night on now's wake time, or else the
+    /// first within `WAKE_WITHIN_HOURS` of when it started, or else at once
+    /// (the night is gone).
+    pub fn recount_wake(&mut self, now: NaiveDateTime, settings: &Settings) {
+        if let Some(asleep) = &mut self.asleep {
+            let nights = Nights::of(settings);
+            asleep.wake_at = nights
+                .during(now)
+                .map(|night| night.wake_at)
+                .or_else(|| nights.next_wake(asleep.since, Duration::hours(WAKE_WITHIN_HOURS)))
+                .unwrap_or(asleep.since);
+        }
+    }
+
     /// おやすみ: the restriction starts now, if it is not on. おはよう then
     /// waits for a wake time within `WAKE_WITHIN_HOURS`, if there is one.
     pub fn sleep(&mut self, now: NaiveDateTime, settings: &Settings) -> Vec<Event> {

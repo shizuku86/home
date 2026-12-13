@@ -52,7 +52,8 @@ mod tests {
                 "allow-clock-actions-done",
                 "allow-sleep-changed",
                 "allow-pending-events",
-                "allow-events-seen"
+                "allow-events-seen",
+                "allow-night-settings-changed"
             ])
         );
         // The app's own pages take nothing from a remote page.

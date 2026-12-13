@@ -12,7 +12,7 @@ use home_night::event_log::Pending;
 use home_night::night_file::NightFile;
 use home_night::night_request::{NightAnswer, NightRequest};
 use home_night::pipe_client;
-use home_restriction::{Phase, Settings};
+use home_restriction::{Change, Phase, Settings};
 
 use crate::clock;
 use crate::night_error::NightError;
@@ -137,6 +137,26 @@ impl NightKeeper {
         }
     }
 
+    /// Takes the night settings saved in the sleep records; answers when
+    /// they take effect (none: now). An easing change waits a day.
+    pub fn propose_settings(
+        &self,
+        settings: Settings,
+    ) -> Result<Option<NaiveDateTime>, NightError> {
+        if !self.via_service() {
+            return match self.local.propose_settings(clock::now(), settings) {
+                Ok(Change::Now) => Ok(None),
+                Ok(Change::From(from)) => Ok(Some(from)),
+                Err(_) => Err(NightError::BadSettings),
+            };
+        }
+        match self.ask(&NightRequest::ProposeSettings { settings }) {
+            Some(NightAnswer::SettingsTaken { from }) => Ok(from),
+            Some(NightAnswer::SettingsRefused) => Err(NightError::BadSettings),
+            _ => Err(NightError::Unreachable),
+        }
+    }
+
     /// Whether the restriction is on now, or only lifted for an emergency
     /// unlock: the app may not quit then.
     pub fn is_asleep(&self) -> bool {
@@ -181,6 +201,8 @@ mod tests {
         assert!(keeper.is_asleep());
         keeper.wake().unwrap();
         assert!(!keeper.is_asleep());
+        assert_eq!(keeper.propose_settings(Settings::default()), Ok(None));
+        assert_eq!(keeper.phase().1, Settings::default());
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }

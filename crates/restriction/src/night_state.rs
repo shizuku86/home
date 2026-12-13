@@ -70,6 +70,9 @@ impl NightState {
         settings: Settings,
         now: NaiveDateTime,
     ) -> Result<Change, SettingsError> {
+        // A waiting change whose time has come goes in force here first, so
+        // the night on is counted again with it.
+        self.settings_now(now);
         self.settings.propose(settings, now)
     }
 
@@ -184,6 +187,31 @@ mod tests {
         state.wake(time("2026-12-12 06:00")).unwrap();
         // Saturday has no night now.
         assert_eq!(state.phase(time("2026-12-13 01:00")), Phase::Free);
+    }
+
+    #[test]
+    fn recounts_the_night_when_the_change_comes_in_force_as_it_is_given_again() {
+        use crate::NightTimes;
+        use chrono::{NaiveTime, Weekday};
+        let at = |h| NaiveTime::from_hms_opt(h, 0, 0).unwrap();
+        let mut state = NightState::default();
+        state
+            .propose_settings(Settings::default(), time("2026-12-09 12:00"))
+            .unwrap();
+        let mut easier = Settings::default();
+        easier.schedule = easier
+            .schedule
+            .with_day(Weekday::Thu, Some(NightTimes::new(at(23), at(6))));
+        state
+            .propose_settings(easier.clone(), time("2026-12-10 00:00"))
+            .unwrap();
+        state.advance(time("2026-12-10 23:15"));
+        // The site hands the same settings over as the change comes in.
+        assert_eq!(
+            state.propose_settings(easier, time("2026-12-11 00:00")),
+            Ok(Change::Now)
+        );
+        assert!(state.wake(time("2026-12-11 06:00")).is_ok());
     }
 
     #[test]

@@ -231,6 +231,8 @@ test('the wake alarm is kept in the vault and handed to the Windows app', async 
     )
     .toEqual(expect.objectContaining({ on: true, minutesBefore: 10 }))
 
-  await wake.getByRole('checkbox', { name: /鳴らす/ }).uncheck()
+  // The box follows the vault once it is saved.
+  await wake.getByRole('checkbox', { name: /鳴らす/ }).click()
+  await expect(wake.getByRole('checkbox', { name: /鳴らす/ })).not.toBeChecked()
   await expect.poll(kept).toEqual(expect.objectContaining({ on: false }))
 })

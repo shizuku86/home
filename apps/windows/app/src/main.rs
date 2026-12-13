@@ -22,6 +22,7 @@ mod key_block;
 mod main_window;
 mod night_error;
 mod night_keeper;
+mod night_settings_commands;
 mod night_view;
 mod overlay;
 mod overlay_commands;
@@ -73,6 +74,7 @@ fn main() {
             sleep_commands::sleep_changed,
             event_commands::pending_events,
             event_commands::events_seen,
+            night_settings_commands::night_settings_changed,
         ])
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;

@@ -61,11 +61,15 @@ impl SettingsBook {
 
     /// Takes new settings: a change that eases the restriction waits a day
     /// (`EASING_DELAY_HOURS`), any other takes effect now. The newest change
-    /// replaces a waiting one.
+    /// replaces a waiting one; the same change again keeps its time, so
+    /// handing the settings over again and again does not put it off.
     pub fn propose(&mut self, new: Settings, now: NaiveDateTime) -> Result<Change, SettingsError> {
         new.check()?;
-        let current = self.current(now);
-        if eases(current, &new) {
+        self.current(now);
+        if let Some(pending) = self.pending.as_ref().filter(|p| p.settings == new) {
+            return Ok(Change::From(pending.from));
+        }
+        if eases(&self.current, &new) {
             let from = now + Duration::hours(EASING_DELAY_HOURS);
             self.pending = Some(Pending {
                 settings: new,
@@ -130,6 +134,23 @@ mod tests {
         );
         assert_eq!(book.pending(), None);
         assert_eq!(book.current(time("2026-12-12 00:00")), &Settings::default());
+    }
+
+    #[test]
+    fn keeps_the_time_of_the_same_change_given_again() {
+        let mut book = SettingsBook::new(Settings::default());
+        let easier = with(|s| s.grace_minutes = 60);
+        book.propose(easier.clone(), time("2026-12-10 22:00"))
+            .unwrap();
+        assert_eq!(
+            book.propose(easier.clone(), time("2026-12-11 21:00")),
+            Ok(Change::From(time("2026-12-11 22:00")))
+        );
+        assert_eq!(book.current(time("2026-12-11 22:00")), &easier);
+        assert_eq!(
+            book.propose(easier, time("2026-12-11 22:01")),
+            Ok(Change::Now)
+        );
     }
 
     #[test]

@@ -3,7 +3,7 @@
 //! request can do no more than the app's own buttons.
 
 use chrono::NaiveDateTime;
-use home_restriction::{Phase, Refusal, Settings};
+use home_restriction::{Change, Phase, Refusal, Settings};
 use serde::{Deserialize, Serialize};
 
 use crate::event_log::Pending;
@@ -31,6 +31,10 @@ pub enum NightRequest {
         checked: Vec<String>,
         held: Vec<String>,
     },
+    /// The night settings saved in the sleep records.
+    ProposeSettings {
+        settings: Settings,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,6 +58,13 @@ pub enum NightAnswer {
     Events {
         pending: Pending,
     },
+    /// The settings were taken: in force now (`from` none), or from
+    /// `from` for a change that eases the restriction.
+    SettingsTaken {
+        from: Option<NaiveDateTime>,
+    },
+    /// The settings cannot be used.
+    SettingsRefused,
 }
 
 /// The longest phrase or reason taken.
@@ -103,6 +114,11 @@ impl NightRequest {
                 night.events().seen_on_server(&checked, &held);
                 NightAnswer::Done
             }
+            Self::ProposeSettings { settings } => match night.propose_settings(now, settings) {
+                Ok(Change::Now) => NightAnswer::SettingsTaken { from: None },
+                Ok(Change::From(from)) => NightAnswer::SettingsTaken { from: Some(from) },
+                Err(_) => NightAnswer::SettingsRefused,
+            },
         }
     }
 }
@@ -146,6 +162,39 @@ mod tests {
                 refusal: Refusal::WrongPhrase
             }
         ));
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn makes_an_easing_change_wait() {
+        let folder =
+            std::env::temp_dir().join(format!("home-night-propose-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let night = NightFile::open(&folder);
+        let now = time("2026-12-12 20:00");
+        let propose = |settings: Settings| NightRequest::ProposeSettings { settings };
+        assert_eq!(
+            propose(Settings::default()).answer(&night, now),
+            NightAnswer::SettingsTaken { from: None }
+        );
+        let easier = Settings {
+            grace_minutes: 60,
+            ..Settings::default()
+        };
+        assert_eq!(
+            propose(easier).answer(&night, now),
+            NightAnswer::SettingsTaken {
+                from: Some(time("2026-12-13 20:00"))
+            }
+        );
+        let wrong = Settings {
+            wait_minutes: 0,
+            ..Settings::default()
+        };
+        assert_eq!(
+            propose(wrong).answer(&night, now),
+            NightAnswer::SettingsRefused
+        );
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

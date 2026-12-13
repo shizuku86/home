@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { BackLink } from '#/components/back-link'
+import { NightSettingsForm } from '#/components/night-settings/night-settings-form'
 import { SleepSettingsForm } from '#/components/sleep-settings/sleep-settings-form'
 import { SpaceGate } from '#/components/space-gate'
 import { authClient } from '#/lib/auth-client'
@@ -32,6 +33,7 @@ function Settings() {
       <BackLink to="/settings">設定へ戻る</BackLink>
       <h1 className="text-3xl font-semibold tracking-tight">睡眠</h1>
       <SleepSettingsForm key={user} user={user} />
+      <NightSettingsForm key={`night-${user}`} />
     </main>
   )
 }

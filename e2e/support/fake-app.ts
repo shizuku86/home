@@ -10,8 +10,8 @@ export interface AppCall {
  * The Windows app's bridge, played in the page (docs/windows-app-design.md
  * 4): it keeps every call, answers `clock_changed` with the changes
  * "made in its ringing window" until `clock_actions_done` says they are
- * saved, and `pending_events` with the night's events it "keeps". No real
- * app is reached.
+ * saved, and `pending_events` with the night's events it "keeps" (and
+ * any command with what `keepAnswer` gave). No real app is reached.
  */
 export class FakeApp {
   private constructor(private readonly page: Page) {}
@@ -21,18 +21,19 @@ export class FakeApp {
     await page.addInitScript(() => {
       const calls: unknown[] = []
       let actions: { id: string }[] = []
-      let pending: unknown = { events: [], checked: [] }
+      const kept: Record<string, unknown> = {
+        pending_events: { events: [], checked: [] },
+      }
       const answers: Record<string, () => unknown> = {
         clock_changed: () => actions,
-        pending_events: () => pending,
       }
       Object.assign(window, {
         appCalls: calls,
         setAppActions: (next: { id: string }[]) => {
           actions = next
         },
-        setAppPending: (next: unknown) => {
-          pending = next
+        setAppAnswer: (command: string, answer: unknown) => {
+          kept[command] = answer
         },
         __TAURI_INTERNALS__: {
           invoke: (command: string, args?: { ids?: string[] }) => {
@@ -40,7 +41,11 @@ export class FakeApp {
             if (command === 'clock_actions_done')
               actions = actions.filter((a) => !args?.ids?.includes(a.id))
             return Promise.resolve(
-              Object.hasOwn(answers, command) ? answers[command]() : null,
+              Object.hasOwn(answers, command)
+                ? answers[command]()
+                : Object.hasOwn(kept, command)
+                  ? kept[command]
+                  : null,
             )
           },
         },
@@ -75,14 +80,24 @@ export class FakeApp {
   }
 
   /**
-   * What the app gives back to `pending_events`, on every page loaded
-   * from now on (the page asks as soon as the records open).
+   * What the app gives back to `command`, on every page loaded from now
+   * on (the page asks as soon as the records open).
    */
+  keepAnswer(command: string, answer: unknown) {
+    return this.page.addInitScript(
+      ([name, value]) => {
+        ;(
+          window as unknown as {
+            setAppAnswer: (c: string, a: unknown) => void
+          }
+        ).setAppAnswer(name, value)
+      },
+      [command, answer] as const,
+    )
+  }
+
+  /** What the app gives back to `pending_events` (see `keepAnswer`). */
   keepPending(pending: unknown) {
-    return this.page.addInitScript((next) => {
-      ;(
-        window as unknown as { setAppPending: (p: unknown) => void }
-      ).setAppPending(next)
-    }, pending)
+    return this.keepAnswer('pending_events', pending)
   }
 }

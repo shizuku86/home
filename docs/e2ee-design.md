@@ -505,6 +505,17 @@ Passkey だけでログインした場合も、パスワードを聞かずに鍵
   データの ID はアプリが付けた出来事の ID（UUID）なので、同じ出来事を何度書いても1件になる。
   詳しくは [windows-app-design.md](windows-app-design.md) の 7 節。
 
+### 5.1.8 夜の設定
+
+- Windows アプリの夜の制限の設定（曜日ごとの寝る時刻・起きる時刻、猶予、緊急解除の待ち時間・使える時間・文）は、
+  睡眠記録の範囲に1件のデータ（種類 `nightSettings` = 10）として `{schema: 1, days, graceMinutes, waitMinutes,
+unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-settings/`）。`days` は月曜日から 7 つで、
+  制限しない曜日は `null`、時刻は `HH:MM`（PC のローカル時刻）。保存するまでは無く、アプリにも渡さない。
+- 1件だけのデータの読み書き（新しいものを読み、書くときはほかを消す）は睡眠の設定と共通
+  （`apps/web/src/lib/sealed-records/sealed-single-item.ts`）。
+- 画面はアプリの規則と同じ確認をしてから保存する。アプリへの渡し方と、緩める変更を待たせる規則は
+  [windows-app-design.md](windows-app-design.md) の 4 節と 9 節。
+
 ### 5.1.7 平文の仕組みの削除（2026-12-07）
 
 - 利用者は開発者本人だけで、本・持ち物・食事・睡眠はすべて移行済みだったため、平文の API、

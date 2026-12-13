@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use chrono::NaiveDateTime;
-use home_restriction::{Event, NightState, Phase, Refusal, Settings};
+use home_restriction::{Change, Event, NightState, Phase, Refusal, Settings, SettingsError};
 
 use crate::event_log::{EventLog, Happening};
 
@@ -64,6 +64,22 @@ impl NightFile {
     pub fn relock(&self, now: NaiveDateTime) {
         self.change(now, |state, now| Ok(state.relock(now)))
             .expect("relocking is never refused");
+    }
+
+    /// Takes new settings: an easing change waits a day, any other takes
+    /// effect now (`SettingsBook::propose`). Saved if anything changed.
+    pub fn propose_settings(
+        &self,
+        now: NaiveDateTime,
+        settings: Settings,
+    ) -> Result<Change, SettingsError> {
+        let mut state = self.state();
+        let before = state.clone();
+        let change = state.propose_settings(settings, now)?;
+        if *state != before {
+            self.save(&state);
+        }
+        Ok(change)
     }
 
     /// What the restriction is at `now`, with the settings in force.
@@ -135,6 +151,30 @@ mod tests {
         assert!(!restricted(&NightFile::open(&folder)));
         let log = fs::read_to_string(folder.join("events.jsonl")).unwrap();
         assert_eq!(log.lines().count(), 2);
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn keeps_the_settings_it_takes() {
+        let folder =
+            std::env::temp_dir().join(format!("home-night-settings-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let night = NightFile::open(&folder);
+        let now = time("2026-12-12 20:00");
+        // From no night at all, times take effect at once.
+        assert_eq!(
+            night.propose_settings(now, Settings::default()),
+            Ok(Change::Now)
+        );
+        assert_eq!(NightFile::open(&folder).phase(now).1, Settings::default());
+        let short = Settings {
+            phrase: "短い".into(),
+            ..Settings::default()
+        };
+        assert_eq!(
+            night.propose_settings(now, short),
+            Err(SettingsError::Phrase)
+        );
         fs::remove_dir_all(&folder).unwrap();
     }
 }

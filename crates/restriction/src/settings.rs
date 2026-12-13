@@ -9,7 +9,7 @@ pub const WARNING_MINUTES: i64 = 30;
 const MAX_GRACE: u32 = 120;
 const WAIT: std::ops::RangeInclusive<u32> = 1..=60;
 const UNLOCK: std::ops::RangeInclusive<u32> = 1..=120;
-const MIN_PHRASE: usize = 10;
+const PHRASE: std::ops::RangeInclusive<usize> = 10..=200;
 
 /// The night restriction's settings (the sleep settings, shared by every
 /// device).
@@ -66,7 +66,7 @@ impl Settings {
         if !UNLOCK.contains(&self.unlock_minutes) {
             return Err(SettingsError::Unlock);
         }
-        if self.phrase.trim().chars().count() < MIN_PHRASE {
+        if !PHRASE.contains(&self.phrase.trim().chars().count()) {
             return Err(SettingsError::Phrase);
         }
         for (day, times) in self.schedule.days() {
@@ -113,6 +113,11 @@ mod tests {
             with(|s| s.phrase = "  短い  ".into()),
             Err(SettingsError::Phrase)
         );
+        assert_eq!(
+            with(|s| s.phrase = "長".repeat(201)),
+            Err(SettingsError::Phrase)
+        );
+        assert_eq!(with(|s| s.phrase = "長".repeat(200)), Ok(()));
     }
 
     #[test]

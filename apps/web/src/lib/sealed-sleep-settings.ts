@@ -1,3 +1,4 @@
+import { createSealedSingleItem } from './sealed-records/sealed-single-item'
 import type { SealedStore } from './sealed-records/sealed-store'
 
 // The sleep settings in encrypted storage (docs/e2ee-design.md 5.1.6): one
@@ -18,11 +19,6 @@ export const defaultSleepSettings: SleepSettingsValue = {
   dayStartHour: 5,
   prompt: true,
   bedtimeLock: false,
-}
-
-interface StoredSettings extends SleepSettingsValue {
-  schema: 1
-  updatedAt: number
 }
 
 /** The parts of the encrypted store the settings use. */
@@ -59,78 +55,16 @@ export function settingsValueOf(
   }
 }
 
-type Live = { id: string; version: bigint; stored: StoredSettings }
-
 export function createSealedSleepSettings(deps: SealedSleepSettingsDeps) {
-  const now = deps.now ?? (() => Date.now())
-  const newId = deps.newId ?? (() => crypto.randomUUID())
-
-  /** Every live settings item; the newest first (then by ID). */
-  async function read(): Promise<Live[]> {
-    const content = await deps.store.readAudience(deps.audienceId)
-    const { missing, mismatched, unlisted } = content.problems
-    if (missing.length || mismatched.length || unlisted.length)
-      throw new Error('the stored sleep settings do not match their index')
-    const live: Live[] = []
-    for (const item of content.items) {
-      if (item.kind !== SLEEP_SETTINGS_KIND || item.state !== 1) continue
-      const parsed = JSON.parse(item.json) as Partial<StoredSettings>
-      const value = settingsValueOf(parsed)
-      if (parsed.schema !== 1 || !value || typeof parsed.updatedAt !== 'number')
-        throw new Error('the stored sleep settings are not readable')
-      live.push({
-        id: item.id,
-        version: item.version,
-        stored: { schema: 1, ...value, updatedAt: parsed.updatedAt },
-      })
-    }
-    return live.sort(
-      (a, b) =>
-        b.stored.updatedAt - a.stored.updatedAt ||
-        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-    )
-  }
-
-  /**
-   * Stores `value` in the newest item (a new one if there is none) and
-   * removes the others (two tabs may each have added one).
-   */
-  async function write(value: SleepSettingsValue) {
-    for (let attempt = 1; ; attempt++) {
-      const live = await read()
-      const newest = live.at(0)
-      const others = live.slice(1)
-      const stored: StoredSettings = { schema: 1, ...value, updatedAt: now() }
-      try {
-        await deps.store.writeItems(deps.audienceId, [
-          {
-            kind: SLEEP_SETTINGS_KIND,
-            id: newest?.id ?? newId(),
-            json: JSON.stringify(stored),
-            expectedVersion: newest?.version ?? 0n,
-          },
-          ...others.map(
-            (o): { kind: 8; id: string; expectedVersion: bigint } => ({
-              kind: SLEEP_SETTINGS_KIND,
-              id: o.id,
-              expectedVersion: o.version,
-            }),
-          ),
-        ])
-        return
-      } catch (cause) {
-        if ((cause as { status?: number }).status === 409 && attempt < 3)
-          continue
-        throw cause
-      }
-    }
-  }
+  const item = createSealedSingleItem({
+    ...deps,
+    kind: SLEEP_SETTINGS_KIND,
+    valueOf: settingsValueOf,
+    name: 'sleep settings',
+  })
 
   async function get(): Promise<SleepSettingsValue> {
-    const newest = (await read()).at(0)
-    if (!newest) return { ...defaultSleepSettings }
-    const { schema: _schema, updatedAt: _at, ...value } = newest.stored
-    return value
+    return (await item.get()) ?? { ...defaultSleepSettings }
   }
 
   /** Answers GET and PUT `/settings`. */
@@ -142,7 +76,7 @@ export function createSealedSleepSettings(deps: SealedSleepSettingsDeps) {
     if (method !== 'PUT') return { status: 404, json: { error: 'Not found' } }
     const value = settingsValueOf(body)
     if (!value) return { status: 400, json: { error: 'Invalid request' } }
-    await write(value)
+    await item.put(value)
     return { status: 200, json: value }
   }
 

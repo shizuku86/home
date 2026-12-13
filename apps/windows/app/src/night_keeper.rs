@@ -12,24 +12,17 @@ use home_night::event_log::Pending;
 use home_night::night_file::NightFile;
 use home_night::night_request::{NightAnswer, NightRequest};
 use home_night::pipe_client;
-use home_restriction::{Change, Phase, Settings, WakeTime};
+use home_restriction::{Change, Phase, Settings};
 
 use crate::clock;
 use crate::night_error::NightError;
-
-/// The restriction, the settings in force and the wake time.
-#[derive(Clone)]
-struct Said {
-    phase: Phase,
-    settings: Settings,
-    wake: Option<WakeTime>,
-}
+use crate::night_now::NightNow;
 
 pub struct NightKeeper {
     local: NightFile,
     via_service: AtomicBool,
     /// What the service said last, for a moment it cannot be reached.
-    last: Mutex<Option<Said>>,
+    last: Mutex<Option<NightNow>>,
 }
 
 impl NightKeeper {
@@ -98,32 +91,19 @@ impl NightKeeper {
         }
     }
 
-    /// What the restriction is now, with the settings in force.
-    pub fn phase(&self) -> (Phase, Settings, NaiveDateTime) {
-        let (said, now) = self.said();
-        (said.phase, said.settings, now)
-    }
-
-    /// The wake time of the sleep on now, for the wake alarm.
-    pub fn wake_time(&self) -> Option<WakeTime> {
-        self.said().0.wake
-    }
-
-    /// The restriction now. The service out of reach: what it said last
-    /// (nothing yet: no restriction, as before it was installed).
-    fn said(&self) -> (Said, NaiveDateTime) {
+    /// The restriction now, with the settings in force and the wake time,
+    /// read once. The service out of reach: what it said last (nothing
+    /// yet: no restriction, as before it was installed).
+    pub fn status(&self) -> NightNow {
         let now = clock::now();
         if !self.via_service() {
             let (phase, settings) = self.local.phase(now);
-            let wake = self.local.wake_time(now);
-            return (
-                Said {
-                    phase,
-                    settings,
-                    wake,
-                },
+            return NightNow {
+                phase,
+                settings,
                 now,
-            );
+                wake: self.local.wake_time(now),
+            };
         }
         // Asked before the lock is taken: a slow answer holds up no one
         // else reading what was said last.
@@ -136,18 +116,25 @@ impl NightKeeper {
             ..
         }) = answer
         {
-            *last = Some(Said {
+            *last = Some(NightNow {
                 phase,
                 settings,
+                now,
                 wake,
             });
         }
-        let said = last.clone().unwrap_or_else(|| Said {
-            phase: Phase::Free,
-            settings: Settings::without_nights(),
-            wake: None,
-        });
-        (said, now)
+        match &*last {
+            Some(said) => NightNow {
+                now,
+                ..said.clone()
+            },
+            None => NightNow {
+                phase: Phase::Free,
+                settings: Settings::without_nights(),
+                now,
+                wake: None,
+            },
+        }
     }
 
     /// The events to write to the sleep records, and the ids to check
@@ -195,10 +182,7 @@ impl NightKeeper {
     /// Whether the restriction is on now, or only lifted for an emergency
     /// unlock: the app may not quit then.
     pub fn is_asleep(&self) -> bool {
-        matches!(
-            self.phase().0,
-            Phase::Restricted { .. } | Phase::Unlocked { .. }
-        )
+        self.status().is_asleep()
     }
 
     fn ask(&self, request: &NightRequest) -> Option<NightAnswer> {
@@ -215,7 +199,7 @@ impl NightKeeper {
         }
     }
 
-    fn last(&self) -> MutexGuard<'_, Option<Said>> {
+    fn last(&self) -> MutexGuard<'_, Option<NightNow>> {
         self.last
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -237,7 +221,7 @@ mod tests {
         keeper.wake().unwrap();
         assert!(!keeper.is_asleep());
         assert_eq!(keeper.propose_settings(Settings::default()), Ok(None));
-        assert_eq!(keeper.phase().1, Settings::default());
+        assert_eq!(keeper.status().settings, Settings::default());
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }

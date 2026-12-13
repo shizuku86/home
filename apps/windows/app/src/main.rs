@@ -22,6 +22,7 @@ mod key_block;
 mod main_window;
 mod night_error;
 mod night_keeper;
+mod night_now;
 mod night_settings_commands;
 mod night_view;
 mod overlay;

@@ -36,14 +36,17 @@ pub fn start(
             }
             // Windows are made and closed on the main thread: made from
             // another one, they wait for it forever.
-            let covered = CoverView::now(&keeper, &trial).is_covered();
+            // Read once: a slow service holds up the second only once.
+            keeper.advance();
+            let night = keeper.status();
+            let covered = CoverView::of(&night, &trial).is_covered();
             // Told every second: a message lost before the hook thread
             // was ready, or a hook that could not be set, is tried again.
             hook_thread::keyboard(covered);
             restriction_flag::set(covered);
             foreground_watch::check();
-            let asleep = keeper.is_asleep();
-            clock_ringer::tick(&app, &clocks, keeper.wake_time());
+            let asleep = night.is_asleep();
+            clock_ringer::tick(&app, &clocks, night.wake);
             let handle = app.clone();
             let tray = tray.clone();
             let ringing = clocks.clone();

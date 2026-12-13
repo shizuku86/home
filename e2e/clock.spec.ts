@@ -192,3 +192,47 @@ test('in the Windows app, the app rings: the page hands it the clock and saves w
     .toBe(true)
   await expect(page.getByRole('listitem', { name: 'お茶' })).toHaveCount(0)
 })
+
+test('the wake alarm is kept in the vault and handed to the Windows app', async ({
+  page,
+  owner,
+}) => {
+  const app = await FakeApp.install(page)
+  await owner.enter(page, '/clock?tab=alarm')
+  const wake = page.getByRole('group', { name: '起床アラーム' })
+  await expect(wake).toContainText('夜の制限の起床時刻に鳴ります')
+  await expect(wake.getByRole('checkbox', { name: /鳴らす/ })).not.toBeChecked()
+
+  await wake.getByRole('button', { name: '起床アラームを変える' }).click()
+  const edit = page.getByRole('dialog', { name: '起床アラームを変える' })
+  await edit
+    .getByLabel('鳴らす時刻')
+    .selectOption({ label: '起床時刻の10分前' })
+  await edit.getByLabel('音').selectOption({ label: 'やわらかい音' })
+  await edit.getByRole('button', { name: '保存' }).click()
+  await expect(edit).toBeHidden()
+  await expect(wake).toContainText('夜の制限の起床時刻の10分前に鳴ります')
+  await expect(wake.getByRole('checkbox', { name: /鳴らす/ })).toBeChecked()
+  const kept = async () =>
+    ((await owner.readVaultNow()) as { clock?: { wakeAlarm?: unknown } }).clock
+      ?.wakeAlarm
+  await expect
+    .poll(kept)
+    .toEqual(
+      expect.objectContaining({ on: true, minutesBefore: 10, sound: 'soft' }),
+    )
+  await expect
+    .poll(
+      async () =>
+        (
+          (await app.last('clock_changed'))?.snapshot as
+            { wakeAlarm?: unknown } | undefined
+        )?.wakeAlarm,
+    )
+    .toEqual(expect.objectContaining({ on: true, minutesBefore: 10 }))
+
+  // The box follows the vault once it is saved.
+  await wake.getByRole('checkbox', { name: /鳴らす/ }).click()
+  await expect(wake.getByRole('checkbox', { name: /鳴らす/ })).not.toBeChecked()
+  await expect.poll(kept).toEqual(expect.objectContaining({ on: false }))
+})

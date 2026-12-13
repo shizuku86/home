@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Change, Event, LoadError, Phase, Refusal, Restriction, Settings, SettingsBook, SettingsError,
+    WakeTime,
 };
 
 /// Everything one device keeps about the night restriction: its state and
@@ -117,6 +118,12 @@ impl NightState {
     pub fn phase(&mut self, now: NaiveDateTime) -> Phase {
         let settings = self.settings_now(now);
         self.restriction.phase(now, &settings)
+    }
+
+    /// The wake time of the sleep at `now` (`Restriction::wake_time`).
+    pub fn wake_time(&mut self, now: NaiveDateTime) -> Option<WakeTime> {
+        let settings = self.settings_now(now);
+        self.restriction.wake_time(now, &settings)
     }
 }
 

@@ -7,6 +7,7 @@ use std::time::Instant;
 use serde::Serialize;
 
 use crate::night_keeper::NightKeeper;
+use crate::night_now::NightNow;
 use crate::night_view::NightView;
 use crate::trial_cover::TrialCover;
 
@@ -22,9 +23,13 @@ impl CoverView {
     /// The cover now, with the night brought to now first.
     pub fn now(keeper: &NightKeeper, trial: &TrialCover) -> Self {
         keeper.advance();
-        let (phase, settings, now) = keeper.phase();
+        Self::of(&keeper.status(), trial)
+    }
+
+    /// The cover for the night as read (brought to now first).
+    pub fn of(night: &NightNow, trial: &TrialCover) -> Self {
         Self {
-            night: NightView::of(phase, &settings, now),
+            night: NightView::of(night.phase, &night.settings, night.now),
             trial_seconds: trial.seconds_left(Instant::now()),
         }
     }

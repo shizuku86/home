@@ -1,5 +1,6 @@
 //! The clock the site's window hands over (`clock_changed`): the user's
-//! alarms and running timers, decrypted there, and the vault's version.
+//! alarms, wake alarm and running timers, decrypted there, and the vault's
+//! version.
 //! The app keeps them to ring on its own (docs/clock-design.md 4.2).
 //! The changes made here (stopping a timer, 1分延ばす, a one-time alarm
 //! rung) wait as actions until the site's window saves them in the vault.
@@ -22,6 +23,25 @@ pub struct ClockSnapshot {
     pub version: String,
     pub alarms: Vec<AlarmItem>,
     pub timers: Vec<TimerItem>,
+    /// The wake alarm (docs/clock-design.md 5); none from a page before it.
+    #[serde(default)]
+    pub wake_alarm: Option<WakeAlarmItem>,
+}
+
+/// The longest a wake alarm rings before the wake time, in minutes.
+pub const MOST_MINUTES_BEFORE: u32 = 120;
+
+/// The wake alarm: its time is the night restriction's wake time, less
+/// `minutes_before`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WakeAlarmItem {
+    pub on: bool,
+    pub minutes_before: u32,
+    pub sound: String,
+    pub snooze_minutes: u32,
+    /// When it was turned on or changed (ms): nothing earlier rings.
+    pub since: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -91,6 +111,9 @@ impl ClockSnapshot {
                 && a.snooze_minutes <= 60
         };
         let timer = |t: &TimerItem| id(&t.id) && t.name.len() <= LONGEST_NAME;
+        let wake = |w: &WakeAlarmItem| {
+            w.minutes_before <= MOST_MINUTES_BEFORE && w.sound.len() <= 16 && w.snooze_minutes <= 60
+        };
         id(&self.user)
             // Up to 38 digits: always within a u128.
             && (1..=38).contains(&self.version.len())
@@ -99,6 +122,7 @@ impl ClockSnapshot {
             && self.timers.len() <= MOST_ITEMS
             && self.alarms.iter().all(alarm)
             && self.timers.iter().all(timer)
+            && self.wake_alarm.as_ref().is_none_or(wake)
     }
 
     /// Whether it is older than `kept` (the same user's).
@@ -142,6 +166,7 @@ mod tests {
                 name: String::new(),
                 ends_at: Some(5),
             }],
+            wake_alarm: None,
         }
     }
 
@@ -151,6 +176,13 @@ mod tests {
         let read: ClockSnapshot = serde_json::from_str(sent).unwrap();
         assert_eq!(read.alarms[0].snooze_minutes, 5);
         assert_eq!(read.timers[0].ends_at, None);
+        assert_eq!(read.wake_alarm, None);
+        let with_wake = sent.replace(
+            r#""timers""#,
+            r#""wakeAlarm":{"on":true,"minutesBefore":10,"sound":"bell","snoozeMinutes":5,"since":1},"timers""#,
+        );
+        let read: ClockSnapshot = serde_json::from_str(&with_wake).unwrap();
+        assert_eq!(read.wake_alarm.unwrap().minutes_before, 10);
         let action = ClockAction {
             id: "1".into(),
             change: ClockChange::TimerEndsAt {
@@ -195,6 +227,19 @@ mod tests {
             since: 0,
         });
         assert!(!days.fits());
+        let mut early = snapshot("1");
+        early.wake_alarm = Some(WakeAlarmItem {
+            on: true,
+            minutes_before: MOST_MINUTES_BEFORE,
+            sound: "bell".into(),
+            snooze_minutes: 5,
+            since: 0,
+        });
+        assert!(early.fits());
+        if let Some(wake) = early.wake_alarm.as_mut() {
+            wake.minutes_before += 1;
+        }
+        assert!(!early.fits());
     }
 
     #[test]

@@ -3,7 +3,7 @@
 //! request can do no more than the app's own buttons.
 
 use chrono::NaiveDateTime;
-use home_restriction::{Change, Phase, Refusal, Settings};
+use home_restriction::{Change, Phase, Refusal, Settings, WakeTime};
 use serde::{Deserialize, Serialize};
 
 use crate::event_log::Pending;
@@ -44,12 +44,14 @@ pub enum NightRequest {
     rename_all_fields = "camelCase"
 )]
 pub enum NightAnswer {
-    /// The restriction now, with the settings in force and the service's
-    /// time.
+    /// The restriction now, with the settings in force, the service's
+    /// time and the wake time of the sleep on (none: awake, or a nap).
     Status {
         phase: Phase,
         settings: Settings,
         now: NaiveDateTime,
+        #[serde(default)]
+        wake: Option<WakeTime>,
     },
     Done,
     Refused {
@@ -86,6 +88,7 @@ impl NightRequest {
                     phase,
                     settings,
                     now,
+                    wake: night.wake_time(now),
                 }
             }
             Self::Sleep => {
@@ -151,6 +154,23 @@ mod tests {
                 phase: Phase::Restricted { .. },
                 ..
             }
+        ));
+        // Without times, おやすみ is a nap: no wake time for the alarm.
+        assert!(matches!(
+            NightRequest::Status.answer(&night, now),
+            NightAnswer::Status { wake: None, .. }
+        ));
+        assert_eq!(
+            NightRequest::ProposeSettings {
+                settings: Settings::default()
+            }
+            .answer(&night, now),
+            NightAnswer::SettingsTaken { from: None }
+        );
+        // Once the night begins, the nap lasts it, up to its wake time.
+        assert!(matches!(
+            NightRequest::Status.answer(&night, time("2026-12-12 23:30")),
+            NightAnswer::Status { wake: Some(wake), .. } if wake.at == time("2026-12-13 07:00")
         ));
         let long = NightRequest::AskUnlock {
             phrase: "a".repeat(LONGEST_TEXT + 1),

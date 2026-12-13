@@ -1,12 +1,13 @@
 import type { ClockData } from './clock-data'
 
-/**
- * What the Windows app is handed (`clock_changed`): the alarms and the
- * running timers, with the vault's version so it takes nothing older.
- */
 /** The longest name handed over: the app takes no longer. */
 const longestName = 100
 
+/**
+ * What the Windows app is handed (`clock_changed`): the alarms, the wake
+ * alarm and the running timers, with the vault's version so it takes
+ * nothing older.
+ */
 export function appSnapshot(user: string, version: bigint, clock: ClockData) {
   return {
     user,
@@ -22,6 +23,7 @@ export function appSnapshot(user: string, version: bigint, clock: ClockData) {
       on: alarm.on,
       since: alarm.since,
     })),
+    wakeAlarm: clock.wakeAlarm,
     timers: clock.timers.map((timer) => ({
       id: timer.id,
       name: timer.name.slice(0, longestName),

@@ -22,6 +22,7 @@ mod key_block;
 mod main_window;
 mod night_error;
 mod night_keeper;
+mod night_now;
 mod night_settings_commands;
 mod night_view;
 mod overlay;
@@ -69,6 +70,7 @@ fn main() {
             ring_commands::ring_stop,
             ring_commands::ring_snooze,
             ring_commands::ring_extend,
+            ring_commands::ring_wake,
             clock_commands::clock_changed,
             clock_commands::clock_actions_done,
             sleep_commands::sleep_changed,

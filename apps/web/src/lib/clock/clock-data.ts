@@ -1,6 +1,8 @@
 import { chimeSounds } from './alarm'
 import type { Alarm } from './alarm'
 import type { ClockTimer } from './clock-timer'
+import { defaultWakeAlarm, wakeAlarmOf } from './wake-alarm'
+import type { WakeAlarm } from './wake-alarm'
 
 /** A length kept to start a timer with one press. */
 export interface TimerPreset {
@@ -10,12 +12,13 @@ export interface TimerPreset {
 }
 
 /**
- * The clock's part of the vault: alarms, running timers and the lengths
- * kept for timers. The vault is encrypted with the user's keys, so every
+ * The clock's part of the vault: alarms, the wake alarm, running timers
+ * and the lengths kept for timers. The vault is encrypted with the user's keys, so every
  * device has the same and the server reads none of it.
  */
 export interface ClockData {
   alarms: Alarm[]
+  wakeAlarm: WakeAlarm
   timers: ClockTimer[]
   presets: TimerPreset[]
 }
@@ -91,9 +94,15 @@ const listOf = <T>(value: unknown, read: (item: unknown) => T | undefined) =>
 export function clockOf(vault: ClockVault | object | undefined): ClockData {
   const kept = vault && 'clock' in vault ? vault.clock : undefined
   if (!isRecord(kept))
-    return { alarms: [], timers: [], presets: startingPresets }
+    return {
+      alarms: [],
+      wakeAlarm: defaultWakeAlarm,
+      timers: [],
+      presets: startingPresets,
+    }
   return {
     alarms: listOf(kept.alarms, alarmOf),
+    wakeAlarm: wakeAlarmOf(kept.wakeAlarm),
     timers: listOf(kept.timers, timerOf),
     presets: Array.isArray(kept.presets)
       ? listOf(kept.presets, presetOf)

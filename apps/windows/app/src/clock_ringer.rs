@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use home_restriction::WakeTime;
 use tauri::AppHandle;
 use tauri_plugin_notification::NotificationExt;
 
@@ -11,8 +12,9 @@ use crate::clock;
 use crate::clock_keeper::ClockKeeper;
 use crate::{chime_player, ring_window};
 
-pub fn tick(app: &AppHandle, keeper: &ClockKeeper) {
-    let tick = keeper.tick(clock::now_millis());
+/// `wake`: the wake time of the sleep on, for the wake alarm.
+pub fn tick(app: &AppHandle, keeper: &ClockKeeper, wake: Option<WakeTime>) {
+    let tick = keeper.tick(clock::now_millis(), wake);
     for notice in tick.notices {
         let _ = app
             .notification()

@@ -18,6 +18,13 @@ const clock: ClockData = {
     },
   ],
   timers: [{ id: 't', name: 'お茶', length: 180_000, endsAt: 500, left: 1 }],
+  wakeAlarm: {
+    on: true,
+    minutesBefore: 10,
+    sound: 'soft',
+    snoozeMinutes: 5,
+    since: 2,
+  },
   presets: [],
 }
 
@@ -27,6 +34,7 @@ describe('the clock handed to the Windows app', () => {
     expect(sent.version).toBe('12')
     expect(sent.timers).toEqual([{ id: 't', name: 'お茶', endsAt: 500 }])
     expect(sent.alarms[0]).toMatchObject({ time: '07:00', snoozeMinutes: 5 })
+    expect(sent.wakeAlarm).toEqual(clock.wakeAlarm)
     expect(sent).not.toHaveProperty('presets')
     const long = appSnapshot('u', 1n, {
       ...clock,

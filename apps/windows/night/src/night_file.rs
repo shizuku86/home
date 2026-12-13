@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use chrono::NaiveDateTime;
-use home_restriction::{Change, Event, NightState, Phase, Refusal, Settings, SettingsError};
+use home_restriction::{
+    Change, Event, NightState, Phase, Refusal, Settings, SettingsError, WakeTime,
+};
 
 use crate::event_log::{EventLog, Happening};
 
@@ -87,6 +89,11 @@ impl NightFile {
         let mut state = self.state();
         let phase = state.phase(now);
         (phase, state.settings(now).clone())
+    }
+
+    /// The wake time of the sleep at `now`, for the wake alarm.
+    pub fn wake_time(&self, now: NaiveDateTime) -> Option<WakeTime> {
+        self.state().wake_time(now)
     }
 
     /// The events kept with the state.

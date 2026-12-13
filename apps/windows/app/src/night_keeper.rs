@@ -16,12 +16,13 @@ use home_restriction::{Change, Phase, Settings};
 
 use crate::clock;
 use crate::night_error::NightError;
+use crate::night_now::NightNow;
 
 pub struct NightKeeper {
     local: NightFile,
     via_service: AtomicBool,
     /// What the service said last, for a moment it cannot be reached.
-    last: Mutex<Option<(Phase, Settings)>>,
+    last: Mutex<Option<NightNow>>,
 }
 
 impl NightKeeper {
@@ -90,28 +91,49 @@ impl NightKeeper {
         }
     }
 
-    /// What the restriction is now, with the settings in force. The
-    /// service out of reach: what it said last (nothing yet: no
-    /// restriction, as before it was installed).
-    pub fn phase(&self) -> (Phase, Settings, NaiveDateTime) {
+    /// The restriction now, with the settings in force and the wake time,
+    /// read once. The service out of reach: what it said last (nothing
+    /// yet: no restriction, as before it was installed).
+    pub fn status(&self) -> NightNow {
         let now = clock::now();
         if !self.via_service() {
             let (phase, settings) = self.local.phase(now);
-            return (phase, settings, now);
+            return NightNow {
+                phase,
+                settings,
+                now,
+                wake: self.local.wake_time(now),
+            };
         }
         // Asked before the lock is taken: a slow answer holds up no one
         // else reading what was said last.
         let answer = self.ask(&NightRequest::Status);
         let mut last = self.last();
         if let Some(NightAnswer::Status {
-            phase, settings, ..
+            phase,
+            settings,
+            wake,
+            ..
         }) = answer
         {
-            *last = Some((phase, settings));
+            *last = Some(NightNow {
+                phase,
+                settings,
+                now,
+                wake,
+            });
         }
         match &*last {
-            Some((phase, settings)) => (*phase, settings.clone(), now),
-            None => (Phase::Free, Settings::without_nights(), now),
+            Some(said) => NightNow {
+                now,
+                ..said.clone()
+            },
+            None => NightNow {
+                phase: Phase::Free,
+                settings: Settings::without_nights(),
+                now,
+                wake: None,
+            },
         }
     }
 
@@ -160,10 +182,7 @@ impl NightKeeper {
     /// Whether the restriction is on now, or only lifted for an emergency
     /// unlock: the app may not quit then.
     pub fn is_asleep(&self) -> bool {
-        matches!(
-            self.phase().0,
-            Phase::Restricted { .. } | Phase::Unlocked { .. }
-        )
+        self.status().is_asleep()
     }
 
     fn ask(&self, request: &NightRequest) -> Option<NightAnswer> {
@@ -180,7 +199,7 @@ impl NightKeeper {
         }
     }
 
-    fn last(&self) -> MutexGuard<'_, Option<(Phase, Settings)>> {
+    fn last(&self) -> MutexGuard<'_, Option<NightNow>> {
         self.last
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -202,7 +221,7 @@ mod tests {
         keeper.wake().unwrap();
         assert!(!keeper.is_asleep());
         assert_eq!(keeper.propose_settings(Settings::default()), Ok(None));
-        assert_eq!(keeper.phase().1, Settings::default());
+        assert_eq!(keeper.status().settings, Settings::default());
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }

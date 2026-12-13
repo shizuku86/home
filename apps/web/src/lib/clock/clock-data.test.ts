@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { changeById, clockChange, clockOf, startingPresets } from './clock-data'
+import { defaultWakeAlarm } from './wake-alarm'
 
 describe('clock data', () => {
   it('starts with the usual lengths, and reads what it can', () => {
     expect(clockOf(undefined)).toEqual({
       alarms: [],
+      wakeAlarm: defaultWakeAlarm,
       timers: [],
       presets: startingPresets,
     })

@@ -36,10 +36,20 @@ impl SettingsBook {
 
     /// The settings in force at `now`.
     pub fn current(&mut self, now: NaiveDateTime) -> &Settings {
-        if let Some(pending) = self.pending.take_if(|pending| pending.from <= now) {
-            self.current = pending.settings;
-        }
+        self.apply_due(now);
         &self.current
+    }
+
+    /// Puts a waiting change in force once its time has come; whether it
+    /// did.
+    pub fn apply_due(&mut self, now: NaiveDateTime) -> bool {
+        match self.pending.take_if(|pending| pending.from <= now) {
+            Some(pending) => {
+                self.current = pending.settings;
+                true
+            }
+            None => false,
+        }
     }
 
     /// Whether the settings in force and the waiting ones can be used: a

@@ -44,7 +44,8 @@ export function SleepChart({
   average,
 }: {
   columns: Column[]
-  average: number
+  /** Left out when there is no night's sleep to average (naps alone). */
+  average?: number
 }) {
   const [active, setActive] = useState<number>()
   // Drawn at the width it is shown, so the labels keep their size.
@@ -74,7 +75,9 @@ export function SleepChart({
         <span aria-live="polite" className="text-muted-foreground">
           {shown
             ? `${dayLabel(shown.day)} ${dayText(shown)}`
-            : `平均 ${hoursText(average)}`}
+            : average === undefined
+              ? ''
+              : `平均 ${hoursText(average)}`}
         </span>
       </figcaption>
       <svg
@@ -106,15 +109,17 @@ export function SleepChart({
             </text>
           </g>
         ))}
-        <line
-          className="stroke-muted-foreground"
-          strokeDasharray="4 4"
-          strokeWidth={1.5}
-          x1={left}
-          x2={width}
-          y1={y(average)}
-          y2={y(average)}
-        />
+        {average !== undefined && (
+          <line
+            className="stroke-muted-foreground"
+            strokeDasharray="4 4"
+            strokeWidth={1.5}
+            x1={left}
+            x2={width}
+            y1={y(average)}
+            y2={y(average)}
+          />
+        )}
         {columns.map((column, index) => {
           const x = left + index * step + (step - barWidth) / 2
           const r = Math.min(4, barWidth / 2)

@@ -208,11 +208,49 @@ test('a sleep can be marked a nap, and deleted after asking', async ({
   await dialog.getByRole('button', { name: '閉じる' }).click()
   await expect(dialog).toBeHidden()
   await expect(page.locator('article')).toHaveCount(2)
+  // A failed delete keeps the window open, to try again.
+  let failNextWrite = true
+  await page.route('**/api/v1/sealed-items', (route) => {
+    if (route.request().method() !== 'PUT' || !failNextWrite)
+      return route.fallback()
+    failNextWrite = false
+    return route.fulfill({ status: 500, json: { error: 'temporary' } })
+  })
   await napCard.getByRole('button', { name: /の睡眠記録を削除/ }).click()
   await dialog.getByRole('button', { name: '削除する' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('削除できませんでした')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: '削除する' }).click()
+  await expect(dialog).toBeHidden()
   await expect(page.getByText('削除しました。')).toBeVisible()
   await expect(page.locator('article')).toHaveCount(1)
   expect(await sleep.list()).toEqual([
     expect.objectContaining({ wokeAt: new Date(2026, 10, 2, 7).toISOString() }),
   ])
+})
+
+test('naps alone are still shown by day in the analysis', async ({
+  page,
+  owner,
+  sleep,
+}) => {
+  const start = new Date()
+  start.setDate(start.getDate() - 1)
+  start.setHours(13, 0, 0, 0)
+  await sleep.add({
+    sleptAt: start.toISOString(),
+    wokeAt: new Date(start.getTime() + 40 * 60_000).toISOString(),
+    nap: true,
+  })
+  await owner.enter(page, '/sleep')
+  await expect(page.getByTestId('sleep-naps')).toContainText(
+    'この期間の昼寝: 1回・合わせて0時間40分',
+  )
+  await expect(
+    page.getByRole('img', { name: '日ごとの睡眠時間' }),
+  ).toBeVisible()
+  await page.getByText('表で見る').click()
+  await expect(
+    page.getByRole('cell', { name: '13:00〜13:40（0時間40分）' }),
+  ).toBeVisible()
 })

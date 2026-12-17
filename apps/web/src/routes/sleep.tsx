@@ -255,6 +255,7 @@ function Sleep() {
                     // The record being edited is gone.
                     if (deleted && editor?.record.id === record.id)
                       setEditor(null)
+                    return deleted
                   })
                 }
                 // The list is newest first: the night before is next.

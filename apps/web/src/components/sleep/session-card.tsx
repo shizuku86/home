@@ -30,7 +30,7 @@ export function SessionCard({
   onEdit: () => void
   onJoin?: () => void
   onNap: (nap: boolean) => void
-  onDelete: () => Promise<unknown>
+  onDelete: () => Promise<boolean>
 }) {
   const { sleptAt, wokeAt } = record
   const sleeping =

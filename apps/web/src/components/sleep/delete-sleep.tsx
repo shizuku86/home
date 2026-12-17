@@ -13,11 +13,12 @@ export function DeleteSleep({
   /** The record as the card names it: `12/7（日）23:40`. */
   label: string
   busy: boolean
-  /** Deletes it; the window closes once it is done, or has failed. */
-  onDelete: () => Promise<unknown>
+  /** Deletes it: true once deleted. The window stays open on a failure. */
+  onDelete: () => Promise<boolean>
 }) {
   const [open, setOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [failed, setFailed] = useState(false)
   return (
     <>
       <Button
@@ -25,7 +26,10 @@ export function DeleteSleep({
         aria-label={`${label}の睡眠記録を削除`}
         disabled={busy}
         variant="outline"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setFailed(false)
+          setOpen(true)
+        }}
       >
         <Trash2 /> 削除
       </Button>
@@ -35,12 +39,19 @@ export function DeleteSleep({
         confirmLabel="削除する"
         workingLabel="削除中…"
         working={deleting}
+        error={
+          failed
+            ? '削除できませんでした。もう一度お試しいただくか、閉じて一覧を更新してください。'
+            : undefined
+        }
         icon={<Trash2 />}
         onConfirm={() => {
           setDeleting(true)
-          void onDelete().finally(() => {
+          setFailed(false)
+          void onDelete().then((deleted) => {
             setDeleting(false)
-            setOpen(false)
+            if (deleted) setOpen(false)
+            else setFailed(true)
           })
         }}
         onClose={() => setOpen(false)}

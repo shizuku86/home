@@ -39,6 +39,13 @@ export function SleepSummary({
         </p>
         {napLine}
         {markLine}
+        {/* Naps alone are still shown by day. */}
+        {naps.length > 0 && (
+          <>
+            <SleepChart columns={columns} />
+            <SleepTable columns={columns} />
+          </>
+        )}
       </>
     )
   const average =

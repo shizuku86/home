@@ -8,6 +8,8 @@ import type { SleepSettingsValue } from '../sealed-sleep-settings'
 export interface SleepInput {
   sleptAt: string | null
   wokeAt: string | null
+  /** A nap, not the night's sleep. Left out, it is not one. */
+  nap?: boolean
 }
 export interface SleepRecord extends SleepInput {
   id: string

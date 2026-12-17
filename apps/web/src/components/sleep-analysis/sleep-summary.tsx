@@ -21,6 +21,14 @@ export function SleepSummary({
     </p>
   )
   const slept = columns.filter((column) => column.hours !== null)
+  const naps = columns.flatMap((column) => column.naps)
+  const napLine = naps.length > 0 && (
+    <p className="mt-3 text-sm" data-testid="sleep-naps">
+      この期間の昼寝: {naps.length}回・合わせて
+      {hoursText(naps.reduce((sum, n) => sum + n.hours, 0))}
+      （睡眠時間と平均には入れていません）
+    </p>
+  )
   if (!nights.length)
     return (
       <>
@@ -29,6 +37,7 @@ export function SleepSummary({
             ? 'この期間に、睡眠時間がわかる記録はありません。'
             : 'この期間に、睡眠時間がわかる記録はありません。「おやすみ」から「おはよう」までが睡眠時間になり、ここに出ます。'}
         </p>
+        {napLine}
         {markLine}
       </>
     )
@@ -57,6 +66,7 @@ export function SleepSummary({
           </div>
         ))}
       </dl>
+      {napLine}
       {markLine}
       <SleepChart average={average} columns={columns} />
       <SleepTable columns={columns} />

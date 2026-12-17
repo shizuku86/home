@@ -1,6 +1,7 @@
 import { marksText } from '#/lib/night-events/night-marks'
 import { hoursText } from '#/lib/sleep/nights'
 import { clockOf, dayLabel } from './day-label'
+import { napsText } from './naps-text'
 import type { Column } from './sleep-columns'
 
 /** The days of the period as a table, the newest first. */
@@ -17,6 +18,7 @@ export function SleepTable({ columns }: { columns: Column[] }) {
             <th className="py-1 font-medium">睡眠時間</th>
             <th className="py-1 font-medium">おやすみ</th>
             <th className="py-1 font-medium">おはよう</th>
+            <th className="py-1 font-medium">昼寝</th>
             <th className="py-1 font-medium">夜の制限</th>
           </tr>
         </thead>
@@ -33,6 +35,7 @@ export function SleepTable({ columns }: { columns: Column[] }) {
               <td className="py-1">
                 {column.nights.map((n) => clockOf(n.wokeAt)).join('・')}
               </td>
+              <td className="py-1">{napsText(column)}</td>
               <td className="py-1">{marksText(column.marks)}</td>
             </tr>
           ))}

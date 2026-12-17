@@ -90,6 +90,7 @@ export function SleepSessionForm({
   const [end, setEnd] = useState(() => momentOf(record?.wokeAt ?? null))
   const [length, setLength] = useState({ hours: '', minutes: '' })
   const [lead, setLead] = useState<'end' | 'length'>('end')
+  const [nap, setNap] = useState(record?.nap === true)
   const [error, setError] = useState('')
   const ids = useId()
   const now = new Date()
@@ -141,6 +142,7 @@ export function SleepSessionForm({
         onSave({
           sleptAt: startAt?.toISOString() ?? null,
           wokeAt: endAt?.toISOString() ?? null,
+          nap,
         })
       }}
     >
@@ -241,6 +243,15 @@ export function SleepSessionForm({
             />
           </div>
         </fieldset>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            checked={nap}
+            className="size-4"
+            type="checkbox"
+            onChange={(event) => setNap(event.target.checked)}
+          />
+          昼寝（睡眠時間と平均には入れず、分けて表示します）
+        </label>
       </fieldset>
       <p className="text-xs text-muted-foreground">
         おやすみと睡眠時間を入れると、おはようは自動で入ります。どちらかの時刻だけでも保存できます。

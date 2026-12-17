@@ -1,8 +1,8 @@
 // The sleep records followers are shown (docs/e2ee-design.md 4.9), when the
 // owner makes them public: an encrypted item of its own in the followers
-// audience, beside the shelf. Only the times are in it: no record IDs; and
-// the marks of the night's events (an emergency unlock, the records cut
-// off), not the events.
+// audience, beside the shelf. Only the times (and whether each was a nap)
+// are in it: no record IDs; and the marks of the night's events (an
+// emergency unlock, the records cut off), not the events.
 
 import { parseMarks, SHARED_MARKS } from './night-events/night-marks'
 import type { NightMark } from './night-events/night-marks'
@@ -13,6 +13,8 @@ export const SHARED_SLEEPS = 100
 export interface SharedSleepRecord {
   sleptAt: string | null
   wokeAt: string | null
+  /** Sent only for a nap. */
+  nap?: boolean
 }
 
 export interface SharedSleep {
@@ -33,7 +35,11 @@ export function sleepShareOf(
   const at = (r: SharedSleepRecord) => Date.parse((r.sleptAt ?? r.wokeAt)!)
   const shared = records
     .filter((r) => r.sleptAt || r.wokeAt)
-    .map((r) => ({ sleptAt: r.sleptAt, wokeAt: r.wokeAt }))
+    .map((r) => ({
+      sleptAt: r.sleptAt,
+      wokeAt: r.wokeAt,
+      ...(r.nap ? { nap: true } : {}),
+    }))
     .sort((a, b) => at(b) - at(a))
     .slice(0, SHARED_SLEEPS)
   // Marks only as far back as the sleeps shared (a day before the oldest).
@@ -77,6 +83,7 @@ export function parseSleepShare(json: string): SharedSleep | undefined {
       .map((r: Partial<SharedSleepRecord> | null) => ({
         sleptAt: time(r?.sleptAt),
         wokeAt: time(r?.wokeAt),
+        ...(r?.nap === true ? { nap: true } : {}),
       }))
       .filter((r) => r.sleptAt || r.wokeAt),
     marks: parseMarks(value.marks),

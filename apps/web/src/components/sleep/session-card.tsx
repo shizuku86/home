@@ -1,4 +1,5 @@
 import { Button } from '#/components/ui/button'
+import { DeleteSleep } from './delete-sleep'
 import { timeValue } from '#/lib/sleep/moment-input'
 import { hoursText } from '#/lib/sleep/nights'
 import type { SleepRecord } from '#/lib/sleep/sleep-types'
@@ -12,6 +13,7 @@ const when = (value: string) => {
 /**
  * One sleep, its length first: it starts with おやすみ and ends with
  * おはよう. A sleep still going shows how long it has lasted so far.
+ * Whether it was a nap is a checkbox that follows the saved record.
  */
 export function SessionCard({
   record,
@@ -19,12 +21,16 @@ export function SessionCard({
   busy,
   onEdit,
   onJoin,
+  onNap,
+  onDelete,
 }: {
   record: SleepRecord
   latest: boolean
   busy: boolean
   onEdit: () => void
   onJoin?: () => void
+  onNap: (nap: boolean) => void
+  onDelete: () => Promise<unknown>
 }) {
   const { sleptAt, wokeAt } = record
   const sleeping =
@@ -68,6 +74,18 @@ export function SessionCard({
           )}
         </span>
       </p>
+      <label className="mt-3 inline-flex items-center gap-2 text-sm">
+        <input
+          checked={record.nap === true}
+          className="size-4"
+          disabled={busy}
+          type="checkbox"
+          onChange={(event) => onNap(event.target.checked)}
+        />
+        <span>
+          <span className="sr-only">{label}の睡眠は</span>昼寝
+        </span>
+      </label>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
           variant="outline"
@@ -82,6 +100,7 @@ export function SessionCard({
             前の就寝とまとめる
           </Button>
         )}
+        <DeleteSleep busy={busy} label={label} onDelete={onDelete} />
       </div>
     </article>
   )

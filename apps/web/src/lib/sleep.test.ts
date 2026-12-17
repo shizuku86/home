@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { SpaceLocked } from './sealed-space/space-route'
 import { typedMoment } from './sleep/moment-input'
+import { columnsOf } from '#/components/sleep-analysis/sleep-columns'
+import { parseSleepShare, sleepShareOf } from './shared-sleep'
 import { averageClock, nightsOf } from './sleep/nights'
 import { oneNight } from './sleep/one-night'
 import { morning, recordedSince, sleepDayStart } from './sleep/sleep-day'
@@ -155,5 +157,36 @@ describe('where the records requests go', () => {
     } finally {
       sleepRoute.set(undefined)
     }
+  })
+})
+
+describe('naps', () => {
+  it('are counted apart from the night, and shared as naps', () => {
+    const hour = 3_600_000
+    // Yesterday's sleep day, from 05:00: its night ended at 07:00, and a
+    // 40-minute nap began at 13:00.
+    const yesterday = sleepDayStart(new Date(), 5).getTime() - 24 * hour
+    const on = (hours: number) =>
+      new Date(yesterday + (hours - 5) * hour).toISOString()
+    const records = [
+      { sleptAt: on(-1), wokeAt: on(7) },
+      { sleptAt: on(13), wokeAt: on(13 + 2 / 3), nap: true },
+    ]
+    const nights = nightsOf(records, 5)
+    expect(nights.map((n) => n.nap)).toEqual([false, true])
+    const [column, today] = columnsOf(nights, 2, 5)
+    expect(column.hours).toBe(8)
+    expect(column.nights).toHaveLength(1)
+    expect(column.naps).toHaveLength(1)
+    expect(column.napHours).toBeCloseTo(2 / 3)
+    expect(today).toMatchObject({ hours: null, napHours: null })
+
+    const text = sleepShareOf(records, 5)
+    expect(text.match(/"nap":true/g)).toHaveLength(1)
+    // The newest first.
+    expect(parseSleepShare(text)?.records.map((r) => !!r.nap)).toEqual([
+      true,
+      false,
+    ])
   })
 })

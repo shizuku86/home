@@ -166,3 +166,53 @@ test('a record longer than a day can still be edited', async ({
     }),
   ])
 })
+
+test('a sleep can be marked a nap, and deleted after asking', async ({
+  page,
+  owner,
+  sleep,
+}) => {
+  const nap = {
+    sleptAt: new Date(2026, 10, 2, 13).toISOString(),
+    wokeAt: new Date(2026, 10, 2, 13, 40).toISOString(),
+  }
+  await sleep.add({
+    sleptAt: new Date(2026, 10, 1, 23).toISOString(),
+    wokeAt: new Date(2026, 10, 2, 7).toISOString(),
+  })
+  await sleep.add(nap)
+  await owner.enter(page, '/sleep')
+  const napCard = page.locator('article', { hasText: '0時間40分' })
+  const napBox = napCard.getByRole('checkbox', { name: /昼寝/ })
+  await expect(napBox).not.toBeChecked()
+  // The box follows the saved record.
+  await napBox.click()
+  await expect(page.getByText('昼寝にしました。')).toBeVisible()
+  await expect(napBox).toBeChecked()
+  expect(await sleep.list()).toEqual([
+    expect.objectContaining({ ...nap, nap: true }),
+    expect.objectContaining({ nap: false }),
+  ])
+  // Kept when edited.
+  await napCard.getByRole('button', { name: /の睡眠記録を編集/ }).click()
+  const form = page.getByRole('region', { name: '記録を編集' })
+  await expect(form.getByRole('checkbox', { name: /昼寝/ })).toBeChecked()
+  await form.getByRole('button', { name: 'キャンセル' }).click()
+
+  // Deleting asks first; 閉じる leaves the record.
+  await napCard.getByRole('button', { name: /の睡眠記録を削除/ }).click()
+  const dialog = page.getByRole('dialog', {
+    name: 'この睡眠記録を削除しますか？',
+  })
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: '閉じる' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('article')).toHaveCount(2)
+  await napCard.getByRole('button', { name: /の睡眠記録を削除/ }).click()
+  await dialog.getByRole('button', { name: '削除する' }).click()
+  await expect(page.getByText('削除しました。')).toBeVisible()
+  await expect(page.locator('article')).toHaveCount(1)
+  expect(await sleep.list()).toEqual([
+    expect.objectContaining({ wokeAt: new Date(2026, 10, 2, 7).toISOString() }),
+  ])
+})

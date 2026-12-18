@@ -55,6 +55,9 @@ The encryption keys live in the page, so an injected script must not run:
 - `img-src 'self' data: blob: https:` for book covers from other sites, and
   `blob:` for encrypted photos, which the page decrypts and shows from memory;
   `connect-src` names the production and staging APIs and local development.
+- `frame-src https://www.youtube-nocookie.com`: the only frame is YouTube's
+  privacy-enhanced player, for the morning routine's videos. It is added only
+  when the user presses play, and runs in its own origin.
 - `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`,
   `frame-ancestors 'none'`.
 

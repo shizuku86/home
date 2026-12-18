@@ -14,16 +14,23 @@ const field = inputClassName.replace('w-full', '')
  */
 export function WeightForm({
   records,
+  fixedDay,
   busy,
   onSave,
 }: {
   records: WeightRecord[]
+  /**
+   * The only day recorded, with no date to choose (the morning routine's
+   * morning); left out, today unless another date is chosen.
+   */
+  fixedDay?: string
   busy: boolean
   /** Saves it: true once saved. */
   onSave: (day: string, kg: number) => Promise<boolean>
 }) {
   const ids = useId()
-  const [day, setDay] = useState(() => dateValue(new Date()))
+  const [chosenDay, setDay] = useState(() => dateValue(new Date()))
+  const day = fixedDay ?? chosenDay
   const [kg, setKg] = useState('')
   const [error, setError] = useState('')
   const recorded = records.find((r) => r.day === day)
@@ -54,19 +61,21 @@ export function WeightForm({
       }}
     >
       <fieldset disabled={busy} className="flex flex-wrap items-end gap-4">
-        <div className="grid gap-1.5">
-          <label className="text-sm font-medium" htmlFor={`${ids}-day`}>
-            日付
-          </label>
-          <input
-            className={`${field} w-40`}
-            id={`${ids}-day`}
-            max={dateValue(new Date())}
-            type="date"
-            value={day}
-            onChange={(event) => setDay(event.target.value)}
-          />
-        </div>
+        {fixedDay === undefined && (
+          <div className="grid gap-1.5">
+            <label className="text-sm font-medium" htmlFor={`${ids}-day`}>
+              日付
+            </label>
+            <input
+              className={`${field} w-40`}
+              id={`${ids}-day`}
+              max={dateValue(new Date())}
+              type="date"
+              value={day}
+              onChange={(event) => setDay(event.target.value)}
+            />
+          </div>
+        )}
         <div className="grid gap-1.5">
           <label className="text-sm font-medium" htmlFor={`${ids}-kg`}>
             体重（kg）

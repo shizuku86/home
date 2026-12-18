@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest'
+
+import { memoryStore } from '../sealed-records/memory-store.testing'
+import { RoutineRefused, RoutineTampered } from './routine-errors'
+import { morningOf, morningSteps, recentMornings } from './routine-morning'
+import { defaultSteps, stepsOf } from './routine-steps'
+import { createSealedRoutine } from './sealed-routine'
+import type { ROUTINE_DAY_KIND, ROUTINE_KIND } from './routine-types'
+import { videoIdOfUrl } from './youtube'
+
+function routineOver(
+  memory = memoryStore<typeof ROUTINE_KIND | typeof ROUTINE_DAY_KIND>(),
+) {
+  let clock = Date.parse('2026-12-18T21:00:00Z')
+  let ids = 0
+  const routine = createSealedRoutine({
+    store: memory.store,
+    audienceId: 'a',
+    now: () => clock,
+    newId: () => `d${++ids}`,
+  })
+  return {
+    memory,
+    routine,
+    tick: () => {
+      clock += 60_000
+    },
+  }
+}
+
+describe('YouTube links', () => {
+  it('takes the video of each kind of link, and nothing else', () => {
+    for (const link of [
+      'https://youtu.be/_YZZfaMGEOU',
+      ' https://youtu.be/_YZZfaMGEOU?si=abc ',
+      'https://www.youtube.com/watch?v=_YZZfaMGEOU&t=3',
+      'https://m.youtube.com/shorts/_YZZfaMGEOU',
+      'https://www.youtube-nocookie.com/embed/_YZZfaMGEOU',
+      '_YZZfaMGEOU',
+    ])
+      expect(videoIdOfUrl(link)).toBe('_YZZfaMGEOU')
+    for (const bad of [
+      '',
+      'https://example.com/watch?v=_YZZfaMGEOU',
+      'https://youtu.be/short',
+      'javascript:alert(1)',
+      'https://www.youtube.com/channel/_YZZfaMGEOU',
+    ])
+      expect(videoIdOfUrl(bad)).toBeUndefined()
+  })
+})
+
+describe('routine steps', () => {
+  it('keeps steps that can be used, and refuses others', () => {
+    expect(stepsOf(defaultSteps)).toEqual(defaultSteps)
+    const check = { id: 'a', kind: 'check', label: ' 歯を磨く ' }
+    expect(stepsOf([check])).toEqual([{ ...check, label: '歯を磨く' }])
+    for (const bad of [
+      [],
+      [{ ...check, label: ' ' }],
+      [{ ...check, label: 'あ'.repeat(41) }],
+      [{ ...check, kind: 'run' }],
+      [check, check],
+      [{ id: 'v', kind: 'video', label: '体操' }],
+      [
+        { id: 'w1', kind: 'weight', label: '体重' },
+        { id: 'w2', kind: 'weight', label: '体重' },
+      ],
+      Array.from({ length: 21 }, (_, i) => ({ ...check, id: `s${i}` })),
+    ])
+      expect(stepsOf(bad)).toBeUndefined()
+  })
+})
+
+describe('sealed routine', () => {
+  it('has the default steps until others are saved', async () => {
+    const { routine } = routineOver()
+    expect(await routine.steps()).toEqual(defaultSteps)
+    const mine = [{ id: 'a', kind: 'check', label: '水を飲む' }]
+    await routine.saveSteps(mine)
+    expect(await routine.steps()).toEqual(mine)
+    await expect(routine.saveSteps([])).rejects.toBeInstanceOf(RoutineRefused)
+  })
+
+  it('keeps each morning’s checks in one record', async () => {
+    const { routine, tick, memory } = routineOver()
+    await routine.mark({ day: '2026-12-19', stepId: 'dress', done: true })
+    tick()
+    await routine.mark({ day: '2026-12-19', stepId: 'radio-1', done: true })
+    // Checking again keeps the first time.
+    await routine.mark({ day: '2026-12-19', stepId: 'dress', done: true })
+    expect(await routine.days()).toEqual([
+      {
+        id: 'd1',
+        day: '2026-12-19',
+        done: {
+          dress: '2026-12-18T21:00:00.000Z',
+          'radio-1': '2026-12-18T21:01:00.000Z',
+        },
+      },
+    ])
+    await routine.mark({ day: '2026-12-19', stepId: 'dress', done: false })
+    // Taking back what is not checked writes nothing.
+    await routine.mark({ day: '2026-12-20', stepId: 'dress', done: false })
+    const days = await routine.days()
+    expect(days).toHaveLength(1)
+    expect(days[0]?.done).toEqual({ 'radio-1': '2026-12-18T21:01:00.000Z' })
+    expect(memory.items.size).toBe(1)
+  })
+
+  it('checks over a morning another tab wrote first', async () => {
+    const memory = memoryStore<typeof ROUTINE_KIND | typeof ROUTINE_DAY_KIND>()
+    const first = routineOver(memory).routine
+    const second = routineOver(memory).routine
+    await second.days()
+    await first.mark({ day: '2026-12-19', stepId: 'a', done: true })
+    await second.mark({ day: '2026-12-19', stepId: 'b', done: true })
+    const days = await first.days()
+    expect(Object.keys(days[0]?.done ?? {}).sort()).toEqual(['a', 'b'])
+  })
+
+  it('uses nothing the server altered', async () => {
+    const { routine, memory } = routineOver()
+    await routine.mark({ day: '2026-12-19', stepId: 'a', done: true })
+    memory.tamper({ missing: ['x'], mismatched: [], unlisted: [] })
+    await expect(routine.days()).rejects.toBeInstanceOf(RoutineTampered)
+  })
+})
+
+describe('a morning', () => {
+  const steps = [...defaultSteps]
+  const records = {
+    steps,
+    dayStartHour: 5,
+    days: [
+      { id: 'd', day: '2026-12-19', done: { dress: '2026-12-19T07:30:00' } },
+    ],
+    sleeps: [
+      // A nap the day before, then the night.
+      {
+        id: 'n',
+        sleptAt: '2026-12-18T14:00:00',
+        wokeAt: '2026-12-18T14:30:00',
+        nap: true,
+      },
+      {
+        id: 's',
+        sleptAt: '2026-12-18T23:00:00',
+        wokeAt: '2026-12-19T06:40:00',
+      },
+    ],
+    weights: [
+      {
+        id: 'w',
+        day: '2026-12-19',
+        kg: 62.4,
+        updatedAt: '2026-12-19T07:10:00',
+      },
+    ],
+  }
+
+  it('is the day the sleep day began on', () => {
+    expect(morningOf(new Date(2026, 11, 19, 4, 59), 5)).toBe('2026-12-18')
+    expect(morningOf(new Date(2026, 11, 19, 5, 0), 5)).toBe('2026-12-19')
+  })
+
+  it('takes おはよう and the weight from their records, the rest from checks', () => {
+    expect(
+      morningSteps('2026-12-19', records).map((s) => [s.step.id, s.doneAt]),
+    ).toEqual([
+      ['wake', '2026-12-19T06:40:00'],
+      ['radio-1', undefined],
+      ['radio-2', undefined],
+      ['weight', '2026-12-19T07:10:00'],
+      ['dress', '2026-12-19T07:30:00'],
+    ])
+    // The day before has only a nap: no おはよう.
+    expect(morningSteps('2026-12-18', records)[0]?.doneAt).toBeUndefined()
+  })
+
+  it('lists the latest mornings across a month', () => {
+    expect(recentMornings('2027-01-02', 3)).toEqual([
+      '2027-01-02',
+      '2027-01-01',
+      '2026-12-31',
+    ])
+  })
+})

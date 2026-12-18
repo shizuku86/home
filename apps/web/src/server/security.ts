@@ -13,7 +13,9 @@ export function createCspNonce() {
  * injected `<script>` or event handler does not run: the keys live in this
  * page. WebAssembly is compiled by libsodium (packages/e2ee). Styles stay
  * inline-capable: React's `style` attributes need it, and a style cannot
- * run code.
+ * run code. The only frame is YouTube's privacy-enhanced player, for the
+ * videos of the morning routine (lib/routine/youtube.ts); it runs in its
+ * own origin and cannot reach this page.
  */
 export function contentSecurityPolicy(nonce?: string) {
   return [
@@ -23,6 +25,7 @@ export function contentSecurityPolicy(nonce?: string) {
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     "connect-src 'self' https://api.shizuku86.com https://api-staging.shizuku86.com http://localhost:8787 ws://localhost:3000",
+    'frame-src https://www.youtube-nocookie.com',
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

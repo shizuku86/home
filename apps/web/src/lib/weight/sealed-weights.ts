@@ -4,7 +4,7 @@
 
 import { isoOf, nextUpdated } from '../sealed-records/record-times'
 import { WeightRefused } from './weight-errors'
-import { WeightEntries, writeWeight } from './weight-entries'
+import { WeightEntries } from './weight-entries'
 import type { StoredWeight, WeightRecord, WeightStore } from './weight-types'
 import { dayOf, kgOf } from './weight-values'
 
@@ -58,7 +58,7 @@ export function createSealedWeights(deps: SealedWeightsDeps) {
           updatedAt: nextUpdated(at, entry.value.updatedAt),
         }
         return {
-          changes: [writeWeight(id, entry.version, next)],
+          changes: [entries.write(id, entry.version, next)],
           result: () => recordOf(id, next),
         }
       }
@@ -71,7 +71,7 @@ export function createSealedWeights(deps: SealedWeightsDeps) {
         updatedAt: at,
       }
       return {
-        changes: [writeWeight(id, 0n, next)],
+        changes: [entries.write(id, 0n, next)],
         result: () => recordOf(id, next),
       }
     })
@@ -101,7 +101,7 @@ export function createSealedWeights(deps: SealedWeightsDeps) {
           },
         }
       return {
-        changes: [writeWeight(seen.id, entry.version)],
+        changes: [entries.write(seen.id, entry.version)],
         result: () => undefined,
       }
     })

@@ -25,6 +25,8 @@ export const ItemKind = {
   nightEvent: 9,
   nightSettings: 10,
   weight: 11,
+  routine: 12,
+  routineDay: 13,
 } as const
 export const ItemState = { live: 1, deleted: 2 } as const
 export const BundleKind = { password: 1, recovery: 2 } as const

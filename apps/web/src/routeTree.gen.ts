@@ -16,6 +16,7 @@ import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MealsRouteImport } from './routes/meals'
 import { Route as PeopleRouteImport } from './routes/people'
+import { Route as RoutineRouteImport } from './routes/routine'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SleepRouteImport } from './routes/sleep'
 import { Route as HealthIndexRouteImport } from './routes/health.index'
@@ -31,6 +32,7 @@ import { Route as SettingsAccountsRouteImport } from './routes/settings.accounts
 import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
 import { Route as SettingsLibraryRouteImport } from './routes/settings.library'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
+import { Route as SettingsRoutineRouteImport } from './routes/settings.routine'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
 import { Route as SettingsShelfRouteImport } from './routes/settings.shelf'
 import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
@@ -68,6 +70,11 @@ const MealsRoute = MealsRouteImport.update({
 const PeopleRoute = PeopleRouteImport.update({
   id: '/people',
   path: '/people',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoutineRoute = RoutineRouteImport.update({
+  id: '/routine',
+  path: '/routine',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SetupRoute = SetupRouteImport.update({
@@ -145,6 +152,11 @@ const SettingsProfileRoute = SettingsProfileRouteImport.update({
   path: '/settings/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoutineRoute = SettingsRoutineRouteImport.update({
+  id: '/settings/routine',
+  path: '/settings/routine',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsSecurityRoute = SettingsSecurityRouteImport.update({
   id: '/settings/security',
   path: '/settings/security',
@@ -169,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/meals': typeof MealsRoute
   '/people': typeof PeopleRoute
+  '/routine': typeof RoutineRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
   '/health/sleep': typeof HealthSleepRoute
@@ -182,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/settings/routine': typeof SettingsRoutineRoute
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/shelf': typeof SettingsShelfRoute
   '/settings/sleep': typeof SettingsSleepRoute
@@ -196,6 +210,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/meals': typeof MealsRoute
   '/people': typeof PeopleRoute
+  '/routine': typeof RoutineRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
   '/health/sleep': typeof HealthSleepRoute
@@ -209,6 +224,7 @@ export interface FileRoutesByTo {
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/settings/routine': typeof SettingsRoutineRoute
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/shelf': typeof SettingsShelfRoute
   '/settings/sleep': typeof SettingsSleepRoute
@@ -224,6 +240,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/meals': typeof MealsRoute
   '/people': typeof PeopleRoute
+  '/routine': typeof RoutineRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
   '/health/sleep': typeof HealthSleepRoute
@@ -237,6 +254,7 @@ export interface FileRoutesById {
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
+  '/settings/routine': typeof SettingsRoutineRoute
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/shelf': typeof SettingsShelfRoute
   '/settings/sleep': typeof SettingsSleepRoute
@@ -253,6 +271,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/meals'
     | '/people'
+    | '/routine'
     | '/setup'
     | '/sleep'
     | '/health/sleep'
@@ -266,6 +285,7 @@ export interface FileRouteTypes {
     | '/settings/invites'
     | '/settings/library'
     | '/settings/profile'
+    | '/settings/routine'
     | '/settings/security'
     | '/settings/shelf'
     | '/settings/sleep'
@@ -280,6 +300,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/meals'
     | '/people'
+    | '/routine'
     | '/setup'
     | '/sleep'
     | '/health/sleep'
@@ -293,6 +314,7 @@ export interface FileRouteTypes {
     | '/settings/invites'
     | '/settings/library'
     | '/settings/profile'
+    | '/settings/routine'
     | '/settings/security'
     | '/settings/shelf'
     | '/settings/sleep'
@@ -307,6 +329,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/meals'
     | '/people'
+    | '/routine'
     | '/setup'
     | '/sleep'
     | '/health/sleep'
@@ -320,6 +343,7 @@ export interface FileRouteTypes {
     | '/settings/invites'
     | '/settings/library'
     | '/settings/profile'
+    | '/settings/routine'
     | '/settings/security'
     | '/settings/shelf'
     | '/settings/sleep'
@@ -335,6 +359,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MealsRoute: typeof MealsRoute
   PeopleRoute: typeof PeopleRoute
+  RoutineRoute: typeof RoutineRoute
   SetupRoute: typeof SetupRoute
   SleepRoute: typeof SleepRoute
   HealthSleepRoute: typeof HealthSleepRoute
@@ -348,6 +373,7 @@ export interface RootRouteChildren {
   SettingsInvitesRoute: typeof SettingsInvitesRoute
   SettingsLibraryRoute: typeof SettingsLibraryRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
+  SettingsRoutineRoute: typeof SettingsRoutineRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
   SettingsShelfRoute: typeof SettingsShelfRoute
   SettingsSleepRoute: typeof SettingsSleepRoute
@@ -404,6 +430,13 @@ declare module '@tanstack/react-router' {
       path: '/people'
       fullPath: '/people'
       preLoaderRoute: typeof PeopleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/routine': {
+      id: '/routine'
+      path: '/routine'
+      fullPath: '/routine'
+      preLoaderRoute: typeof RoutineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/setup': {
@@ -511,6 +544,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/routine': {
+      id: '/settings/routine'
+      path: '/settings/routine'
+      fullPath: '/settings/routine'
+      preLoaderRoute: typeof SettingsRoutineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/security': {
       id: '/settings/security'
       path: '/settings/security'
@@ -543,6 +583,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MealsRoute: MealsRoute,
   PeopleRoute: PeopleRoute,
+  RoutineRoute: RoutineRoute,
   SetupRoute: SetupRoute,
   SleepRoute: SleepRoute,
   HealthSleepRoute: HealthSleepRoute,
@@ -556,6 +597,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsInvitesRoute: SettingsInvitesRoute,
   SettingsLibraryRoute: SettingsLibraryRoute,
   SettingsProfileRoute: SettingsProfileRoute,
+  SettingsRoutineRoute: SettingsRoutineRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,
   SettingsShelfRoute: SettingsShelfRoute,
   SettingsSleepRoute: SettingsSleepRoute,

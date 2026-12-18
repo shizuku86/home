@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures'
+import { Owner } from './support/owner'
 
 // The weight of each day, against the real API: encrypted with the
 // owner's keys in the health records' space, and read back from them.
@@ -64,4 +65,28 @@ test('a weight is recorded once a day, shown over time, and deleted after asking
   expect(await sleep.weights.list()).toEqual([
     expect.objectContaining({ day: localDay(yesterday) }),
   ])
+})
+
+test("another user signing in never sees the first user's weights", async ({
+  page,
+  owner,
+  sleep,
+}) => {
+  await sleep.weights.record({ day: '2026-12-01', kg: 62.4 })
+  await owner.enter(page, '/health/weight')
+  const list = page.getByRole('region', { name: '体重の記録' })
+  await expect(list).toContainText('62.4 kg')
+
+  const other = await Owner.invited(owner.backend, owner, {
+    email: 'other@example.invalid',
+    name: 'Other',
+  })
+  other.signInBrowser()
+  // The sign-in is checked again on refocus, at most every few seconds.
+  await page.waitForTimeout(6_000)
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  )
+  await expect(page.getByLabel('パスワード', { exact: true })).toBeVisible()
+  await expect(page.getByText('62.4 kg')).toHaveCount(0)
 })

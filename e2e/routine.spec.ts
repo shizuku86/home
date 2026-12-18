@@ -4,6 +4,13 @@ import { expect, test } from './support/fixtures'
 // encrypted with the owner's keys in the health records' space. YouTube is
 // never reached: the player's address is answered here.
 
+/** The date this morning began on: the sleep day starts at 05:00. */
+function thisMorning(now = new Date()) {
+  const start = new Date(now)
+  if (start.getHours() < 5) start.setDate(start.getDate() - 1)
+  return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`
+}
+
 test('a morning is done step by step, おはよう and the weight from their records', async ({
   page,
   owner,
@@ -51,13 +58,15 @@ test('a morning is done step by step, おはよう and the weight from their rec
   await expect(progress).toHaveText('2 / 5 済み')
 
   // The weight is recorded in the weight records.
+  // Always this morning's: there is no other day to choose.
   const weight = step('体重を測る')
+  await expect(weight.getByLabel('日付')).toHaveCount(0)
   await weight.getByLabel('体重（kg）').fill('62.4')
   await weight.getByRole('button', { name: '記録する' }).click()
   await expect(weight).toContainText('今朝は 62.4 kg と記録しています。')
   await expect(progress).toHaveText('3 / 5 済み')
   expect(await sleep.weights.list()).toEqual([
-    expect.objectContaining({ kg: 62.4 }),
+    expect.objectContaining({ day: thisMorning(), kg: 62.4 }),
   ])
 
   // A check taken back is no longer done.

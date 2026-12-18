@@ -30,14 +30,21 @@ export function useHealthRecords<TSource extends object, TData>({
   const engine = sleepRoute.current()
   const source = engine && pick(engine)
   const [loaded, setLoaded] = useState<{ from: TSource; data: TData }>()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  // What is running and what was said belong to the part they came from:
+  // after a switch to another account, the last one's are not shown.
+  const [busyFrom, setBusyFrom] = useState<TSource>()
+  const [said, setSaid] = useState<{
+    from: TSource
+    error: string
+    notice: string
+  }>()
   const data = source && loaded?.from === source ? loaded.data : undefined
+  const busy = !!source && busyFrom === source
+  const shown = source && said?.from === source ? said : undefined
+  const error = shown?.error ?? ''
+  const notice = shown?.notice ?? ''
 
   useEffect(() => {
-    setError('')
-    setNotice('')
     if (!source) return
     let current = true
     load(source)
@@ -45,23 +52,22 @@ export function useHealthRecords<TSource extends object, TData>({
         if (current) setLoaded({ from: source, data: read })
       })
       .catch(() => {
-        if (current) setError(unreadable)
+        if (current) setSaid({ from: source, error: unreadable, notice: '' })
       })
     return () => {
       current = false
     }
   }, [source, load])
 
-  /** Runs `work`, the page busy meanwhile. */
-  const run = useCallback(async (work: () => Promise<void>) => {
-    setBusy(true)
-    setError('')
-    setNotice('')
+  /** Runs `work` on `from`, the page busy meanwhile. */
+  const run = useCallback(async (from: TSource, work: () => Promise<void>) => {
+    setBusyFrom(from)
+    setSaid(undefined)
     try {
       await work()
       return true
     } finally {
-      setBusy(false)
+      setBusyFrom((running) => (running === from ? undefined : running))
     }
   }, [])
 
@@ -76,14 +82,18 @@ export function useHealthRecords<TSource extends object, TData>({
     ) => {
       const from = loaded?.from
       if (!from || from !== source) return Promise.resolve(false)
-      return run(async () => {
+      return run(from, async () => {
         try {
           await action(from)
         } catch (cause) {
-          setError(refusal(cause) ?? messages.failed)
+          setSaid({
+            from,
+            error: refusal(cause) ?? messages.failed,
+            notice: '',
+          })
           throw cause
         }
-        if (messages.done) setNotice(messages.done)
+        if (messages.done) setSaid({ from, error: '', notice: messages.done })
         const read = await load(from).catch(() => undefined)
         if (read !== undefined) setLoaded({ from, data: read })
       }).catch(() => false)
@@ -94,11 +104,11 @@ export function useHealthRecords<TSource extends object, TData>({
   /** Reads the records of the engine open now again. */
   const reload = useCallback(async () => {
     if (!source) return false
-    return run(async () => {
+    return run(source, async () => {
       try {
         setLoaded({ from: source, data: await load(source) })
       } catch {
-        setError(unreadable)
+        setSaid({ from: source, error: unreadable, notice: '' })
       }
     })
   }, [run, source, load])

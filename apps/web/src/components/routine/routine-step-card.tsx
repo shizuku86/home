@@ -129,7 +129,7 @@ export function RoutineStepCard({
           ) : (
             <WeightForm
               busy={busy}
-              initialDay={morning}
+              fixedDay={morning}
               records={weights}
               onSave={onWeight}
             />

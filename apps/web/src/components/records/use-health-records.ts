@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { ended, saying, started, stateOf } from './source-states'
+import type { SourceStates } from './source-states'
 import { sleepRoute } from '#/lib/sleep/sleep-route'
 import type { SleepEngine } from '#/lib/sleep/sleep-types'
 
@@ -30,19 +32,13 @@ export function useHealthRecords<TSource extends object, TData>({
   const engine = sleepRoute.current()
   const source = engine && pick(engine)
   const [loaded, setLoaded] = useState<{ from: TSource; data: TData }>()
-  // What is running and what was said belong to the part they came from:
-  // after a switch to another account, the last one's are not shown.
-  const [busyFrom, setBusyFrom] = useState<TSource>()
-  const [said, setSaid] = useState<{
-    from: TSource
-    error: string
-    notice: string
-  }>()
+  // What is running and what was said, for each part apart: after a
+  // switch to another account, the last one's are not shown, and coming
+  // back shows its own (source-states.ts).
+  const [states, setStates] = useState<SourceStates<TSource>>(() => new Map())
   const data = source && loaded?.from === source ? loaded.data : undefined
-  const busy = !!source && busyFrom === source
-  const shown = source && said?.from === source ? said : undefined
-  const error = shown?.error ?? ''
-  const notice = shown?.notice ?? ''
+  const { running, error, notice } = stateOf(states, source)
+  const busy = running > 0
 
   useEffect(() => {
     if (!source) return
@@ -52,7 +48,8 @@ export function useHealthRecords<TSource extends object, TData>({
         if (current) setLoaded({ from: source, data: read })
       })
       .catch(() => {
-        if (current) setSaid({ from: source, error: unreadable, notice: '' })
+        if (current)
+          setStates((now) => saying(now, source, { error: unreadable }))
       })
     return () => {
       current = false
@@ -61,13 +58,12 @@ export function useHealthRecords<TSource extends object, TData>({
 
   /** Runs `work` on `from`, the page busy meanwhile. */
   const run = useCallback(async (from: TSource, work: () => Promise<void>) => {
-    setBusyFrom(from)
-    setSaid(undefined)
+    setStates((now) => started(now, from))
     try {
       await work()
       return true
     } finally {
-      setBusyFrom((running) => (running === from ? undefined : running))
+      setStates((now) => ended(now, from))
     }
   }, [])
 
@@ -86,14 +82,13 @@ export function useHealthRecords<TSource extends object, TData>({
         try {
           await action(from)
         } catch (cause) {
-          setSaid({
-            from,
-            error: refusal(cause) ?? messages.failed,
-            notice: '',
-          })
+          setStates((now) =>
+            saying(now, from, { error: refusal(cause) ?? messages.failed }),
+          )
           throw cause
         }
-        if (messages.done) setSaid({ from, error: '', notice: messages.done })
+        const done = messages.done
+        if (done) setStates((now) => saying(now, from, { notice: done }))
         const read = await load(from).catch(() => undefined)
         if (read !== undefined) setLoaded({ from, data: read })
       }).catch(() => false)
@@ -108,7 +103,7 @@ export function useHealthRecords<TSource extends object, TData>({
       try {
         setLoaded({ from: source, data: await load(source) })
       } catch {
-        setSaid({ from: source, error: unreadable, notice: '' })
+        setStates((now) => saying(now, source, { error: unreadable }))
       }
     })
   }, [run, source, load])

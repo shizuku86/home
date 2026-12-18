@@ -1,5 +1,6 @@
 import { expect, test } from './support/fixtures'
 import { Owner } from './support/owner'
+import { Sleep } from './support/sleep'
 
 // The weight of each day, against the real API: encrypted with the
 // owner's keys in the health records' space, and read back from them.
@@ -17,10 +18,11 @@ test('a weight is recorded once a day, shown over time, and deleted after asking
   yesterday.setDate(today.getDate() - 1)
   await sleep.weights.record({ day: localDay(yesterday), kg: 62.4 })
 
-  // 健康 leads to the weight.
-  await owner.enter(page, '/health')
+  // 健康 leads to the weight, opened with the password there.
+  await page.goto('/health')
   await page.getByRole('main').getByRole('link', { name: /体重/ }).click()
   await expect(page).toHaveURL(/\/health\/weight$/)
+  await owner.unlock(page)
   await expect(
     page.getByRole('heading', { name: '体重', level: 1 }),
   ).toBeVisible()
@@ -81,6 +83,8 @@ test("another user signing in never sees the first user's weights", async ({
     email: 'other@example.invalid',
     name: 'Other',
   })
+  // Not asked to record the night first, as the first user is not.
+  await (await Sleep.of(other)).set({ prompt: false })
   other.signInBrowser()
   // The sign-in is checked again on refocus, at most every few seconds.
   await page.waitForTimeout(6_000)

@@ -3,8 +3,8 @@ import { useEffect } from 'react'
 import {
   BookOpen,
   Clock,
+  HeartPulse,
   Home,
-  Moon,
   Package,
   Plus,
   Newspaper,
@@ -21,7 +21,9 @@ import { SleepToApp } from '#/components/sleep/sleep-to-app'
 import { appBridge } from '#/lib/app-bridge'
 import { clearClock } from '#/lib/clock/clock-store'
 import { SleepPrompt } from '#/components/sleep-prompt'
+import { SubNavigation, subLinkClassName } from '#/components/sub-navigation'
 import { authClient } from '#/lib/auth-client'
+import { healthPages } from '#/lib/health-pages'
 import { forgetListView } from '#/lib/library-view-memory'
 import { settingsPages } from '#/lib/settings-pages'
 import { cn } from '#/lib/utils'
@@ -30,14 +32,11 @@ const destinations = [
   { to: '/', label: 'ホーム', icon: Home },
   { to: '/library', label: '蔵書', icon: BookOpen },
   { to: '/people', label: 'みんな', icon: Users },
-  { to: '/sleep', label: '睡眠DB', icon: Moon },
+  { to: '/health', label: '健康', icon: HeartPulse },
   { to: '/meals', label: '食事・自炊', icon: Utensils },
   { to: '/items', label: '日用品・食品', icon: Package },
   { to: '/clock', label: '時計', icon: Clock },
 ] as const
-
-const subLinkClassName =
-  'flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring'
 
 export function AppNavigation({ children }: { children: React.ReactNode }) {
   const session = authClient.useSession()
@@ -45,6 +44,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
     select: (state) => state.location.pathname,
   })
   const inLibrary = pathname === '/library' || pathname.startsWith('/library/')
+  const inHealth = pathname === '/health' || pathname.startsWith('/health/')
   const inSettings =
     pathname === '/settings' || pathname.startsWith('/settings/')
   // The list's sort and filters last only while the user stays in the
@@ -166,43 +166,27 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
                   </div>
                 </nav>
               )}
+              {inHealth && (
+                <SubNavigation
+                  label="健康"
+                  top={{
+                    to: '/health',
+                    label: '健康のトップ',
+                    icon: HeartPulse,
+                  }}
+                  pages={healthPages}
+                />
+              )}
               {inSettings && (
-                <nav
-                  aria-label="設定ナビゲーション"
-                  className="border-t px-3 py-4"
-                >
-                  <p className="mb-2 px-3 text-xs font-medium text-muted-foreground">
-                    設定
-                  </p>
-                  <div className="flex flex-wrap gap-1 lg:flex-col">
-                    <Link
-                      to="/settings"
-                      activeOptions={{ exact: true }}
-                      activeProps={{
-                        className: 'bg-accent',
-                        'aria-current': 'page',
-                      }}
-                      className={subLinkClassName}
-                    >
-                      <Settings aria-hidden="true" className="size-4" />
-                      設定のトップ
-                    </Link>
-                    {settingsPages.map(({ to, label, icon: Icon }) => (
-                      <Link
-                        key={to}
-                        to={to}
-                        activeProps={{
-                          className: 'bg-accent',
-                          'aria-current': 'page',
-                        }}
-                        className={subLinkClassName}
-                      >
-                        <Icon aria-hidden="true" className="size-4" />
-                        {label}
-                      </Link>
-                    ))}
-                  </div>
-                </nav>
+                <SubNavigation
+                  label="設定"
+                  top={{
+                    to: '/settings',
+                    label: '設定のトップ',
+                    icon: Settings,
+                  }}
+                  pages={settingsPages}
+                />
               )}
             </aside>
             <div id="page-content" tabIndex={-1} className="min-w-0">

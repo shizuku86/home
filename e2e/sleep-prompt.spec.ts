@@ -70,7 +70,7 @@ test('after おやすみ nothing else is used until おはよう', async ({
     prompt(page).getByRole('button', { name: 'おやすみ' }),
   ).toHaveCount(0)
   // Still closed on opening the app again, the sleep page too.
-  await page.goto('/sleep')
+  await page.goto('/health/sleep')
   await expect(prompt(page).getByRole('heading')).toHaveText('おやすみ中です')
   await expect(body).toHaveAttribute('inert', '')
   await page.reload()
@@ -99,7 +99,7 @@ test('おはよう completes the night that おやすみ began', async ({
   const slept = new Date(morning.getTime() - 7 * 3_600_000).toISOString()
   // The night began before the day did, so the day is still unrecorded.
   await sleep.add({ sleptAt: slept, wokeAt: null })
-  await owner.enter(page, '/sleep')
+  await owner.enter(page, '/health/sleep')
   // The sleep page is closed like any other until the day is recorded.
   await expect(page.getByTestId('app-body')).toHaveAttribute('inert', '')
   await prompt(page).getByRole('button', { name: 'おはよう' }).click()
@@ -166,7 +166,7 @@ test.describe('with the prompt off', () => {
   }) => {
     const at = new Date(Date.now() - 2 * 86_400_000).toISOString()
     const { id } = await sleep.add({ sleptAt: at, wokeAt: null })
-    await owner.enter(page, '/sleep')
+    await owner.enter(page, '/health/sleep')
     await page.getByRole('button', { name: /睡眠記録を編集/ }).click()
     // Another tab changes it while the form is open.
     const later = new Date(Date.parse(at) + 8 * 3_600_000).toISOString()
@@ -189,7 +189,7 @@ test.describe('with the prompt off', () => {
     const woke = new Date(Date.now() - 22 * 3_600_000).toISOString()
     await sleep.add({ sleptAt: slept, wokeAt: null })
     await sleep.add({ sleptAt: null, wokeAt: woke })
-    await owner.enter(page, '/sleep')
+    await owner.enter(page, '/health/sleep')
     await expect(page.locator('article')).toHaveCount(2)
     // Only the waking time is offered to join the night before it.
     await expect(

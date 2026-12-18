@@ -37,7 +37,7 @@ test('in the Windows app, the page writes the night’s events and says which th
     ],
     checked: [id, other],
   })
-  await owner.enter(page, '/sleep')
+  await owner.enter(page, '/health/sleep')
   await expect.poll(seen).toEqual([id])
 
   // A new page, with nothing to write, reads it back from the server.

@@ -9,7 +9,13 @@ export function BackLink({
   to,
   children,
 }: {
-  to: '/' | '/library' | '/people' | '/settings' | '/settings/accounts'
+  to:
+    | '/'
+    | '/library'
+    | '/people'
+    | '/routine'
+    | '/settings'
+    | '/settings/accounts'
   children: React.ReactNode
 }) {
   return (

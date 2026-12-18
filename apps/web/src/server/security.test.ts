@@ -54,6 +54,8 @@ describe.each(origins)('%s web delivery', (host) => {
     expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff')
     const csp = response.headers.get('Content-Security-Policy')
     expect(csp).toContain("frame-ancestors 'none'")
+    // Only YouTube's privacy-enhanced player may be framed.
+    expect(csp).toContain('frame-src https://www.youtube-nocookie.com;')
     expect(csp).not.toContain("'unsafe-inline' 'nonce")
     expect(csp).toMatch(/script-src 'self' 'wasm-unsafe-eval'(;| 'nonce-)/)
     expect(

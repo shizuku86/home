@@ -3,6 +3,7 @@ import {
   LibraryBig,
   Eye,
   Moon,
+  Sunrise,
   ShieldCheck,
   UserPlus,
   UserRound,
@@ -40,6 +41,12 @@ export const settingsPages = [
     label: '睡眠',
     description: '一日の区切り・記録の確認',
     icon: Moon,
+  },
+  {
+    to: '/settings/routine',
+    label: '朝の習慣',
+    description: '毎朝の手順と順番・ラジオ体操などの動画',
+    icon: Sunrise,
   },
   {
     to: '/people/me',

@@ -9,6 +9,7 @@ import {
   Plus,
   Newspaper,
   Settings,
+  Sunrise,
   Users,
   Utensils,
 } from 'lucide-react'
@@ -30,6 +31,7 @@ import { cn } from '#/lib/utils'
 
 const destinations = [
   { to: '/', label: 'ホーム', icon: Home },
+  { to: '/routine', label: '朝の習慣', icon: Sunrise },
   { to: '/library', label: '蔵書', icon: BookOpen },
   { to: '/people', label: 'みんな', icon: Users },
   { to: '/health', label: '健康', icon: HeartPulse },

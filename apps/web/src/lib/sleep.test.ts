@@ -147,6 +147,12 @@ describe('where the records requests go', () => {
             record: async () => ({ id: '', day: '', kg: 0, updatedAt: '' }),
             remove: async () => undefined,
           },
+          routine: {
+            steps: async () => [],
+            saveSteps: async () => [],
+            days: async () => [],
+            mark: async () => undefined,
+          },
         },
       })
       expect(

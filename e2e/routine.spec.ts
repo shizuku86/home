@@ -1,0 +1,135 @@
+import { expect, test } from './support/fixtures'
+
+// The morning routine, against the real API: its steps and mornings are
+// encrypted with the owner's keys in the health records' space. YouTube is
+// never reached: the player's address is answered here.
+
+test('a morning is done step by step, おはよう and the weight from their records', async ({
+  page,
+  owner,
+  sleep,
+}) => {
+  await page.route('https://www.youtube-nocookie.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<p>player</p>' }),
+  )
+  await page.goto('/')
+  await page
+    .getByRole('navigation', { name: 'メインナビゲーション' })
+    .getByRole('link', { name: '朝の習慣' })
+    .click()
+  await expect(page).toHaveURL(/\/routine$/)
+  await owner.unlock(page)
+  await expect(
+    page.getByRole('heading', { name: '朝の習慣', level: 1 }),
+  ).toBeVisible()
+
+  const steps = page.getByRole('list', { name: '今朝の手順' })
+  const step = (name: string) => steps.getByRole('listitem', { name })
+  await expect(steps.getByRole('listitem')).toHaveCount(5)
+  const progress = page.getByTestId('routine-progress')
+  await expect(progress).toHaveText('0 / 5 済み')
+
+  // おはよう is recorded in the sleep records.
+  await step('おはようを記録する')
+    .getByRole('button', { name: 'おはよう' })
+    .click()
+  await expect(step('おはようを記録する')).toContainText(
+    'に起きたと記録しています',
+  )
+  await expect(progress).toHaveText('1 / 5 済み')
+  expect((await sleep.list())[0]?.wokeAt).toBeTruthy()
+
+  // The video plays only once asked, from YouTube's privacy-enhanced player.
+  const radio = step('ラジオ体操第一')
+  await expect(radio.locator('iframe')).toHaveCount(0)
+  await radio.getByRole('button', { name: 'ラジオ体操第一を再生する' }).click()
+  await expect(radio.locator('iframe')).toHaveAttribute(
+    'src',
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/_YZZfaMGEOU\?/,
+  )
+  await radio.getByRole('checkbox', { name: '済んだ' }).check()
+  await expect(progress).toHaveText('2 / 5 済み')
+
+  // The weight is recorded in the weight records.
+  const weight = step('体重を測る')
+  await weight.getByLabel('体重（kg）').fill('62.4')
+  await weight.getByRole('button', { name: '記録する' }).click()
+  await expect(weight).toContainText('今朝は 62.4 kg と記録しています。')
+  await expect(progress).toHaveText('3 / 5 済み')
+  expect(await sleep.weights.list()).toEqual([
+    expect.objectContaining({ kg: 62.4 }),
+  ])
+
+  // A check taken back is no longer done.
+  const dress = step('着替える').getByRole('checkbox', { name: '済んだ' })
+  await dress.check()
+  await expect(progress).toHaveText('4 / 5 済み')
+  await dress.uncheck()
+  await expect(progress).toHaveText('3 / 5 済み')
+  await expect(dress).not.toBeChecked()
+  await dress.check()
+  await step('ラジオ体操第二').getByRole('checkbox', { name: '済んだ' }).check()
+  await expect(progress).toHaveText('5 / 5 済み')
+  await expect(page.getByText('今朝の手順はすべて済みました。')).toBeVisible()
+  const days = await sleep.routine.days()
+  expect(Object.keys(days[0]?.done ?? {}).sort()).toEqual([
+    'dress',
+    'radio-1',
+    'radio-2',
+  ])
+
+  // The latest mornings show what was done.
+  const history = page.getByRole('region', { name: '最近の朝' })
+  await expect(history.getByRole('row').nth(1)).toContainText('5 / 5')
+})
+
+test('the steps are changed, with what cannot be kept refused', async ({
+  page,
+  owner,
+  sleep,
+}) => {
+  await page.goto('/routine')
+  await owner.unlock(page)
+  await page.getByRole('link', { name: '手順を変える' }).click()
+  await expect(page).toHaveURL(/\/settings\/routine$/)
+  await expect(
+    page.getByRole('heading', { name: '朝の習慣の手順', level: 1 }),
+  ).toBeVisible()
+
+  const row = (n: number) =>
+    page.getByRole('listitem', { name: `${n}番目の手順` })
+  // The second radio exercise goes; the weight moves up to second.
+  await row(3).getByRole('button', { name: 'この手順を外す' }).click()
+  await row(3).getByRole('button', { name: '上へ' }).click()
+  await expect(row(2).getByLabel('名前')).toHaveValue('体重を測る')
+  // One おはよう and one weight at most: only other kinds can be added.
+  const add = page.getByRole('region', { name: '手順を足す' })
+  await expect(add.getByRole('radio', { name: '体重' })).toHaveCount(0)
+  await add.getByRole('radio', { name: '動画' }).check()
+  await add.getByRole('button', { name: '足す' }).click()
+  await row(5).getByLabel('名前').fill('ストレッチ')
+  await row(5).getByLabel('YouTube の URL').fill('https://example.com/video')
+  await page.getByRole('button', { name: '保存する' }).click()
+  await expect(page.getByRole('alert')).toContainText(
+    '5番目の動画の URL が読めません。',
+  )
+  await row(5)
+    .getByLabel('YouTube の URL')
+    .fill('https://www.youtube.com/watch?v=yi1TbzML2cU')
+  await page.getByRole('button', { name: '保存する' }).click()
+  await expect(page.getByText('手順を保存しました。')).toBeVisible()
+  expect((await sleep.routine.steps()).map((s) => s.label)).toEqual([
+    'おはようを記録する',
+    '体重を測る',
+    'ラジオ体操第一',
+    '着替える',
+    'ストレッチ',
+  ])
+
+  await page.getByRole('link', { name: '朝の習慣へ戻る' }).click()
+  const steps = page.getByRole('list', { name: '今朝の手順' })
+  await expect(steps.getByRole('listitem')).toHaveCount(5)
+  await expect(steps.getByRole('listitem').nth(4)).toHaveAccessibleName(
+    'ストレッチ',
+  )
+})

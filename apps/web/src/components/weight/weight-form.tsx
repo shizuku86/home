@@ -14,16 +14,19 @@ const field = inputClassName.replace('w-full', '')
  */
 export function WeightForm({
   records,
+  initialDay,
   busy,
   onSave,
 }: {
   records: WeightRecord[]
+  /** The day first shown; today when left out. */
+  initialDay?: string
   busy: boolean
   /** Saves it: true once saved. */
   onSave: (day: string, kg: number) => Promise<boolean>
 }) {
   const ids = useId()
-  const [day, setDay] = useState(() => dateValue(new Date()))
+  const [day, setDay] = useState(() => initialDay ?? dateValue(new Date()))
   const [kg, setKg] = useState('')
   const [error, setError] = useState('')
   const recorded = records.find((r) => r.day === day)

@@ -1,6 +1,7 @@
 import type { SealedNightEvents } from '../night-events/sealed-night-events'
 import type { SealedNightSettings } from '../night-settings/sealed-night-settings'
 import type { SleepSettingsValue } from '../sealed-sleep-settings'
+import type { SealedRoutine } from '../routine/sealed-routine'
 import type { SealedWeights } from '../weight/sealed-weights'
 
 // Sleep records, the one-press おはよう／おやすみ, and the sleep day that
@@ -39,6 +40,8 @@ export interface SleepEngine {
   nightSettings: SealedNightSettings
   /** The weight of each day, in the same space. */
   weights: SealedWeights
+  /** The morning routine's steps and mornings, in the same space. */
+  routine: SealedRoutine
 }
 
 /** What one press did, so it can be taken back. */

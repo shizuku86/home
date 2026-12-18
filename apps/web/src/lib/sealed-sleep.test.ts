@@ -1,66 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
+import { memoryStore } from './sealed-records/memory-store.testing'
 import { createSealedSleep } from './sealed-sleep'
 import { SleepTampered } from './sleep-records/sleep-tampered'
-import type { SleepStore, SleepView } from './sleep-records/sleep-types'
+import type { SLEEP_KIND, SleepView } from './sleep-records/sleep-types'
 
 // The sleep records' rules over an in-memory store with the encrypted
 // store's versioning: each write names the version it replaces.
 
-class Conflict extends Error {
-  status = 409
-}
-
-function memoryStore() {
-  const items = new Map<
-    string,
-    { kind: number; version: bigint; state: number; json: string }
-  >()
-  let problems = {
-    missing: [] as string[],
-    mismatched: [] as string[],
-    unlisted: [] as string[],
-  }
-  /** Runs before the next write, as another tab writing first. */
-  let before: (() => void) | undefined
-  const store: SleepStore = {
-    readAudience: async () => ({
-      items: [...items.entries()].map(([id, item]) => ({ id, ...item })),
-      problems,
-    }),
-    writeItems: async (_audience, list) => {
-      const first = before
-      before = undefined
-      first?.()
-      for (const w of list) {
-        const current = items.get(w.id as string)
-        if ((current?.version ?? 0n) !== (w.expectedVersion ?? 0n))
-          throw new Conflict('changed')
-        if (current?.state === 2) throw new Conflict('deleted')
-      }
-      for (const w of list)
-        items.set(w.id as string, {
-          kind: w.kind,
-          version: (items.get(w.id as string)?.version ?? 0n) + 1n,
-          state: w.json === undefined ? 2 : 1,
-          json: w.json ?? '',
-        })
-      return list.map((w) => w.id as string)
-    },
-  }
-  return {
-    store,
-    items,
-    tamper: (next: typeof problems) => {
-      problems = next
-    },
-    beforeNextWrite: (run: () => void) => {
-      before = run
-    },
-  }
-}
-
-function sleepOver(memory = memoryStore(), prefix = 'r') {
+function sleepOver(memory = memoryStore<typeof SLEEP_KIND>(), prefix = 'r') {
   let clock = Date.parse('2026-12-01T00:00:00Z')
   let ids = 0
   const sleep = createSealedSleep({
@@ -296,7 +244,7 @@ describe('sealed sleep records', () => {
 
 describe('changes made in another tab', () => {
   it('おはよう sees a record another tab added since the last read', async () => {
-    const memory = memoryStore()
+    const memory = memoryStore<typeof SLEEP_KIND>()
     const here = sleepOver(memory)
     await here.send('POST', '', { sleptAt: '2026-12-01T14:00:00Z' })
     expect(views((await here.send('GET', '')).json)).toHaveLength(1)

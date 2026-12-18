@@ -4,8 +4,8 @@ import type { SleepEngine } from './sleep-types'
 
 /** Opened by the SealedSleepProvider; everything here goes through it. */
 export const sleepRoute = new SpaceRoute<SleepEngine>({
-  locked: 'パスワードを入力すると、睡眠の記録を表示できます。',
-  notOpened: '睡眠の記録を開けませんでした。ページを再読み込みしてください。',
+  locked: 'パスワードを入力すると、健康の記録を表示できます。',
+  notOpened: '健康の記録を開けませんでした。ページを再読み込みしてください。',
 })
 
 function failure(status: number) {

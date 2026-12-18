@@ -142,6 +142,11 @@ describe('where the records requests go', () => {
             get: async () => undefined,
             put: async () => undefined,
           },
+          weights: {
+            list: async () => [],
+            record: async () => ({ id: '', day: '', kg: 0, updatedAt: '' }),
+            remove: async () => undefined,
+          },
         },
       })
       expect(

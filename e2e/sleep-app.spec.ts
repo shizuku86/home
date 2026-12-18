@@ -24,7 +24,7 @@ test('in the Windows app, the page hands the app the newest sleep record', async
   const sleptAt = new Date(Date.now() - 60 * 60_000)
   sleptAt.setSeconds(0, 0)
   const { id } = await sleep.add({ sleptAt: sleptAt.toISOString() })
-  await owner.enter(page, '/sleep')
+  await owner.enter(page, '/health/sleep')
   await expect
     .poll(async () => (await handed())?.record)
     .toEqual({ id, sleptAt: sleptAt.getTime(), wokeAt: null })

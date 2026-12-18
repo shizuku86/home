@@ -1,6 +1,7 @@
 import { createSealedSleep } from '../../apps/web/src/lib/sealed-sleep'
 import { createSealedSleepSettings } from '../../apps/web/src/lib/sealed-sleep-settings'
 import type { SleepSettingsValue } from '../../apps/web/src/lib/sealed-sleep-settings'
+import { createSealedWeights } from '../../apps/web/src/lib/weight/sealed-weights'
 import type { Owner } from './owner'
 
 /**
@@ -11,6 +12,8 @@ export class Sleep {
   private constructor(
     private readonly records: ReturnType<typeof createSealedSleep>,
     private readonly settings: ReturnType<typeof createSealedSleepSettings>,
+    /** The weights, kept in the same space. */
+    readonly weights: ReturnType<typeof createSealedWeights>,
   ) {}
 
   static async of(owner: Owner) {
@@ -18,6 +21,7 @@ export class Sleep {
     return new Sleep(
       createSealedSleep({ store: owner.store, audienceId }),
       createSealedSleepSettings({ store: owner.store, audienceId }),
+      createSealedWeights({ store: owner.store, audienceId }),
     )
   }
 

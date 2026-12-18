@@ -18,6 +18,9 @@ import { Route as MealsRouteImport } from './routes/meals'
 import { Route as PeopleRouteImport } from './routes/people'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SleepRouteImport } from './routes/sleep'
+import { Route as HealthIndexRouteImport } from './routes/health.index'
+import { Route as HealthSleepRouteImport } from './routes/health.sleep'
+import { Route as HealthWeightRouteImport } from './routes/health.weight'
 import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
 import { Route as LibraryMagazinesRouteImport } from './routes/library_.magazines'
@@ -75,6 +78,21 @@ const SetupRoute = SetupRouteImport.update({
 const SleepRoute = SleepRouteImport.update({
   id: '/sleep',
   path: '/sleep',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthIndexRoute = HealthIndexRouteImport.update({
+  id: '/health/',
+  path: '/health/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthSleepRoute = HealthSleepRouteImport.update({
+  id: '/health/sleep',
+  path: '/health/sleep',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthWeightRoute = HealthWeightRouteImport.update({
+  id: '/health/weight',
+  path: '/health/weight',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IIdRoute = IIdRouteImport.update({
@@ -153,6 +171,8 @@ export interface FileRoutesByFullPath {
   '/people': typeof PeopleRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
+  '/health/sleep': typeof HealthSleepRoute
+  '/health/weight': typeof HealthWeightRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/library/magazines': typeof LibraryMagazinesRoute
@@ -165,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/shelf': typeof SettingsShelfRoute
   '/settings/sleep': typeof SettingsSleepRoute
+  '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -177,6 +198,8 @@ export interface FileRoutesByTo {
   '/people': typeof PeopleRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
+  '/health/sleep': typeof HealthSleepRoute
+  '/health/weight': typeof HealthWeightRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/library/magazines': typeof LibraryMagazinesRoute
@@ -189,6 +212,7 @@ export interface FileRoutesByTo {
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/shelf': typeof SettingsShelfRoute
   '/settings/sleep': typeof SettingsSleepRoute
+  '/health': typeof HealthIndexRoute
   '/settings': typeof SettingsIndexRoute
 }
 export interface FileRoutesById {
@@ -202,6 +226,8 @@ export interface FileRoutesById {
   '/people': typeof PeopleRoute
   '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
+  '/health/sleep': typeof HealthSleepRoute
+  '/health/weight': typeof HealthWeightRoute
   '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
   '/library_/magazines': typeof LibraryMagazinesRoute
@@ -214,6 +240,7 @@ export interface FileRoutesById {
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/shelf': typeof SettingsShelfRoute
   '/settings/sleep': typeof SettingsSleepRoute
+  '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
 }
 export interface FileRouteTypes {
@@ -228,6 +255,8 @@ export interface FileRouteTypes {
     | '/people'
     | '/setup'
     | '/sleep'
+    | '/health/sleep'
+    | '/health/weight'
     | '/i/$id'
     | '/library/$bookId'
     | '/library/magazines'
@@ -240,6 +269,7 @@ export interface FileRouteTypes {
     | '/settings/security'
     | '/settings/shelf'
     | '/settings/sleep'
+    | '/health/'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -252,6 +282,8 @@ export interface FileRouteTypes {
     | '/people'
     | '/setup'
     | '/sleep'
+    | '/health/sleep'
+    | '/health/weight'
     | '/i/$id'
     | '/library/$bookId'
     | '/library/magazines'
@@ -264,6 +296,7 @@ export interface FileRouteTypes {
     | '/settings/security'
     | '/settings/shelf'
     | '/settings/sleep'
+    | '/health'
     | '/settings'
   id:
     | '__root__'
@@ -276,6 +309,8 @@ export interface FileRouteTypes {
     | '/people'
     | '/setup'
     | '/sleep'
+    | '/health/sleep'
+    | '/health/weight'
     | '/i/$id'
     | '/library_/$bookId'
     | '/library_/magazines'
@@ -288,6 +323,7 @@ export interface FileRouteTypes {
     | '/settings/security'
     | '/settings/shelf'
     | '/settings/sleep'
+    | '/health/'
     | '/settings/'
   fileRoutesById: FileRoutesById
 }
@@ -301,6 +337,8 @@ export interface RootRouteChildren {
   PeopleRoute: typeof PeopleRoute
   SetupRoute: typeof SetupRoute
   SleepRoute: typeof SleepRoute
+  HealthSleepRoute: typeof HealthSleepRoute
+  HealthWeightRoute: typeof HealthWeightRoute
   IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
   LibraryMagazinesRoute: typeof LibraryMagazinesRoute
@@ -313,6 +351,7 @@ export interface RootRouteChildren {
   SettingsSecurityRoute: typeof SettingsSecurityRoute
   SettingsShelfRoute: typeof SettingsShelfRoute
   SettingsSleepRoute: typeof SettingsSleepRoute
+  HealthIndexRoute: typeof HealthIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
 }
 
@@ -379,6 +418,27 @@ declare module '@tanstack/react-router' {
       path: '/sleep'
       fullPath: '/sleep'
       preLoaderRoute: typeof SleepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health/': {
+      id: '/health/'
+      path: '/health'
+      fullPath: '/health/'
+      preLoaderRoute: typeof HealthIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health/sleep': {
+      id: '/health/sleep'
+      path: '/health/sleep'
+      fullPath: '/health/sleep'
+      preLoaderRoute: typeof HealthSleepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health/weight': {
+      id: '/health/weight'
+      path: '/health/weight'
+      fullPath: '/health/weight'
+      preLoaderRoute: typeof HealthWeightRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/i/$id': {
@@ -485,6 +545,8 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleRoute: PeopleRoute,
   SetupRoute: SetupRoute,
   SleepRoute: SleepRoute,
+  HealthSleepRoute: HealthSleepRoute,
+  HealthWeightRoute: HealthWeightRoute,
   IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
   LibraryMagazinesRoute: LibraryMagazinesRoute,
@@ -497,17 +559,9 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsSecurityRoute: SettingsSecurityRoute,
   SettingsShelfRoute: SettingsShelfRoute,
   SettingsSleepRoute: SettingsSleepRoute,
+  HealthIndexRoute: HealthIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

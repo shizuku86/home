@@ -24,6 +24,7 @@ export const ItemKind = {
   sleepSettings: 8,
   nightEvent: 9,
   nightSettings: 10,
+  weight: 11,
 } as const
 export const ItemState = { live: 1, deleted: 2 } as const
 export const BundleKind = { password: 1, recovery: 2 } as const

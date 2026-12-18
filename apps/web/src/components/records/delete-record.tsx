@@ -4,16 +4,19 @@ import { Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '#/components/confirm-dialog'
 import { Button } from '#/components/ui/button'
 
-/** Deleting one sleep record, confirmed in a window that covers the page. */
-export function DeleteSleep({
-  label,
+/**
+ * Deleting one record, confirmed in a window that covers the page. A
+ * failure keeps the window open, to try again.
+ */
+export function DeleteRecord({
+  name,
   busy,
   onDelete,
 }: {
-  /** The record as the card names it: `12/7（日）23:40`. */
-  label: string
+  /** The record as the page names it: `12/7（日）23:40の睡眠記録`. */
+  name: string
   busy: boolean
-  /** Deletes it: true once deleted. The window stays open on a failure. */
+  /** Deletes it: true once deleted. */
   onDelete: () => Promise<boolean>
 }) {
   const [open, setOpen] = useState(false)
@@ -23,7 +26,7 @@ export function DeleteSleep({
     <>
       <Button
         aria-haspopup="dialog"
-        aria-label={`${label}の睡眠記録を削除`}
+        aria-label={`${name}を削除`}
         disabled={busy}
         variant="outline"
         onClick={() => {
@@ -35,7 +38,7 @@ export function DeleteSleep({
       </Button>
       <ConfirmDialog
         open={open}
-        title="この睡眠記録を削除しますか？"
+        title={`${name}を削除しますか？`}
         confirmLabel="削除する"
         workingLabel="削除中…"
         working={deleting}
@@ -56,7 +59,7 @@ export function DeleteSleep({
         }}
         onClose={() => setOpen(false)}
       >
-        <p>{label}の睡眠記録が削除されます。この操作は元に戻せません。</p>
+        <p>{name}が削除されます。この操作は元に戻せません。</p>
       </ConfirmDialog>
     </>
   )

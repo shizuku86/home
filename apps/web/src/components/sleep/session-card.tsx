@@ -1,5 +1,5 @@
 import { Button } from '#/components/ui/button'
-import { DeleteSleep } from './delete-sleep'
+import { DeleteRecord } from '#/components/records/delete-record'
 import { timeValue } from '#/lib/sleep/moment-input'
 import { hoursText } from '#/lib/sleep/nights'
 import type { SleepRecord } from '#/lib/sleep/sleep-types'
@@ -100,7 +100,11 @@ export function SessionCard({
             前の就寝とまとめる
           </Button>
         )}
-        <DeleteSleep busy={busy} label={label} onDelete={onDelete} />
+        <DeleteRecord
+          busy={busy}
+          name={`${label}の睡眠記録`}
+          onDelete={onDelete}
+        />
       </div>
     </article>
   )

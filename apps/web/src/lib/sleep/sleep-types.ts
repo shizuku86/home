@@ -1,6 +1,7 @@
 import type { SealedNightEvents } from '../night-events/sealed-night-events'
 import type { SealedNightSettings } from '../night-settings/sealed-night-settings'
 import type { SleepSettingsValue } from '../sealed-sleep-settings'
+import type { SealedWeights } from '../weight/sealed-weights'
 
 // Sleep records, the one-press おはよう／おやすみ, and the sleep day that
 // starts at a chosen hour (05:00 by default) instead of midnight.
@@ -36,6 +37,8 @@ export interface SleepEngine {
   nightMarks: SealedNightEvents['marks']
   /** The night restriction's settings, for the Windows app. */
   nightSettings: SealedNightSettings
+  /** The weight of each day, in the same space. */
+  weights: SealedWeights
 }
 
 /** What one press did, so it can be taken back. */

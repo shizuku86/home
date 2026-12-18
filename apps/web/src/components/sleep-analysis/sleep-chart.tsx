@@ -9,20 +9,52 @@ const top = 12
 const bottom = 22
 const left = 28
 
-/** Hours of sleep per day, with the average as a dashed line. */
+/** A bar from `base` up to `barTop`, its top corners rounded by `round`. */
+const barPath = (
+  x: number,
+  width: number,
+  base: number,
+  barTop: number,
+  round: number,
+) => {
+  // A bar shorter than its corners is rounded less.
+  const r = Math.min(round, base - barTop)
+  return `M${x},${base} V${barTop + r} Q${x},${barTop} ${x + r},${barTop} H${x + width - r} Q${x + width},${barTop} ${x + width},${barTop + r} V${base} Z`
+}
+
+/** A day as the chart tells it: its sleep, then its naps. */
+function dayText(column: Column) {
+  const night =
+    column.hours === null
+      ? '記録なし'
+      : `${hoursText(column.hours)}（${column.nights
+          .map((n) => `${clockOf(n.sleptAt)}〜${clockOf(n.wokeAt)}`)
+          .join('、')}）`
+  return column.napHours === null
+    ? night
+    : `${night}・昼寝 ${hoursText(column.napHours)}`
+}
+
+/**
+ * Hours of sleep per day, with the average as a dashed line. Naps sit on
+ * top of the night's sleep, paler.
+ */
 export function SleepChart({
   columns,
   average,
 }: {
   columns: Column[]
-  average: number
+  /** Left out when there is no night's sleep to average (naps alone). */
+  average?: number
 }) {
   const [active, setActive] = useState<number>()
   // Drawn at the width it is shown, so the labels keep their size.
   const [box, width] = useShownWidth(640)
   const most = Math.max(
     10,
-    ...columns.map((column) => Math.ceil(column.hours ?? 0)),
+    ...columns.map((column) =>
+      Math.ceil((column.hours ?? 0) + (column.napHours ?? 0)),
+    ),
   )
   const max = Math.ceil(most / 2) * 2
   const plot = height - top - bottom
@@ -42,14 +74,10 @@ export function SleepChart({
         <span className="font-medium">睡眠時間（時間）</span>
         <span aria-live="polite" className="text-muted-foreground">
           {shown
-            ? `${dayLabel(shown.day)} ${
-                shown.hours === null
-                  ? '記録なし'
-                  : `${hoursText(shown.hours)}（${shown.nights
-                      .map((n) => `${clockOf(n.sleptAt)}〜${clockOf(n.wokeAt)}`)
-                      .join('、')}）`
-              }`
-            : `平均 ${hoursText(average)}`}
+            ? `${dayLabel(shown.day)} ${dayText(shown)}`
+            : average === undefined
+              ? ''
+              : `平均 ${hoursText(average)}`}
         </span>
       </figcaption>
       <svg
@@ -81,25 +109,36 @@ export function SleepChart({
             </text>
           </g>
         ))}
-        <line
-          className="stroke-muted-foreground"
-          strokeDasharray="4 4"
-          strokeWidth={1.5}
-          x1={left}
-          x2={width}
-          y1={y(average)}
-          y2={y(average)}
-        />
+        {average !== undefined && (
+          <line
+            className="stroke-muted-foreground"
+            strokeDasharray="4 4"
+            strokeWidth={1.5}
+            x1={left}
+            x2={width}
+            y1={y(average)}
+            y2={y(average)}
+          />
+        )}
         {columns.map((column, index) => {
           const x = left + index * step + (step - barWidth) / 2
-          const barTop = column.hours === null ? undefined : y(column.hours)
           const r = Math.min(4, barWidth / 2)
           const base = top + plot
+          const barTop = column.hours === null ? undefined : y(column.hours)
+          const napBase = barTop ?? base
+          const napTop =
+            column.napHours === null
+              ? undefined
+              : y((column.hours ?? 0) + column.napHours)
           return (
             <g
               key={column.day}
               aria-label={`${dayLabel(column.day)} ${
                 column.hours === null ? '記録なし' : hoursText(column.hours)
+              }${
+                column.napHours === null
+                  ? ''
+                  : `・昼寝 ${hoursText(column.napHours)}`
               }`}
               className="outline-none"
               role="img"
@@ -121,7 +160,21 @@ export function SleepChart({
                   className={
                     active === index ? 'fill-primary' : 'fill-primary/80'
                   }
-                  d={`M${x},${base} V${barTop + r} Q${x},${barTop} ${x + r},${barTop} H${x + barWidth - r} Q${x + barWidth},${barTop} ${x + barWidth},${barTop + r} V${base} Z`}
+                  d={barPath(
+                    x,
+                    barWidth,
+                    base,
+                    barTop,
+                    napTop === undefined ? r : 0,
+                  )}
+                />
+              )}
+              {napTop !== undefined && napBase - napTop > 0 && (
+                <path
+                  className={
+                    active === index ? 'fill-primary/50' : 'fill-primary/30'
+                  }
+                  d={barPath(x, barWidth, napBase, napTop, r)}
                 />
               )}
               {active === index && (

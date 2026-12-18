@@ -33,7 +33,11 @@ export class Sleep {
   }
 
   /** Records a night, as the sleep page does. */
-  async add(record: { sleptAt?: string | null; wokeAt?: string | null }) {
+  async add(record: {
+    sleptAt?: string | null
+    wokeAt?: string | null
+    nap?: boolean
+  }) {
     const added = await this.records.request('POST', '', record)
     if (added.status !== 201) throw new Error(`sleep: ${added.status}`)
     return added.json as { id: string }

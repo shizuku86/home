@@ -15,14 +15,11 @@ import {
 } from './sealed-records/record-response'
 import { nextUpdated } from './sealed-records/record-times'
 import { mergeWake } from './sleep-records/merge'
+import { napOf, withNap } from './sleep-records/nap'
 import { SleepEntries, writeSleep } from './sleep-records/sleep-entries'
 import type { SleepPlan } from './sleep-records/sleep-entries'
 import { expectedOf, timeOf, validTimes } from './sleep-records/sleep-times'
-import type {
-  SleepResponse,
-  SleepStore,
-  StoredSleep,
-} from './sleep-records/sleep-types'
+import type { SleepResponse, SleepStore } from './sleep-records/sleep-types'
 import { sleepViewOf } from './sleep-records/sleep-view'
 import { recordWake } from './sleep-records/wake'
 
@@ -54,18 +51,17 @@ export function createSealedSleep(deps: SealedSleepDeps) {
   function create(body: Record<string, unknown>) {
     const sleptAt = body.sleptAt === undefined ? null : timeOf(body.sleptAt)
     const wokeAt = body.wokeAt === undefined ? null : timeOf(body.wokeAt)
-    if (sleptAt === undefined || wokeAt === undefined) return invalid()
+    const nap = body.nap === undefined ? false : napOf(body.nap)
+    if (sleptAt === undefined || wokeAt === undefined || nap === undefined)
+      return invalid()
     if (!validTimes(sleptAt, wokeAt)) return invalid()
     const id = newId()
     return change(() => {
       const at = now()
-      const record: StoredSleep = {
-        schema: 1,
-        sleptAt,
-        wokeAt,
-        createdAt: at,
-        updatedAt: at,
-      }
+      const record = withNap(
+        { schema: 1, sleptAt, wokeAt, createdAt: at, updatedAt: at },
+        nap,
+      )
       return {
         changes: [writeSleep(id, 0n, record)],
         result: () => answer(201, sleepViewOf(id, record)),
@@ -83,7 +79,14 @@ export function createSealedSleep(deps: SealedSleepDeps) {
     const sleptAt = timeOf(body.sleptAt)
     const wokeAt = timeOf(body.wokeAt)
     const expected = expectedOf(body.expectedUpdatedAt)
-    if (sleptAt === undefined || wokeAt === undefined || expected === undefined)
+    // Left out, the record stays a nap or not as it was.
+    const nap = body.nap === undefined ? null : napOf(body.nap)
+    if (
+      sleptAt === undefined ||
+      wokeAt === undefined ||
+      expected === undefined ||
+      nap === undefined
+    )
       return invalid()
     if (!validTimes(sleptAt, wokeAt)) return invalid()
     return change(() => {
@@ -91,12 +94,15 @@ export function createSealedSleep(deps: SealedSleepDeps) {
       if (!entry) return { changes: [], result: () => notFound() }
       if (expected !== null && entry.value.updatedAt !== expected)
         return { changes: [], result: () => fail(409, 'Changed') }
-      const record: StoredSleep = {
-        ...entry.value,
-        sleptAt,
-        wokeAt,
-        updatedAt: nextUpdated(now(), entry.value.updatedAt),
-      }
+      const record = withNap(
+        {
+          ...entry.value,
+          sleptAt,
+          wokeAt,
+          updatedAt: nextUpdated(now(), entry.value.updatedAt),
+        },
+        nap ?? entry.value.nap === true,
+      )
       return {
         changes: [writeSleep(id, entry.version, record)],
         result: () => answer(200, sleepViewOf(id, record)),

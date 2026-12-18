@@ -8,9 +8,11 @@ export interface Night {
   sleptAt: Date
   wokeAt: Date
   hours: number
+  /** A nap: shown apart, not counted in the night's averages. */
+  nap: boolean
 }
 
-/** Nights with both times, each counted on the day it ended. */
+/** Sleeps with both times, each counted on the day it ended. */
 export function nightsOf(records: SleepInput[], dayStartHour: number) {
   const nights: Night[] = []
   for (const record of records) {
@@ -24,6 +26,7 @@ export function nightsOf(records: SleepInput[], dayStartHour: number) {
       sleptAt,
       wokeAt,
       hours,
+      nap: record.nap === true,
     })
   }
   return nights

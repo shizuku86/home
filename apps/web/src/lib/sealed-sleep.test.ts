@@ -184,6 +184,51 @@ describe('sealed sleep records', () => {
     ).toMatchObject({ kind: 'created' })
   })
 
+  it('keeps whether a sleep was a nap, and leaves it as it was unless sent', async () => {
+    const { send, tick, memory } = sleepOver()
+    const created = await send('POST', '', {
+      sleptAt: '2026-12-01T04:00:00Z',
+      wokeAt: '2026-12-01T04:40:00Z',
+      nap: true,
+    })
+    expect(created).toMatchObject({ status: 201, json: { nap: true } })
+    // A night records as not a nap, and the field is not stored for it.
+    const night = await send('POST', '', { sleptAt: '2026-12-01T14:00:00Z' })
+    expect(night.json).toMatchObject({ nap: false })
+    expect(memory.items.get('r2')?.json).not.toContain('nap')
+
+    tick()
+    const moved = await send('PATCH', '/r1', {
+      sleptAt: '2026-12-01T04:10:00Z',
+      wokeAt: '2026-12-01T04:40:00Z',
+    })
+    expect(moved.json).toMatchObject({ nap: true })
+    tick()
+    const unmarked = await send('PATCH', '/r1', {
+      sleptAt: '2026-12-01T04:10:00Z',
+      wokeAt: '2026-12-01T04:40:00Z',
+      nap: false,
+    })
+    expect(unmarked.json).toMatchObject({ nap: false })
+    expect(memory.items.get('r1')?.json).not.toContain('nap')
+    // おはよう ends a nap still going as a nap.
+    tick()
+    await send('PATCH', '/r2', {
+      sleptAt: '2026-12-01T14:00:00Z',
+      wokeAt: null,
+      nap: true,
+    })
+    expect(
+      (await send('POST', '/wake', { wokeAt: '2026-12-01T15:00:00Z' })).json,
+    ).toMatchObject({ kind: 'completed', record: { nap: true } })
+
+    for (const nap of ['yes', 1, null])
+      expect(
+        (await send('POST', '', { sleptAt: '2026-12-01T16:00:00Z', nap }))
+          .status,
+      ).toBe(400)
+  })
+
   it('おはよう does not end a night something was recorded after', async () => {
     const { send, tick } = sleepOver()
     await send('POST', '', { sleptAt: '2026-12-01T14:00:00Z' })

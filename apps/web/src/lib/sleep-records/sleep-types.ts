@@ -8,6 +8,8 @@ export interface StoredSleep {
   schema: 1
   sleptAt: string | null
   wokeAt: string | null
+  /** A nap, not the night's sleep: kept only when true. */
+  nap?: true
   createdAt: number
   /** Raised by every change, so a change made from an older view is told. */
   updatedAt: number
@@ -17,6 +19,7 @@ export interface SleepView {
   id: string
   sleptAt: string | null
   wokeAt: string | null
+  nap: boolean
   createdAt: string
   updatedAt: string
 }

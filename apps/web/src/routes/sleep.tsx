@@ -211,6 +211,53 @@ function Sleep() {
                   setEditor({ record })
                   clearMessages()
                 }}
+                onNap={(nap) =>
+                  void change(
+                    () =>
+                      sleepRequest<SleepRecord>(
+                        `/${encodeURIComponent(record.id)}`,
+                        {
+                          method: 'PATCH',
+                          body: JSON.stringify({
+                            sleptAt: record.sleptAt,
+                            wokeAt: record.wokeAt,
+                            nap,
+                            expectedUpdatedAt: record.updatedAt,
+                          }),
+                        },
+                      ),
+                    {
+                      done: nap ? '昼寝にしました。' : '昼寝から外しました。',
+                      failed: '保存に失敗しました。',
+                    },
+                    false,
+                  )
+                }
+                onDelete={() =>
+                  change(
+                    () =>
+                      sleepRequest<void>(
+                        // A change made elsewhere since the list was read
+                        // is not deleted unseen.
+                        `/${encodeURIComponent(record.id)}${
+                          record.updatedAt
+                            ? `?expectedUpdatedAt=${encodeURIComponent(record.updatedAt)}`
+                            : ''
+                        }`,
+                        { method: 'DELETE' },
+                      ),
+                    {
+                      done: '削除しました。',
+                      failed: '削除できませんでした。',
+                    },
+                    false,
+                  ).then((deleted) => {
+                    // The record being edited is gone.
+                    if (deleted && editor?.record.id === record.id)
+                      setEditor(null)
+                    return deleted
+                  })
+                }
                 // The list is newest first: the night before is next.
                 onJoin={
                   oneNight(records[index + 1], record)

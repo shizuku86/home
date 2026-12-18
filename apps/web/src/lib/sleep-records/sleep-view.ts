@@ -7,6 +7,7 @@ export function sleepViewOf(id: string, record: StoredSleep): SleepView {
     id,
     sleptAt: record.sleptAt,
     wokeAt: record.wokeAt,
+    nap: record.nap === true,
     createdAt: isoOf(record.createdAt),
     updatedAt: isoOf(record.updatedAt),
   }

@@ -5,6 +5,8 @@ import { betterAuth } from 'better-auth/minimal'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 
+import { apiOrigin } from './api-origin'
+import { hostOnlyCookies } from './auth-cookies'
 import * as schema from './db/auth-schema'
 
 export interface AuthBindings {
@@ -40,9 +42,7 @@ export interface AuthOptions {
 
 export function createAuth(env: AuthBindings, options: AuthOptions = {}) {
   const production = env.ENVIRONMENT === 'production'
-  const apiOrigin =
-    env.API_ORIGIN ??
-    (production ? 'https://api.shizuku86.com' : 'http://localhost:8787')
+  const deployed = production || env.ENVIRONMENT === 'staging'
   const webOrigin =
     env.WEB_ORIGIN ??
     (production ? 'https://home.shizuku86.com' : 'http://localhost:3000')
@@ -50,7 +50,7 @@ export function createAuth(env: AuthBindings, options: AuthOptions = {}) {
   const db = drizzle(env.DB, { schema })
 
   return betterAuth({
-    baseURL: apiOrigin,
+    baseURL: apiOrigin(env),
     database: drizzleAdapter(db, {
       provider: 'sqlite',
       schema,
@@ -126,14 +126,8 @@ export function createAuth(env: AuthBindings, options: AuthOptions = {}) {
     },
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins: [webOrigin],
-    advanced: production
-      ? {
-          crossSubDomainCookies: {
-            domain: 'shizuku86.com',
-            enabled: true,
-          },
-          useSecureCookies: true,
-        }
-      : undefined,
+    // Deployed, the pages and the API share the web app's origin
+    // (apps/web/src/worker.ts), and the cookies stay with that host.
+    advanced: deployed ? hostOnlyCookies : undefined,
   })
 }

@@ -1,7 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // admin.shizuku86.com: what only the operator sees (Cloudflare usage).
-  // The custom domain is attached once in the Cloudflare dashboard, not
+  // What only the operator sees (Cloudflare usage), at
+  // home.shizuku86.com/admin: the web app hands that path here, so the
+  // session cookie, kept by that host alone, reaches it.
+  // admin.shizuku86.com only points there. Its custom domain is attached once in the Cloudflare dashboard, not
   // here: the deploy token has no zone-wide Workers Routes permission
   // (docs/oss-release.md).
   "name": "shizuku86-admin",

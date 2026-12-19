@@ -1,4 +1,4 @@
-// admin.shizuku86.com (docs/accounts-design.md 3.4): pages rendered here,
+// home.shizuku86.com/admin, handed here by the web app (docs/accounts-design.md 3.4): pages rendered here,
 // with no script in the browser. The API decides who may see them.
 
 export interface UsageMetric {

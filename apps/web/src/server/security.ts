@@ -24,7 +24,7 @@ export function contentSecurityPolicy(nonce?: string) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://api.shizuku86.com https://api-staging.shizuku86.com http://localhost:8787 ws://localhost:3000",
+    "connect-src 'self' http://localhost:8787 ws://localhost:3000",
     'frame-src https://www.youtube-nocookie.com',
     "object-src 'none'",
     "base-uri 'self'",

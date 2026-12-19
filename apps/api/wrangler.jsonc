@@ -15,7 +15,10 @@
     "head_sampling_rate": 1,
   },
   "vars": {
-    "API_ORIGIN": "https://api.shizuku86.com",
+    // Browsers reach this API on the web app's origin, which hands /api/*
+    // to this Worker (apps/web/src/worker.ts); api.shizuku86.com still
+    // answers, but no session cookie is sent there.
+    "API_ORIGIN": "https://home.shizuku86.com",
     "AUTH_SIGN_UP_ENABLED": "false",
     "CLOUDFLARE_ACCOUNT_ID": "8d1370b8e98c2f341f425b6357696fce",
     "CLOUDFLARE_D1_DATABASE_ID": "f4fdd95e-1324-49ef-972b-cb811e89da60",

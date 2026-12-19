@@ -18,4 +18,10 @@
     "enabled": true,
     "head_sampling_rate": 1,
   },
+  // /api/* and /admin are answered by the API and the admin site on this
+  // origin (src/worker.ts), so the session cookie is this host's alone.
+  "services": [
+    { "binding": "API", "service": "shizuku86-api" },
+    { "binding": "ADMIN", "service": "shizuku86-admin" },
+  ],
 }

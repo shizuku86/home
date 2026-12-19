@@ -13,6 +13,8 @@ import { keysApp } from './keys'
 import { audiencesApp, sealedItemsApp } from './sealed'
 import { getCloudflareUsage } from './cloudflare-usage'
 import { trustedOrigins } from './origins'
+import { expireSharedCookies } from './http/expire-shared-cookies'
+import { makesSessionsHere } from './http/session-host'
 import { profilesApp } from './profiles'
 import type { ApiBindings } from './bindings'
 import { blobsApp } from './blobs'
@@ -26,6 +28,8 @@ const app = new OpenAPIHono<{ Bindings: Bindings }>()
 // Resources stay with this origin, except photos (record-photos.ts), which
 // the web app on the same site shows.
 app.use('*', secureHeaders({ crossOriginResourcePolicy: false }))
+// The session cookies were once sent to every subdomain: drop those.
+app.use('/api/*', expireSharedCookies)
 app.use('*', async (c, next) => {
   await next()
   if (!c.res.headers.has('Cross-Origin-Resource-Policy'))
@@ -43,6 +47,8 @@ app.use(
 )
 
 app.use('/api/auth/*', async (c, next) => {
+  if (!makesSessionsHere(c.env, c.req.url))
+    return c.json({ error: 'Sign in on the web app' }, 403)
   const origin = c.req.header('Origin')
   if (origin && !trustedOrigins(c.env).includes(origin)) {
     return c.json({ error: 'Untrusted origin' }, 403)

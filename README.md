@@ -24,11 +24,11 @@
 
 サイトは3つに分けます。
 
-| サイト                  | 内容                                            | 見られる人             |
-| ----------------------- | ----------------------------------------------- | ---------------------- |
-| home.shizuku86.com      | 蔵書・健康・食事などを記録・編集する画面        | 招待した人             |
-| portfolio.shizuku86.com | 公開にしたアカウントのページ（`/@ID`）          | 誰でも                 |
-| admin.shizuku86.com     | Cloudflare の利用状況など、運営者だけが知る情報 | 運営者のアカウントだけ |
+| サイト                   | 内容                                            | 見られる人             |
+| ------------------------ | ----------------------------------------------- | ---------------------- |
+| home.shizuku86.com       | 蔵書・健康・食事などを記録・編集する画面        | 招待した人             |
+| portfolio.shizuku86.com  | 公開にしたアカウントのページ（`/@ID`）          | 誰でも                 |
+| home.shizuku86.com/admin | Cloudflare の利用状況など、運営者だけが知る情報 | 運営者のアカウントだけ |
 
 アカウントの機能があるのは、次の2つのためです。
 
@@ -206,6 +206,9 @@
   ファイルと、応答ごとの nonce を付けたものだけが動きます（[docs/web-security-headers.md](docs/web-security-headers.md)）。
 - 埋め込める外のページは、朝の習慣の動画に使う YouTube のプレーヤー（`www.youtube-nocookie.com`）だけです。
 - API は、Web アプリの Origin（`home.shizuku86.com`）からの変更だけを受け付けます。
+- ログインのクッキーは `home.shizuku86.com` だけに置きます（`__Host-`）。API もこの
+  ドメインの `/api` で応答するので、`shizuku86.com` のほかのサブドメインで動くものからは、
+  クッキーを読むことも上書きすることもできません。
 
 ### 今後の予定
 
@@ -230,15 +233,15 @@ Issue と Pull Request を歓迎します。脆弱性は Issue ではなく
 
 ## Architecture
 
-| Workspace        | Technology                              | Production URL                    |
-| ---------------- | --------------------------------------- | --------------------------------- |
-| `apps/web`       | TanStack Start, Tailwind CSS, shadcn/ui | `https://home.shizuku86.com`      |
-| `apps/api`       | Hono, OpenAPI, Cloudflare Workers       | `https://api.shizuku86.com`       |
-| `apps/admin`     | Cloudflare Workers（サーバーで描画）    | `https://admin.shizuku86.com`     |
-| `apps/portfolio` | Cloudflare Workers（サーバーで描画）    | `https://portfolio.shizuku86.com` |
-| `apps/redirect`  | Cloudflare Workers                      | `sizuku86.com` → `shizuku86.com`  |
-| `apps/windows`   | Tauri 2（Rust、WebView2）               | Windows アプリ（開発中）          |
-| `apps/ios`       | Swift（SwiftUI、WKWebView）             | iOS・iPadOS アプリ（準備中）      |
+| Workspace        | Technology                              | Production URL                     |
+| ---------------- | --------------------------------------- | ---------------------------------- |
+| `apps/web`       | TanStack Start, Tailwind CSS, shadcn/ui | `https://home.shizuku86.com`       |
+| `apps/api`       | Hono, OpenAPI, Cloudflare Workers       | `https://home.shizuku86.com/api`   |
+| `apps/admin`     | Cloudflare Workers（サーバーで描画）    | `https://home.shizuku86.com/admin` |
+| `apps/portfolio` | Cloudflare Workers（サーバーで描画）    | `https://portfolio.shizuku86.com`  |
+| `apps/redirect`  | Cloudflare Workers                      | `sizuku86.com` → `shizuku86.com`   |
+| `apps/windows`   | Tauri 2（Rust、WebView2）               | Windows アプリ（開発中）           |
+| `apps/ios`       | Swift（SwiftUI、WKWebView）             | iOS・iPadOS アプリ（準備中）       |
 
 データベースには Cloudflare D1 と Drizzle ORM、認証には Better Auth と Passkey
 を使用します。将来の iOS・iPadOS アプリは、Windows アプリと同じく本番の Web を開く Swift のアプリとして追加します（[設計](docs/ios-app-design.md)）。
@@ -369,11 +372,17 @@ APIトークンは対象アカウントと `shizuku86.com`、`sizuku86.com` のZ
 メールアドレスで登録します（`AUTH_ALLOWED_EMAIL` を変える必要はありません）。デプロイ時には、
 D1マイグレーション、API、Web、管理サイト、ポートフォリオ、リダイレクトWorkerの順で自動実行されます。
 
-`admin.shizuku86.com`（`apps/admin`）は、ブラウザでスクリプトを動かさず、Worker が
-ページを作って返します。ログインのクッキー（`shizuku86.com` 全体に付く）を
-Service Binding で API へ渡し、API が運営者かどうかを判定します。カスタムドメインは、
-デプロイ用トークンに Workers Routes の権限を持たせないため、Cloudflare のダッシュボードで
-一度だけ設定します。
+API（`apps/api`）と管理サイト（`apps/admin`）は、Web アプリと同じ `home.shizuku86.com` で
+応答します。Web アプリの Worker が `/api/*` と `/admin` を Service Binding でそれぞれの
+Worker へ渡すためです。ログインのクッキーは `__Host-` を付けて `home.shizuku86.com` だけに
+置くので、`shizuku86.com` のほかのサブドメインからは読むことも上書きすることもできません。
+`api.shizuku86.com` も応答しますが、そこではログインできず、ログインのクッキーも届きません。
+`admin.shizuku86.com` は `home.shizuku86.com/admin` へ案内します。
+
+管理サイトは、ブラウザでスクリプトを動かさず、Worker がページを作って返します。
+ログインのクッキーを Service Binding で API へ渡し、API が運営者かどうかを判定します。
+カスタムドメインは、デプロイ用トークンに Workers Routes の権限を持たせないため、
+Cloudflare のダッシュボードで一度だけ設定します。
 
 `portfolio.shizuku86.com`（`apps/portfolio`）も同じく Worker がページを作って返し、
 ブラウザでスクリプトを動かしません。公開しているアカウントのプロフィールと本棚を、

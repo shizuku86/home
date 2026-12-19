@@ -15,7 +15,10 @@
     "head_sampling_rate": 1,
   },
   "vars": {
-    "API_ORIGIN": "https://api-staging.shizuku86.com",
+    // Browsers reach this API on the web app's origin, which hands /api/*
+    // to this Worker (apps/web/src/worker.ts); api-staging.shizuku86.com still
+    // answers, but no session cookie is sent there.
+    "API_ORIGIN": "https://home-staging.shizuku86.com",
     "AUTH_SIGN_UP_ENABLED": "__STAGING_SIGN_UP_ENABLED__",
     "CLOUDFLARE_ACCOUNT_ID": "8d1370b8e98c2f341f425b6357696fce",
     "CLOUDFLARE_D1_DATABASE_ID": "__STAGING_D1_DATABASE_ID__",

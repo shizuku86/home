@@ -39,7 +39,16 @@ export default {
         status: 405,
         headers: { Allow: 'GET, HEAD' },
       })
-    if (url.pathname !== '/') return new Response('Not Found', { status: 404 })
+    // The page is home.shizuku86.com/admin, which the web app hands here:
+    // the session cookie is kept by that host alone. The old address
+    // points there.
+    if (url.pathname === '/')
+      return new Response(null, {
+        status: 308,
+        headers: { Location: `${env.HOME_ORIGIN}/admin` },
+      })
+    if (url.pathname !== '/admin')
+      return new Response('Not Found', { status: 404 })
     const outcome = await readUsage(env.API, request.headers.get('Cookie'))
     const n = nonce()
     return new Response(renderPage(outcome, env.HOME_ORIGIN, n), {

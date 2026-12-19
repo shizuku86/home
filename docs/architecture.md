@@ -14,9 +14,10 @@
 ## Production topology
 
 ```text
-home.shizuku86.com ── TanStack Start ─┐
-                                      ├── api.shizuku86.com ── D1
-future iOS app ────────────────────────┘
+home.shizuku86.com ── web Worker (TanStack Start) ─┬── /api/*  ── API Worker ── D1
+                                                   └── /admin  ── admin Worker
+api.shizuku86.com ── API Worker (no session cookie reaches it)
+admin.shizuku86.com ── 308 ── home.shizuku86.com/admin
 
 sizuku86.com ── 308 redirect ── shizuku86.com
 ```
@@ -33,7 +34,10 @@ after the first password login. Multiple Passkeys should be supported for recove
 Production WebAuthn configuration will use:
 
 - Origin: `https://home.shizuku86.com`
-- API base URL: `https://api.shizuku86.com`
+- API base URL: `https://home.shizuku86.com` (the web Worker hands `/api/*` to the API Worker)
+- Session cookies: `__Host-better-auth.*`, kept by `home.shizuku86.com` alone (no `Domain`),
+  so no other subdomain of `shizuku86.com` can read or overwrite them. Until 2026-12 they were
+  `__Secure-better-auth.*` on `Domain=shizuku86.com`; the API drops those left-over cookies.
 - Relying Party ID: `shizuku86.com`
 
 Secrets are stored in Cloudflare and GitHub Environments, never in the repository.

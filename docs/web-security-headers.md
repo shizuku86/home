@@ -54,7 +54,8 @@ The encryption keys live in the page, so an injected script must not run:
   nonce there would switch `'unsafe-inline'` off. Styles cannot run scripts.
 - `img-src 'self' data: blob: https:` for book covers from other sites, and
   `blob:` for encrypted photos, which the page decrypts and shows from memory;
-  `connect-src` names the production and staging APIs and local development.
+  `connect-src` is this origin, where the API answers under `/api`, and the
+  API and Vite servers of local development.
 - `frame-src https://www.youtube-nocookie.com`: the only frame is YouTube's
   privacy-enhanced player, for the morning routine's videos. It is added only
   when the user presses play, and runs in its own origin.

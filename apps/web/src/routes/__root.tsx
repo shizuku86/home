@@ -3,7 +3,6 @@ import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { AppNavigation } from '../components/app-navigation'
 import { SiteFooter } from '../components/site-footer'
 
-import { apiOrigin } from '../lib/auth-client'
 import { KeyringProvider } from '../lib/keyring'
 import { LibraryCacheProvider } from '../lib/library-cache-provider'
 import { SealedLibraryProvider } from '../lib/sealed-library/sealed-library-provider'
@@ -31,13 +30,6 @@ export const Route = createRootRoute({
       {
         rel: 'stylesheet',
         href: appCss,
-      },
-      // The sign-in check and the book list come from the API: open the
-      // connection while the page's scripts are still loading.
-      {
-        rel: 'preconnect',
-        href: apiOrigin,
-        crossOrigin: 'use-credentials',
       },
     ],
   }),

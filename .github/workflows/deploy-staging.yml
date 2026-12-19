@@ -162,10 +162,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DEPLOY_API_TOKEN }}
         run: pnpm --filter @shizuku86/api exec wrangler deploy --minify --config wrangler.staging.generated.jsonc
-      - name: Build staging web against staging API
+      # The staging web hands /api/* to the staging API (its API binding),
+      # so the pages call the API on their own origin.
+      - name: Build staging web
         if: steps.scope.outputs.required == 'true'
-        env:
-          VITE_API_URL: https://api-staging.shizuku86.com
         shell: bash
         run: |
           cp apps/web/wrangler.staging.jsonc apps/web/wrangler.jsonc

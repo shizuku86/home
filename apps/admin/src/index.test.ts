@@ -31,8 +31,12 @@ const usage = {
   ],
 }
 
-function open(fetcher: Fetcher, init: RequestInit = {}, path = '/') {
-  return worker.fetch(new Request(`https://admin.shizuku86.com${path}`, init), {
+function open(
+  fetcher: Fetcher,
+  init: RequestInit = {},
+  url = 'https://home.shizuku86.com/admin',
+) {
+  return worker.fetch(new Request(url, init), {
     API: fetcher,
     HOME_ORIGIN: 'https://home.shizuku86.com',
   })
@@ -88,8 +92,25 @@ describe('the admin site', () => {
 
   it('serves only its page', async () => {
     const { fetcher } = api(200, usage)
-    expect((await open(fetcher, {}, '/other')).status).toBe(404)
+    expect(
+      (await open(fetcher, {}, 'https://home.shizuku86.com/admin/other'))
+        .status,
+    ).toBe(404)
     expect((await open(fetcher, { method: 'POST' })).status).toBe(405)
+  })
+
+  it('points its old address at the page on home', async () => {
+    const { fetcher, seen } = api(200, usage)
+    const response = await open(
+      fetcher,
+      { headers: { Cookie: 'session=abc' } },
+      'https://admin.shizuku86.com/',
+    )
+    expect(response.status).toBe(308)
+    expect(response.headers.get('Location')).toBe(
+      'https://home.shizuku86.com/admin',
+    )
+    expect(seen).toEqual([])
   })
 
   it('escapes text', () => {

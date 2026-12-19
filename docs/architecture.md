@@ -16,7 +16,7 @@
 ```text
 home.shizuku86.com ── web Worker (TanStack Start) ─┬── /api/*  ── API Worker ── D1
                                                    └── /admin  ── admin Worker
-api.shizuku86.com ── API Worker (no session cookie reaches it)
+api.shizuku86.com ── API Worker (no sign-in there; no session cookie reaches it)
 admin.shizuku86.com ── 308 ── home.shizuku86.com/admin
 
 sizuku86.com ── 308 redirect ── shizuku86.com

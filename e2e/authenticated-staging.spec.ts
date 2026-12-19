@@ -99,6 +99,31 @@ test('staging account reaches only its own records', async ({ page }) => {
   const items = await page.request.get(`${apiOrigin}/api/v1/spaces/items`)
   expect(items.ok()).toBeTruthy()
   expect(await items.json()).toEqual({ audienceId: null })
+
+  // The session cookie is the web host's alone (`__Host-`, no Domain), and
+  // the page's own requests to /api carry it to the API.
+  const webHost = new URL(apiOrigin!).hostname
+  const cookies = await page.context().cookies()
+  expect(
+    cookies.find((c) => c.name === '__Host-better-auth.session_token'),
+  ).toMatchObject({ domain: webHost, path: '/', secure: true, httpOnly: true })
+  expect(cookies.filter((c) => c.domain !== webHost)).toEqual([])
+  await page.goto(apiOrigin!)
+  expect(
+    await page.evaluate(
+      async () => (await fetch('/api/v1/spaces/items')).status,
+    ),
+  ).toBe(200)
+
+  // The API's own host makes no session.
+  const elsewhere = await page.request.post(
+    'https://api-staging.shizuku86.com/api/auth/sign-in/email',
+    {
+      data: { email, password },
+      headers: { Origin: process.env.E2E_BASE_URL! },
+    },
+  )
+  expect(elsewhere.status()).toBe(403)
 })
 
 test('staging keeps public sign-up closed and serves invites', async ({

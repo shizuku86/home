@@ -6,7 +6,7 @@ import type { AuthBindings } from './auth'
  * (apps/web/src/worker.ts): the session cookie then stays with that host.
  */
 export function apiOrigin(
-  env: Pick<AuthBindings, 'API_ORIGIN' | 'ENVIRONMENT'>,
+  env: Partial<Pick<AuthBindings, 'API_ORIGIN' | 'ENVIRONMENT'>>,
 ) {
   return (
     env.API_ORIGIN ??

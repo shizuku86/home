@@ -376,7 +376,7 @@ API（`apps/api`）と管理サイト（`apps/admin`）は、Web アプリと同
 応答します。Web アプリの Worker が `/api/*` と `/admin` を Service Binding でそれぞれの
 Worker へ渡すためです。ログインのクッキーは `__Host-` を付けて `home.shizuku86.com` だけに
 置くので、`shizuku86.com` のほかのサブドメインからは読むことも上書きすることもできません。
-`api.shizuku86.com` も応答しますが、ログインのクッキーは届きません。
+`api.shizuku86.com` も応答しますが、そこではログインできず、ログインのクッキーも届きません。
 `admin.shizuku86.com` は `home.shizuku86.com/admin` へ案内します。
 
 管理サイトは、ブラウザでスクリプトを動かさず、Worker がページを作って返します。

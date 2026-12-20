@@ -1,6 +1,7 @@
 import type { SealedNightEvents } from '../night-events/sealed-night-events'
 import type { SealedNightSettings } from '../night-settings/sealed-night-settings'
 import type { SleepSettingsValue } from '../sealed-sleep-settings'
+import type { SealedCleaning } from '../cleaning/sealed-cleaning'
 import type { SealedRoutine } from '../routine/sealed-routine'
 import type { SealedWeights } from '../weight/sealed-weights'
 
@@ -42,6 +43,8 @@ export interface SleepEngine {
   weights: SealedWeights
   /** The morning routine's steps and mornings, in the same space. */
   routine: SealedRoutine
+  /** The cleaning's chores and days, in the same space. */
+  cleaning: SealedCleaning
 }
 
 /** What one press did, so it can be taken back. */

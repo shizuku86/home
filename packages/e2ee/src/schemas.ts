@@ -27,6 +27,8 @@ export const ItemKind = {
   weight: 11,
   routine: 12,
   routineDay: 13,
+  cleaning: 14,
+  cleaningDay: 15,
 } as const
 export const ItemState = { live: 1, deleted: 2 } as const
 export const BundleKind = { password: 1, recovery: 2 } as const

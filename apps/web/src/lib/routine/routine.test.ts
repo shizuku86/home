@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { memoryStore } from '../sealed-records/memory-store.testing'
 import { RoutineRefused, RoutineTampered } from './routine-errors'
-import { morningOf, morningSteps, recentMornings } from './routine-morning'
+import { recentDays } from '../day-checks/recent-days'
+import { morningOf, morningSteps } from './routine-morning'
 import { defaultSteps, stepsOf } from './routine-steps'
 import { createSealedRoutine } from './sealed-routine'
 import type { ROUTINE_DAY_KIND, ROUTINE_KIND } from './routine-types'
@@ -179,7 +180,7 @@ describe('a morning', () => {
   })
 
   it('lists the latest mornings across a month', () => {
-    expect(recentMornings('2027-01-02', 3)).toEqual([
+    expect(recentDays('2027-01-02', 3)).toEqual([
       '2027-01-02',
       '2027-01-01',
       '2026-12-31',

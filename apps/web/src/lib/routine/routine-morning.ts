@@ -58,11 +58,3 @@ export function morningSteps(day: string, records: MorningRecords) {
     }
   })
 }
-
-/** The latest `count` mornings up to `today`, the newest first. */
-export function recentMornings(today: string, count: number) {
-  const [y, m, d] = today.split('-').map(Number)
-  return Array.from({ length: count }, (_, i) =>
-    dateValue(new Date(y, m - 1, d - i)),
-  )
-}

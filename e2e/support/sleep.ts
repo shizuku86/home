@@ -1,6 +1,7 @@
 import { createSealedSleep } from '../../apps/web/src/lib/sealed-sleep'
 import { createSealedSleepSettings } from '../../apps/web/src/lib/sealed-sleep-settings'
 import type { SleepSettingsValue } from '../../apps/web/src/lib/sealed-sleep-settings'
+import { createSealedCleaning } from '../../apps/web/src/lib/cleaning/sealed-cleaning'
 import { createSealedRoutine } from '../../apps/web/src/lib/routine/sealed-routine'
 import { createSealedWeights } from '../../apps/web/src/lib/weight/sealed-weights'
 import type { Owner } from './owner'
@@ -17,6 +18,8 @@ export class Sleep {
     readonly weights: ReturnType<typeof createSealedWeights>,
     /** The morning routine, kept in the same space. */
     readonly routine: ReturnType<typeof createSealedRoutine>,
+    /** The cleaning, kept in the same space. */
+    readonly cleaning: ReturnType<typeof createSealedCleaning>,
   ) {}
 
   static async of(owner: Owner) {
@@ -26,6 +29,7 @@ export class Sleep {
       createSealedSleepSettings({ store: owner.store, audienceId }),
       createSealedWeights({ store: owner.store, audienceId }),
       createSealedRoutine({ store: owner.store, audienceId }),
+      createSealedCleaning({ store: owner.store, audienceId }),
     )
   }
 

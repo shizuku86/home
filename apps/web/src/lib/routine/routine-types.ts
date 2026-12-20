@@ -1,3 +1,4 @@
+import type { DayChecks } from '../day-checks/day-checks-types'
 import type { SealedStore } from '../sealed-records/sealed-store'
 
 /** The kind of the morning routine's steps in encrypted storage (one item). */
@@ -19,24 +20,11 @@ export interface RoutineStep {
   videoId?: string
 }
 
-/** A morning as stored (encrypted) in its item: version 1 of the format. */
-export interface StoredRoutineDay {
-  schema: 1
-  /** The local date the sleep day began on, as `2026-12-18`. */
-  day: string
-  /** When each checked step was done (milliseconds), by step ID. */
-  done: Record<string, number>
-  createdAt: number
-  updatedAt: number
-}
-
-/** A morning as the page shows it. */
-export interface RoutineDay {
-  id: string
-  day: string
-  /** When each checked step was done (ISO), by step ID. */
-  done: Record<string, string>
-}
+/**
+ * A morning as the page shows it: `day` is the local date the sleep day
+ * began on, `done` the checked steps by step ID.
+ */
+export type RoutineDay = DayChecks
 
 /** The parts of the encrypted store the routine uses. */
 export type RoutineStore = SealedStore<

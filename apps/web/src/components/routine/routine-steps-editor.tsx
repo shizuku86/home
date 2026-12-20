@@ -1,14 +1,16 @@
 import { useId, useState } from 'react'
-import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { inputClassName } from '#/components/auth-card'
+import { EditorFooter } from '#/components/day-checks/editor-footer'
+import { RowControls } from '#/components/day-checks/row-controls'
 import { Button } from '#/components/ui/button'
 import { SegmentedControl } from '#/components/ui/segmented-control'
+import { LONGEST_LABEL, labelOf } from '#/lib/day-checks/check-labels'
+import { moved } from '#/lib/day-checks/moved'
 import {
   defaultSteps,
-  LONGEST_LABEL,
   MOST_STEPS,
-  labelOf,
   singleKinds,
 } from '#/lib/routine/routine-steps'
 import type { RoutineStep, RoutineStepKind } from '#/lib/routine/routine-types'
@@ -96,12 +98,6 @@ export function RoutineStepsEditor({
 
   const edit = (index: number, change: Partial<DraftStep>) =>
     setDraft(draft.map((s, i) => (i === index ? { ...s, ...change } : s)))
-  const move = (index: number, by: -1 | 1) => {
-    const next = [...draft]
-    const [row] = next.splice(index, 1)
-    next.splice(index + by, 0, row)
-    setDraft(next)
-  }
 
   return (
     <form
@@ -132,38 +128,14 @@ export function RoutineStepsEditor({
                   {kindHelp[row.kind]}
                 </span>
               </p>
-              <div className="flex gap-1">
-                <Button
-                  aria-label="上へ"
-                  disabled={busy || index === 0}
-                  size="icon"
-                  type="button"
-                  variant="outline"
-                  onClick={() => move(index, -1)}
-                >
-                  <ArrowUp aria-hidden="true" />
-                </Button>
-                <Button
-                  aria-label="下へ"
-                  disabled={busy || index === draft.length - 1}
-                  size="icon"
-                  type="button"
-                  variant="outline"
-                  onClick={() => move(index, 1)}
-                >
-                  <ArrowDown aria-hidden="true" />
-                </Button>
-                <Button
-                  aria-label="この手順を外す"
-                  disabled={busy}
-                  size="icon"
-                  type="button"
-                  variant="outline"
-                  onClick={() => setDraft(draft.filter((_, i) => i !== index))}
-                >
-                  <X aria-hidden="true" />
-                </Button>
-              </div>
+              <RowControls
+                busy={busy}
+                count={draft.length}
+                index={index}
+                removeLabel="この手順を外す"
+                onMove={(by) => setDraft(moved(draft, index, by))}
+                onRemove={() => setDraft(draft.filter((_, i) => i !== index))}
+              />
             </div>
             <label className="grid gap-1 text-sm">
               <span className="font-medium">名前</span>
@@ -237,27 +209,13 @@ export function RoutineStepsEditor({
         )}
       </section>
 
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-3">
-        <Button disabled={busy} type="submit">
-          保存する
-        </Button>
-        <Button
-          disabled={busy}
-          type="button"
-          variant="outline"
-          onClick={() => setDraft(draftOf(defaultSteps))}
-        >
-          初めの手順に戻す
-        </Button>
-      </div>
-      <p className="-mt-3 text-xs text-muted-foreground">
-        「初めの手順に戻す」は下書きだけを戻します。保存するまで記録の手順は変わりません。
-      </p>
+      <EditorFooter
+        busy={busy}
+        error={error}
+        resetLabel="初めの手順に戻す"
+        resetNote="「初めの手順に戻す」は下書きだけを戻します。保存するまで記録の手順は変わりません。"
+        onReset={() => setDraft(draftOf(defaultSteps))}
+      />
     </form>
   )
 }

@@ -10,10 +10,11 @@ import { useSealedSpace } from './sealed-space/use-sealed-space'
 import { sleepRoute } from './sleep/sleep-route'
 import { invalidateSleep } from './sleep/sleep-today'
 import type { SleepEngine } from './sleep/sleep-types'
+import { createSealedCleaning } from './cleaning/sealed-cleaning'
 import { createSealedRoutine } from './routine/sealed-routine'
 import { createSealedWeights } from './weight/sealed-weights'
 
-// The health records (sleep, its settings, the weights, the morning routine), kept encrypted
+// The health records (sleep, its settings, the weights, the morning routine, the cleaning), kept encrypted
 // (docs/e2ee-design.md stage 6) and opened with the user's keys. Pages
 // send their requests through `sleepRequest`.
 
@@ -33,6 +34,7 @@ export function SealedSleepProvider({
       nightSettings: createSealedNightSettings({ store, audienceId }),
       weights: createSealedWeights({ store, audienceId }),
       routine: createSealedRoutine({ store, audienceId }),
+      cleaning: createSealedCleaning({ store, audienceId }),
     }
   }, [])
   const engine = useSealedSpace({ space: 'sleep', route: sleepRoute, build })

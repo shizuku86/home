@@ -153,6 +153,12 @@ describe('where the records requests go', () => {
             days: async () => [],
             mark: async () => undefined,
           },
+          cleaning: {
+            chores: async () => [],
+            saveChores: async () => [],
+            days: async () => [],
+            mark: async () => undefined,
+          },
         },
       })
       expect(

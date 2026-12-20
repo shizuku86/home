@@ -14,6 +14,7 @@ export function BackLink({
     | '/library'
     | '/people'
     | '/routine'
+    | '/cleaning'
     | '/settings'
     | '/settings/accounts'
   children: React.ReactNode

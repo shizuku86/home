@@ -518,7 +518,7 @@ unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-set
 
 - 体重は、睡眠記録の範囲（健康の記録の範囲）に1日1件のデータ（種類 `weight` = 11）として
   `{schema: 1, day, kg, createdAt, updatedAt}` の形で置く（`apps/web/src/lib/weight/`）。`day` は端末の
-  日付（`YYYY-MM-DD`）、`kg` は小数1桁に丸めた 1〜500 の数。同じ日を記録し直すとその日のデータを書き換え、
+  日付（`YYYY-MM-DD`）、`kg` は小数2桁に丸めた 1〜500 の数（2026-12-20 までの記録は小数1桁）。同じ日を記録し直すとその日のデータを書き換え、
   削除は読んだときから変わっていないときだけ行う。ほかの人には渡さない。
 - 画面はアプリの規則と同じ確認をしてから保存する。アプリへの渡し方と、緩める変更を待たせる規則は
   [windows-app-design.md](windows-app-design.md) の 4 節と 9 節。

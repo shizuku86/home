@@ -15,13 +15,20 @@ export function dayOf(value: unknown): string | undefined {
     : undefined
 }
 
-/** Kilograms rounded to one decimal place, or undefined out of range. */
+/**
+ * Kilograms rounded to two decimal places. Rounded through 12 significant
+ * digits first, so `62.345` (`6234.4999…` once multiplied) rounds up.
+ */
+export const roundKg = (kg: number) =>
+  Math.round(Number((kg * 100).toPrecision(12))) / 100
+
+/** Kilograms rounded to two decimal places, or undefined out of range. */
 export function kgOf(value: unknown): number | undefined {
   const kg = typeof value === 'string' && value.trim() ? Number(value) : value
   if (typeof kg !== 'number' || !Number.isFinite(kg)) return undefined
-  const rounded = Math.round(kg * 10) / 10
+  const rounded = roundKg(kg)
   return rounded >= LIGHTEST && rounded <= HEAVIEST ? rounded : undefined
 }
 
-/** `62.4 kg`. */
-export const kgText = (kg: number) => `${kg.toFixed(1)} kg`
+/** `62.40 kg`. */
+export const kgText = (kg: number) => `${kg.toFixed(2)} kg`

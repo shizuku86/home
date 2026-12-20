@@ -86,7 +86,7 @@ export function WeightForm({
             inputMode="decimal"
             max={500}
             min={1}
-            step={0.1}
+            step={0.01}
             type="number"
             value={kg}
             onChange={(event) => setKg(event.target.value)}

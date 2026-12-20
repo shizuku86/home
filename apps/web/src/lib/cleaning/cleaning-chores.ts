@@ -16,6 +16,8 @@ export const defaultChores: readonly Chore[] = [
   { id: 'bath', label: '風呂を掃除する' },
   { id: 'kitchen', label: 'キッチンを掃除する' },
   { id: 'sink', label: '洗面台を掃除する' },
+  { id: 'desk', label: '机を拭く' },
+  { id: 'bed', label: '布団を整える' },
 ]
 
 function choreOf(value: unknown): Chore | undefined {

@@ -26,28 +26,28 @@ test('chores are checked day by day, today and a day before', async ({
   ).toBeVisible()
 
   const chores = page.getByRole('list', { name: 'この日の掃除' })
-  await expect(chores.getByRole('checkbox')).toHaveCount(11)
+  await expect(chores.getByRole('checkbox')).toHaveCount(12)
   await expect(page.getByLabel('日付')).toHaveValue(localDay(today))
   await chores.getByRole('checkbox', { name: '掃除機をかける' }).check()
-  await expect(page.getByTestId('cleaning-progress')).toHaveText('1 / 11 済み')
+  await expect(page.getByTestId('cleaning-progress')).toHaveText('1 / 12 済み')
   await chores.getByRole('checkbox', { name: '洗濯物を干す' }).check()
-  await expect(page.getByTestId('cleaning-progress')).toHaveText('2 / 11 済み')
+  await expect(page.getByTestId('cleaning-progress')).toHaveText('2 / 12 済み')
 
   // A day before: its own checks.
   await page.getByLabel('日付').fill(localDay(yesterday))
-  await expect(page.getByTestId('cleaning-progress')).toHaveText('0 / 11 済み')
+  await expect(page.getByTestId('cleaning-progress')).toHaveText('0 / 12 済み')
   await chores.getByRole('checkbox', { name: 'トイレを掃除する' }).check()
-  await expect(page.getByTestId('cleaning-progress')).toHaveText('1 / 11 済み')
+  await expect(page.getByTestId('cleaning-progress')).toHaveText('1 / 12 済み')
 
   // Taken back on today.
   await page.getByLabel('日付').fill(localDay(today))
   await chores.getByRole('checkbox', { name: '洗濯物を干す' }).uncheck()
-  await expect(page.getByTestId('cleaning-progress')).toHaveText('1 / 11 済み')
+  await expect(page.getByTestId('cleaning-progress')).toHaveText('1 / 12 済み')
 
   const history = page.getByRole('region', { name: '最近の掃除' })
   await expect(history.getByRole('row')).toHaveCount(15)
-  await expect(history.getByRole('row').nth(1)).toContainText('1 / 11')
-  await expect(history.getByRole('row').nth(2)).toContainText('1 / 11')
+  await expect(history.getByRole('row').nth(1)).toContainText('1 / 12')
+  await expect(history.getByRole('row').nth(2)).toContainText('1 / 12')
 
   const days = await sleep.cleaning.days()
   expect(
@@ -72,7 +72,7 @@ test('the chores are changed, with an empty name refused', async ({
   ).toBeVisible()
 
   const row = (n: number) =>
-    page.getByRole('listitem', { name: `${n}番目の項目` })
+    page.getByRole('listitem', { name: `${n}番目の項目`, exact: true })
   // 換気 goes; the kitchen moves up.
   await row(2).getByRole('button', { name: 'この項目を外す' }).click()
   await row(7).getByRole('button', { name: '上へ' }).click()
@@ -80,9 +80,9 @@ test('the chores are changed, with an empty name refused', async ({
   await page.getByRole('button', { name: '項目を足す' }).click()
   await page.getByRole('button', { name: '保存する' }).click()
   await expect(page.getByRole('alert')).toContainText(
-    '11番目の項目の名前を入力してください',
+    '12番目の項目の名前を入力してください',
   )
-  await row(11).getByLabel('名前').fill('ゴミを出す')
+  await row(12).getByLabel('名前').fill('換気扇を掃除する')
   await page.getByRole('button', { name: '保存する' }).click()
   await expect(page.getByText('項目を保存しました。')).toBeVisible()
   expect((await sleep.cleaning.chores()).map((c) => c.label)).toEqual([
@@ -97,12 +97,13 @@ test('the chores are changed, with an empty name refused', async ({
     '机を拭く',
     '布団を整える',
     'ゴミを出す',
+    '換気扇を掃除する',
   ])
 
   await page.getByRole('link', { name: '掃除へ戻る' }).click()
   const chores = page.getByRole('list', { name: 'この日の掃除' })
-  await expect(chores.getByRole('checkbox')).toHaveCount(11)
-  await expect(chores.getByRole('checkbox').nth(10)).toHaveAccessibleName(
-    /ゴミを出す/,
+  await expect(chores.getByRole('checkbox')).toHaveCount(12)
+  await expect(chores.getByRole('checkbox').nth(11)).toHaveAccessibleName(
+    /換気扇を掃除する/,
   )
 })

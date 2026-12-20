@@ -5,7 +5,7 @@ import { createSealedWeights } from './sealed-weights'
 import { WeightRefused, WeightTampered } from './weight-errors'
 import { weightPeriod } from './weight-period'
 import { WEIGHT_KIND } from './weight-types'
-import { dayOf, kgOf } from './weight-values'
+import { dayOf, kgOf, kgText } from './weight-values'
 
 function weightsOver(memory = memoryStore<typeof WEIGHT_KIND>()) {
   let clock = Date.parse('2026-12-01T00:00:00Z')
@@ -26,13 +26,16 @@ function weightsOver(memory = memoryStore<typeof WEIGHT_KIND>()) {
 }
 
 describe('weight values', () => {
-  it('takes real days and kilograms to one decimal place', () => {
+  it('takes real days and kilograms to two decimal places', () => {
     expect(dayOf('2026-12-18')).toBe('2026-12-18')
     expect(dayOf('2026-02-30')).toBeUndefined()
     expect(dayOf('2026-12-18T00:00')).toBeUndefined()
-    expect(kgOf('62.44')).toBe(62.4)
-    expect(kgOf(62.45)).toBe(62.5)
-    for (const bad of ['', ' ', 'abc', 0, 0.9, 500.1, Infinity, null])
+    expect(kgOf('62.44')).toBe(62.44)
+    expect(kgOf('62.444')).toBe(62.44)
+    expect(kgOf(62.345)).toBe(62.35)
+    expect(kgOf(1.005)).toBe(1.01)
+    expect(kgText(62.4)).toBe('62.40 kg')
+    for (const bad of ['', ' ', 'abc', 0, 0.99, 500.01, Infinity, null])
       expect(kgOf(bad)).toBeUndefined()
   })
 })

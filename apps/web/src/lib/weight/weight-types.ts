@@ -8,7 +8,7 @@ export interface StoredWeight {
   schema: 1
   /** The local day it was weighed, as `2026-12-18`. */
   day: string
-  /** Kilograms, to one decimal place. */
+  /** Kilograms, to two decimal places (one before 2026-12-20). */
   kg: number
   createdAt: number
   /** Raised by every change, so a change made from an older view is told. */

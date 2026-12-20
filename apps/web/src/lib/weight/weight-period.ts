@@ -1,5 +1,6 @@
 import { dateValue } from '../sleep/moment-input'
 import type { WeightRecord } from './weight-types'
+import { roundKg as round } from './weight-values'
 
 /**
  * The records of the last `days` days up to `today` (a local day as
@@ -18,7 +19,6 @@ export function weightPeriod(
     .sort((a, b) => a.day.localeCompare(b.day))
   const first = shown.at(0)
   const last = shown.at(-1)
-  const round = (kg: number) => Math.round(kg * 10) / 10
   return {
     from,
     to: today,

@@ -4,15 +4,15 @@ import { DeleteRecord } from '#/components/records/delete-record'
 import { dayLabel } from '#/components/sleep-analysis/day-label'
 import { Button } from '#/components/ui/button'
 import type { WeightRecord } from '#/lib/weight/weight-types'
-import { kgText } from '#/lib/weight/weight-values'
+import { kgText, roundKg } from '#/lib/weight/weight-values'
 
 const shownAtOnce = 30
 
-/** `+0.3 kg` / `−0.5 kg` / `±0.0 kg`: from the record before. */
+/** `+0.30 kg` / `−0.55 kg` / `±0.00 kg`: from the record before. */
 function changeText(kg: number, before: number) {
-  const diff = Math.round((kg - before) * 10) / 10
+  const diff = roundKg(kg - before)
   const sign = diff > 0 ? '+' : diff < 0 ? '−' : '±'
-  return `${sign}${Math.abs(diff).toFixed(1)} kg`
+  return `${sign}${kgText(Math.abs(diff))}`
 }
 
 /** The records, the newest day first, each with the change since the last. */

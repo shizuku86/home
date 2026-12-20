@@ -63,7 +63,7 @@ test('a morning is done step by step, おはよう and the weight from their rec
   await expect(weight.getByLabel('日付')).toHaveCount(0)
   await weight.getByLabel('体重（kg）').fill('62.4')
   await weight.getByRole('button', { name: '記録する' }).click()
-  await expect(weight).toContainText('今朝は 62.4 kg と記録しています。')
+  await expect(weight).toContainText('今朝は 62.40 kg と記録しています。')
   await expect(progress).toHaveText('3 / 5 済み')
   expect(await sleep.weights.list()).toEqual([
     expect.objectContaining({ day: thisMorning(), kg: 62.4 }),

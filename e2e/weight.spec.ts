@@ -29,24 +29,24 @@ test('a weight is recorded once a day, shown over time, and deleted after asking
 
   const form = page.getByRole('region', { name: '記録する' })
   await expect(form.getByLabel('日付')).toHaveValue(localDay(today))
-  await form.getByLabel('体重（kg）').fill('61.86')
+  await form.getByLabel('体重（kg）').fill('61.864')
   await form.getByRole('button', { name: '記録する' }).click()
-  await expect(page.getByText('61.9 kg を記録しました。')).toBeVisible()
+  await expect(page.getByText('61.86 kg を記録しました。')).toBeVisible()
   await expect(
     page.getByRole('img', { name: /体重の移り変わり/ }),
   ).toBeVisible()
   const list = page.getByRole('region', { name: '体重の記録' })
   await expect(list.getByRole('listitem')).toHaveCount(2)
-  await expect(list.getByRole('listitem').first()).toContainText('−0.5 kg')
+  await expect(list.getByRole('listitem').first()).toContainText('−0.54 kg')
 
   // The same day again writes over it, and says so first.
   await form.getByLabel('日付').fill(localDay(yesterday))
-  await expect(form).toContainText('この日は 62.4 kg と記録しています。')
+  await expect(form).toContainText('この日は 62.40 kg と記録しています。')
   await form.getByLabel('体重（kg）').fill('62')
   await form.getByRole('button', { name: '記録する' }).click()
-  await expect(page.getByText('62.0 kg を記録しました。')).toBeVisible()
+  await expect(page.getByText('62.00 kg を記録しました。')).toBeVisible()
   expect(await sleep.weights.list()).toEqual([
-    expect.objectContaining({ day: localDay(today), kg: 61.9 }),
+    expect.objectContaining({ day: localDay(today), kg: 61.86 }),
     expect.objectContaining({ day: localDay(yesterday), kg: 62 }),
   ])
 
@@ -77,7 +77,7 @@ test("another user signing in never sees the first user's weights", async ({
   await sleep.weights.record({ day: '2026-12-01', kg: 62.4 })
   await owner.enter(page, '/health/weight')
   const list = page.getByRole('region', { name: '体重の記録' })
-  await expect(list).toContainText('62.4 kg')
+  await expect(list).toContainText('62.40 kg')
 
   const other = await Owner.invited(owner.backend, owner, {
     email: 'other@example.invalid',
@@ -92,19 +92,19 @@ test("another user signing in never sees the first user's weights", async ({
     document.dispatchEvent(new Event('visibilitychange')),
   )
   await expect(page.getByLabel('パスワード', { exact: true })).toBeVisible()
-  await expect(page.getByText('62.4 kg')).toHaveCount(0)
+  await expect(page.getByText('62.40 kg')).toHaveCount(0)
 
   // Opened as the other user: their own (empty) records, read anew.
   await other.unlock(page)
   await expect(list).toContainText('記録はありません。')
-  await expect(page.getByText('62.4 kg')).toHaveCount(0)
+  await expect(page.getByText('62.40 kg')).toHaveCount(0)
   const form = page.getByRole('region', { name: '記録する' })
   await form.getByLabel('日付').fill('2026-12-01')
   // Nothing of the first user's is said of the day.
   await expect(form).not.toContainText('この日は')
   await form.getByLabel('体重（kg）').fill('70')
   await form.getByRole('button', { name: '記録する' }).click()
-  await expect(page.getByText('70.0 kg を記録しました。')).toBeVisible()
+  await expect(page.getByText('70.00 kg を記録しました。')).toBeVisible()
   await list.getByRole('button', { name: /の体重を削除/ }).click()
   await page
     .getByRole('dialog', { name: /の体重を削除しますか？/ })

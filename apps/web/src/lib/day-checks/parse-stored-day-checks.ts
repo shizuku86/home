@@ -1,6 +1,5 @@
-import { RoutineTampered } from './routine-errors'
-import type { StoredRoutineDay } from './routine-types'
 import { dayOf } from '../weight/weight-values'
+import type { StoredDayChecks } from './day-checks-types'
 
 const doneOf = (value: unknown) => {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
@@ -13,10 +12,12 @@ const doneOf = (value: unknown) => {
   return done
 }
 
-/** One stored morning, refused when it is not one this page wrote. */
-export function parseStoredRoutineDay(json: string): StoredRoutineDay {
+/** One stored day's checks; undefined when it is not one this page wrote. */
+export function parseStoredDayChecks(
+  json: string,
+): StoredDayChecks | undefined {
   const value = JSON.parse(json) as Partial<
-    Record<keyof StoredRoutineDay, unknown>
+    Record<keyof StoredDayChecks, unknown>
   >
   const day = dayOf(value.day)
   const done = doneOf(value.done)
@@ -27,7 +28,7 @@ export function parseStoredRoutineDay(json: string): StoredRoutineDay {
     typeof value.createdAt !== 'number' ||
     typeof value.updatedAt !== 'number'
   )
-    throw new RoutineTampered('a stored morning is not readable')
+    return undefined
   return {
     schema: 1,
     day,

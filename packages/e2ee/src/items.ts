@@ -16,7 +16,8 @@ import { decodeText, encodeText } from './text'
 // associated data holds only what rewrapping never changes, so moving an
 // item to another audience or epoch rewraps without touching the content.
 
-type ItemKindCode = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
+type ItemKindCode =
+  1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15
 export type ItemStateCode = (typeof ItemState)[keyof typeof ItemState]
 
 /** Where an item sits and which content it holds (A.2 `item-wrap`). */

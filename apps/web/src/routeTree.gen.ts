@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CleaningRouteImport } from './routes/cleaning'
 import { Route as ClockRouteImport } from './routes/clock'
 import { Route as ItemsRouteImport } from './routes/items'
 import { Route as LibraryRouteImport } from './routes/library'
@@ -29,6 +30,7 @@ import { Route as PeopleIdRouteImport } from './routes/people_.$id'
 import { Route as PeopleMeRouteImport } from './routes/people_.me'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAccountsRouteImport } from './routes/settings.accounts'
+import { Route as SettingsCleaningRouteImport } from './routes/settings.cleaning'
 import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
 import { Route as SettingsLibraryRouteImport } from './routes/settings.library'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
@@ -40,6 +42,11 @@ import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CleaningRoute = CleaningRouteImport.update({
+  id: '/cleaning',
+  path: '/cleaning',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClockRoute = ClockRouteImport.update({
@@ -137,6 +144,11 @@ const SettingsAccountsRoute = SettingsAccountsRouteImport.update({
   path: '/settings/accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsCleaningRoute = SettingsCleaningRouteImport.update({
+  id: '/settings/cleaning',
+  path: '/settings/cleaning',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsInvitesRoute = SettingsInvitesRouteImport.update({
   id: '/settings/invites',
   path: '/settings/invites',
@@ -175,6 +187,7 @@ const SettingsSleepRoute = SettingsSleepRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/cleaning': typeof CleaningRoute
   '/clock': typeof ClockRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
@@ -192,6 +205,7 @@ export interface FileRoutesByFullPath {
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
+  '/settings/cleaning': typeof SettingsCleaningRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
@@ -204,6 +218,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/cleaning': typeof CleaningRoute
   '/clock': typeof ClockRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
@@ -221,6 +236,7 @@ export interface FileRoutesByTo {
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
+  '/settings/cleaning': typeof SettingsCleaningRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
@@ -234,6 +250,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/cleaning': typeof CleaningRoute
   '/clock': typeof ClockRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
@@ -251,6 +268,7 @@ export interface FileRoutesById {
   '/people_/$id': typeof PeopleIdRoute
   '/people_/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
+  '/settings/cleaning': typeof SettingsCleaningRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
@@ -265,6 +283,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/cleaning'
     | '/clock'
     | '/items'
     | '/library'
@@ -282,6 +301,7 @@ export interface FileRouteTypes {
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
+    | '/settings/cleaning'
     | '/settings/invites'
     | '/settings/library'
     | '/settings/profile'
@@ -294,6 +314,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/cleaning'
     | '/clock'
     | '/items'
     | '/library'
@@ -311,6 +332,7 @@ export interface FileRouteTypes {
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
+    | '/settings/cleaning'
     | '/settings/invites'
     | '/settings/library'
     | '/settings/profile'
@@ -323,6 +345,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/cleaning'
     | '/clock'
     | '/items'
     | '/library'
@@ -340,6 +363,7 @@ export interface FileRouteTypes {
     | '/people_/$id'
     | '/people_/me'
     | '/settings/accounts'
+    | '/settings/cleaning'
     | '/settings/invites'
     | '/settings/library'
     | '/settings/profile'
@@ -353,6 +377,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CleaningRoute: typeof CleaningRoute
   ClockRoute: typeof ClockRoute
   ItemsRoute: typeof ItemsRoute
   LibraryRoute: typeof LibraryRoute
@@ -370,6 +395,7 @@ export interface RootRouteChildren {
   PeopleIdRoute: typeof PeopleIdRoute
   PeopleMeRoute: typeof PeopleMeRoute
   SettingsAccountsRoute: typeof SettingsAccountsRoute
+  SettingsCleaningRoute: typeof SettingsCleaningRoute
   SettingsInvitesRoute: typeof SettingsInvitesRoute
   SettingsLibraryRoute: typeof SettingsLibraryRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
@@ -388,6 +414,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cleaning': {
+      id: '/cleaning'
+      path: '/cleaning'
+      fullPath: '/cleaning'
+      preLoaderRoute: typeof CleaningRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clock': {
@@ -523,6 +556,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/cleaning': {
+      id: '/settings/cleaning'
+      path: '/settings/cleaning'
+      fullPath: '/settings/cleaning'
+      preLoaderRoute: typeof SettingsCleaningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/invites': {
       id: '/settings/invites'
       path: '/settings/invites'
@@ -577,6 +617,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CleaningRoute: CleaningRoute,
   ClockRoute: ClockRoute,
   ItemsRoute: ItemsRoute,
   LibraryRoute: LibraryRoute,
@@ -594,6 +635,7 @@ const rootRouteChildren: RootRouteChildren = {
   PeopleIdRoute: PeopleIdRoute,
   PeopleMeRoute: PeopleMeRoute,
   SettingsAccountsRoute: SettingsAccountsRoute,
+  SettingsCleaningRoute: SettingsCleaningRoute,
   SettingsInvitesRoute: SettingsInvitesRoute,
   SettingsLibraryRoute: SettingsLibraryRoute,
   SettingsProfileRoute: SettingsProfileRoute,

@@ -3,19 +3,12 @@
 // `routineDay`), in the sleep records' audience, which only its owner
 // reads.
 
-import { isoOf, nextUpdated } from '../sealed-records/record-times'
+import { createSealedDayChecks } from '../day-checks/sealed-day-checks'
 import { createSealedSingleItem } from '../sealed-records/sealed-single-item'
-import { dayOf } from '../weight/weight-values'
-import { RoutineDayEntries } from './routine-day-entries'
-import { RoutineRefused } from './routine-errors'
+import { RoutineRefused, RoutineTampered } from './routine-errors'
 import { defaultSteps, stepsOf } from './routine-steps'
-import { ROUTINE_KIND } from './routine-types'
-import type {
-  RoutineDay,
-  RoutineStep,
-  RoutineStore,
-  StoredRoutineDay,
-} from './routine-types'
+import { ROUTINE_DAY_KIND, ROUTINE_KIND } from './routine-types'
+import type { RoutineStep, RoutineStore } from './routine-types'
 
 export interface SealedRoutineDeps {
   store: RoutineStore
@@ -24,17 +17,7 @@ export interface SealedRoutineDeps {
   newId?: () => string
 }
 
-const dayOfStored = (id: string, d: StoredRoutineDay): RoutineDay => ({
-  id,
-  day: d.day,
-  done: Object.fromEntries(
-    Object.entries(d.done).map(([step, at]) => [step, isoOf(at)]),
-  ),
-})
-
 export function createSealedRoutine(deps: SealedRoutineDeps) {
-  const now = deps.now ?? (() => Date.now())
-  const newId = deps.newId ?? (() => crypto.randomUUID())
   const item = createSealedSingleItem({
     ...deps,
     kind: ROUTINE_KIND,
@@ -44,7 +27,12 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
     },
     name: 'routine',
   })
-  const entries = new RoutineDayEntries(deps.store, deps.audienceId)
+  const mornings = createSealedDayChecks({
+    ...deps,
+    kind: ROUTINE_DAY_KIND,
+    tampered: (message) => new RoutineTampered(message),
+    refused: (message) => new RoutineRefused(message),
+  })
 
   /** The steps in order: the defaults until the user changes them. */
   async function steps(): Promise<RoutineStep[]> {
@@ -63,54 +51,11 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
   }
 
   /** Every morning recorded, the newest first. */
-  async function days(): Promise<RoutineDay[]> {
-    await entries.refresh()
-    return entries.sorted().map(([id, e]) => dayOfStored(id, e.value))
-  }
+  const days = () => mornings.days()
 
   /** Checks a step of a morning as done, or takes the check back. */
-  async function mark(input: {
-    day: string
-    stepId: string
-    done: boolean
-  }): Promise<void> {
-    const day = dayOf(input.day)
-    if (day === undefined) throw new RoutineRefused('日付が読めません。')
-    await entries.refresh()
-    return entries.change(() => {
-      const at = now()
-      const found = entries.onDay(day)
-      const before = found?.[1].value.done ?? {}
-      if (input.done === input.stepId in before)
-        return { changes: [], result: () => undefined }
-      const done = { ...before }
-      if (input.done) done[input.stepId] = at
-      else delete done[input.stepId]
-      if (!found) {
-        const next: StoredRoutineDay = {
-          schema: 1,
-          day,
-          done,
-          createdAt: at,
-          updatedAt: at,
-        }
-        return {
-          changes: [entries.write(newId(), 0n, next)],
-          result: () => undefined,
-        }
-      }
-      const [id, entry] = found
-      const next: StoredRoutineDay = {
-        ...entry.value,
-        done,
-        updatedAt: nextUpdated(at, entry.value.updatedAt),
-      }
-      return {
-        changes: [entries.write(id, entry.version, next)],
-        result: () => undefined,
-      }
-    })
-  }
+  const mark = (input: { day: string; stepId: string; done: boolean }) =>
+    mornings.mark({ day: input.day, itemId: input.stepId, done: input.done })
 
   return { steps, saveSteps, days, mark }
 }

@@ -534,6 +534,16 @@ unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-set
   手順の ID ごとの済んだ時刻（ミリ秒）。`wake` と `weight` の手順はここに書かず、睡眠と体重の記録から決める。
 - ほかの人には渡さない。
 
+### 5.1.11 掃除
+
+- 項目は、睡眠記録の範囲（健康の記録の範囲）に1件のデータ（種類 `cleaning` = 14）として
+  `{schema: 1, chores, updatedAt}` の形で置く（`apps/web/src/lib/cleaning/`）。`chores` は 1〜30 件の
+  `{id, label}`。`label` は 1〜40 文字。保存するまでは初めの項目を使う。
+- 毎日の記録は、同じ範囲に1日1件のデータ（種類 `cleaningDay` = 15）として、朝の習慣の毎朝の記録と同じ
+  `{schema: 1, day, done, createdAt, updatedAt}` の形で置く。`day` は端末の日付、`done` は項目の ID ごとの
+  済んだ時刻（ミリ秒）。読み書きは朝の習慣と共通（`apps/web/src/lib/day-checks/`）。
+- ほかの人には渡さない。
+
 ### 5.1.7 平文の仕組みの削除（2026-12-07）
 
 - 利用者は開発者本人だけで、本・持ち物・食事・睡眠はすべて移行済みだったため、平文の API、

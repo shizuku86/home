@@ -5,6 +5,7 @@ import {
   Moon,
   Sunrise,
   ShieldCheck,
+  Sparkles,
   UserPlus,
   UserRound,
   UsersRound,
@@ -47,6 +48,12 @@ export const settingsPages = [
     label: '朝の習慣',
     description: '毎朝の手順と順番・ラジオ体操などの動画',
     icon: Sunrise,
+  },
+  {
+    to: '/settings/cleaning',
+    label: '掃除',
+    description: '毎日チェックする掃除・洗濯の項目と順番',
+    icon: Sparkles,
   },
   {
     to: '/people/me',

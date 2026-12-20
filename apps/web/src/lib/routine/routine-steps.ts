@@ -1,10 +1,10 @@
 import type { RoutineStep, RoutineStepKind } from './routine-types'
 import { videoIdOf } from './youtube'
+import { checkIdOf, labelOf } from '../day-checks/check-labels'
+import { checkListOf } from '../day-checks/check-list'
 
 /** The most steps a routine has. */
 export const MOST_STEPS = 20
-/** The longest name of a step, in characters. */
-export const LONGEST_LABEL = 40
 
 const kinds: readonly RoutineStepKind[] = ['wake', 'video', 'weight', 'check']
 /** Kinds done by another record: one step of each at most. */
@@ -29,28 +29,16 @@ export const defaultSteps: readonly RoutineStep[] = [
   { id: 'dress', kind: 'check', label: '着替える' },
 ]
 
-/** A step's name, trimmed; undefined when empty or too long. */
-export function labelOf(value: unknown) {
-  if (typeof value !== 'string') return undefined
-  const label = value.trim()
-  return label && [...label].length <= LONGEST_LABEL ? label : undefined
-}
-
 function stepOf(value: unknown): RoutineStep | undefined {
   if (typeof value !== 'object' || value === null) return undefined
   const given = value as Partial<Record<keyof RoutineStep, unknown>>
+  const id = checkIdOf(given.id)
   const label = labelOf(given.label)
   const kind = kinds.find((k) => k === given.kind)
-  if (
-    typeof given.id !== 'string' ||
-    !/^[A-Za-z0-9_-]{1,64}$/.test(given.id) ||
-    !label ||
-    !kind
-  )
-    return undefined
-  if (kind !== 'video') return { id: given.id, kind, label }
+  if (id === undefined || !label || !kind) return undefined
+  if (kind !== 'video') return { id, kind, label }
   const videoId = videoIdOf(given.videoId)
-  return videoId ? { id: given.id, kind, label, videoId } : undefined
+  return videoId ? { id, kind, label, videoId } : undefined
 }
 
 /**
@@ -58,16 +46,8 @@ function stepOf(value: unknown): RoutineStep | undefined {
  * and one weight; undefined otherwise.
  */
 export function stepsOf(value: unknown): RoutineStep[] | undefined {
-  if (!Array.isArray(value) || value.length < 1 || value.length > MOST_STEPS)
-    return undefined
-  const steps: RoutineStep[] = []
-  for (const item of value) {
-    const step = stepOf(item)
-    if (!step) return undefined
-    steps.push(step)
-  }
-  const ids = new Set(steps.map((s) => s.id))
-  if (ids.size !== steps.length) return undefined
+  const steps = checkListOf(value, MOST_STEPS, stepOf)
+  if (!steps) return undefined
   for (const kind of singleKinds)
     if (steps.filter((s) => s.kind === kind).length > 1) return undefined
   return steps

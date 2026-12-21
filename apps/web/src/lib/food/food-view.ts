@@ -1,5 +1,6 @@
 import { isoOf } from '../sealed-records/record-times'
 import type { FoodView, StoredFood } from './food-types'
+import { photoViews } from '../photos/photo-types'
 
 /** A record as the API showed it. */
 export function foodViewOf(
@@ -9,10 +10,7 @@ export function foodViewOf(
 ): FoodView {
   return {
     id,
-    photos: record.photos.map((photo) => ({
-      id: photo.id,
-      url: `sealed-photo:${id}/${photo.id}`,
-    })),
+    photos: photoViews(id, record.photos),
     content: record.content,
     amount: record.amount,
     recordedOn: record.recordedOn,

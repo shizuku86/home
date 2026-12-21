@@ -1,13 +1,7 @@
 import { foodAddPhoto, foodRemovePhoto, foodRequest } from '#/lib/food'
-import type {
-  FoodKind,
-  FoodRecord,
-  FoodRecordInput,
-  PhotoChanges,
-} from './food-record'
-
-const unsent =
-  '記録は保存しました。写真の一部を反映できませんでした。もう一度「保存」を押すと、残りを反映します。'
+import { savePhotoChanges } from '../photos/photo-changes'
+import type { PhotoChanges } from '../photos/photo-changes'
+import type { FoodKind, FoodRecord, FoodRecordInput } from './food-record'
 
 /**
  * Saves a record, then its photos (a photo needs the record's id).
@@ -36,16 +30,8 @@ export async function saveFoodRecord({
     },
   )
   onRecordSaved(saved)
-  for (const item of photos.removed) {
-    await foodRemovePhoto(kind, saved.id, item.id).catch(() => {
-      throw new Error(unsent)
-    })
-    item.onGone()
-  }
-  for (const item of photos.added) {
-    const photo = await foodAddPhoto(kind, saved.id, item.blob).catch(() => {
-      throw new Error(unsent)
-    })
-    item.onSent(photo)
-  }
+  await savePhotoChanges(photos, {
+    add: (blob) => foodAddPhoto(kind, saved.id, blob),
+    remove: (photoId) => foodRemovePhoto(kind, saved.id, photoId),
+  })
 }

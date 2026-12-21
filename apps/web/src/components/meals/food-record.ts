@@ -11,26 +11,15 @@ export type FoodRecordInput = {
   timesEaten?: number
 }
 
-export interface FoodPhoto {
-  id: string
-  url: string
-}
+import type { PhotoView } from '#/lib/photos/photo-types'
 
 /** A record as the list and the form show it. */
 export type FoodRecord = FoodRecordInput & {
   id: string
   costPerMeal?: number | null
-  photos?: FoodPhoto[]
+  photos?: PhotoView[]
 }
 
-/**
- * Photos changed in the form, applied when the record is saved, one by
- * one: each says when it is done, so a second try sends only the rest.
- */
-export interface PhotoChanges {
-  added: { blob: Blob; onSent: (photo: FoodPhoto) => void }[]
-  removed: { id: string; onGone: () => void }[]
-}
 
 export const yen = (value: number) =>
   `${value.toLocaleString('ja-JP', { maximumFractionDigits: 2 })}円`

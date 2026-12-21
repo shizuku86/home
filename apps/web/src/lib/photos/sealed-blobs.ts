@@ -1,12 +1,12 @@
-import { apiFetch } from './api/api-fetch'
-import type { FoodBlobs } from './food/food-types'
+import { apiFetch } from '../api/api-fetch'
+import type { SealedBlobs } from './photo-types'
 
-// The encrypted photos of the meal and cooking records on the server
-// (`/api/v1/blobs`), as `user`: another sign-in cannot write them.
+// The encrypted photos of the records on the server (`/api/v1/blobs`), as
+// `user`: another sign-in cannot write them.
 
 const path = (id: string) => `/blobs/${encodeURIComponent(id)}`
 
-export function foodBlobs(user: string): FoodBlobs {
+export function sealedBlobs(user: string): SealedBlobs {
   return {
     put: async (id, bytes) => {
       const response = await apiFetch(path(id), {

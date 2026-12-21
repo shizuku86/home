@@ -3,9 +3,9 @@ import type { Store } from '@shizuku86/e2ee'
 
 import { loadCrypto } from './crypto'
 import { foodRoute } from './food'
-import { foodBlobs } from './food-blobs'
-import { photoCipher } from './food/photo-cipher'
-import type { PhotoCipher } from './food/food-types'
+import { sealedBlobs } from './photos/sealed-blobs'
+import { photoCipher } from './photos/photo-cipher'
+import type { PhotoCipher } from './photos/photo-types'
 import { createSealedFood } from './sealed-food'
 import { useSealedSpace } from './sealed-space/use-sealed-space'
 
@@ -34,7 +34,7 @@ export function SealedFoodProvider({
         store: store,
         audienceId,
         cipher,
-        blobs: foodBlobs(user),
+        blobs: sealedBlobs(user),
       }),
     [cipher],
   )

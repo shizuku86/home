@@ -1,0 +1,38 @@
+import type { PhotoView } from '#/lib/photos/photo-types'
+
+/** Opens a `sealed-photo:` URL as one an <img> shows. */
+export type OpenPhoto = (url: string) => Promise<string>
+
+/**
+ * Photos changed in a form, applied when the record is saved, one by one:
+ * each says when it is done, so a second try sends only the rest.
+ */
+export interface PhotoChanges {
+  added: { blob: Blob; onSent: (photo: PhotoView) => void }[]
+  removed: { id: string; onGone: () => void }[]
+}
+
+const unsent =
+  '記録は保存しました。写真の一部を反映できませんでした。もう一度「保存」を押すと、残りを反映します。'
+
+/** Sends a saved record's photo changes (a photo needs the record's id). */
+export async function savePhotoChanges(
+  changes: PhotoChanges,
+  send: {
+    add: (blob: Blob) => Promise<PhotoView>
+    remove: (photoId: string) => Promise<void>
+  },
+) {
+  for (const item of changes.removed) {
+    await send.remove(item.id).catch(() => {
+      throw new Error(unsent)
+    })
+    item.onGone()
+  }
+  for (const item of changes.added) {
+    const photo = await send.add(item.blob).catch(() => {
+      throw new Error(unsent)
+    })
+    item.onSent(photo)
+  }
+}

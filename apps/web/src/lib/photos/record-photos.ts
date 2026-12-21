@@ -1,15 +1,17 @@
 import { answer, fail, notFound } from '../sealed-records/record-response'
 import { nextUpdated } from '../sealed-records/record-times'
-import { rewrite } from './food-entries'
-import type { FoodEntries } from './food-entries'
-import type { FoodKind } from './food-kinds'
 import type {
-  FoodBlobs,
-  PhotoCipher,
-  StoredFood,
-  StoredPhoto,
-} from './food-types'
+  SealedEntries,
+  SealedEntry,
+} from '../sealed-records/sealed-entries'
 import { photoAd } from './photo-cipher'
+import type {
+  PhotoCipher,
+  SealedBlobs,
+  StoredPhoto,
+  WithPhotos,
+} from './photo-types'
+import { sealedPhotoUrl } from './photo-types'
 import { sniffPhotoType } from '../../../../shared/photo-type'
 import { maxPhotoBytes, photosPerRecord } from './photo-rules'
 
@@ -17,17 +19,19 @@ const urlOf = (bytes: Uint8Array, type: string) =>
   URL.createObjectURL(new Blob([bytes.slice().buffer], { type }))
 
 /**
- * A record's photos: encrypted blobs, each under a key of its own kept in
- * the record, and opened in this tab as object URLs.
+ * The photos of encrypted records (meals, ひとりごと): encrypted blobs, each
+ * under a key of its own kept in its record, and opened in this tab as
+ * object URLs. `find` names the record a request may change (a page may
+ * reach only its own kind).
  */
-export class FoodPhotos {
+export class RecordPhotos<T extends WithPhotos, TKind extends number> {
   /** Photos opened in this tab, by blob id. */
   private readonly opened = new Map<string, Promise<string>>()
 
   constructor(
-    private readonly entries: FoodEntries,
+    private readonly entries: SealedEntries<T, TKind>,
     private readonly deps: {
-      blobs: FoodBlobs
+      blobs: SealedBlobs
       cipher: PhotoCipher
       now: () => number
       newId: () => string
@@ -35,15 +39,19 @@ export class FoodPhotos {
   ) {}
 
   /** `POST /{id}/photos`: the image, encrypted and kept, then listed. */
-  async add(kind: FoodKind, id: string, image: Blob) {
+  async add(
+    find: (id: string) => SealedEntry<T, TKind> | undefined,
+    id: string,
+    image: Blob,
+  ) {
     const { entries, deps } = this
     await entries.refresh()
-    if (!entries.ofKind(kind, id)) return notFound()
+    if (!find(id)) return notFound()
     if (image.size > maxPhotoBytes) return fail(413, 'Photo too large')
     const bytes = new Uint8Array(await image.arrayBuffer())
     const type = sniffPhotoType(bytes)
     if (!type) return fail(415, 'Not a JPEG, PNG or WebP image')
-    if (entries.ofKind(kind, id)!.value.photos.length >= photosPerRecord)
+    if (find(id)!.value.photos.length >= photosPerRecord)
       return fail(409, 'Too many photos')
     const photoId = deps.newId()
     const sealed = deps.cipher.seal(bytes, photoAd(photoId, type))
@@ -52,19 +60,20 @@ export class FoodPhotos {
     this.opened.set(photoId, Promise.resolve(urlOf(bytes, type)))
     const result = await entries
       .change(() => {
-        const entry = entries.ofKind(kind, id)
+        const entry = find(id)
         if (!entry) return { changes: [], result: notFound }
         if (entry.value.photos.length >= photosPerRecord)
           return { changes: [], result: () => fail(409, 'Too many photos') }
-        const record: StoredFood = {
-          ...entry.value,
-          photos: [...entry.value.photos, photo],
-          updatedAt: nextUpdated(deps.now(), entry.value.updatedAt),
-        }
         return {
-          changes: [rewrite(id, entry, record)],
+          changes: [
+            rewritten(id, entry, {
+              ...entry.value,
+              photos: [...entry.value.photos, photo],
+              updatedAt: nextUpdated(deps.now(), entry.value.updatedAt),
+            }),
+          ],
           result: () =>
-            answer(201, { id: photoId, url: `sealed-photo:${id}/${photoId}` }),
+            answer(201, { id: photoId, url: sealedPhotoUrl(id, photoId) }),
         }
       })
       .catch(async (cause: unknown) => {
@@ -77,20 +86,25 @@ export class FoodPhotos {
   }
 
   /** `DELETE /{id}/photos/{photoId}`. */
-  async remove(kind: FoodKind, id: string, photoId: string) {
+  async remove(
+    find: (id: string) => SealedEntry<T, TKind> | undefined,
+    id: string,
+    photoId: string,
+  ) {
     const { entries, deps } = this
     await entries.refresh()
     const result = await entries.change(() => {
-      const entry = entries.ofKind(kind, id)
+      const entry = find(id)
       if (!entry?.value.photos.some((p) => p.id === photoId))
         return { changes: [], result: notFound }
-      const record: StoredFood = {
-        ...entry.value,
-        photos: entry.value.photos.filter((p) => p.id !== photoId),
-        updatedAt: nextUpdated(deps.now(), entry.value.updatedAt),
-      }
       return {
-        changes: [rewrite(id, entry, record)],
+        changes: [
+          rewritten(id, entry, {
+            ...entry.value,
+            photos: entry.value.photos.filter((p) => p.id !== photoId),
+            updatedAt: nextUpdated(deps.now(), entry.value.updatedAt),
+          }),
+        ],
         result: () => answer(204),
       }
     })
@@ -98,6 +112,14 @@ export class FoodPhotos {
     if (result.status === 204)
       await deps.blobs.remove(photoId).catch(() => undefined)
     return result
+  }
+
+  /** Drops the bytes of photos no record lists any more. */
+  async forget(photos: StoredPhoto[]) {
+    for (const photo of photos) {
+      this.opened.delete(photo.id)
+      await this.deps.blobs.remove(photo.id).catch(() => undefined)
+    }
   }
 
   /** A `sealed-photo:` URL, as one an <img> shows. */
@@ -125,3 +147,10 @@ export class FoodPhotos {
     return pending
   }
 }
+
+/** A record written over the version read. */
+const rewritten = <T, TKind extends number>(
+  id: string,
+  entry: SealedEntry<T, TKind>,
+  value: T,
+) => ({ id, kind: entry.kind, expectedVersion: entry.version, value })

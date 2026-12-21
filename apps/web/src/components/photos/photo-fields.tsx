@@ -1,17 +1,20 @@
 import { ImagePlus } from 'lucide-react'
 
 import { Button } from '#/components/ui/button'
-import { photosPerRecord } from '#/lib/food/photo-rules'
+import { photosPerRecord } from '#/lib/photos/photo-rules'
 import { PhotoImage } from './photo-image'
+import type { OpenPhoto } from './photo-changes'
 import type { PhotoDraft } from './use-photo-changes'
 
-/** The photos part of the record form: kept, added, and adding more. */
+/** The photos part of a record's form: kept, added, and adding more. */
 export function PhotoFields({
   photos,
   busy,
+  open,
 }: {
   photos: PhotoDraft
   busy: boolean
+  open: OpenPhoto
 }) {
   return (
     <fieldset className="mt-5" disabled={busy}>
@@ -24,6 +27,7 @@ export function PhotoFields({
             <PhotoImage
               alt={`保存済みの写真${index + 1}`}
               className="aspect-square w-full rounded-lg border object-cover"
+              open={open}
               url={photo.url}
             />
             <Button

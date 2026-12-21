@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { foodPhotoUrl } from '#/lib/food'
+import type { OpenPhoto } from './photo-changes'
 
 /**
  * A photo: an encrypted one is read and opened in this tab first (a blank
@@ -10,8 +10,10 @@ export function PhotoImage({
   url,
   alt,
   className,
+  open,
 }: {
   url: string
+  open: OpenPhoto
   alt: string
   className: string
 }) {
@@ -22,7 +24,7 @@ export function PhotoImage({
     if (!sealed) return
     let current = true
     setFailed(false)
-    foodPhotoUrl(url)
+    open(url)
       .then((src) => {
         if (current) setOpened({ url, src })
       })
@@ -32,7 +34,7 @@ export function PhotoImage({
     return () => {
       current = false
     }
-  }, [sealed, url])
+  }, [sealed, url, open])
   const src = sealed ? (opened?.url === url ? opened.src : undefined) : url
   if (!src)
     return (

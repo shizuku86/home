@@ -22,7 +22,7 @@ import { ClockWatcher } from '#/components/clock/clock-watcher'
 import { ControlToApp } from '#/components/control/control-to-app'
 import { NightToApp } from '#/components/sleep/night-to-app'
 import { SleepToApp } from '#/components/sleep/sleep-to-app'
-import { appBridge } from '#/lib/app-bridge'
+import { appBridge, iosBridge } from '#/lib/app-bridge'
 import { clearClock } from '#/lib/clock/clock-store'
 import { SleepPrompt } from '#/components/sleep-prompt'
 import { SubNavigation, subLinkClassName } from '#/components/sub-navigation'
@@ -62,6 +62,9 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   // One person's stopwatch and timers do not carry over to the next.
   const userId = session.data?.user.id
   const bridge = appBridge()
+  // In the iOS app, only the devices' hold is handed over.
+  const ios = bridge ? undefined : iosBridge()
+  const iosControl = ios && <ControlToApp bridge={ios} />
   useEffect(() => clearClock(), [userId])
   // In the Windows app, the app rings the clock, follows the sleep records,
   // the night settings and the devices' hold (制御), and has its night's events written to them; signed out, it is told to forget them, so this stays on every
@@ -74,12 +77,16 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
       <ControlToApp bridge={bridge} />
     </>
   ) : (
-    <ClockWatcher />
+    <>
+      <ClockWatcher />
+      {iosControl}
+    </>
   )
   if (!session.data || pathname === '/login')
     return (
       <>
         {bridge && watcher}
+        {iosControl}
         {children}
       </>
     )

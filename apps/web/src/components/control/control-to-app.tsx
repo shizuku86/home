@@ -12,11 +12,13 @@ import {
 const every = 3000
 
 /**
- * In the Windows app's window: hands the app the devices' hold, so 制御する
- * pressed on any device covers this PC (docs/device-control.md). It reads
- * again every few seconds, with the window hidden too. When 解除する was
- * pressed on the covering screen, the app answers with the hold it freed,
- * and this frees it on the server (a newer 制御する stays). Signed out, the app is told nothing is held.
+ * In the Windows app's window and the iOS app's web view: hands the app
+ * the devices' hold, so 制御する pressed on any device holds this one too
+ * (docs/device-control.md). It reads again every few seconds (in Windows
+ * with the window hidden too; on iOS while the app is open). When 解除する
+ * was pressed on the Windows app's covering screen, the app answers with
+ * the hold it freed, and this frees it on the server (a newer 制御する
+ * stays). Signed out, the app is told nothing is held.
  */
 export function ControlToApp({ bridge }: { bridge: AppBridge }) {
   const user = authClient.useSession().data?.user.id

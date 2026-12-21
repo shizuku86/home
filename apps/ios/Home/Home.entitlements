@@ -2,12 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
 <!-- The passkeys of shizuku86.com (the Relying Party ID) can be used in the
      app's web view: shizuku86.com answers the matching file
-     (apps/redirect, docs/ios-app-design.md 7). -->
+     (apps/redirect, docs/ios-app-design.md 7). Screen Time holds the
+     device while the devices are held (docs/device-control.md). -->
 <plist version="1.0">
 <dict>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>webcredentials:shizuku86.com</string>
 	</array>
+	<key>com.apple.developer.family-controls</key>
+	<true/>
 </dict>
 </plist>

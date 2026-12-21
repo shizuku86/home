@@ -63,3 +63,44 @@ test('in the Windows app, the page hands over the hold and frees it when asked',
   await app.answer('control_changed', { release: null })
   await expect.poll(async () => (await handed())?.controlled).toBe(false)
 })
+
+test('in the iOS app, the page hands over the hold', async ({
+  page,
+  owner,
+}) => {
+  void owner
+  // The app's web view bridge, played in the page.
+  await page.addInitScript(() => {
+    const posted: unknown[] = []
+    Object.assign(window, {
+      iosPosted: posted,
+      webkit: {
+        messageHandlers: {
+          home: {
+            postMessage: (body: unknown) => {
+              posted.push(structuredClone(body))
+              return Promise.resolve({ release: null })
+            },
+          },
+        },
+      },
+    })
+  })
+  const last = () =>
+    page.evaluate(() => {
+      const posted = (
+        window as unknown as {
+          iosPosted: { command: string; args: { state: HandedControl } }[]
+        }
+      ).iosPosted
+      return posted.filter((p) => p.command === 'control_changed').at(-1)?.args
+        .state.controlled
+    })
+
+  await page.goto('/control')
+  await expect.poll(last).toBe(false)
+  await page.getByRole('button', { name: '制御する' }).click()
+  await expect.poll(last).toBe(true)
+  await page.getByRole('button', { name: '解除する' }).click()
+  await expect.poll(last).toBe(false)
+})

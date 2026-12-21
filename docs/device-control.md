@@ -38,6 +38,15 @@
 - **覆い方**: `ControlShield.swift` が名前付きの `ManagedSettingsStore`（`control`）に `applicationCategories = .all()` と
   `webDomainCategories = .all()` を置き、解除で消す。このアプリ自身が覆われるかは、実機で確かめる（覆われたら、ほかの端末の
   「解除する」か、設定アプリのスクリーンタイムで外せる）。
-- **これから**: アプリが閉じていても効くように、APNs で知らせる（キーは持ち主が API の Worker の秘密情報 `APNS_PRIVATE_KEY`・
-  `APNS_KEY_ID` に入れる）。アプリが端末の印をサーバーに送り、サーバーは制御が変わったら通知を送る。通知を受けて覆う方法
-  （通知の拡張から覆えるか、アプリを起こして覆うか）は実機で確かめる。
+- **アプリが閉じているとき（APNs）**:
+  - アプリは起動時に通知の印（デバイストークン）をもらい、画面（Web）が `push_token` で聞いて `PUT /api/v1/control/devices` で
+    登録する（`push_device`。1 つの印は最後に登録した利用者のもの）。
+  - サーバーは制御が変わるたびに、その利用者の端末へ通知を送る（`control-push.ts`。`apns-push-type: alert`、
+    `content-available: 1`、`control: { controlled, changedAt }`）。鍵は API の Worker の秘密情報 `APNS_PRIVATE_KEY`・
+    `APNS_KEY_ID`（持ち主が Cloudflare の管理画面で入れた）。無い環境（手元・試験・staging）では送らない。
+    Apple が印を受け付けない（410、`BadDeviceToken`）と、その行を消す。
+  - 通知は画面に「制御しています」などと出し、裏でアプリを起こす。アプリは `ControlShield` で覆う・外す（古い `changedAt` は捨てる）。
+  - ログアウトが確かになると、アプリは通知に従うのをやめ、通知の印を返す（`unregisterForRemoteNotifications`）。
+    ログアウトした端末が通知で覆われることはない。
+  - **限界**: 利用者がアプリを上にスワイプして終了させていると、iOS は通知でアプリを起こさない（通知は出る）。
+    これを越えるには、通知の拡張（Notification Service Extension）から覆う方法を実機で確かめる（次の段階）。

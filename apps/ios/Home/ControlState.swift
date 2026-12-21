@@ -6,4 +6,14 @@ struct ControlState: Decodable, Equatable {
     let controlled: Bool
     /// When it last changed (ms): each press is a newer one.
     let changedAt: Int64
+
+    /// Reads it from JSON-like values (the page's message, a notification).
+    static func read(_ value: Any?) -> ControlState? {
+        guard
+            let value, !(value is NSNull),
+            JSONSerialization.isValidJSONObject(value),
+            let data = try? JSONSerialization.data(withJSONObject: value)
+        else { return nil }
+        return try? JSONDecoder().decode(ControlState.self, from: data)
+    }
 }

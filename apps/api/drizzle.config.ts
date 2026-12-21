@@ -6,6 +6,7 @@ export default defineConfig({
     './src/db/keys-schema.ts',
     './src/db/sealed-schema.ts',
     './src/db/control-schema.ts',
+    './src/db/push-schema.ts',
   ],
   out: './migrations',
   dialect: 'sqlite',

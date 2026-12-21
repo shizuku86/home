@@ -4,8 +4,10 @@
 
 import { createControlApp } from './control/control-app'
 import { routePutControl } from './control/put-control'
+import { routePutDevice } from './control/put-device'
 import { routeReadControl } from './control/read-control'
 
 export const controlApp = createControlApp()
 routeReadControl(controlApp)
 routePutControl(controlApp)
+routePutDevice(controlApp)

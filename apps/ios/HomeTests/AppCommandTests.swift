@@ -18,6 +18,21 @@ final class AppCommandTests: XCTestCase {
         XCTAssertEqual(AppCommand.read(body), .controlChanged(nil))
     }
 
+    func testReadsTheAskForThePushToken() {
+        XCTAssertEqual(AppCommand.read(["command": "push_token", "args": [:]]), .pushToken)
+    }
+
+    func testReadsTheHoldANotificationCarries() {
+        let info: [AnyHashable: Any] = [
+            "aps": ["content-available": 1],
+            "control": ["controlled": false, "changedAt": 7],
+        ]
+        XCTAssertEqual(
+            ControlState.read(info["control"]), ControlState(controlled: false, changedAt: 7))
+        XCTAssertNil(ControlState.read(nil))
+        XCTAssertNil(ControlState.read(NSNull()))
+    }
+
     func testRefusesAnythingElse() {
         XCTAssertNil(AppCommand.read("control_changed"))
         XCTAssertNil(AppCommand.read(["command": "sleep_changed", "args": [:]]))

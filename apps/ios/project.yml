@@ -29,6 +29,12 @@ targets:
     dependencies:
       - framework: Generated/RestrictionFFI.xcframework
         embed: false
+    # Woken in the background by a notification of the devices' hold
+    # (docs/device-control.md 4). Merged with the generated keys.
+    info:
+      path: Home/Info.plist
+      properties:
+        UIBackgroundModes: [remote-notification]
     settings:
       base:
         # Registered with Apple (2026-12-21): never changed.

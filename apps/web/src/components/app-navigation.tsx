@@ -20,6 +20,7 @@ import { AccountMenu } from '#/components/account-menu'
 import { ClockToApp } from '#/components/clock/clock-to-app'
 import { ClockWatcher } from '#/components/clock/clock-watcher'
 import { ControlToApp } from '#/components/control/control-to-app'
+import { PushToServer } from '#/components/control/push-to-server'
 import { NightToApp } from '#/components/sleep/night-to-app'
 import { SleepToApp } from '#/components/sleep/sleep-to-app'
 import { appBridge, iosBridge } from '#/lib/app-bridge'
@@ -64,7 +65,12 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   const bridge = appBridge()
   // In the iOS app, only the devices' hold is handed over.
   const ios = bridge ? undefined : iosBridge()
-  const iosControl = ios && <ControlToApp bridge={ios} />
+  const iosControl = ios && (
+    <>
+      <ControlToApp bridge={ios} />
+      <PushToServer bridge={ios} />
+    </>
+  )
   useEffect(() => clearClock(), [userId])
   // In the Windows app, the app rings the clock, follows the sleep records,
   // the night settings and the devices' hold (制御), and has its night's events written to them; signed out, it is told to forget them, so this stays on every

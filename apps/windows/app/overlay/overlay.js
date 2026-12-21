@@ -44,8 +44,9 @@ function renderClock() {
 }
 
 function renderTrial(seconds) {
-  $('trial-note').textContent =
-    `あと ${countdown(seconds * 1000)} で自動で終わります。`
+  $('trial-note').textContent = say('trial.left', {
+    countdown: countdown(seconds * 1000),
+  })
 }
 
 function renderNight(view) {
@@ -53,13 +54,16 @@ function renderNight(view) {
   $('clock').textContent = hhmm(view.now)
   $('wake').disabled = !view.canWake
   $('wake-note').textContent = view.canWake
-    ? 'おはようを押すと、制限が終わります。'
-    : `おはようは ${hhmm(view.wakeAt)} から押せます。`
+    ? say('night.can-wake')
+    : say('night.wake-from', { time: hhmm(view.wakeAt) })
   const asked = view.unlockAt !== null
   $('open-unlock').disabled = asked
   $('cancel-unlock').classList.toggle('invisible', !asked)
   $('unlock-note').textContent = asked
-    ? `あと ${countdown(between(view.now, view.unlockAt))} で、${view.unlockMinutes} 分だけ使えるようになります。`
+    ? say('night.unlock-wait', {
+        countdown: countdown(between(view.now, view.unlockAt)),
+        minutes: view.unlockMinutes,
+      })
     : ''
 }
 
@@ -93,8 +97,10 @@ let openedAt = 0
 
 $('open-unlock').addEventListener('click', () => {
   if (!latest || latest.phase !== 'restricted') return
-  $('dialog-note').textContent =
-    `次の文を入力すると、${latest.waitMinutes} 分待ったあと ${latest.unlockMinutes} 分だけ使えます。解除したことは記録に残ります。`
+  $('dialog-note').textContent = say('unlock.lead', {
+    wait: latest.waitMinutes,
+    minutes: latest.unlockMinutes,
+  })
   $('phrase').textContent = latest.phrase
   $('phrase-input').value = ''
   $('reason-input').value = ''
@@ -152,5 +158,8 @@ $('end-trial').addEventListener('click', () => run('end_trial', {}, 'message'))
 // 解除を取りやめる
 $('cancel-unlock').addEventListener('click', () => run('relock', {}, 'message'))
 
-refresh()
-setInterval(refresh, 1000)
+// The words first, then the state, every second.
+loadPageText('overlay').then(() => {
+  refresh()
+  setInterval(refresh, 1000)
+})

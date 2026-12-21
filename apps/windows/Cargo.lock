@@ -1419,11 +1419,16 @@ dependencies = [
  "chrono",
  "home-night",
  "home-restriction",
+ "home-text",
  "serde",
  "serde_json",
  "windows",
  "windows-service",
 ]
+
+[[package]]
+name = "home-text"
+version = "0.1.0"
 
 [[package]]
 name = "home-windows"
@@ -1432,6 +1437,7 @@ dependencies = [
  "chrono",
  "home-night",
  "home-restriction",
+ "home-text",
  "serde",
  "serde_json",
  "tauri",

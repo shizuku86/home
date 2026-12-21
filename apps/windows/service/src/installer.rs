@@ -21,8 +21,9 @@ use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
 use windows::Win32::Storage::FileSystem::{MOVEFILE_DELAY_UNTIL_REBOOT, MoveFileExW};
 use windows::core::PCWSTR;
 
-use crate::service_names::{DESCRIPTION, DISPLAY, NAME};
+use crate::service_names::NAME;
 use home_night::token_user;
+use home_text::service as text;
 
 use crate::known_folders;
 
@@ -34,7 +35,7 @@ const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
 
 /// Where the service's program is kept: `<Program Files>\home\home-service.exe`.
 fn installed_program() -> Result<PathBuf, String> {
-    let folder = known_folders::program_files().ok_or("Program Files が見つかりません。")?;
+    let folder = known_folders::program_files().ok_or(text::no_program_files())?;
     Ok(folder.join("home").join("home-service.exe"))
 }
 
@@ -47,18 +48,18 @@ pub fn install(app: Option<PathBuf>) -> Result<(), String> {
     };
     let app = app
         .canonicalize()
-        .map_err(|_| format!("アプリが見つかりません: {}", app.display()))?;
-    let user = token_user::current().ok_or("インストールする人が分かりませんでした。")?;
+        .map_err(|_| text::no_app(app.display()))?;
+    let user = token_user::current().ok_or(text::no_user())?;
     let manager = manager(ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE)?;
     // Only when there is surely none: anything else (no access, being
     // deleted) leaves the program as it is.
     match manager.open_service(NAME, ServiceAccess::QUERY_STATUS) {
         Ok(_) => {
-            return Err("サービスはもう登録されています。先に uninstall してください。".into());
+            return Err(text::already_installed().into());
         }
         Err(windows_service::Error::Winapi(error))
             if error.raw_os_error() == Some(ERROR_SERVICE_DOES_NOT_EXIST) => {}
-        Err(error) => return Err(failed("確認", error)),
+        Err(error) => return Err(failed(text::step_check(), error)),
     }
     if let Some(folder) = program.parent() {
         fs::create_dir_all(folder).map_err(|error| copy_failed(&error))?;
@@ -66,7 +67,7 @@ pub fn install(app: Option<PathBuf>) -> Result<(), String> {
     fs::copy(&me, &program).map_err(|error| copy_failed(&error))?;
     let info = ServiceInfo {
         name: NAME.into(),
-        display_name: DISPLAY.into(),
+        display_name: text::display_name().into(),
         service_type: ServiceType::OWN_PROCESS,
         start_type: ServiceStartType::AutoStart,
         error_control: ServiceErrorControl::Normal,
@@ -87,8 +88,8 @@ pub fn install(app: Option<PathBuf>) -> Result<(), String> {
             &info,
             ServiceAccess::CHANGE_CONFIG | ServiceAccess::START | ServiceAccess::QUERY_STATUS,
         )
-        .map_err(|error| failed("登録", error))?;
-    let _ = service.set_description(DESCRIPTION);
+        .map_err(|error| failed(text::step_register(), error))?;
+    let _ = service.set_description(text::description());
     // Ended by anything but a stop: started again after 5 seconds.
     let restart = ServiceAction {
         action_type: ServiceActionType::Restart,
@@ -101,15 +102,15 @@ pub fn install(app: Option<PathBuf>) -> Result<(), String> {
             command: None,
             actions: Some(vec![restart.clone(), restart.clone(), restart]),
         })
-        .map_err(|error| failed("設定", error))?;
+        .map_err(|error| failed(text::step_configure(), error))?;
     // Ending with an error, not only crashing, starts it again too.
     service
         .set_failure_actions_on_non_crash_failures(true)
-        .map_err(|error| failed("設定", error))?;
+        .map_err(|error| failed(text::step_configure(), error))?;
     service
         .start::<&OsStr>(&[])
-        .map_err(|error| failed("起動", error))?;
-    println!("サービスを登録して起動しました。アプリ: {}", app.display());
+        .map_err(|error| failed(text::step_start(), error))?;
+    println!("{}", text::installed(app.display()));
     Ok(())
 }
 
@@ -120,14 +121,16 @@ pub fn uninstall() -> Result<(), String> {
             NAME,
             ServiceAccess::QUERY_STATUS | ServiceAccess::STOP | ServiceAccess::DELETE,
         )
-        .map_err(|error| failed("確認", error))?;
+        .map_err(|error| failed(text::step_check(), error))?;
     if service
         .query_status()
         .is_ok_and(|status| status.current_state != ServiceState::Stopped)
     {
         let _ = service.stop();
     }
-    service.delete().map_err(|error| failed("削除", error))?;
+    service
+        .delete()
+        .map_err(|error| failed(text::step_delete(), error))?;
     drop(service);
     // The program, once the service has let go of it.
     let program = installed_program()?;
@@ -150,35 +153,25 @@ pub fn uninstall() -> Result<(), String> {
             )
         };
         return Err(match later {
-            Ok(()) => format!(
-                "サービスは削除しましたが、{} は使用中のため消せませんでした。次に Windows を起動したときに消えます。",
-                program.display()
-            ),
-            Err(error) => format!(
-                "サービスは削除しましたが、{} は使用中のため消せず、次の起動時に消す予約もできませんでした（{error}）。手で消してください。",
-                program.display()
-            ),
+            Ok(()) => text::left_until_restart(program.display()),
+            Err(error) => text::left_for_good(program.display(), error),
         });
     }
     if let Some(folder) = program.parent() {
         let _ = fs::remove_dir(folder);
     }
-    println!("サービスを削除しました。");
+    println!("{}", text::uninstalled());
     Ok(())
 }
 
 fn copy_failed(error: &std::io::Error) -> String {
-    format!(
-        "サービスのプログラムを Program Files に置けませんでした。管理者として実行してください（{error}）。"
-    )
+    text::copy_failed(error)
 }
 
 fn manager(access: ServiceManagerAccess) -> Result<ServiceManager, String> {
-    ServiceManager::local_computer(None::<&str>, access).map_err(|error| {
-        format!("サービスを扱えませんでした。管理者として実行してください（{error}）。")
-    })
+    ServiceManager::local_computer(None::<&str>, access).map_err(text::open_failed)
 }
 
 fn failed(what: &str, error: windows_service::Error) -> String {
-    format!("サービスの{what}に失敗しました（{error}）。")
+    text::step_failed(what, error)
 }

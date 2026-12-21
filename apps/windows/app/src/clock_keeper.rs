@@ -447,17 +447,9 @@ fn act(kept: &mut Kept, change: ClockChange) {
     });
 }
 
-fn what(ring: &Ring) -> &'static str {
-    match ring.kind {
-        RingKind::Alarm => "アラーム",
-        RingKind::Timer => "タイマー",
-        RingKind::Wake => "起床アラーム",
-    }
-}
-
 fn sounding(ring: &Ring) -> Notice {
     Notice {
-        title: what(ring).into(),
+        title: ring.kind.name().into(),
         body: ring.name.clone(),
     }
 }
@@ -465,7 +457,7 @@ fn sounding(ring: &Ring) -> Notice {
 fn missed(ring: &Ring) -> Notice {
     let at = clock::wall(ring.due).format("%m/%d %H:%M");
     Notice {
-        title: format!("鳴らせなかった{}", what(ring)),
+        title: home_text::clock::missed(ring.kind.name()),
         body: format!("{at} {}", ring.name).trim_end().into(),
     }
 }

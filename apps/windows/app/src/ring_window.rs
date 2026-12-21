@@ -15,7 +15,7 @@ pub fn show(app: &AppHandle) {
         return;
     }
     let built = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("ring.html".into()))
-        .title("アラーム")
+        .title(home_text::ring::title())
         .inner_size(380.0, 340.0)
         .resizable(false)
         .minimizable(false)

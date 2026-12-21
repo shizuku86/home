@@ -1,0 +1,8 @@
+[package]
+name = "home-text"
+version = "0.1.0"
+edition = "2024"
+description = "The Windows app's words, read from text/<language>/windows/*.lang when it is built (docs/text.md)."
+publish = false
+
+[dependencies]

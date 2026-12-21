@@ -13,6 +13,10 @@ const codeDirs = [
   'apps/admin/src',
   'apps/portfolio/src',
   'apps/shared',
+  'apps/windows/app/src',
+  'apps/windows/app/overlay',
+  'apps/windows/night/src',
+  'apps/windows/service/src',
 ]
 const japanese = /[\u3040-\u30ff\u3400-\u9fff]/
 
@@ -26,6 +30,8 @@ const allowed: Partial<Record<string, RegExp>> = {
   'apps/web/src/components/markdown-editor/block-commands.tsx': /keywords: \[/,
   // Patterns for the series and labels a catalog names.
   'apps/shared/book-classification.ts': /^\s*(const \w+ = )?\/.*\/[a-z]*,?$/,
+  // A message for the developer when the impossible happens.
+  'apps/windows/night/src/night_file.rs': /\.expect\("/,
 }
 
 /**
@@ -50,16 +56,21 @@ function sourceFiles(dir: string): string[] {
     const path = join(dir, entry.name)
     if (entry.isDirectory())
       return entry.name === 'text' ? [] : sourceFiles(path)
-    return /\.tsx?$/.test(entry.name) &&
+    return /\.(tsx?|rs|js|html)$/.test(entry.name) &&
       !/\.test\.tsx?$|\.gen\.ts$/.test(entry.name)
       ? [path]
       : []
   })
 }
 
-/** The code without its comments (strings holding `//` are rare enough). */
+/**
+ * The code without its comments (strings holding `//` are rare enough),
+ * and a Rust file without its tests, kept at its end.
+ */
 const withoutComments = (source: string) =>
   source
+    .replace(/#\[cfg\(test\)\][\s\S]*$/, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')

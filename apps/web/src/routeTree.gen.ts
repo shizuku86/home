@@ -34,6 +34,7 @@ import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsAccountsRouteImport } from './routes/settings.accounts'
 import { Route as SettingsCleaningRouteImport } from './routes/settings.cleaning'
 import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
+import { Route as SettingsLanguageRouteImport } from './routes/settings.language'
 import { Route as SettingsLibraryRouteImport } from './routes/settings.library'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as SettingsRoutineRouteImport } from './routes/settings.routine'
@@ -166,6 +167,11 @@ const SettingsInvitesRoute = SettingsInvitesRouteImport.update({
   path: '/settings/invites',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsLanguageRoute = SettingsLanguageRouteImport.update({
+  id: '/settings/language',
+  path: '/settings/language',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsLibraryRoute = SettingsLibraryRouteImport.update({
   id: '/settings/library',
   path: '/settings/library',
@@ -221,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/settings/accounts': typeof SettingsAccountsRoute
   '/settings/cleaning': typeof SettingsCleaningRoute
   '/settings/invites': typeof SettingsInvitesRoute
+  '/settings/language': typeof SettingsLanguageRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/routine': typeof SettingsRoutineRoute
@@ -254,6 +261,7 @@ export interface FileRoutesByTo {
   '/settings/accounts': typeof SettingsAccountsRoute
   '/settings/cleaning': typeof SettingsCleaningRoute
   '/settings/invites': typeof SettingsInvitesRoute
+  '/settings/language': typeof SettingsLanguageRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/routine': typeof SettingsRoutineRoute
@@ -288,6 +296,7 @@ export interface FileRoutesById {
   '/settings/accounts': typeof SettingsAccountsRoute
   '/settings/cleaning': typeof SettingsCleaningRoute
   '/settings/invites': typeof SettingsInvitesRoute
+  '/settings/language': typeof SettingsLanguageRoute
   '/settings/library': typeof SettingsLibraryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/routine': typeof SettingsRoutineRoute
@@ -323,6 +332,7 @@ export interface FileRouteTypes {
     | '/settings/accounts'
     | '/settings/cleaning'
     | '/settings/invites'
+    | '/settings/language'
     | '/settings/library'
     | '/settings/profile'
     | '/settings/routine'
@@ -356,6 +366,7 @@ export interface FileRouteTypes {
     | '/settings/accounts'
     | '/settings/cleaning'
     | '/settings/invites'
+    | '/settings/language'
     | '/settings/library'
     | '/settings/profile'
     | '/settings/routine'
@@ -389,6 +400,7 @@ export interface FileRouteTypes {
     | '/settings/accounts'
     | '/settings/cleaning'
     | '/settings/invites'
+    | '/settings/language'
     | '/settings/library'
     | '/settings/profile'
     | '/settings/routine'
@@ -423,6 +435,7 @@ export interface RootRouteChildren {
   SettingsAccountsRoute: typeof SettingsAccountsRoute
   SettingsCleaningRoute: typeof SettingsCleaningRoute
   SettingsInvitesRoute: typeof SettingsInvitesRoute
+  SettingsLanguageRoute: typeof SettingsLanguageRoute
   SettingsLibraryRoute: typeof SettingsLibraryRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsRoutineRoute: typeof SettingsRoutineRoute
@@ -610,6 +623,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsInvitesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/language': {
+      id: '/settings/language'
+      path: '/settings/language'
+      fullPath: '/settings/language'
+      preLoaderRoute: typeof SettingsLanguageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/library': {
       id: '/settings/library'
       path: '/settings/library'
@@ -679,6 +699,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsAccountsRoute: SettingsAccountsRoute,
   SettingsCleaningRoute: SettingsCleaningRoute,
   SettingsInvitesRoute: SettingsInvitesRoute,
+  SettingsLanguageRoute: SettingsLanguageRoute,
   SettingsLibraryRoute: SettingsLibraryRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsRoutineRoute: SettingsRoutineRoute,

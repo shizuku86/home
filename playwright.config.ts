@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
   // The page text the helpers import, through the pages' code (docs/text.md).
-  globalSetup: './apps/web/scripts/text-setup.ts',
+  globalSetup: './scripts/text-setup.ts',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,

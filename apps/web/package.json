@@ -10,8 +10,7 @@
     "dev": "vite dev --port 3000",
     "generate-routes": "tsr generate",
     "build": "vite build",
-    "typecheck": "node scripts/text-files.ts && tsr generate && tsc --noEmit",
-    "text": "node scripts/text-files.ts",
+    "typecheck": "node ../../scripts/text-files.ts && tsr generate && tsc --noEmit",
     "preview": "vite preview",
     "lint": "eslint .",
     "deploy": "pnpm run build && wrangler deploy"

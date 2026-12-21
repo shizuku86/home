@@ -4,6 +4,7 @@ import { itemFieldsOf } from './items/item-fields'
 import { ITEM_KIND } from './items/item-types'
 import type { ItemsStore } from './items/item-types'
 import { createSealedItems } from './sealed-items'
+import { RecordRefused } from './sealed-records/record-refused'
 
 function memory() {
   const rows = new Map<
@@ -77,18 +78,46 @@ describe('the encrypted items', () => {
       newId: () => 'n1',
     })
     m.conflictNext()
-    expect(await items.request('POST', '', { name: '電池' })).toMatchObject({
-      status: 201,
-      json: { id: 'n1', name: '電池' },
+    expect(await items.create({ name: '電池' })).toMatchObject({
+      id: 'n1',
+      name: '電池',
     })
     expect(m.rows.get('n1')).toMatchObject({ kind: ITEM_KIND, state: 1 })
-    expect(await items.request('GET', '/n1')).toMatchObject({ status: 200 })
-    expect(await items.request('GET', '/nope')).toMatchObject({ status: 404 })
-    expect(await items.request('GET', '?limit=0')).toMatchObject({
-      status: 400,
+    await expect(items.create({ name: '' })).rejects.toThrow(RecordRefused)
+    await expect(items.update('nope', { name: 'x' })).rejects.toThrow(
+      '対象が見つからない',
+    )
+  })
+
+  it('lists by status or due, acknowledges and deletes', async () => {
+    let at = Date.parse('2026-12-10T00:00:00Z')
+    let ids = 0
+    const items = createSealedItems({
+      store: memory().store,
+      audienceId: 'a',
+      now: () => at,
+      newId: () => `i${++ids}`,
     })
-    // As the API: the list is read before the body is looked at.
-    expect(await items.request('GET', '', [1])).toMatchObject({ status: 200 })
-    expect(await items.request('POST', '', [1])).toMatchObject({ status: 400 })
+    const page = { limit: 50, offset: 0 }
+    await items.create({
+      name: '歯ブラシ',
+      startedAt: '2026-11-01T00:00:00Z',
+      lifetimeDays: 30,
+    })
+    await items.create({ name: '洗剤' })
+    await items.update('i2', { status: 'consumed' })
+    const names = async (filter: object) =>
+      (await items.list(filter, page)).map((i) => i.name)
+    expect(await names({})).toEqual(['歯ブラシ', '洗剤'])
+    expect(await names({ status: 'consumed' })).toEqual(['洗剤'])
+    expect(await names({ due: true })).toEqual(['歯ブラシ'])
+    // Only one due can be acknowledged.
+    await expect(items.acknowledge('i2')).rejects.toThrow(RecordRefused)
+    at += 1000
+    expect((await items.acknowledge('i1')).notifiedAt).not.toBeNull()
+    expect(await names({ due: true })).toEqual([])
+    await items.remove('i1')
+    expect(await names({})).toEqual(['洗剤'])
+    await expect(items.remove('i1')).rejects.toThrow(RecordRefused)
   })
 })

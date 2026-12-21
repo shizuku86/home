@@ -1,16 +1,9 @@
 import { SealedEntries } from '../sealed-records/sealed-entries'
-import type { SealedChange, SealedPlan } from '../sealed-records/sealed-entries'
+import type { SealedChange } from '../sealed-records/sealed-entries'
 import { ITEM_KIND } from './item-types'
-import type {
-  ItemStatus,
-  ItemsResponse,
-  ItemsStore,
-  StoredItem,
-} from './item-types'
+import type { ItemStatus, ItemsStore, StoredItem } from './item-types'
 import { ItemsTampered } from './items-tampered'
 import { parseStoredItem } from './parse-stored-item'
-
-export type ItemPlan = SealedPlan<StoredItem, typeof ITEM_KIND, ItemsResponse>
 
 /** The items of one audience. */
 export class ItemEntries extends SealedEntries<StoredItem, typeof ITEM_KIND> {

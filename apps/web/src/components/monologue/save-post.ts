@@ -4,7 +4,9 @@ import type { Post } from '#/lib/monologue/monologue-types'
 import type { SealedMonologue } from '#/lib/monologue/sealed-monologue'
 
 /**
- * Saves a post, then its photos (a photo needs the post's id). `saved` is
+ * Saves a post, then its photos (a photo needs the post's id). `id` is
+ * made once for a new post, so a try whose answer was lost is not written
+ * twice. `saved` is
  * the post as last saved here, if it was: its text is written only when
  * it changed, so a second try after a failed photo sends only the rest.
  * `onPostSaved` hears of the post as soon as it is saved; `button` is what
@@ -13,12 +15,15 @@ import type { SealedMonologue } from '#/lib/monologue/sealed-monologue'
 export async function savePost(
   monologue: SealedMonologue,
   {
+    id,
     saved,
     text,
     photos,
     button,
     onPostSaved,
   }: {
+    /** The new post's id, the same on each try. */
+    id: string
     saved: Post | undefined
     text: string
     photos: PhotoChanges
@@ -26,11 +31,10 @@ export async function savePost(
     onPostSaved: (post: Post) => void
   },
 ) {
-  let post = saved
-  if (!post) post = await monologue.post({ text })
-  else if (post.text !== text) post = await monologue.edit(post, { text })
+  let post = saved ?? (await monologue.post({ id, text }))
+  // Written before with other text (or edited here since).
+  if (post.text !== text) post = await monologue.edit(post, { text })
   onPostSaved(post)
-  const id = post.id
   await savePhotoChanges(
     photos,
     {

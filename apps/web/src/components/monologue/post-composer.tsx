@@ -52,6 +52,7 @@ function Composer({
   onDone: () => void
 }) {
   const [text, setText] = useState('')
+  const [id] = useState(() => crypto.randomUUID())
   const [saved, setSaved] = useState<Post>()
   const [sending, setSending] = useState(false)
   const photos = usePhotoChanges([])
@@ -66,6 +67,7 @@ function Composer({
         setSending(true)
         void onSend((monologue) =>
           savePost(monologue, {
+            id,
             saved,
             text,
             photos: changes,

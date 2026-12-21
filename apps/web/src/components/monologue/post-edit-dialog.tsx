@@ -62,6 +62,7 @@ export function PostEditDialog({
           setSaving(true)
           void onSave((monologue) =>
             savePost(monologue, {
+              id: post.id,
               saved,
               text,
               photos: changes,

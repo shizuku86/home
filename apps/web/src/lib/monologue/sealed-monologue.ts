@@ -73,13 +73,20 @@ export function createSealedMonologue(deps: SealedMonologueDeps) {
     return entries.sorted().map(([id, e]) => postOf(id, e.value))
   }
 
-  /** Writes a new post (its photos are added after, to its id). */
-  async function post(input: { text: unknown }): Promise<Post> {
+  /**
+   * Writes a new post (its photos are added after, to its id). Sent again
+   * with the same `id` (its answer was lost), it is the post already
+   * written: nothing is written twice.
+   */
+  async function post(input: { id?: string; text: unknown }): Promise<Post> {
     const text = postTextOf(input.text)
     if (text === undefined) throw new MonologueRefused(tooLong)
-    const id = newId()
+    const id = input.id ?? newId()
     await entries.refresh()
     return entries.change(() => {
+      const written = find(id)
+      if (written)
+        return { changes: [], result: () => postOf(id, written.value) }
       const at = now()
       const next: StoredPost = {
         schema: 1,

@@ -77,6 +77,11 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
         }
       })
       .catch(async (cause: unknown) => {
+        // The write may have gone through with its answer lost: a photo
+        // its record lists is kept, and counts as added.
+        await entries.ensureLoaded().catch(() => undefined)
+        if (find(id)?.value.photos.some((p) => p.id === photoId))
+          return answer(201, { id: photoId, url: sealedPhotoUrl(id, photoId) })
         await deps.blobs.remove(photoId).catch(() => undefined)
         throw cause
       })

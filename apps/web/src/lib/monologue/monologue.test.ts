@@ -23,7 +23,10 @@ const png = new Blob(
   { type: 'image/png' },
 )
 
-function monologueOver(memory = memoryStore<typeof POST_KIND>()) {
+function monologueOver(
+  memory = memoryStore<typeof POST_KIND>(),
+  store = memory.store,
+) {
   let clock = Date.parse('2026-12-21T09:00:00Z')
   let ids = 0
   const blobs = new Map<string, Uint8Array>()
@@ -37,7 +40,7 @@ function monologueOver(memory = memoryStore<typeof POST_KIND>()) {
     },
   }
   const monologue = createSealedMonologue({
-    store: memory.store,
+    store,
     audienceId: 'a',
     blobs: blobStore,
     cipher,
@@ -119,6 +122,35 @@ describe('posts', () => {
     await monologue.remove(now)
     expect(await monologue.list()).toEqual([])
     expect(blobs.size).toBe(0)
+  })
+
+  it('writes a post sent again with its id only once', async () => {
+    const { monologue } = monologueOver()
+    const first = await monologue.post({ id: 'mine', text: 'x' })
+    const again = await monologue.post({ id: 'mine', text: 'x' })
+    expect(again).toEqual(first)
+    expect(await monologue.list()).toHaveLength(1)
+  })
+
+  it('keeps a photo whose write went through with its answer lost', async () => {
+    const memory = memoryStore<typeof POST_KIND>()
+    let lose = false
+    const { monologue, blobs } = monologueOver(memory, {
+      ...memory.store,
+      writeItems: async (audience, writes) => {
+        const written = await memory.store.writeItems(audience, writes)
+        if (lose) {
+          lose = false
+          throw new Error('the answer was lost')
+        }
+        return written
+      },
+    })
+    const post = await monologue.post({ text: '' })
+    lose = true
+    const photo = await monologue.addPhoto(post.id, png)
+    expect(blobs.has(photo.id)).toBe(true)
+    expect((await monologue.list())[0].photos).toEqual([photo])
   })
 
   it('deletes only the post as it was seen', async () => {

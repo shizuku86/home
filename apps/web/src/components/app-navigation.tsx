@@ -9,6 +9,7 @@ import {
   Plus,
   Newspaper,
   Settings,
+  ShieldBan,
   Sparkles,
   Sunrise,
   Users,
@@ -18,6 +19,7 @@ import {
 import { AccountMenu } from '#/components/account-menu'
 import { ClockToApp } from '#/components/clock/clock-to-app'
 import { ClockWatcher } from '#/components/clock/clock-watcher'
+import { ControlToApp } from '#/components/control/control-to-app'
 import { NightToApp } from '#/components/sleep/night-to-app'
 import { SleepToApp } from '#/components/sleep/sleep-to-app'
 import { appBridge } from '#/lib/app-bridge'
@@ -40,6 +42,7 @@ const destinations = [
   { to: '/meals', label: '食事・自炊', icon: Utensils },
   { to: '/items', label: '日用品・食品', icon: Package },
   { to: '/clock', label: '時計', icon: Clock },
+  { to: '/control', label: '制御', icon: ShieldBan },
 ] as const
 
 export function AppNavigation({ children }: { children: React.ReactNode }) {
@@ -60,14 +63,15 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   const userId = session.data?.user.id
   const bridge = appBridge()
   useEffect(() => clearClock(), [userId])
-  // In the Windows app, the app rings the clock, follows the sleep records
-  // and the night settings, and has its night's events written to them; signed out, it is told to forget them, so this stays on every
+  // In the Windows app, the app rings the clock, follows the sleep records,
+  // the night settings and the devices' hold (制御), and has its night's events written to them; signed out, it is told to forget them, so this stays on every
   // page.
   const watcher = bridge ? (
     <>
       <ClockToApp bridge={bridge} />
       <SleepToApp bridge={bridge} />
       <NightToApp bridge={bridge} />
+      <ControlToApp bridge={bridge} />
     </>
   ) : (
     <ClockWatcher />

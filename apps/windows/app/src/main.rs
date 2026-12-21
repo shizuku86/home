@@ -13,6 +13,8 @@ mod clock_commands;
 mod clock_keeper;
 mod clock_ringer;
 mod clock_snapshot;
+mod control_commands;
+mod control_cover;
 mod cover_view;
 mod event_commands;
 mod foreground_watch;
@@ -49,6 +51,7 @@ use std::sync::Arc;
 use tauri::{Manager, RunEvent};
 
 use clock_keeper::ClockKeeper;
+use control_cover::ControlCover;
 use night_keeper::NightKeeper;
 use sleep_link::SleepLink;
 use trial_cover::TrialCover;
@@ -77,6 +80,8 @@ fn main() {
             event_commands::pending_events,
             event_commands::events_seen,
             night_settings_commands::night_settings_changed,
+            control_commands::control_changed,
+            control_commands::control_release,
         ])
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;
@@ -86,13 +91,15 @@ fn main() {
             app.manage(keeper.clone());
             let trial = Arc::new(TrialCover::default());
             app.manage(trial.clone());
+            let control = Arc::new(ControlCover::default());
+            app.manage(control.clone());
             app.manage(Arc::new(SleepLink::open(&folder)));
             let clocks = Arc::new(ClockKeeper::open(&folder));
             app.manage(clocks.clone());
             main_window::create(app.handle())?;
             let tray = tray::create(app.handle())?;
             hook_thread::start(app.handle().clone());
-            ticker::start(app.handle().clone(), keeper, trial, clocks, tray);
+            ticker::start(app.handle().clone(), keeper, trial, control, clocks, tray);
             Ok(())
         })
         .build(tauri::generate_context!())

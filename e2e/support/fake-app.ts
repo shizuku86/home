@@ -96,6 +96,20 @@ export class FakeApp {
     )
   }
 
+  /** What the app gives back to `command` from now on, on this page. */
+  answer(command: string, answer: unknown) {
+    return this.page.evaluate(
+      ([name, value]) => {
+        ;(
+          window as unknown as {
+            setAppAnswer: (c: string, a: unknown) => void
+          }
+        ).setAppAnswer(name, value)
+      },
+      [command, answer] as const,
+    )
+  }
+
   /** What the app gives back to `pending_events` (see `keepAnswer`). */
   keepPending(pending: unknown) {
     return this.keepAnswer('pending_events', pending)

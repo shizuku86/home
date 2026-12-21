@@ -1,6 +1,7 @@
 // The restriction screen (docs/windows-app-design.md, 5 and 6): the time,
-// おはよう from the wake time, and the emergency unlock; or, for a trial
-// cover, the time left and 試しを終える. The app's rules decide; this page
+// おはよう from the wake time, and the emergency unlock; for the devices'
+// hold (制御, docs/device-control.md), 制御する (already on) and 解除する;
+// or, for a trial cover, the time left and 試しを終える. The app's rules decide; this page
 // only asks and shows the answer.
 
 const invoke = (command, args) =>
@@ -21,22 +22,28 @@ const countdown = (ms) => {
 
 let latest = null
 
-/** The cover now: the night, if it is on, before a trial. */
+/** The cover now: the night, if it is on, before the hold and a trial. */
 function render(cover) {
   const night = cover.night
   const isNight = night.phase === 'restricted'
-  const isTrial = !isNight && cover.trialSeconds !== null
+  const isControl = !isNight && cover.control
+  const isTrial = !isNight && !isControl && cover.trialSeconds !== null
   $('night-view').hidden = !isNight
+  $('control-view').hidden = !isControl
   $('trial-view').hidden = !isTrial
   if (isNight) renderNight(night)
+  if (isControl || isTrial) renderClock()
   if (isTrial) renderTrial(cover.trialSeconds)
 }
 
-function renderTrial(seconds) {
+function renderClock() {
   latest = null
   const now = new Date()
   $('clock').textContent =
     `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+}
+
+function renderTrial(seconds) {
   $('trial-note').textContent =
     `あと ${countdown(seconds * 1000)} で自動で終わります。`
 }
@@ -133,6 +140,11 @@ $('unlock-form').addEventListener('submit', async (event) => {
   )
   if (asked) dialog.close()
 })
+
+// 解除する: this PC is free at once; the site's window frees the rest.
+$('release').addEventListener('click', () =>
+  run('control_release', {}, 'message'),
+)
 
 // 試しを終える
 $('end-trial').addEventListener('click', () => run('end_trial', {}, 'message'))

@@ -19,12 +19,12 @@ settings:
     DEVELOPMENT_TEAM: 54V522KY3M
     CODE_SIGN_STYLE: Automatic
 targets:
-  Home:
+  # The bundle name comes from the target's product name: "Home" is taken
+  # by another app on App Store Connect (ITMS-90129). The module and the
+  # scheme stay Home.
+  Shizuku86Home:
     type: application
     platform: iOS
-    # The bundle name comes from the product name: "Home" is taken by
-    # another app on App Store Connect (ITMS-90129). The module stays Home.
-    productName: Shizuku86Home
     sources: [Home, Generated/Swift]
     dependencies:
       - framework: Generated/RestrictionFFI.xcframework
@@ -51,7 +51,7 @@ targets:
     platform: iOS
     sources: [HomeTests]
     dependencies:
-      - target: Home
+      - target: Shizuku86Home
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
@@ -59,7 +59,7 @@ schemes:
   Home:
     build:
       targets:
-        Home: all
+        Shizuku86Home: all
         HomeTests: [test]
     test:
       targets: [HomeTests]

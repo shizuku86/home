@@ -5,9 +5,9 @@ import UserNotifications
 
 /// Holds this device with Screen Time (docs/device-control.md 4): while the
 /// devices are held, every other app and website is shielded by iOS
-/// itself. Whose hold is followed is `ControlFollower`'s to decide. The
-/// permissions (Screen Time, and notifications to be told with the app
-/// closed) are asked the first time it holds; refused, nothing is shielded.
+/// itself. Whose hold is followed is `ControlFollower`'s to decide. Screen
+/// Time's permission is asked the first time it holds (refused, nothing is
+/// shielded); the notifications', once signed in.
 @MainActor
 final class ControlShield {
     private let store = ManagedSettingsStore(named: .init("control"))
@@ -46,6 +46,7 @@ final class ControlShield {
         let step = next.read(state, user: user)
         follower = next
         if wasSignedOut { UIApplication.shared.registerForRemoteNotifications() }
+        askNotifications()
         run(step)
     }
 
@@ -80,9 +81,18 @@ final class ControlShield {
             } catch {
                 return
             }
-            _ = try? await UNUserNotificationCenter.current()
-                .requestAuthorization(options: [.alert, .sound])
             if wanted { shield() }
+        }
+    }
+
+    /// Signed in: asks once to show the notifications of the hold (iOS
+    /// lists the app in the Settings' notifications only after it asked).
+    private func askNotifications() {
+        Task {
+            let center = UNUserNotificationCenter.current()
+            guard await center.notificationSettings().authorizationStatus == .notDetermined
+            else { return }
+            _ = try? await center.requestAuthorization(options: [.alert, .sound])
         }
     }
 

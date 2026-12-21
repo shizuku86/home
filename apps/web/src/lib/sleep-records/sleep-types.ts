@@ -1,4 +1,3 @@
-import type { RecordResponse } from '../sealed-records/record-response'
 import type { SealedStore } from '../sealed-records/sealed-store'
 
 export const SLEEP_KIND = 6
@@ -26,5 +25,3 @@ export interface SleepView {
 
 /** The parts of the encrypted store the sleep records use. */
 export type SleepStore = SealedStore<typeof SLEEP_KIND>
-
-export type SleepResponse = RecordResponse

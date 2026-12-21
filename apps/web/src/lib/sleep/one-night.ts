@@ -1,4 +1,4 @@
-import { sleepRequest } from './sleep-route'
+import { sleepCall } from './sleep-route'
 import type { SleepRecord } from './sleep-types'
 
 /** The day: the longest a night is taken to last. */
@@ -17,8 +17,5 @@ export function oneNight(night: SleepRecord | undefined, wake: SleepRecord) {
 
 /** Puts a waking time recorded alone into the night before it. */
 export async function mergeNight(night: SleepRecord, wake: SleepRecord) {
-  return sleepRequest<SleepRecord>('/merge', {
-    method: 'POST',
-    body: JSON.stringify({ nightId: night.id, wakeId: wake.id }),
-  })
+  return sleepCall((engine) => engine.sleeps.merge(night.id, wake.id))
 }

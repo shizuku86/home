@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { NightMark } from '#/lib/night-events/night-marks'
-import { sleepRequest, sleepRoute } from '#/lib/sleep/sleep-route'
+import { sleepCall, sleepRoute } from '#/lib/sleep/sleep-route'
 import type { SleepInput } from '#/lib/sleep/sleep-types'
 
 /**
@@ -17,10 +17,12 @@ export function useOwnSleeps(revision: number, skip: boolean) {
   useEffect(() => {
     if (skip) return
     let current = true
-    Promise.all([
-      sleepRequest<SleepInput[]>('?limit=100'),
-      sleepRoute.open().then((engine) => engine.nightMarks()),
-    ])
+    sleepCall((engine) =>
+      Promise.all([
+        engine.sleeps.list({ limit: 100, offset: 0 }),
+        engine.nightMarks(),
+      ]),
+    )
       .then(([loaded, loadedMarks]) => {
         if (current) {
           setRecords(loaded)

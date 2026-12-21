@@ -37,8 +37,26 @@ jobs:
         working-directory: apps/ios
     steps:
       - uses: actions/checkout@v7
+      # What cargo built last time on this branch (or main): the rules are
+      # built again only where they changed.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crates/target
+          key: ios-rust-${{ hashFiles('crates/Cargo.lock', 'crates/rust-toolchain.toml') }}-${{ hashFiles('crates/**/*.rs', 'crates/**/Cargo.toml') }}
+          restore-keys: |
+            ios-rust-${{ hashFiles('crates/Cargo.lock', 'crates/rust-toolchain.toml') }}-
       - run: brew install xcodegen
       - run: scripts/build-rust.sh
+      # The release job uses the same build of the rules.
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: ios-generated
+          path: apps/ios/Generated
+          retention-days: 1
       - run: xcodegen generate
       - name: Test on a simulator
         run: |
@@ -62,8 +80,12 @@ jobs:
         working-directory: apps/ios
     steps:
       - uses: actions/checkout@v7
+      # The rules the swift job built and tested in this run.
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-generated
+          path: apps/ios/Generated
       - run: brew install xcodegen
-      - run: scripts/build-rust.sh
       - run: xcodegen generate
       - name: Sign and send to App Store Connect
         env:

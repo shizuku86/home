@@ -22,6 +22,9 @@ targets:
   Home:
     type: application
     platform: iOS
+    # The bundle name comes from the product name: "Home" is taken by
+    # another app on App Store Connect (ITMS-90129). The module stays Home.
+    productName: Shizuku86Home
     sources: [Home, Generated/Swift]
     dependencies:
       - framework: Generated/RestrictionFFI.xcframework
@@ -30,12 +33,11 @@ targets:
       base:
         # Registered with Apple (2026-12-21): never changed.
         PRODUCT_BUNDLE_IDENTIFIER: com.shizuku86.home
+        PRODUCT_MODULE_NAME: Home
         # The app sends only HTTPS (the site's own encryption runs in the
         # page), which needs no export compliance papers.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         GENERATE_INFOPLIST_FILE: YES
-        # Merged into the generated one: the bundle name (Home/Info.plist).
-        INFOPLIST_FILE: Home/Info.plist
         # The same as on App Store Connect: "home" alone is taken (ITMS-90129).
         INFOPLIST_KEY_CFBundleDisplayName: shizuku86 home
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

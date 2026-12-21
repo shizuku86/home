@@ -7,9 +7,14 @@ struct SiteView: UIViewRepresentable {
         SiteNavigator()
     }
 
+    /// Kept with the view: the page's commands (the devices' hold).
+    @MainActor private static let bridge = AppBridge()
+
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
+        configuration.userContentController.addScriptMessageHandler(
+            Self.bridge, contentWorld: .page, name: AppBridge.name)
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator

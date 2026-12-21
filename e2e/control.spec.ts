@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test'
+
 import { FakeApp } from './support/fake-app'
 import { expect, test } from './support/fixtures'
 
@@ -62,4 +64,77 @@ test('in the Windows app, the page hands over the hold and frees it when asked',
   await expect(state).toHaveText('いまは制御していません。')
   await app.answer('control_changed', { release: null })
   await expect.poll(async () => (await handed())?.controlled).toBe(false)
+})
+
+/** The iOS app's web view bridge, played in the page. */
+async function installIos(page: Page) {
+  await page.addInitScript(() => {
+    const posted: unknown[] = []
+    Object.assign(window, {
+      iosPosted: posted,
+      webkit: {
+        messageHandlers: {
+          home: {
+            postMessage: (body: unknown) => {
+              posted.push(structuredClone(body))
+              return Promise.resolve({ release: null })
+            },
+          },
+        },
+      },
+    })
+  })
+  /** Every hold handed over so far (null: signed out). */
+  return () =>
+    page.evaluate(() =>
+      (
+        window as unknown as {
+          iosPosted: {
+            command: string
+            args: { state: HandedControl | null }
+          }[]
+        }
+      ).iosPosted
+        .filter((p) => p.command === 'control_changed')
+        .map((p) => p.args.state && p.args.state.controlled),
+    )
+}
+
+test('in the iOS app, the page hands over the hold', async ({
+  page,
+  owner,
+}) => {
+  void owner
+  const handed = await installIos(page)
+  const last = async () => (await handed()).at(-1)
+
+  await page.goto('/control')
+  await expect.poll(last).toBe(false)
+  await page.getByRole('button', { name: '制御する' }).click()
+  await expect.poll(last).toBe(true)
+  await page.getByRole('button', { name: '解除する' }).click()
+  await expect.poll(last).toBe(false)
+
+  // Signed out for sure: the app is told nothing is held.
+  await page.getByRole('button', { name: '制御する' }).click()
+  await expect.poll(last).toBe(true)
+  await page.goto('/settings/security')
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await page.waitForURL('**/login')
+  await expect.poll(last).toBe(null)
+})
+
+test('in the iOS app, a session not read yet or not readable frees nothing', async ({
+  page,
+  owner,
+}) => {
+  void owner
+  const handed = await installIos(page)
+  // The session cannot be read (the network is down).
+  await page.route('**/api/auth/get-session*', (route) =>
+    route.fulfill({ status: 500, json: {} }),
+  )
+  await page.goto('/control')
+  await page.waitForTimeout(2000)
+  expect(await handed()).not.toContain(null)
 })

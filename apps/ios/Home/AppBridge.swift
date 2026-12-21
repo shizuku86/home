@@ -1,0 +1,42 @@
+import WebKit
+
+/// The page's bridge to the app (`window.webkit.messageHandlers.home`):
+/// only the site's own top page over https may send commands, and the app
+/// answers each as the Windows app does. Nothing here lifts a restriction
+/// the app holds on its own.
+@MainActor
+final class AppBridge: NSObject, WKScriptMessageHandlerWithReply {
+    static let name = "home"
+
+    private let shield = ControlShield()
+
+    func userContentController(
+        _ controller: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) async -> (Any?, String?) {
+        guard AppBridge.trusts(message.frameInfo) else { return (nil, "refused") }
+        switch AppCommand.read(message.body) {
+        case .controlChanged(let state):
+            shield.apply(state)
+            // No covering screen here: nothing is asked to be freed.
+            return (["release": NSNull()], nil)
+        case nil:
+            return (nil, "unknown command")
+        }
+    }
+
+    /// The site itself, in the top frame, over https.
+    static func trusts(_ frame: WKFrameInfo) -> Bool {
+        let origin = frame.securityOrigin
+        return frame.isMainFrame && trusts(scheme: origin.protocol, host: origin.host, port: origin.port)
+    }
+
+    nonisolated static func trusts(scheme: String, host: String, port: Int) -> Bool {
+        var parts = URLComponents()
+        parts.scheme = scheme
+        parts.host = host
+        if port != 0 { parts.port = port }
+        guard let url = parts.url else { return false }
+        return Site.destination(of: url) == .inside
+    }
+}

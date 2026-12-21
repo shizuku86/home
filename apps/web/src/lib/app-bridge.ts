@@ -13,3 +13,25 @@ export function appBridge(): AppBridge | undefined {
   if (typeof window === 'undefined') return undefined
   return (window as { __TAURI_INTERNALS__?: AppBridge }).__TAURI_INTERNALS__
 }
+
+/**
+ * The iOS and iPadOS app's bridge, when this page runs in the app's web
+ * view (`window.webkit.messageHandlers.home`). It takes only the devices'
+ * hold (docs/device-control.md); undefined in a browser.
+ */
+export function iosBridge(): AppBridge | undefined {
+  if (typeof window === 'undefined') return undefined
+  const handler = (
+    window as {
+      webkit?: {
+        messageHandlers?: {
+          home?: { postMessage: (body: unknown) => Promise<unknown> }
+        }
+      }
+    }
+  ).webkit?.messageHandlers?.home
+  if (!handler) return undefined
+  return {
+    invoke: (command, args = {}) => handler.postMessage({ command, args }),
+  }
+}

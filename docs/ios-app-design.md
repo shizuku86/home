@@ -130,10 +130,12 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
     を呼び、`.p8` を一時ファイルに書いて archive・export・送信（下）を行い、終わりに消す。ビルド番号はワークフローの実行番号。
     アプリは HTTPS しか使わない（暗号化はページの中で行う）ので、`ITSAppUsesNonExemptEncryption` を `NO` にし、
     送るたびの輸出規制の質問を省く。
-  - archive は署名せずに作り（`CODE_SIGNING_ALLOWED=NO`）、export で Apple が持つ配布用の証明書（クラウド署名）で署名して
-    フォルダーに書き出す。署名したアプリに entitlements（Family Controls・APNs・Associated Domains）があることを確かめてから、
-    同じ API キーで `altool` で送る。ランナーは毎回新しいので、開発用の署名にすると実行のたびに開発用の証明書ができ、
-    2026-12-21 に Apple の上限に達して送れなくなった（ローカルで動かす署名は iOS では使えない）。証明書は作らない（持ち主の決定）。
+  - archive は署名せずに作り（`CODE_SIGNING_ALLOWED=NO`）、そのあと `codesign` でローカル用の署名と entitlements
+    （Family Controls・APNs・Associated Domains）を付ける（証明書は使わない）。署名しないままだと entitlements が無く、
+    export でも付かなかった（ビルド 51）。export で Apple が持つ配布用の証明書（クラウド署名）で署名し直してフォルダーに
+    書き出し、署名したアプリに entitlements があることを確かめてから、同じ API キーで `altool` で送る。ランナーは毎回
+    新しいので、開発用の署名にすると実行のたびに開発用の証明書ができ、2026-12-21 に Apple の上限に達して送れなくなった
+    （xcodebuild のローカル用の署名は iOS では使えない）。証明書は作らない（持ち主の決定）。
 - **Family Controls の配布用の利用申請**: 開発用は登録だけで使えるが、TestFlight で配るには Apple に申請して
   承認を受ける必要がある。アプリと拡張の ID ごとに申請する。承認まで日数がかかるため、I1 の最初に出す。
 - **TestFlight**: 自分は内部テスター。仲の良い人は外部テスターとして招く（各版の最初の配布に Beta App Review がある）。

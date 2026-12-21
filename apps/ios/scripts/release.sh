@@ -35,6 +35,13 @@ xcodebuild archive -project Home.xcodeproj -scheme Home \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
+# An app never signed carries no entitlements, and the export keeps only
+# those the archived app has (build 51 lacked Screen Time). So the app is
+# signed here to run locally, with its entitlements, by codesign itself
+# (no certificate); the export signs it again, for App Store Connect.
+codesign --force --sign - --entitlements Home/Home.entitlements \
+  --timestamp=none "$work/Home.xcarchive/Products/Applications/"*.app
+
 # shellcheck disable=SC2086 # $auth is the list of options above.
 xcodebuild -exportArchive -archivePath "$work/Home.xcarchive" \
   -exportOptionsPlist ExportOptions.plist -exportPath "$work/export" $auth

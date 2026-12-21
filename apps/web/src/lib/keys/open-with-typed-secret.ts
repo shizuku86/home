@@ -1,7 +1,7 @@
 import type { Checkpoint, WireAccount } from '@shizuku86/e2ee'
 
 import { loadCrypto } from '../crypto'
-import { deriveLogin } from '../login-secrets'
+import { deriveLogin } from '../login/password-login'
 import { KeyringError } from './keyring-error'
 import { unlockMessage } from './unlock-message'
 

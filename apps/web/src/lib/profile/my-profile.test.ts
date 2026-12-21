@@ -5,8 +5,8 @@ import {
   knownProfile,
   refreshProfile,
   rememberProfile,
-} from './profile'
-import type { Profile } from './profile'
+} from './my-profile'
+import type { Profile } from './profile-api'
 
 const ann: Profile = { id: 'ann', name: 'Ann', bio: '', iconUrl: null }
 

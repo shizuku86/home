@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { errorText } from '#/lib/error-text'
-import { loadPeople, loadShelves } from '#/lib/follows'
-import type { Person } from '#/lib/follows'
+import { loadPeople, loadShelves } from '#/lib/follows/shelf-memory'
+import type { Person } from '#/lib/shelf/person'
 import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import type { Store } from '@shizuku86/e2ee'
 

@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { Avatar } from '#/components/avatar'
 import { Button } from '#/components/ui/button'
-import { follow, removeFollower, unfollow } from '#/lib/follows'
-import type { Person } from '#/lib/follows'
+import { follow, removeFollower } from '#/lib/follows/follows-api'
+import { unfollow } from '#/lib/follows/unfollow'
+import type { Person } from '#/lib/shelf/person'
 import type { PeopleActions } from './people-actions'
 
 /** One person: who they are, and the follow actions open to the viewer. */

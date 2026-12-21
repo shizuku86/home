@@ -7,7 +7,8 @@ import type {
 
 import type { loadCrypto } from '../crypto'
 import { loadHeldKeys, releaseHeldKeys } from '../device-keys'
-import { loginFor, passkeyFor } from '../login-secrets'
+import { passkeyFor } from '../login/passkey-login'
+import { loginFor } from '../login/password-login'
 import type { VaultContents } from './keyring-types'
 import { api } from './keys-api'
 import { unlockMessage } from './unlock-message'

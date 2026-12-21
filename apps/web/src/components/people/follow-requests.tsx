@@ -1,6 +1,6 @@
 import { Button } from '#/components/ui/button'
-import { accept, removeFollower } from '#/lib/follows'
-import type { Person } from '#/lib/follows'
+import { accept, removeFollower } from '#/lib/follows/follows-api'
+import type { Person } from '#/lib/shelf/person'
 import type { PeopleActions } from './people-actions'
 
 /** Those who asked to follow: accepted or turned down here. */

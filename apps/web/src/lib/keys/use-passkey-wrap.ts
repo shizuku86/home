@@ -3,7 +3,7 @@ import type { RefObject } from 'react'
 import type { BundleSecrets, WireAccount } from '@shizuku86/e2ee'
 
 import { loadCrypto } from '../crypto'
-import { passkeyFor } from '../login-secrets'
+import { passkeyFor } from '../login/passkey-login'
 import type { KeyringStatus } from './keyring-types'
 import type { Operation, UserGeneration } from './user-generation'
 

@@ -15,11 +15,11 @@ import {
   cachedShelf,
   loadPeople,
   loadShelves,
-  readSleep,
-  shelfBooks,
-} from '#/lib/follows'
+} from '#/lib/follows/shelf-memory'
+import { readSleep } from '#/lib/shelf/read-sleep'
+import { shelfBooks } from '#/lib/shelf/shelf-books'
 import type { SharedSleep } from '#/lib/shared-sleep'
-import type { Shelf } from '#/lib/follows'
+import type { Shelf } from '#/lib/shelf/shelf-book'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { accountUnchecked, useActingAccount } from '#/lib/acting-account'
 import type { Store } from '@shizuku86/e2ee'

@@ -4,7 +4,7 @@ import { LogOut, Settings, UserRound, X } from 'lucide-react'
 
 import { Avatar } from '#/components/avatar'
 import { authClient } from '#/lib/auth-client'
-import { refreshProfile, useMyProfile } from '#/lib/profile'
+import { refreshProfile, useMyProfile } from '#/lib/profile/my-profile'
 import { signOut } from '#/lib/sign-out'
 
 const itemClassName =

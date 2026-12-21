@@ -8,12 +8,12 @@ import type {
 import { authClient } from './auth-client'
 import { loadCrypto } from './crypto'
 import { forgetDeviceKeys, isHoldingKeys } from './device-keys'
+import { forgetPasskey } from './login/passkey-login'
 import {
   confirmLoginPassword,
   forgetLogin,
-  forgetPasskey,
   loginFor,
-} from './login-secrets'
+} from './login/password-login'
 import { useSessionSettled } from './session-check'
 import { OneAtATime } from './one-at-a-time'
 import { accountCheckpoint, raiseAccountCheckpoint } from './keys/checkpoints'

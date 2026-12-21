@@ -12,7 +12,9 @@ import { RecordPager } from '#/components/records/record-pager'
 import { SpaceGate } from '#/components/space-gate'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
-import { foodRequest, foodRoute } from '#/lib/food'
+import { foodRoute } from '#/lib/food'
+import { spaceCall } from '#/lib/sealed-space/space-call'
+import type { ListPage } from '#/lib/sealed-records/list-page'
 import { useRecordList } from '#/lib/use-record-list'
 
 export const Route = createFileRoute('/meals')({ component: GatedMeals })
@@ -34,8 +36,7 @@ function Meals() {
   const userId = session.data?.user.id
   const [kind, setKind] = useState<FoodKind>('meals')
   const read = useCallback(
-    (path: string, signal: AbortSignal) =>
-      foodRequest<FoodRecord[]>(kind, path, { signal }),
+    (page: ListPage) => spaceCall(foodRoute, (food) => food.list(kind, page)),
     [kind],
   )
   const list = useRecordList({ owner: userId, read })

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { memoryStore } from '../sealed-records/memory-store.testing'
 import { createSealedWeights } from './sealed-weights'
-import { WeightRefused, WeightTampered } from './weight-errors'
+import { WeightTampered } from './weight-errors'
+import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import { weightPeriod } from './weight-period'
 import { WEIGHT_KIND } from './weight-types'
 import { dayOf, kgOf, kgText } from './weight-values'
@@ -63,11 +64,11 @@ describe('sealed weights', () => {
   it('refuses what it cannot keep, and a delete from an older view', async () => {
     const { weights, tick } = weightsOver()
     await expect(weights.record({ day: 'x', kg: 60 })).rejects.toBeInstanceOf(
-      WeightRefused,
+      RecordRefused,
     )
     await expect(
       weights.record({ day: '2026-12-01', kg: 0 }),
-    ).rejects.toBeInstanceOf(WeightRefused)
+    ).rejects.toBeInstanceOf(RecordRefused)
     const seen = await weights.record({ day: '2026-12-01', kg: 60 })
     tick()
     await weights.record({ day: '2026-12-01', kg: 61 })

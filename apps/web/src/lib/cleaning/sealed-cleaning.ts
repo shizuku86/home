@@ -6,7 +6,8 @@
 import { createSealedDayChecks } from '../day-checks/sealed-day-checks'
 import { createSealedSingleItem } from '../sealed-records/sealed-single-item'
 import { choresOf, defaultChores } from './cleaning-chores'
-import { CleaningRefused, CleaningTampered } from './cleaning-errors'
+import { CleaningTampered } from './cleaning-errors'
+import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import { CLEANING_DAY_KIND, CLEANING_KIND } from './cleaning-types'
 import type { Chore, CleaningStore } from './cleaning-types'
 
@@ -31,7 +32,7 @@ export function createSealedCleaning(deps: SealedCleaningDeps) {
     ...deps,
     kind: CLEANING_DAY_KIND,
     tampered: (message) => new CleaningTampered(message),
-    refused: (message) => new CleaningRefused(message),
+    refused: (message) => new RecordRefused(message),
   })
 
   /** The chores in order: the defaults until the user changes them. */
@@ -43,7 +44,7 @@ export function createSealedCleaning(deps: SealedCleaningDeps) {
   async function saveChores(next: unknown) {
     const kept = choresOf(next)
     if (!kept)
-      throw new CleaningRefused(
+      throw new RecordRefused(
         '項目を保存できませんでした。名前を確かめてください。',
       )
     await item.put({ chores: kept })

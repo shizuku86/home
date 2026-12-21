@@ -16,6 +16,7 @@ import { sleepRequest, sleepRoute } from '#/lib/sleep/sleep-route'
 import { invalidateSleep, useSleepToday } from '#/lib/sleep/sleep-today'
 import { recordedToday } from '#/lib/sleep/today-checks'
 import type { SleepInput, SleepRecord } from '#/lib/sleep/sleep-types'
+import type { ListPage } from '#/lib/sealed-records/list-page'
 import { useRecordList } from '#/lib/use-record-list'
 
 export const Route = createFileRoute('/health/sleep')({ component: GatedSleep })
@@ -32,8 +33,8 @@ function GatedSleep() {
   )
 }
 
-const readSleep = (path: string, signal: AbortSignal) =>
-  sleepRequest<SleepRecord[]>(path, { signal })
+const readSleep = (page: ListPage) =>
+  sleepRequest<SleepRecord[]>(`?limit=${page.limit}&offset=${page.offset}`)
 
 function Sleep() {
   const session = authClient.useSession()

@@ -3,20 +3,14 @@ import { SealedEntries } from '../sealed-records/sealed-entries'
 import type {
   SealedChange,
   SealedEntry,
-  SealedPlan,
 } from '../sealed-records/sealed-entries'
 import { COOKING_KIND, MEAL_KIND, codeOf } from './food-kinds'
 import type { FoodKind, FoodKindCode } from './food-kinds'
 import { FoodTampered } from './food-tampered'
-import type { FoodResponse, FoodStore, StoredFood } from './food-types'
+import type { FoodStore, StoredFood } from './food-types'
 import { parseStoredFood } from './parse-stored-food'
 
 export type FoodEntry = SealedEntry<StoredFood, FoodKindCode>
-export type FoodPlan<TResult = FoodResponse> = SealedPlan<
-  StoredFood,
-  FoodKindCode,
-  TResult
->
 
 /** The meal and cooking records of one audience. */
 export class FoodEntries extends SealedEntries<StoredFood, FoodKindCode> {

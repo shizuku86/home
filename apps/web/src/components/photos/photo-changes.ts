@@ -1,4 +1,5 @@
 import type { PhotoView } from '#/lib/photos/photo-types'
+import { RecordRefused } from '#/lib/sealed-records/record-refused'
 
 /** Opens a `sealed-photo:` URL as one an <img> shows. */
 export type OpenPhoto = (url: string) => Promise<string>
@@ -13,7 +14,7 @@ export interface PhotoChanges {
 }
 
 /** The record was saved, but not all of its photo changes. */
-export class PhotosUnsent extends Error {}
+export class PhotosUnsent extends RecordRefused {}
 
 const unsentRecord =
   '記録は保存しました。写真の一部を反映できませんでした。もう一度「保存」を押すと、残りを反映します。'

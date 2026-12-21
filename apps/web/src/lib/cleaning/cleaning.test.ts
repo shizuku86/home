@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { moved } from '../day-checks/moved'
 import { memoryStore } from '../sealed-records/memory-store.testing'
 import { choresOf, defaultChores } from './cleaning-chores'
-import { CleaningRefused, CleaningTampered } from './cleaning-errors'
+import { CleaningTampered } from './cleaning-errors'
+import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import type { CLEANING_DAY_KIND, CLEANING_KIND } from './cleaning-types'
 import { createSealedCleaning } from './sealed-cleaning'
 
@@ -57,9 +58,7 @@ describe('sealed cleaning', () => {
     const mine = [{ id: 'trash', label: 'ゴミを出す' }]
     await cleaning.saveChores(mine)
     expect(await cleaning.chores()).toEqual(mine)
-    await expect(cleaning.saveChores([])).rejects.toBeInstanceOf(
-      CleaningRefused,
-    )
+    await expect(cleaning.saveChores([])).rejects.toBeInstanceOf(RecordRefused)
     expect(await cleaning.chores()).toEqual(mine)
   })
 
@@ -80,7 +79,7 @@ describe('sealed cleaning', () => {
     expect(Object.keys(days[1].done)).toEqual(['wash'])
     await expect(
       cleaning.mark({ day: '2026-02-30', choreId: 'air', done: true }),
-    ).rejects.toBeInstanceOf(CleaningRefused)
+    ).rejects.toBeInstanceOf(RecordRefused)
   })
 
   it('keeps the checks of two pages on the same day', async () => {

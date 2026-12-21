@@ -3,23 +3,19 @@
 // only its owner reads. Its photos are encrypted blobs: each has its own
 // key, kept inside the record, so whoever reads the record can open its
 // photos, and the server keeps bytes it cannot read.
-//
-// `createSealedFood` answers the meals page's requests (docs/meals-api.md)
-// from the encrypted items, here in the browser.
 
 import { FoodEntries, rewrite } from './food/food-entries'
-import type { FoodPlan } from './food/food-entries'
 import { fieldsOf } from './food/food-fields'
 import type { Fields } from './food/food-fields'
 import { codeOf } from './food/food-kinds'
 import type { FoodKind } from './food/food-kinds'
-import type { FoodResponse, FoodStore, StoredFood } from './food/food-types'
-import { RecordPhotos } from './photos/record-photos'
-import type { PhotoCipher, SealedBlobs } from './photos/photo-types'
+import type { FoodStore, FoodView, StoredFood } from './food/food-types'
 import { foodViewOf } from './food/food-view'
-import { recordPage } from './sealed-records/record-page'
-import { readRecordRequest, recordIdOf } from './sealed-records/record-request'
-import { answer, invalid, notFound } from './sealed-records/record-response'
+import { RecordPhotos } from './photos/record-photos'
+import type { PhotoCipher, PhotoView, SealedBlobs } from './photos/photo-types'
+import { pageOf } from './sealed-records/list-page'
+import type { ListPage } from './sealed-records/list-page'
+import { RecordRefused, refusedPlan } from './sealed-records/record-refused'
 import { nextUpdated } from './sealed-records/record-times'
 
 export interface SealedFoodDeps {
@@ -31,6 +27,9 @@ export interface SealedFoodDeps {
   newId?: () => string
 }
 
+const invalid = '入力内容を確認してください。'
+const notFound = '記録が見つかりません。一覧を更新してください。'
+
 export function createSealedFood(deps: SealedFoodDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
@@ -40,27 +39,25 @@ export function createSealedFood(deps: SealedFoodDeps) {
     cipher: deps.cipher,
     now,
     newId,
+    notFound,
   })
-  const change = (plan: () => FoodPlan) => entries.change(plan)
 
-  function list(kind: FoodKind, query: URLSearchParams) {
-    const page = recordPage(query)
-    if (!page) return invalid()
-    return answer(
-      200,
-      entries
-        .sorted(kind)
-        .slice(page.offset, page.offset + page.limit)
-        .map(([id, e]) => foodViewOf(id, e.value, kind === 'cooking')),
+  /** A page of the records of a kind: the newest day first. */
+  async function list(kind: FoodKind, page: ListPage): Promise<FoodView[]> {
+    await entries.refresh()
+    return pageOf(entries.sorted(kind), page).map(([id, e]) =>
+      foodViewOf(id, e.value, kind === 'cooking'),
     )
   }
 
-  function create(kind: FoodKind, body: Record<string, unknown>) {
+  /** Records a meal or a cooking; refused when a field is not valid. */
+  async function create(kind: FoodKind, input: object): Promise<FoodView> {
     const cooking = kind === 'cooking'
-    const fields = fieldsOf(cooking, body, false)
-    if (!fields) return invalid()
+    const fields = fieldsOf(cooking, input as Record<string, unknown>, false)
+    if (!fields) throw new RecordRefused(invalid)
     const id = newId()
-    return change(() => {
+    await entries.refresh()
+    return entries.change(() => {
       const at = now()
       const record: StoredFood = {
         schema: 1,
@@ -73,18 +70,24 @@ export function createSealedFood(deps: SealedFoodDeps) {
         changes: [
           { id, kind: codeOf(kind), expectedVersion: 0n, value: record },
         ],
-        result: () => answer(201, foodViewOf(id, record, cooking)),
+        result: () => foodViewOf(id, record, cooking),
       }
     })
   }
 
-  function patch(kind: FoodKind, id: string, body: Record<string, unknown>) {
+  /** Changes the fields given of a record; the others stay. */
+  async function update(
+    kind: FoodKind,
+    id: string,
+    input: object,
+  ): Promise<FoodView> {
     const cooking = kind === 'cooking'
-    const fields = fieldsOf(cooking, body, true)
-    if (!fields || !Object.keys(fields).length) return invalid()
-    return change(() => {
+    const fields = fieldsOf(cooking, input as Record<string, unknown>, true)
+    if (!fields || !Object.keys(fields).length) throw new RecordRefused(invalid)
+    await entries.refresh()
+    return entries.change(() => {
       const entry = entries.ofKind(kind, id)
-      if (!entry) return { changes: [], result: notFound }
+      if (!entry) return refusedPlan(notFound)
       const record: StoredFood = {
         ...entry.value,
         ...fields,
@@ -92,42 +95,16 @@ export function createSealedFood(deps: SealedFoodDeps) {
       }
       return {
         changes: [rewrite(id, entry, record)],
-        result: () => answer(200, foodViewOf(id, record, cooking)),
+        result: () => foodViewOf(id, record, cooking),
       }
     })
   }
 
-  /**
-   * Answers one request of the meals or cooking API (`path` below
-   * `/api/v1/{kind}`, query included), as docs/meals-api.md describes.
-   */
-  async function request(
-    kind: FoodKind,
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<FoodResponse> {
-    await entries.refresh()
-    const { route, query, input } = readRecordRequest(method, path, body)
-    if (route === '' && method === 'GET') return list(kind, query)
-    if (!input) return invalid()
-    if (route === '' && method === 'POST') return create(kind, input)
-    const id = recordIdOf(route)
-    if (id !== undefined) {
-      if (method === 'GET') {
-        const entry = entries.ofKind(kind, id)
-        return entry
-          ? answer(200, foodViewOf(id, entry.value, kind === 'cooking'))
-          : notFound()
-      }
-      if (method === 'PATCH') return patch(kind, id, input)
-    }
-    return notFound()
-  }
-
   return {
-    request,
-    addPhoto: (kind: FoodKind, id: string, image: Blob) =>
+    list,
+    create,
+    update,
+    addPhoto: (kind: FoodKind, id: string, image: Blob): Promise<PhotoView> =>
       photos.add((r) => entries.ofKind(kind, r), id, image),
     removePhoto: (kind: FoodKind, id: string, photoId: string) =>
       photos.remove((r) => entries.ofKind(kind, r), id, photoId),

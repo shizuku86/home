@@ -1,4 +1,3 @@
-import type { RecordResponse } from '../sealed-records/record-response'
 import type { SealedStore } from '../sealed-records/sealed-store'
 import type { FoodKindCode } from './food-kinds'
 import type { PhotoView, StoredPhoto } from '../photos/photo-types'
@@ -29,5 +28,3 @@ export interface FoodView {
 }
 
 export type FoodStore = SealedStore<FoodKindCode>
-
-export type FoodResponse = RecordResponse

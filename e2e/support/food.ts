@@ -31,17 +31,11 @@ export class Food {
 
   /** Records a meal or a cooking, as the page does; its id. */
   async add(kind: FoodKind, record: Record<string, unknown>) {
-    const added = await this.records.request(kind, 'POST', '', record)
-    if (added.status !== 201) throw new Error(`food: ${added.status}`)
-    return (added.json as { id: string }).id
+    return (await this.records.create(kind, record)).id
   }
 
   /** The records of a kind, as the page lists them. */
-  async list(kind: FoodKind) {
-    const listed = await this.records.request(kind, 'GET', '')
-    return listed.json as ({ id: string; photos: unknown[] } & Record<
-      string,
-      unknown
-    >)[]
+  list(kind: FoodKind) {
+    return this.records.list(kind, { limit: 100, offset: 0 })
   }
 }

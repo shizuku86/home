@@ -1,4 +1,4 @@
-import { answer, fail, notFound } from '../sealed-records/record-response'
+import { RecordRefused, refusedPlan } from '../sealed-records/record-refused'
 import { nextUpdated } from '../sealed-records/record-times'
 import type {
   SealedEntries,
@@ -7,6 +7,7 @@ import type {
 import { photoAd } from './photo-cipher'
 import type {
   PhotoCipher,
+  PhotoView,
   SealedBlobs,
   StoredPhoto,
   WithPhotos,
@@ -35,35 +36,38 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
       cipher: PhotoCipher
       now: () => number
       newId: () => string
+      /** Said when the record a photo is for is gone. */
+      notFound: string
     },
   ) {}
 
-  /** `POST /{id}/photos`: the image, encrypted and kept, then listed. */
+  /** Adds an image to a record, encrypted and kept, then listed. */
   async add(
     find: (id: string) => SealedEntry<T, TKind> | undefined,
     id: string,
     image: Blob,
-  ) {
+  ): Promise<PhotoView> {
     const { entries, deps } = this
     await entries.refresh()
-    if (!find(id)) return notFound()
-    if (image.size > maxPhotoBytes) return fail(413, 'Photo too large')
+    if (!find(id)) throw new RecordRefused(deps.notFound)
+    if (image.size > maxPhotoBytes) throw new RecordRefused(unusable)
     const bytes = new Uint8Array(await image.arrayBuffer())
     const type = sniffPhotoType(bytes)
-    if (!type) return fail(415, 'Not a JPEG, PNG or WebP image')
+    if (!type) throw new RecordRefused(unusable)
     if (find(id)!.value.photos.length >= photosPerRecord)
-      return fail(409, 'Too many photos')
+      throw new RecordRefused(tooMany)
     const photoId = deps.newId()
     const sealed = deps.cipher.seal(bytes, photoAd(photoId, type))
     await deps.blobs.put(photoId, sealed.data)
     const photo: StoredPhoto = { id: photoId, key: sealed.key, type }
     this.opened.set(photoId, Promise.resolve(urlOf(bytes, type)))
-    const result = await entries
+    const view = { id: photoId, url: sealedPhotoUrl(id, photoId) }
+    return entries
       .change(() => {
         const entry = find(id)
-        if (!entry) return { changes: [], result: notFound }
+        if (!entry) return refusedPlan(deps.notFound)
         if (entry.value.photos.length >= photosPerRecord)
-          return { changes: [], result: () => fail(409, 'Too many photos') }
+          return refusedPlan(tooMany)
         return {
           changes: [
             rewritten(id, entry, {
@@ -72,36 +76,33 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
               updatedAt: nextUpdated(deps.now(), entry.value.updatedAt),
             }),
           ],
-          result: () =>
-            answer(201, { id: photoId, url: sealedPhotoUrl(id, photoId) }),
+          result: () => view,
         }
       })
       .catch(async (cause: unknown) => {
         // The write may have gone through with its answer lost: a photo
         // its record lists is kept, and counts as added.
-        await entries.ensureLoaded().catch(() => undefined)
-        if (find(id)?.value.photos.some((p) => p.id === photoId))
-          return answer(201, { id: photoId, url: sealedPhotoUrl(id, photoId) })
+        if (!(cause instanceof RecordRefused)) {
+          await entries.ensureLoaded().catch(() => undefined)
+          if (find(id)?.value.photos.some((p) => p.id === photoId)) return view
+        }
         await deps.blobs.remove(photoId).catch(() => undefined)
         throw cause
       })
-    if (result.status !== 201)
-      await deps.blobs.remove(photoId).catch(() => undefined)
-    return result
   }
 
-  /** `DELETE /{id}/photos/{photoId}`. */
+  /** Removes a photo from a record; one already gone counts as removed. */
   async remove(
     find: (id: string) => SealedEntry<T, TKind> | undefined,
     id: string,
     photoId: string,
-  ) {
+  ): Promise<void> {
     const { entries, deps } = this
     await entries.refresh()
-    const result = await entries.change(() => {
+    const removed = await entries.change(() => {
       const entry = find(id)
       if (!entry?.value.photos.some((p) => p.id === photoId))
-        return { changes: [], result: notFound }
+        return { changes: [], result: () => false }
       return {
         changes: [
           rewritten(id, entry, {
@@ -110,13 +111,11 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
             updatedAt: nextUpdated(deps.now(), entry.value.updatedAt),
           }),
         ],
-        result: () => answer(204),
+        result: () => true,
       }
     })
     // The bytes last: listed nowhere now, they are only kept space.
-    if (result.status === 204)
-      await deps.blobs.remove(photoId).catch(() => undefined)
-    return result
+    if (removed) await deps.blobs.remove(photoId).catch(() => undefined)
   }
 
   /** Drops the bytes of photos no record lists any more. */
@@ -152,6 +151,9 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
     return pending
   }
 }
+
+const unusable = 'この写真は使えません。JPEG・PNG・WebPの画像を選んでください。'
+const tooMany = `写真は1件に${photosPerRecord}枚までです。`
 
 /** A record written over the version read. */
 const rewritten = <T, TKind extends number>(

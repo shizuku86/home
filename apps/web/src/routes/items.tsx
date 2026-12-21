@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Package, Plus } from 'lucide-react'
 
 import { inputClassName } from '#/components/auth-card'
@@ -17,6 +17,7 @@ import { authClient } from '#/lib/auth-client'
 import { changedFields } from '#/lib/items'
 import type { ItemView } from '#/lib/items/item-types'
 import { itemsRequest, itemsRoute } from '#/lib/items-route'
+import type { ListPage } from '#/lib/sealed-records/list-page'
 import { useRecordList } from '#/lib/use-record-list'
 
 export const Route = createFileRoute('/items')({ component: GatedItems })
@@ -32,9 +33,6 @@ function GatedItems() {
     </SpaceGate>
   )
 }
-
-const readItems = (path: string, signal: AbortSignal) =>
-  itemsRequest<ItemView[]>(path, { signal })
 
 /** A change of the items, answered in this tab. */
 const change = (path: string, method: string, body?: unknown) =>
@@ -56,11 +54,16 @@ function Items() {
   const session = authClient.useSession()
   const userId = session.data?.user.id
   const [filter, setFilter] = useState('active')
-  const list = useRecordList({
-    owner: userId,
-    query: queryOf(filter),
-    read: readItems,
-  })
+  const read = useCallback(
+    (page: ListPage) => {
+      const query = new URLSearchParams(queryOf(filter))
+      query.set('limit', String(page.limit))
+      query.set('offset', String(page.offset))
+      return itemsRequest<ItemView[]>(`?${query}`)
+    },
+    [filter],
+  )
+  const list = useRecordList({ owner: userId, read })
   const [editor, setEditor] = useState<{ item?: ItemView } | null>(null)
   /** The item asked about, before it is deleted. */
   const [deleting, setDeleting] = useState<ItemView | null>(null)

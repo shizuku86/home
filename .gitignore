@@ -20,6 +20,8 @@ recovery-backups/
 tmp/
 temp/
 .wrangler/
+# The page text, written from apps/web/text (docs/text.md)
+apps/web/src/text/*.gen.ts
 
 # Logs
 *.log

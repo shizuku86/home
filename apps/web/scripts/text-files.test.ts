@@ -3,13 +3,20 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  renameSync,
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { describe, expect, it } from 'vitest'
 
-import { TextFileError, moduleOf, parseLang, readTexts } from './text-files'
+import {
+  TextFileError,
+  generateTexts,
+  moduleOf,
+  parseLang,
+  readTexts,
+} from './text-files'
 
 const webDir = join(import.meta.dirname, '..')
 
@@ -62,20 +69,38 @@ describe('the .lang files', () => {
     )
   })
 
-  it('are what the written modules hold', () => {
-    const areas = readTexts(join(webDir, 'text'))
-    const written = readdirSync(join(webDir, 'src', 'text')).filter((name) =>
-      name.endsWith('.gen.ts'),
+  it('allow braces only around a name', () => {
+    expect(parseLang('a = {name}さん{n2}', 'a.lang')).toEqual({
+      a: '{name}さん{n2}',
+    })
+    for (const text of [
+      '{user-name}',
+      '{ name }',
+      '{name',
+      'name}',
+      '{}',
+      '{1}',
+    ])
+      expect(() => parseLang(`a = ${text}`, 'a.lang'), text).toThrow(
+        TextFileError,
+      )
+  })
+
+  it('write a module per area, and remove one whose files are gone', () => {
+    const web = textDirOf({ 'ja/a.lang': 'hi = こんにちは' })
+    const text = join(web, 'text')
+    mkdirSync(text)
+    renameSync(join(web, 'ja'), join(text, 'ja'))
+    mkdirSync(join(web, 'src', 'text'), { recursive: true })
+    writeFileSync(join(web, 'src', 'text', 'gone.gen.ts'), '')
+    generateTexts(web)
+    expect(readdirSync(join(web, 'src', 'text'))).toEqual(['a.gen.ts'])
+    expect(readFileSync(join(web, 'src', 'text', 'a.gen.ts'), 'utf8')).toBe(
+      moduleOf('a', { ja: { hi: 'こんにちは' } }),
     )
-    expect(written.sort()).toEqual(
-      Object.keys(areas)
-        .map((area) => `${area}.gen.ts`)
-        .sort(),
-    )
-    for (const [area, languages] of Object.entries(areas))
-      expect(
-        readFileSync(join(webDir, 'src', 'text', `${area}.gen.ts`), 'utf8'),
-        `${area}: run pnpm --filter @shizuku86/web text`,
-      ).toBe(moduleOf(area, languages))
+  })
+
+  it('of this app read without a mistake', () => {
+    expect(Object.keys(readTexts(join(webDir, 'text')))).toContain('common')
   })
 })

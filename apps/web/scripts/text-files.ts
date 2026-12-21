@@ -1,6 +1,7 @@
 // Reads the page text from `text/<language>/<area>.lang` and writes one
 // TypeScript module per area to `src/text/<area>.gen.ts`, which the pages
-// import (docs/text.md). Run by the build, the dev server and typecheck.
+// import (docs/text.md). Not committed: written after `pnpm install`, and
+// again by the build, the dev server, typecheck, lint and the tests.
 
 import {
   mkdirSync,
@@ -42,10 +43,16 @@ export function parseLang(source: string, file: string) {
         )
       if (key in table)
         throw new TextFileError(`${at}: キー「${key}」が2回あります`)
-      table[key] = line
+      const text = line
         .slice(equals + 1)
         .trim()
         .replace(/\\(n|\\)/g, (_, c: string) => (c === 'n' ? '\n' : '\\'))
+      // Braces only around a name: `{user-name}` or a lone `{` would show.
+      if (/[{}]/.test(text.replace(placeholderPattern, '')))
+        throw new TextFileError(
+          `${at}: { } は {名前} の形（英字で始め、英数字だけ）でだけ使えます`,
+        )
+      table[key] = text
     })
   return table
 }

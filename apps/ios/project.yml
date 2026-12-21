@@ -19,7 +19,10 @@ settings:
     DEVELOPMENT_TEAM: 54V522KY3M
     CODE_SIGN_STYLE: Automatic
 targets:
-  Home:
+  # The bundle name comes from the target's product name: "Home" is taken
+  # by another app on App Store Connect (ITMS-90129). The module and the
+  # scheme stay Home.
+  Shizuku86Home:
     type: application
     platform: iOS
     sources: [Home, Generated/Swift]
@@ -30,6 +33,7 @@ targets:
       base:
         # Registered with Apple (2026-12-21): never changed.
         PRODUCT_BUNDLE_IDENTIFIER: com.shizuku86.home
+        PRODUCT_MODULE_NAME: Home
         # The app sends only HTTPS (the site's own encryption runs in the
         # page), which needs no export compliance papers.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
@@ -47,7 +51,7 @@ targets:
     platform: iOS
     sources: [HomeTests]
     dependencies:
-      - target: Home
+      - target: Shizuku86Home
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
@@ -55,7 +59,7 @@ schemes:
   Home:
     build:
       targets:
-        Home: all
+        Shizuku86Home: all
         HomeTests: [test]
     test:
       targets: [HomeTests]

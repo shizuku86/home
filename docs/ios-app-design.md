@@ -100,8 +100,12 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
 - ログイン・鍵の開け方は Web と同じ。WKWebView で Passkey を使うには、Associated Domains に Passkey の RP ID を
   使う。本番の RP ID は `shizuku86.com`（`apps/api/src/auth.ts`）なので、アプリに `webcredentials:shizuku86.com` を
   付け、`https://shizuku86.com/.well-known/apple-app-site-association` の `webcredentials.apps` にチーム ID と
-  アプリの ID を載せる。画面の Origin は `home.shizuku86.com` のまま。`shizuku86.com` はこのリポジトリのアプリが
-  配信していないので、置き場所は I1 で決める。
+  アプリの ID を載せる。画面の Origin は `home.shizuku86.com` のまま。
+- 実装（2026-12-21）: `apps/ios/Home/Home.entitlements` に `webcredentials:shizuku86.com`。`shizuku86.com` は
+  `apps/redirect`（Worker `shizuku86-domain-redirect`。`sizuku86.com` の転送と同じ Worker）が受け持ち、`/.well-known/apple-app-site-association` に
+  `54V522KY3M.com.shizuku86.home` を返し、ほかのパスは `home.shizuku86.com` へ 308 で送る。独自ドメイン
+  `shizuku86.com` は持ち主が Cloudflare の管理画面で Worker に付ける（デプロイのトークンにその権限が無いため）。
+  これが無いあいだ、アプリの中の Passkey はすぐに失敗していた（iOS が許可を確かめられないため）。
 - PRF（鍵を Passkey で開く仕組み）は iOS 18 から使えるため、対象は iOS・iPadOS 18 以降にする。I1 で、
   WKWebView の中で PRF の結果を受け取れることを確かめる。使えなければパスワードで開く。
 
@@ -146,7 +150,7 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
 ## 11. まだ決めていないこと
 
 （2026-12-21 に決めたこと: アプリの ID は `com.shizuku86.home`、App Store Connect の名前は「shizuku86 home」、
-ホーム画面の表示も「shizuku86 home」、製品名から決まるバンドル名は「Shizuku86Home」（モジュール名は Home のまま）。「home」「Home」はほかのアプリが使っていて受け付けられなかった（ITMS-90129）。CI の swift ジョブが2つの名前を確かめる。）
+ホーム画面の表示は「home」（App Store Connect の名前とは別。2026-12-21 に戻した）、製品名から決まるバンドル名は「Shizuku86Home」（モジュール名は Home のまま）。バンドル名「Home」はほかのアプリと重なり受け付けられなかった（ITMS-90129。そのときは表示名も「home」だったので、表示名だけを戻して確かめる）。CI の swift ジョブが2つの名前を確かめる。）
 
 - 15 分より短い緊急解除の扱い（4 節）。
 - Family Controls の規約の線引き（6 節）が Apple の解釈と合っているか。

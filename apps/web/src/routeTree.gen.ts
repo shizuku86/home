@@ -18,7 +18,6 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MealsRouteImport } from './routes/meals'
 import { Route as PeopleRouteImport } from './routes/people'
 import { Route as RoutineRouteImport } from './routes/routine'
-import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SleepRouteImport } from './routes/sleep'
 import { Route as HealthIndexRouteImport } from './routes/health.index'
 import { Route as HealthSleepRouteImport } from './routes/health.sleep'
@@ -82,11 +81,6 @@ const PeopleRoute = PeopleRouteImport.update({
 const RoutineRoute = RoutineRouteImport.update({
   id: '/routine',
   path: '/routine',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SetupRoute = SetupRouteImport.update({
-  id: '/setup',
-  path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SleepRoute = SleepRouteImport.update({
@@ -195,7 +189,6 @@ export interface FileRoutesByFullPath {
   '/meals': typeof MealsRoute
   '/people': typeof PeopleRoute
   '/routine': typeof RoutineRoute
-  '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
   '/health/sleep': typeof HealthSleepRoute
   '/health/weight': typeof HealthWeightRoute
@@ -226,7 +219,6 @@ export interface FileRoutesByTo {
   '/meals': typeof MealsRoute
   '/people': typeof PeopleRoute
   '/routine': typeof RoutineRoute
-  '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
   '/health/sleep': typeof HealthSleepRoute
   '/health/weight': typeof HealthWeightRoute
@@ -258,7 +250,6 @@ export interface FileRoutesById {
   '/meals': typeof MealsRoute
   '/people': typeof PeopleRoute
   '/routine': typeof RoutineRoute
-  '/setup': typeof SetupRoute
   '/sleep': typeof SleepRoute
   '/health/sleep': typeof HealthSleepRoute
   '/health/weight': typeof HealthWeightRoute
@@ -291,7 +282,6 @@ export interface FileRouteTypes {
     | '/meals'
     | '/people'
     | '/routine'
-    | '/setup'
     | '/sleep'
     | '/health/sleep'
     | '/health/weight'
@@ -322,7 +312,6 @@ export interface FileRouteTypes {
     | '/meals'
     | '/people'
     | '/routine'
-    | '/setup'
     | '/sleep'
     | '/health/sleep'
     | '/health/weight'
@@ -353,7 +342,6 @@ export interface FileRouteTypes {
     | '/meals'
     | '/people'
     | '/routine'
-    | '/setup'
     | '/sleep'
     | '/health/sleep'
     | '/health/weight'
@@ -385,7 +373,6 @@ export interface RootRouteChildren {
   MealsRoute: typeof MealsRoute
   PeopleRoute: typeof PeopleRoute
   RoutineRoute: typeof RoutineRoute
-  SetupRoute: typeof SetupRoute
   SleepRoute: typeof SleepRoute
   HealthSleepRoute: typeof HealthSleepRoute
   HealthWeightRoute: typeof HealthWeightRoute
@@ -470,13 +457,6 @@ declare module '@tanstack/react-router' {
       path: '/routine'
       fullPath: '/routine'
       preLoaderRoute: typeof RoutineRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/setup': {
-      id: '/setup'
-      path: '/setup'
-      fullPath: '/setup'
-      preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sleep': {
@@ -625,7 +605,6 @@ const rootRouteChildren: RootRouteChildren = {
   MealsRoute: MealsRoute,
   PeopleRoute: PeopleRoute,
   RoutineRoute: RoutineRoute,
-  SetupRoute: SetupRoute,
   SleepRoute: SleepRoute,
   HealthSleepRoute: HealthSleepRoute,
   HealthWeightRoute: HealthWeightRoute,

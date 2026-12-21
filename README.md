@@ -407,9 +407,9 @@ Cloudflare のダッシュボードで一度だけ設定します。
 
 ## Authentication bootstrap
 
-本番の公開登録は既定で無効です。最初のアカウントを作るときだけ
-`AUTH_SIGN_UP_ENABLED` を `true` に変更してデプロイし、`AUTH_ALLOWED_EMAIL` の
-アカウントを作成した直後に `false` へ戻します。ログイン後に複数のPasskeyを
+本番の公開登録は無効です（`AUTH_SIGN_UP_ENABLED` が `true` のときだけ開きます）。最初の
+アカウントは作成済みのため、そのための初回登録の画面（`/setup`）は 2026-12-21 に削除しました。
+ログインの画面には、誰のメールアドレスもあらかじめ入れません。ログイン後に複数のPasskeyを
 登録できる構成です。2人目からは、運営者が作った招待のリンクで登録します。
 
 Passkeyをすべて失った場合は、[アカウント復旧手順](docs/account-recovery.md)を参照してください。

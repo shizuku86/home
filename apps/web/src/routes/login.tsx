@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { KeyRound } from 'lucide-react'
@@ -11,7 +11,7 @@ export const Route = createFileRoute('/login')({ component: Login })
 
 function Login() {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('home@shizuku86.com')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string>()
@@ -97,12 +97,6 @@ function Login() {
           {busy ? '確認しています…' : 'ログイン'}
         </Button>
       </form>
-      <p className="mt-6 text-center text-xs text-muted-foreground">
-        初回のみ{' '}
-        <Link className="underline underline-offset-4" to="/setup">
-          アカウントを作成
-        </Link>
-      </p>
     </AuthCard>
   )
 }

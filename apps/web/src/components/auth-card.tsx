@@ -12,7 +12,7 @@ export function AuthCard({
   children: ReactNode
 }) {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md items-center px-6 py-12">
+    <main className="mx-auto flex w-full max-w-md flex-1 items-center px-6 py-8">
       <section className="w-full rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
         <p className="text-sm font-medium text-muted-foreground">{eyebrow}</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">{title}</h1>

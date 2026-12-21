@@ -296,6 +296,8 @@ pnpm dev:api
 Web は `http://localhost:3000`、API は Wrangler が表示するローカル URL で起動します。
 APIの疎通確認は `/api/v1/health`、OpenAPI文書は `/api/v1/openapi.json` です。
 
+画面の文言は `apps/web/text/<言語>/<画面>.lang` に書きます。直し方と書き方は [docs/text.md](docs/text.md) にあります（移行は途中で、今はひとりごとと共通の言葉だけです）。
+
 Windows アプリ（`apps/windows`、[設計](docs/windows-app-design.md)）は Rust で作ります。
 Rust（`apps/windows/rust-toolchain.toml` の版）と Visual Studio の C++ ビルドツールが要ります。
 

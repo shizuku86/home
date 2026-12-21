@@ -11,8 +11,12 @@ import type { SealedMonologue } from '#/lib/monologue/sealed-monologue'
 import { postTimeText } from '#/lib/monologue/post-time'
 import { PostTextField, lengthOf } from './post-text-field'
 import { savePost } from './save-post'
+import monologueText from '#/text/monologue.gen'
+import { textOf } from '#/lib/text/text'
 
-const button = '保存'
+const say = textOf(monologueText)
+
+const button = say('edit.save')
 
 /** Rewriting a post and its photos, in a window over the page. */
 export function PostEditDialog({
@@ -40,7 +44,7 @@ export function PostEditDialog({
     <Dialog
       open
       closable={!saving}
-      title="投稿を編集"
+      title={say('edit.title')}
       description={postTimeText(post.createdAt)}
       onClose={onClose}
       footer={
@@ -49,7 +53,7 @@ export function PostEditDialog({
           type="submit"
           disabled={busy || photos.preparing || empty || over}
         >
-          {saving ? '保存中…' : button}
+          {saving ? say('edit.saving') : button}
         </Button>
       }
     >
@@ -76,7 +80,11 @@ export function PostEditDialog({
         }}
       >
         <fieldset disabled={busy}>
-          <PostTextField label="投稿の内容" value={text} onChange={setText} />
+          <PostTextField
+            label={say('edit.field')}
+            value={text}
+            onChange={setText}
+          />
         </fieldset>
         <PhotoFields
           busy={busy}

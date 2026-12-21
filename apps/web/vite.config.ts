@@ -9,6 +9,8 @@ import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { cloudflare } from '@cloudflare/vite-plugin'
 
+import { textFiles } from './scripts/text-plugin'
+
 // The commit this build is made from, shown in the site footer. A build
 // outside a Git checkout, or from a tree with uncommitted or untracked
 // changes, is not that commit and has none.
@@ -32,6 +34,7 @@ const config = defineConfig({
   },
   resolve: { tsconfigPaths: true },
   plugins: [
+    textFiles(),
     devtools(),
     cloudflare({ viteEnvironment: { name: 'ssr' } }),
     tailwindcss(),

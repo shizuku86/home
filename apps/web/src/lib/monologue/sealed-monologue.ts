@@ -11,6 +11,8 @@ import { MonologueEntries } from './monologue-entries'
 import { maxPostLength } from './monologue-types'
 import type { MonologueStore, Post, StoredPost } from './monologue-types'
 import { postTextOf } from './post-text'
+import monologueText from '../../text/monologue.gen'
+import { textOf } from '../text/text'
 
 export interface SealedMonologueDeps {
   store: MonologueStore
@@ -29,9 +31,10 @@ const postOf = (id: string, p: StoredPost): Post => ({
   updatedAt: isoOf(p.updatedAt),
 })
 
-const tooLong = `${maxPostLength.toLocaleString('ja-JP')}文字までで書いてください。`
-const notFound = '投稿が見つかりません。一覧を更新してください。'
-const changed = '別の画面で投稿が変わりました。一覧を更新してください。'
+const say = textOf(monologueText)
+const tooLong = say('too-long', { max: maxPostLength.toLocaleString('ja-JP') })
+const notFound = say('not-found')
+const changed = say('changed')
 
 export function createSealedMonologue(deps: SealedMonologueDeps) {
   const now = deps.now ?? (() => Date.now())

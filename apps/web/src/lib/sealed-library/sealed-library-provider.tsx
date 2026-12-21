@@ -73,11 +73,11 @@ export function SealedLibraryProvider({
   }, [])
   /** The sleep records as followers see them (this user's own store). */
   const sleepShare = useCallback(async () => {
-    const [records, settings, marks] = await sleepCall((engine) =>
+    const [records, settings, marks] = await sleepCall((health) =>
       Promise.all([
-        engine.sleeps.list({ limit: SHARED_SLEEPS, offset: 0 }),
-        engine.settings.get(),
-        engine.nightMarks(),
+        health.sleeps.list({ limit: SHARED_SLEEPS, offset: 0 }),
+        health.settings.get(),
+        health.nightMarks(),
       ]),
     )
     return sleepShareOf(records, settings.dayStartHour, marks)

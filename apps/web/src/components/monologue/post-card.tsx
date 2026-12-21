@@ -9,6 +9,10 @@ import type { Post } from '#/lib/monologue/monologue-types'
 import type { SealedMonologue } from '#/lib/monologue/sealed-monologue'
 import { postTimeText } from '#/lib/monologue/post-time'
 import { PostEditDialog } from './post-edit-dialog'
+import monologueText from '#/text/monologue.gen'
+import { textOf } from '#/lib/text/text'
+
+const say = textOf(monologueText)
 
 /** One post: when, what, its photos, and editing or deleting it. */
 export function PostCard({
@@ -39,7 +43,7 @@ export function PostCard({
       {!!post.photos.length && (
         <div className="mt-3">
           <PhotoStrip
-            label={`${when}の投稿`}
+            label={say('post.label', { when })}
             open={monologuePhotoUrl}
             photos={post.photos}
           />
@@ -48,21 +52,21 @@ export function PostCard({
       <div className="mt-2 flex justify-end gap-2">
         <Button
           aria-haspopup="dialog"
-          aria-label={`${when}の投稿を編集`}
+          aria-label={say('post.edit-label', { when })}
           disabled={busy}
           size="sm"
           variant="outline"
           onClick={() => setEditing(true)}
         >
-          <Pencil /> 編集
+          <Pencil /> {say('post.edit')}
         </Button>
         <DeleteRecord
           busy={busy}
-          name={`${when}の投稿`}
+          name={say('post.label', { when })}
           onDelete={() =>
             onChange((m) => m.remove(post), {
-              done: '削除しました。',
-              failed: '削除できませんでした。',
+              done: say('deleted'),
+              failed: say('delete-failed'),
             })
           }
         />
@@ -74,8 +78,8 @@ export function PostCard({
           onClose={() => setEditing(false)}
           onSave={(work) =>
             onChange(work, {
-              done: '保存しました。',
-              failed: '保存できませんでした。もう一度お試しください。',
+              done: say('saved'),
+              failed: say('save-failed'),
             })
           }
         />

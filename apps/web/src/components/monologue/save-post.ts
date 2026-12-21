@@ -2,6 +2,10 @@ import { savePhotoChanges } from '#/components/photos/photo-changes'
 import type { PhotoChanges } from '#/components/photos/photo-changes'
 import type { Post } from '#/lib/monologue/monologue-types'
 import type { SealedMonologue } from '#/lib/monologue/sealed-monologue'
+import monologueText from '#/text/monologue.gen'
+import { textOf } from '#/lib/text/text'
+
+const say = textOf(monologueText)
 
 /**
  * Saves a post, then its photos (a photo needs the post's id). `id` is
@@ -41,6 +45,6 @@ export async function savePost(
       add: (blob) => monologue.addPhoto(id, blob),
       remove: (photoId) => monologue.removePhoto(id, photoId),
     },
-    `投稿は保存しました。写真の一部を保存できませんでした。もう一度「${button}」を押すと、残りを保存します。`,
+    say('photos-unsent', { button }),
   )
 }

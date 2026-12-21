@@ -26,6 +26,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didReceiveRemoteNotification info: [AnyHashable: Any]
     ) async -> UIBackgroundFetchResult {
+        // Any wake ends a night shield that has run out.
+        await MainActor.run { AppBridge.night.check() }
         guard let user = info["user"] as? String else { return .noData }
         if let state = ControlState.read(info["control"]) {
             await MainActor.run { AppBridge.shield.applyPushed(state, user: user) }

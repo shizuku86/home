@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
-import { fetchControl, putControl } from './control-api'
+import { fetchControl, putControl, releaseControl } from './control-api'
 import type { Control } from './control-api'
 
 // The devices' hold as last read, shared by the page and the Windows
@@ -35,6 +35,11 @@ export async function refreshControl(user: string) {
 /** 制御する / 解除する: holds or frees the devices. */
 export async function changeControl(user: string, controlled: boolean) {
   keep(user, await putControl(user, controlled))
+}
+
+/** 解除する on a covering screen: frees the hold it covered for only. */
+export async function releaseControlOf(user: string, changedAt: number) {
+  keep(user, await releaseControl(user, changedAt))
 }
 
 /** The user's hold as last read (undefined until read), read on mount. */

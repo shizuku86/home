@@ -20,3 +20,11 @@ export const fetchControl = () => api()
 
 export const putControl = (user: string, controlled: boolean) =>
   api({ method: 'PUT', user, json: { controlled } })
+
+/** 解除する on a covering screen: frees only the hold it covered for. */
+export const releaseControl = (user: string, changedAt: number) =>
+  api({
+    method: 'PUT',
+    user,
+    json: { controlled: false, ifChangedAt: changedAt },
+  })

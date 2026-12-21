@@ -100,6 +100,39 @@ describe('the devices’ hold', () => {
     expect((await read('owner')).changedAt).toBe(again.changedAt)
   })
 
+  it('frees from a covering screen only the hold it covered for', async () => {
+    const covered = await (
+      await put('owner', true)
+    ).json<{ changedAt: number }>()
+    // A newer 制御する lands before the late 解除する: it stays.
+    const newer = await (await put('owner', true)).json<{ changedAt: number }>()
+    const late = await call({
+      method: 'PUT',
+      user: 'owner',
+      body: { controlled: false, ifChangedAt: covered.changedAt },
+    })
+    expect(await late.json()).toEqual({
+      controlled: true,
+      changedAt: newer.changedAt,
+    })
+    // The hold it covered for is freed.
+    const freed = await call({
+      method: 'PUT',
+      user: 'owner',
+      body: { controlled: false, ifChangedAt: newer.changedAt },
+    })
+    const after = await freed.json<{ controlled: boolean; changedAt: number }>()
+    expect(after.controlled).toBe(false)
+    expect(after.changedAt).toBeGreaterThan(newer.changedAt)
+    // Only freeing is asked for a given hold.
+    const odd = await call({
+      method: 'PUT',
+      user: 'owner',
+      body: { controlled: true, ifChangedAt: after.changedAt },
+    })
+    expect(odd.status).toBe(400)
+  })
+
   it('answers no one signed out, and no change from elsewhere', async () => {
     expect((await call()).status).toBe(401)
     expect((await put('owner', true, 'https://evil.example')).status).toBe(403)

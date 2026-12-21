@@ -8,11 +8,43 @@ export function routePutControl(controlApp: ControlApp) {
     createRoute({
       method: 'put',
       path: '/',
-      request: body(z.object({ controlled: z.boolean() }).strict()),
+      request: body(
+        z
+          .object({
+            controlled: z.boolean(),
+            // 解除する on a device's covering screen: free only the hold it
+            // covered for, not a newer 制御する pressed meanwhile.
+            ifChangedAt: z.number().int().optional(),
+          })
+          .strict(),
+      ),
       responses: { 200: controlResponse, ...controlErrors },
     }),
     async (c) => {
-      const { controlled } = c.req.valid('json')
+      const { controlled, ifChangedAt } = c.req.valid('json')
+      const me = c.get('controlUserId')
+      if (ifChangedAt !== undefined) {
+        // Only freeing is asked for a given hold.
+        if (controlled) return c.json({ error: 'Invalid request' }, 400)
+        await c.env.DB.prepare(
+          `UPDATE device_control SET controlled = 0, changed_at = changed_at + 1
+          WHERE user_id = ? AND controlled = 1 AND changed_at = ?`,
+        )
+          .bind(me, ifChangedAt)
+          .run()
+        const now = await c.env.DB.prepare(
+          `SELECT controlled, changed_at FROM device_control WHERE user_id = ?`,
+        )
+          .bind(me)
+          .first<{ controlled: number; changed_at: number }>()
+        return c.json(
+          {
+            controlled: now?.controlled === 1,
+            changedAt: now?.changed_at ?? 0,
+          },
+          200,
+        )
+      }
       // Every press is a new change, the same value too: a device that was
       // freed on its own screen is held again by the next 制御する.
       const changedAt = Date.now()
@@ -23,12 +55,12 @@ export function routePutControl(controlApp: ControlApp) {
           controlled = excluded.controlled,
           changed_at = MAX(excluded.changed_at, device_control.changed_at + 1)`,
       )
-        .bind(c.get('controlUserId'), controlled ? 1 : 0, changedAt)
+        .bind(me, controlled ? 1 : 0, changedAt)
         .run()
       const row = await c.env.DB.prepare(
         `SELECT changed_at FROM device_control WHERE user_id = ?`,
       )
-        .bind(c.get('controlUserId'))
+        .bind(me)
         .first<{ changed_at: number }>()
       return c.json(
         { controlled, changedAt: row?.changed_at ?? changedAt },

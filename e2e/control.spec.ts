@@ -53,12 +53,13 @@ test('in the Windows app, the page hands over the hold and frees it when asked',
 
   await page.getByRole('button', { name: '制御する' }).click()
   await expect.poll(async () => (await handed())?.controlled).toBe(true)
+  const held = (await handed())?.changedAt
 
-  // 解除する pressed on the app's covering screen: the app asks, and the
-  // page frees the devices.
-  await app.answer('control_changed', { release: true })
+  // 解除する pressed on the app's covering screen: the app answers with the
+  // hold it freed, and the page frees it on the server.
+  await app.answer('control_changed', { release: held })
   const state = page.getByTestId('control-state')
   await expect(state).toHaveText('いまは制御していません。')
-  await app.answer('control_changed', { release: false })
+  await app.answer('control_changed', { release: null })
   await expect.poll(async () => (await handed())?.controlled).toBe(false)
 })

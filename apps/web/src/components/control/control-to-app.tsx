@@ -3,8 +3,8 @@ import { useEffect } from 'react'
 import type { AppBridge } from '#/lib/app-bridge'
 import { authClient } from '#/lib/auth-client'
 import {
-  changeControl,
   refreshControl,
+  releaseControlOf,
   useControl,
 } from '#/lib/control/control-store'
 
@@ -15,8 +15,8 @@ const every = 3000
  * In the Windows app's window: hands the app the devices' hold, so 制御する
  * pressed on any device covers this PC (docs/device-control.md). It reads
  * again every few seconds, with the window hidden too. When 解除する was
- * pressed on the covering screen, the app says so in its answer, and this
- * frees the devices. Signed out, the app is told nothing is held.
+ * pressed on the covering screen, the app answers with the hold it freed,
+ * and this frees it on the server (a newer 制御する stays). Signed out, the app is told nothing is held.
  */
 export function ControlToApp({ bridge }: { bridge: AppBridge }) {
   const user = authClient.useSession().data?.user.id
@@ -37,8 +37,9 @@ export function ControlToApp({ bridge }: { bridge: AppBridge }) {
     bridge
       .invoke('control_changed', { state })
       .then((answer) => {
-        if (user && (answer as { release?: boolean } | null)?.release)
-          return changeControl(user, false)
+        const release = (answer as { release?: number | null } | null)?.release
+        if (user && typeof release === 'number')
+          return releaseControlOf(user, release)
       })
       .catch(() => undefined)
   }, [bridge, user, control])

@@ -21,8 +21,9 @@ pub struct ControlState {
 /// The answer to the site's window.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct ControlAnswer {
-    /// 解除する was pressed here: free the devices.
-    pub release: bool,
+    /// 解除する was pressed here: free this hold (its `changed_at`) on the
+    /// server; a newer one is not touched.
+    pub release: Option<i64>,
 }
 
 #[derive(Default)]
@@ -52,7 +53,7 @@ impl ControlCover {
         }
         held.state = state;
         ControlAnswer {
-            release: held.released.is_some(),
+            release: held.released,
         }
     }
 
@@ -95,7 +96,7 @@ mod tests {
         assert!(!cover.is_on());
         assert_eq!(
             cover.receive(state(true, 1)),
-            ControlAnswer { release: false }
+            ControlAnswer { release: None }
         );
         assert!(cover.is_on());
         cover.receive(state(false, 2));
@@ -111,13 +112,13 @@ mod tests {
         // The same hold read again does not cover, and is asked to be freed.
         assert_eq!(
             cover.receive(state(true, 1)),
-            ControlAnswer { release: true }
+            ControlAnswer { release: Some(1) }
         );
         assert!(!cover.is_on());
         // Freed on the server: nothing more to ask.
         assert_eq!(
             cover.receive(state(false, 2)),
-            ControlAnswer { release: false }
+            ControlAnswer { release: None }
         );
         assert!(!cover.is_on());
     }
@@ -129,7 +130,7 @@ mod tests {
         cover.release();
         assert_eq!(
             cover.receive(state(true, 3)),
-            ControlAnswer { release: false }
+            ControlAnswer { release: None }
         );
         assert!(cover.is_on());
     }
@@ -144,7 +145,7 @@ mod tests {
         cover.release();
         assert_eq!(
             cover.receive(state(true, 1)),
-            ControlAnswer { release: false }
+            ControlAnswer { release: None }
         );
         assert!(cover.is_on());
     }
@@ -155,8 +156,8 @@ mod tests {
             serde_json::from_str(r#"{"controlled":true,"changedAt":42}"#).unwrap();
         assert_eq!(read, state(true, 42).unwrap());
         assert_eq!(
-            serde_json::to_string(&ControlAnswer { release: true }).unwrap(),
-            r#"{"release":true}"#
+            serde_json::to_string(&ControlAnswer { release: Some(42) }).unwrap(),
+            r#"{"release":42}"#
         );
     }
 }

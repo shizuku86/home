@@ -2,8 +2,9 @@ name: iOS app
 
 # The iOS and iPadOS app (apps/ios, Swift): the rules of the night
 # restriction (crates/) are built for iOS, the Xcode project is generated
-# with XcodeGen, built without signing and tested on a simulator. No
-# secrets; nothing is sent to App Store Connect here.
+# with XcodeGen, built without signing and tested on a simulator. On main
+# (and when run by hand there), the release job then signs the app and
+# sends it to App Store Connect for TestFlight (docs/ios-app-design.md 9).
 
 on:
   pull_request:
@@ -17,10 +18,12 @@ on:
       - apps/ios/**
       - crates/**
       - .github/workflows/ios.yml
+  workflow_dispatch:
 
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  # A build on its way to App Store Connect is not stopped by the next one.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -44,3 +47,28 @@ jobs:
           echo "Simulator: $device"
           xcodebuild test -project Home.xcodeproj -scheme Home \
             -destination "id=$device" CODE_SIGNING_ALLOWED=NO
+
+  # Signs and sends the app only from main, in the app-store environment
+  # whose secrets are the App Store Connect API key. The key reaches only
+  # the step that runs xcodebuild, and is removed when it ends.
+  release:
+    needs: swift
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    environment: app-store
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - run: scripts/build-rust.sh
+      - run: xcodegen generate
+      - name: Sign and send to App Store Connect
+        env:
+          APP_STORE_CONNECT_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: scripts/release.sh

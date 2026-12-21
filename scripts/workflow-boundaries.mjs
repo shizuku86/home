@@ -2,7 +2,8 @@ import { parse } from 'yaml'
 
 // Credentials that must never be visible to every step of a job: the
 // Cloudflare token can reach every D1 database in the account, and the
-// staging credentials sign in to staging. They belong in the env of the
+// staging credentials sign in to staging; the App Store Connect key signs
+// and sends the iOS app. They belong in the env of the
 // steps that use them, not at workflow or job level where dependency
 // installs, builds and third-party actions can read them.
 export const stepScopedSecrets = [
@@ -10,6 +11,9 @@ export const stepScopedSecrets = [
   'STAGING_AUTH_PASSWORD',
   'STAGING_BETTER_AUTH_SECRET',
   'BETTER_AUTH_SECRET',
+  'APP_STORE_CONNECT_KEY',
+  'APP_STORE_CONNECT_KEY_ID',
+  'APP_STORE_CONNECT_ISSUER_ID',
 ]
 
 const isObject = (value) =>

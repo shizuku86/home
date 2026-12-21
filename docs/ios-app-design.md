@@ -121,6 +121,12 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
   - 署名・export・送信は 1 つの release ジョブにまとめ、`main` と手動の実行だけで、保護した environment の中で動かす。
     API キーは、そのジョブで `xcodebuild` を呼ぶステップの env にだけ渡す（`scripts/workflow-boundaries.mjs` の決まり）。
   - 秘密情報は API キー（キー ID・発行者 ID・`.p8`）だけで、持ち主がその environment の Secrets に入れる。
+  - 実装（2026-12-21）: environment は `app-store`（`main` だけ）。Secrets は `APP_STORE_CONNECT_KEY`（`.p8` の中身）・
+    `APP_STORE_CONNECT_KEY_ID`・`APP_STORE_CONNECT_ISSUER_ID`。`ios.yml` の release ジョブが `apps/ios/scripts/release.sh`
+    を呼び、`.p8` を一時ファイルに書いて archive と export（`ExportOptions.plist` の `destination: upload` で
+    そのまま App Store Connect に送る）を行い、終わりに消す。ビルド番号はワークフローの実行番号。
+    アプリは HTTPS しか使わない（暗号化はページの中で行う）ので、`ITSAppUsesNonExemptEncryption` を `NO` にし、
+    送るたびの輸出規制の質問を省く。
 - **Family Controls の配布用の利用申請**: 開発用は登録だけで使えるが、TestFlight で配るには Apple に申請して
   承認を受ける必要がある。アプリと拡張の ID ごとに申請する。承認まで日数がかかるため、I1 の最初に出す。
 - **TestFlight**: 自分は内部テスター。仲の良い人は外部テスターとして招く（各版の最初の配布に Beta App Review がある）。
@@ -139,7 +145,9 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
 
 ## 11. まだ決めていないこと
 
-- アプリの ID（例: `com.shizuku86.home`）と、App Store Connect に出す名前。
+（2026-12-21 に決めたこと: アプリの ID は `com.shizuku86.home`、App Store Connect の名前は「shizuku86 home」、
+ホーム画面の表示は「home」。）
+
 - 15 分より短い緊急解除の扱い（4 節）。
 - Family Controls の規約の線引き（6 節）が Apple の解釈と合っているか。
 - 仲の良い人の端末でも同じ制限を使えるようにするか（各自のアカウントで、各自の睡眠の設定を使う形になる）。

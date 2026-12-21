@@ -70,6 +70,7 @@ export function QuoteLinesField({
                 {say('dialog.text')}
                 <textarea
                   className={`${inputClassName} mt-1 min-h-20 resize-y leading-relaxed`}
+                  maxLength={quoteLimits.text}
                   required={index === 0}
                   value={line.text}
                   onChange={(event) =>

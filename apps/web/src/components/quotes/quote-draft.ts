@@ -1,3 +1,4 @@
+import { quoteFieldsOf } from '#/lib/quotes/quote-fields'
 import type { Quote, QuoteFields } from '#/lib/quotes/quote-types'
 
 // What the quote form holds while it is written: lines keep a key of their
@@ -58,8 +59,6 @@ export function fieldsOfDraft(draft: QuoteDraft): QuoteFields {
   }
 }
 
-/** Something said in every kept line, and at least one line. */
-export function savable(draft: QuoteDraft) {
-  const { lines } = fieldsOfDraft(draft)
-  return lines.length > 0 && lines.every((line) => line.text.trim())
-}
+/** What the quotes would keep: every field within its rules. */
+export const savable = (draft: QuoteDraft) =>
+  quoteFieldsOf(fieldsOfDraft(draft)) !== undefined

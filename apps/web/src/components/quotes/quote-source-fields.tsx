@@ -1,5 +1,6 @@
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
+import { urlOf } from '#/lib/quotes/quote-fields'
 import { quoteLimits } from '#/lib/quotes/quote-types'
 import { textOf } from '#/lib/text/text'
 import quotesText from '#/text/quotes.gen'
@@ -24,11 +25,19 @@ export function QuoteSourceFields({
   const field = (
     key: 'title' | 'author' | 'url' | 'where',
     label: string,
-    options: { placeholder?: string; type?: string; max: number },
+    options: {
+      placeholder?: string
+      type?: string
+      max: number
+      /** Why the value cannot be kept, shown under it. */
+      invalid?: string
+    },
   ) => (
     <label className="block text-sm">
       {label}
       <input
+        aria-describedby={options.invalid ? `quote-${key}-invalid` : undefined}
+        aria-invalid={options.invalid ? true : undefined}
         className={`${inputClassName} mt-1`}
         maxLength={options.max}
         placeholder={options.placeholder}
@@ -36,6 +45,14 @@ export function QuoteSourceFields({
         value={draft[key]}
         onChange={(event) => onChange({ [key]: event.target.value })}
       />
+      {options.invalid && (
+        <span
+          className="mt-1 block text-xs text-destructive"
+          id={`quote-${key}-invalid`}
+        >
+          {options.invalid}
+        </span>
+      )}
     </label>
   )
   return (
@@ -75,6 +92,10 @@ export function QuoteSourceFields({
         type: 'url',
         placeholder: 'https://',
         max: quoteLimits.url,
+        invalid:
+          urlOf(draft.url) === undefined
+            ? say('dialog.source-url-invalid')
+            : undefined,
       })}
       {field('where', say('dialog.where'), {
         placeholder: say('dialog.where-placeholder'),

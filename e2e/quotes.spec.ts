@@ -37,7 +37,13 @@ for (const width of [390, 1280]) {
     await second.getByLabel('人物').fill('B')
     await second.getByLabel('言葉', { exact: true }).fill('忘れるから。')
     await dialog.getByLabel('題名').fill('ある対談')
+    await dialog.getByLabel('URL').fill('example.com/talk')
+    await expect(dialog.getByLabel('URL')).toHaveAccessibleDescription(
+      'URL は http:// か https:// で始めてください。',
+    )
+    await expect(save).toBeDisabled()
     await dialog.getByLabel('URL').fill('https://example.com/talk')
+    await expect(save).toBeEnabled()
     await dialog.getByLabel('場所').fill('12:34')
     await save.click()
     await expect(dialog).toBeHidden()

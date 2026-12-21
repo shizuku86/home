@@ -130,6 +130,13 @@ describe('the quote form', () => {
     expect(fieldsOfDraft(draft).lines).toEqual([{ speaker: '', text: '言葉' }])
     draft.lines.push({ key: 'k2', speaker: 'B', text: '' })
     expect(savable(draft)).toBe(false)
+    // Within each field's rules, as the quotes keep them.
+    draft.lines = [{ key: 'k', speaker: '', text: 'あ'.repeat(2001) }]
+    expect(savable(draft)).toBe(false)
+    draft.lines[0].text = 'あ'.repeat(2000)
+    expect(savable(draft)).toBe(true)
+    draft.url = 'javascript:alert(1)'
+    expect(savable(draft)).toBe(false)
   })
 })
 

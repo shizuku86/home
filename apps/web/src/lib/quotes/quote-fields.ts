@@ -13,7 +13,8 @@ function textOf(value: unknown, max: number, keep = false) {
   return length(text) <= max ? text : undefined
 }
 
-function urlOf(value: unknown) {
+/** An http(s) address or nothing, trimmed; undefined for anything else. */
+export function urlOf(value: unknown) {
   const url = textOf(value, quoteLimits.url)
   if (url === undefined || url === '') return url
   try {

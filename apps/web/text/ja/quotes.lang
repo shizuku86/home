@@ -43,6 +43,7 @@ dialog.source-title = 題名
 dialog.source-title-placeholder = 本・動画・記事の題名
 dialog.source-author = 著者・作者
 dialog.source-url = URL
+dialog.source-url-invalid = URL は http:// か https:// で始めてください。
 dialog.where = 場所
 dialog.where-placeholder = ページ・行、動画の時刻など
 dialog.book = 蔵書から選ぶ

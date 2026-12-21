@@ -21,7 +21,12 @@ const every = 3000
  * stays). Signed out, the app is told nothing is held.
  */
 export function ControlToApp({ bridge }: { bridge: AppBridge }) {
-  const user = authClient.useSession().data?.user.id
+  const session = authClient.useSession()
+  const user = session.data?.user.id
+  // Signed out only when the server said so: a session still being read,
+  // or one that could not be read, frees nothing (the device stays as it
+  // is).
+  const signedOut = !session.isPending && !session.error && !session.data
   const control = useControl(user)
 
   useEffect(() => {
@@ -34,7 +39,7 @@ export function ControlToApp({ bridge }: { bridge: AppBridge }) {
   }, [user])
 
   useEffect(() => {
-    const state = user ? control : null
+    const state = signedOut ? null : user ? control : undefined
     if (state === undefined) return
     bridge
       .invoke('control_changed', { state })
@@ -44,7 +49,7 @@ export function ControlToApp({ bridge }: { bridge: AppBridge }) {
           return releaseControlOf(user, release)
       })
       .catch(() => undefined)
-  }, [bridge, user, control])
+  }, [bridge, user, control, signedOut])
 
   return null
 }

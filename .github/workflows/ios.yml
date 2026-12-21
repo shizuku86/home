@@ -68,7 +68,8 @@ jobs:
             -destination "id=$device" CODE_SIGNING_ALLOWED=NO
           echo "device=$device" >> "$GITHUB_OUTPUT"
       # App Store Connect refuses a bundle or display name another app
-      # already uses (ITMS-90129): both must be the app's own.
+      # already uses (ITMS-90129): the bundle name is the app's own, and the
+      # name under the icon is the one chosen.
       - name: Check the names App Store Connect sees
         env:
           DEVICE: ${{ steps.test.outputs.device }}
@@ -80,7 +81,7 @@ jobs:
           echo "CFBundleName: $(name CFBundleName)"
           echo "CFBundleDisplayName: $(name CFBundleDisplayName)"
           test "$(name CFBundleName)" = Shizuku86Home
-          test "$(name CFBundleDisplayName)" = 'shizuku86 home'
+          test "$(name CFBundleDisplayName)" = home
 
   # Signs and sends the app only from main, in the app-store environment
   # whose secrets are the App Store Connect API key. The key reaches only

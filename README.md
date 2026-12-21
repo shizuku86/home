@@ -251,6 +251,7 @@ Issue と Pull Request を歓迎します。脆弱性は Issue ではなく
 | `apps/admin`     | Cloudflare Workers（サーバーで描画）    | `https://home.shizuku86.com/admin` |
 | `apps/portfolio` | Cloudflare Workers（サーバーで描画）    | `https://portfolio.shizuku86.com`  |
 | `apps/redirect`  | Cloudflare Workers                      | `sizuku86.com` → `shizuku86.com`   |
+| `apps/apex`      | Cloudflare Workers                      | `shizuku86.com`（iOS の Passkey）  |
 | `apps/windows`   | Tauri 2（Rust、WebView2）               | Windows アプリ（開発中）           |
 | `apps/ios`       | Swift（SwiftUI、WKWebView）             | iOS・iPadOS アプリ（TestFlight）   |
 

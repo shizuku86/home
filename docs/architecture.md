@@ -19,6 +19,8 @@ home.shizuku86.com ── web Worker (TanStack Start) ─┬── /api/*  ─�
 api.shizuku86.com ── API Worker (no sign-in there; no session cookie reaches it)
 admin.shizuku86.com ── 308 ── home.shizuku86.com/admin
 
+shizuku86.com ── apex Worker: /.well-known/apple-app-site-association (the iOS app's passkeys),
+                 everything else 308 ── home.shizuku86.com
 sizuku86.com ── 308 redirect ── shizuku86.com
 ```
 

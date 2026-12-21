@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
+<!-- The passkeys of shizuku86.com (the Relying Party ID) can be used in the
+     app's web view: shizuku86.com answers the matching file
+     (apps/apex, docs/ios-app-design.md 7). -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>webcredentials:shizuku86.com</string>
+	</array>
+</dict>
+</plist>

@@ -46,6 +46,13 @@ html,
   min-height: 100%;
 }
 
+/* A page that fits the screen does not move when pulled (the rubber band
+   of iOS); a longer one still scrolls. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
 /* The page fills the screen, with the footer at its foot: a short page
    (the login) does not scroll, and the footer is seen at once. */
 body {

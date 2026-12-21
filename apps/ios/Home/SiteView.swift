@@ -14,6 +14,9 @@ struct SiteView: UIViewRepresentable {
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         view.allowsBackForwardNavigationGestures = true
+        // A page that fits the screen (the login) does not move when
+        // pulled; a longer one still scrolls.
+        view.scrollView.bounces = false
         view.load(URLRequest(url: Site.home))
         return view
     }

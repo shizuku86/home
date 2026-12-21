@@ -4,6 +4,10 @@ import { BookOpen, Package, Settings } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 
+import { textOf } from '#/lib/text/text'
+import homeText from '#/text/home.gen'
+
+const say = textOf(homeText)
 export const Route = createFileRoute('/')({ component: Home })
 
 function Home() {
@@ -15,10 +19,10 @@ function Home() {
           home.shizuku86.com
         </p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight">
-          暮らしの情報を、ひとつの場所に。
+          {say('index.h1')}
         </h1>
         <p className="mt-4 max-w-xl leading-7 text-muted-foreground">
-          蔵書、日用品、保管場所、期限を管理する個人用サービスです。
+          {say('index.p')}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           {!session.isPending &&
@@ -26,23 +30,23 @@ function Home() {
               <>
                 <Button asChild>
                   <Link to="/library">
-                    <BookOpen /> 蔵書
+                    <BookOpen /> {say('index.link')}
                   </Link>
                 </Button>
                 <Button variant="outline" asChild>
                   <Link to="/items">
-                    <Package /> 日用品・食品
+                    <Package /> {say('index.link-2')}
                   </Link>
                 </Button>
                 <Button variant="outline" asChild>
                   <Link to="/settings">
-                    <Settings /> 設定
+                    <Settings /> {say('index.link-3')}
                   </Link>
                 </Button>
               </>
             ) : (
               <Button asChild>
-                <Link to="/login">ログイン</Link>
+                <Link to="/login">{say('index.link-4')}</Link>
               </Button>
             ))}
         </div>

@@ -2,6 +2,10 @@ import { ApiError } from './api-error'
 import { apiFetch } from './api-fetch'
 import type { ApiInit } from './api-fetch'
 
+import { textOf } from '../text/text'
+import apiText from '../../text/api.gen'
+
+const say = textOf(apiText)
 /** What a refusal is said as: by status, or `fallback`. */
 export interface ApiFailure {
   messages?: Partial<Record<number, string>>
@@ -11,8 +15,7 @@ export interface ApiFailure {
 }
 
 /** Said when the session switched in another tab (409 on a write). */
-export const SESSION_CHANGED =
-  '別の画面でログインが変わりました。ページを開き直してください。'
+export const SESSION_CHANGED = () => say('api-request.session-changed')
 
 /** Sends a request (see `apiFetch`); a refusal throws, said as `failure`. */
 export async function apiRequest(

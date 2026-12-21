@@ -6,6 +6,10 @@ import type { VaultContents } from './keyring-types'
 import { api } from './keys-api'
 import { unlockMessage } from './unlock-message'
 
+import { textOf } from '../text/text'
+import keysText from '../../text/keys.gen'
+
+const say = textOf(keysText)
 /** What a vault change came to, with the keys it was made with. */
 export type VaultWritten = {
   held: BundleSecrets
@@ -42,13 +46,10 @@ export async function writeVault({
   const { e2ee, sodium } = await loadCrypto()
   for (let attempt = 1; ; attempt++) {
     const held = secrets()
-    if (!held) throw new KeyringError('先にパスワードを入力してください。')
+    if (!held) throw new KeyringError(say('keyring-guards.keyring-error'))
     const body = (await api('/me')) as { account: WireAccount | null }
     ensureCurrent()
-    if (!body.account)
-      throw new KeyringError(
-        'アカウントの情報が見つかりません。ページを開き直してください。',
-      )
+    if (!body.account) throw new KeyringError(say('write-vault.keyring-error'))
     let current
     try {
       current = e2ee.readVault(sodium, user, body.account, held, checkpoint())

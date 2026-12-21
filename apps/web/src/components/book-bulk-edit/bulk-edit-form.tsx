@@ -16,6 +16,10 @@ import type { Field } from './bulk-fields'
 import { bulkSuggestions } from './bulk-suggestions'
 import { saveBulkEdit } from './save-bulk-edit'
 
+import { textOf } from '#/lib/text/text'
+import bookBulkEditText from '#/text/book-bulk-edit.gen'
+
+const say = textOf(bookBulkEditText)
 const available = Object.keys(fields) as Field[]
 
 /** The settings to change, each with what it becomes, and applying them. */
@@ -72,9 +76,17 @@ export function BulkEditForm({
         draft,
         syncShelf,
       })
-      const done = `${updated}冊を更新しました（${picked
-        .map((field) => `${fields[field]}：${summary(field, draft)}`)
-        .join('、')}）。`
+      const done = say('bulk-edit-form.done', {
+        updated,
+        join: picked
+          .map((field) =>
+            say('bulk-edit-form.text-3', {
+              value: fields[field],
+              summary: summary(field, draft),
+            }),
+          )
+          .join(say('bulk-edit-form.join')),
+      })
       setMessage({ text: done })
       // Nothing stays chosen, so a second press changes nothing by mistake.
       setChosen(new Set())
@@ -85,8 +97,8 @@ export function BulkEditForm({
         error: true,
         text:
           cause instanceof ShownToError && cause.step === 'shelf'
-            ? 'フォロワーの本棚から外せなかったので、変更していません。通信を確かめて、もう一度お試しください。'
-            : 'まとめて設定できませんでした。',
+            ? say('bulk-edit-form.text')
+            : say('bulk-edit-form.text-2'),
       })
     } finally {
       setSaving(false)
@@ -101,9 +113,7 @@ export function BulkEditForm({
         void apply()
       }}
     >
-      <p className="text-sm text-muted-foreground">
-        変える項目にチェックを入れてください。チェックした項目を、まとめて一度に変えます。
-      </p>
+      <p className="text-sm text-muted-foreground">{say('bulk-edit-form.p')}</p>
       <div className="grid gap-2">
         {available.map((field) => (
           <fieldset
@@ -140,16 +150,16 @@ export function BulkEditForm({
           type="submit"
         >
           {saving
-            ? '設定中…'
+            ? say('bulk-edit-form.button')
             : picked.length
-              ? `${count}冊に${picked.length}項目を適用`
-              : '項目を選んでください'}
+              ? say('bulk-edit-form.button-2', { count, length: picked.length })
+              : say('bulk-edit-form.button-3')}
         </Button>
       </div>
       <ConfirmDialog
         open={emptying.length > 0}
-        title="空にしますか？"
-        confirmLabel="空にして適用"
+        title={say('bulk-edit-form.title')}
+        confirmLabel={say('bulk-edit-form.confirm-label')}
         onConfirm={() => {
           setEmptying([])
           void commit()
@@ -157,8 +167,12 @@ export function BulkEditForm({
         onClose={() => setEmptying([])}
       >
         <p>
-          {count}冊の{emptying.map((field) => fields[field]).join('・')}
-          を空にします。
+          {say('bulk-edit-form.p-2', {
+            count,
+            join: emptying
+              .map((field) => fields[field])
+              .join(say('bulk-draft.join')),
+          })}
         </p>
       </ConfirmDialog>
     </form>

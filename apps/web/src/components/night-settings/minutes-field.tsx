@@ -1,5 +1,9 @@
 import { inputClassName } from '#/components/auth-card'
 
+import { textOf } from '#/lib/text/text'
+import nightSettingsText from '#/text/night-settings.gen'
+
+const say = textOf(nightSettingsText)
 /** A number of minutes, with what it is for underneath. */
 export function MinutesField({
   label,
@@ -20,7 +24,7 @@ export function MinutesField({
 }) {
   return (
     <label className="grid gap-1 text-sm font-medium">
-      {label}（分）
+      {say('minutes-field.label', { label })}
       <input
         className={inputClassName}
         disabled={disabled}

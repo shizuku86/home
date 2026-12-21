@@ -1,12 +1,20 @@
+import { textOf } from '../text/text'
+import keysText from '../../text/keys.gen'
+
+const say = textOf(keysText)
+
 /** What went wrong opening the keys, said for the user. */
-export function unlockMessage(cause: unknown, what = 'パスワード') {
+export function unlockMessage(
+  cause: unknown,
+  what = say('unlock-message.text'),
+) {
   const message = cause instanceof Error ? cause.message : ''
-  if (/decryption failed/.test(message)) return `${what}が違います。`
-  if (/rolled back/.test(message))
-    return 'サーバーが以前より古い状態を返しました。安全のため開けません。'
+  if (/decryption failed/.test(message))
+    return say('unlock-message.message', { what })
+  if (/rolled back/.test(message)) return say('unlock-message.message-2')
   if (/certificate|public keys/.test(message))
-    return '証明が正しくありません。安全のため開けません。'
+    return say('unlock-message.message-3')
   if (/out of range|recovery key/.test(message))
-    return `${what}の形式が正しくありません。`
-  return '開けませんでした。'
+    return say('unlock-message.message-4', { what })
+  return say('unlock-message.message-5')
 }

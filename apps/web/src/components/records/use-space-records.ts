@@ -5,7 +5,11 @@ import type { SourceStates } from './source-states'
 import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import type { SpaceRoute } from '#/lib/sealed-space/space-route'
 
-const unreadable = '記録を読み込めませんでした。一覧を更新してください。'
+import { textOf } from '#/lib/text/text'
+import recordsText from '#/text/records.gen'
+
+const say = textOf(recordsText)
+const unreadable = () => say('use-space-records.unreadable')
 
 /**
  * Records of a space open now (the weights, the morning routine, the
@@ -50,7 +54,7 @@ export function useSpaceRecords<TEngine, TSource extends object, TData>({
       })
       .catch(() => {
         if (current)
-          setStates((now) => saying(now, source, { error: unreadable }))
+          setStates((now) => saying(now, source, { error: unreadable() }))
       })
     return () => {
       current = false
@@ -109,7 +113,7 @@ export function useSpaceRecords<TEngine, TSource extends object, TData>({
       try {
         setLoaded({ from: source, data: await load(source) })
       } catch {
-        setStates((now) => saying(now, source, { error: unreadable }))
+        setStates((now) => saying(now, source, { error: unreadable() }))
       }
     })
   }, [run, source, load])

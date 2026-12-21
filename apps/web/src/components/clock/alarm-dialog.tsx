@@ -9,7 +9,12 @@ import type { Alarm, ChimeSound } from '#/lib/clock/alarm'
 import { prepareChime } from '#/lib/clock/chime'
 import { FormAlert } from '#/components/form-alert'
 
-const dayNames = ['日', '月', '火', '水', '木', '金', '土']
+import { textOf } from '#/lib/text/text'
+import { weekdayNames } from '#/lib/text/weekday-names'
+import clockText from '#/text/clock.gen'
+
+const say = textOf(clockText)
+const dayNames = weekdayNames
 
 /** A new alarm, or one to change: what it is to become. */
 export function AlarmDialog({
@@ -39,11 +44,11 @@ export function AlarmDialog({
           form="alarm-form"
           type="submit"
         >
-          {saving ? '保存中…' : '保存'}
+          {saving ? say('alarm-dialog.button') : say('alarm-dialog.button-2')}
         </Button>
       }
       open
-      title={alarm ? 'アラームを変える' : 'アラームを追加'}
+      title={alarm ? say('alarm-dialog.title') : say('alarm-dialog.title-2')}
       onClose={() => {
         if (!saving) onClose()
       }}
@@ -70,7 +75,7 @@ export function AlarmDialog({
         }}
       >
         <label className="grid gap-1 text-sm">
-          時刻
+          {say('alarm-dialog.label')}
           <input
             className={`${inputClassName} w-36 text-lg`}
             required
@@ -80,9 +85,9 @@ export function AlarmDialog({
           />
         </label>
         <fieldset className="grid gap-2">
-          <legend className="text-sm">繰り返す曜日</legend>
+          <legend className="text-sm">{say('alarm-dialog.legend')}</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {dayNames.map((label, day) => (
+            {dayNames().map((label, day) => (
               <label
                 className="inline-flex items-center gap-1.5 text-sm"
                 key={day}
@@ -104,11 +109,11 @@ export function AlarmDialog({
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            選ばなければ、次のその時刻に1回だけ鳴ります。
+            {say('alarm-dialog.p')}
           </p>
         </fieldset>
         <label className="grid gap-1 text-sm">
-          名前（任意）
+          {say('alarm-dialog.label-2')}
           <input
             className={inputClassName}
             value={name}

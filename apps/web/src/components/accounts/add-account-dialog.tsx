@@ -9,6 +9,10 @@ import { HandleField } from './handle-field'
 import { useAccountAction } from './use-account-action'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import accountsText from '#/text/accounts.gen'
+
+const say = textOf(accountsText)
 /** A new account: its name and ID. */
 export function AddAccountDialog({
   open,
@@ -32,7 +36,7 @@ export function AddAccountDialog({
   return (
     <Dialog
       open={open}
-      title="アカウントを追加"
+      title={say('add-account-dialog.title')}
       onClose={() => {
         if (!action.busy) close()
       }}
@@ -42,7 +46,9 @@ export function AddAccountDialog({
           form="add-account"
           type="submit"
         >
-          {action.busy ? '追加中…' : '追加する'}
+          {action.busy
+            ? say('add-account-dialog.button')
+            : say('add-account-dialog.button-2')}
         </Button>
       }
     >
@@ -55,7 +61,7 @@ export function AddAccountDialog({
         }}
       >
         <label className="grid gap-1 text-sm font-medium">
-          表示名
+          {say('add-account-dialog.label')}
           <input
             className={inputClassName}
             maxLength={maxNameLength}

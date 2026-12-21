@@ -12,6 +12,10 @@ import { Button } from '#/components/ui/button'
 import type { RatingSummary } from '../../../shared/ratings'
 import { cn } from '#/lib/utils'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 export const ratingValues = [1, 2, 3, 4, 5] as const
 
 /** `4` → `4.0`, `3.7` → `3.7`. */
@@ -59,7 +63,9 @@ export function RatingStars({
   if (rating == null) return null
   return (
     <span
-      aria-label={`評価 ${formatRating(rating)}（5点満点）`}
+      aria-label={say('rating.aria-label', {
+        formatRating: formatRating(rating),
+      })}
       className={cn('inline-flex items-center gap-0.5', className)}
       role="img"
     >
@@ -122,10 +128,14 @@ export function RatingPicker({
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <div className="flex items-center gap-1" role="group" aria-label="評価">
+      <div
+        className="flex items-center gap-1"
+        role="group"
+        aria-label={say('rating.aria-label-3')}
+      >
         {ratingValues.map((rating) => (
           <button
-            aria-label={`${rating}つ星`}
+            aria-label={say('rating.aria-label-2', { rating })}
             aria-pressed={value === rating}
             className="rounded-md p-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
             disabled={disabled}
@@ -148,7 +158,7 @@ export function RatingPicker({
         }}
       >
         <label className="sr-only" htmlFor={inputId}>
-          評価を数値で入力（{minRating}.0〜{maxRating}.0）
+          {say('rating.label', { minRating, maxRating })}
         </label>
         <input
           aria-describedby={invalid ? `${inputId}-error` : undefined}
@@ -164,7 +174,7 @@ export function RatingPicker({
           onChange={(event) => setText(event.target.value)}
         />
         <Button disabled={disabled} size="sm" type="submit" variant="outline">
-          保存
+          {say('rating.button')}
         </Button>
       </form>
       {value != null && (
@@ -174,7 +184,7 @@ export function RatingPicker({
           type="button"
           onClick={() => onChange(null)}
         >
-          評価を消す
+          {say('rating.button-2')}
         </button>
       )}
       {invalid && (
@@ -183,7 +193,7 @@ export function RatingPicker({
           id={`${inputId}-error`}
           role="alert"
         >
-          1.0〜5.0 の数を、小数第1位までで入力してください。
+          {say('rating.p')}
         </p>
       )}
     </div>
@@ -210,8 +220,11 @@ export function RatingSummaryView({
     >
       <RatingStars rating={summary.average} />
       <span className="text-xs text-muted-foreground tabular-nums">
-        平均（最小 {formatRating(summary.min)}・最大 {formatRating(summary.max)}
-        ・{summary.rated}冊）
+        {say('rating.span', {
+          formatRating: formatRating(summary.min),
+          formatRating2: formatRating(summary.max),
+          rated: summary.rated,
+        })}
       </span>
     </span>
   )

@@ -7,6 +7,10 @@ import { SegmentedControl } from '#/components/ui/segmented-control'
 import { amazonSearchUrl } from '../../../../shared/amazon-url'
 import type { RegistrationDraft } from './registration-draft'
 
+import { textOf } from '#/lib/text/text'
+import bookRegistrationText from '#/text/book-registration.gen'
+
+const say = textOf(bookRegistrationText)
 /** The fields a lookup usually fills: shown when one is missing, or asked. */
 export function RegistrationDetails({
   draft,
@@ -23,16 +27,19 @@ export function RegistrationDetails({
   ) => void
 }) {
   return (
-    <section aria-label="詳細" className="mt-6 rounded-xl border p-4">
+    <section
+      aria-label={say('registration-details.aria-label')}
+      className="mt-6 rounded-xl border p-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-medium">
-          詳細（サブタイトル・出版社・表紙・Amazonなど）
+          {say('registration-details.h3')}
         </h3>
         <SegmentedControl
-          label="入力欄"
+          label={say('registration-details.label')}
           options={[
-            { value: 'hidden', label: '隠す' },
-            { value: 'shown', label: '表示する' },
+            { value: 'hidden', label: say('registration-details.label-2') },
+            { value: 'shown', label: say('registration-details.label-3') },
           ]}
           value={shown ? 'shown' : 'hidden'}
           onChange={(value) => onShownChange(value === 'shown')}
@@ -48,27 +55,27 @@ export function RegistrationDetails({
             onChange={(event) => update('isbn', event.target.value)}
           />
         </Field>
-        <Field label="サブタイトル" wide>
+        <Field label={say('registration-details.label-4')} wide>
           <input
             className={inputClassName}
             value={draft.subtitle}
             onChange={(event) => update('subtitle', event.target.value)}
           />
         </Field>
-        <Field label="言語">
+        <Field label={say('registration-details.label-5')}>
           <LanguageSelect
             value={draft.language}
             onChange={(language) => update('language', language)}
           />
         </Field>
-        <Field label="出版社">
+        <Field label={say('registration-draft.filter-2')}>
           <input
             className={inputClassName}
             value={draft.publisher}
             onChange={(event) => update('publisher', event.target.value)}
           />
         </Field>
-        <Field label="出版日">
+        <Field label={say('registration-draft.filter-3')}>
           <input
             className={inputClassName}
             placeholder="2003-06"
@@ -76,7 +83,7 @@ export function RegistrationDetails({
             onChange={(event) => update('publishedDate', event.target.value)}
           />
         </Field>
-        <Field label="表紙画像URL" wide>
+        <Field label={say('registration-details.label-6')} wide>
           <input
             className={inputClassName}
             type="url"
@@ -84,13 +91,13 @@ export function RegistrationDetails({
             onChange={(event) => update('coverImageUrl', event.target.value)}
           />
         </Field>
-        <Field label="Amazon販売ページURL（任意）" wide>
+        <Field label={say('registration-details.label-7')} wide>
           <AmazonProductUrlInput
             value={draft.amazonProductUrl}
             onChange={(url) => update('amazonProductUrl', url)}
           />
           <span className="mt-1.5 block text-xs text-muted-foreground">
-            ISBNから販売ページURLを自動で入れています。違う場合は
+            {say('registration-details.span')}
             <a
               className="mx-1 inline-flex items-center gap-1 font-medium underline underline-offset-4"
               href={
@@ -100,12 +107,13 @@ export function RegistrationDetails({
               target="_blank"
               rel="noreferrer"
             >
-              Amazonで検索 <ExternalLink className="size-3" />
+              {say('registration-details.a')}{' '}
+              <ExternalLink className="size-3" />
             </a>
-            して貼り替えてください。
+            {say('registration-details.span-2')}
           </span>
         </Field>
-        <Field label="あらすじ" wide>
+        <Field label={say('registration-details.label-8')} wide>
           <textarea
             className={`${inputClassName} min-h-24 py-2`}
             value={draft.description}

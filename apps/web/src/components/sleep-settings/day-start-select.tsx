@@ -1,5 +1,9 @@
 import { inputClassName } from '#/components/auth-card'
 
+import { textOf } from '#/lib/text/text'
+import sleepSettingsText from '#/text/sleep-settings.gen'
+
+const say = textOf(sleepSettingsText)
 /** The hour a day starts at, for counting a night to the day before. */
 export function DayStartSelect({
   value,
@@ -12,7 +16,7 @@ export function DayStartSelect({
 }) {
   return (
     <label className="grid gap-1 text-sm font-medium">
-      一日の区切り
+      {say('day-start-select.label')}
       <select
         className={inputClassName}
         disabled={disabled}
@@ -21,12 +25,12 @@ export function DayStartSelect({
       >
         {Array.from({ length: 24 }, (_, hour) => (
           <option key={hour} value={hour}>
-            {hour}時
+            {say('day-start-select.option', { hour })}
           </option>
         ))}
       </select>
       <span className="text-xs font-normal text-muted-foreground">
-        この時刻から次の日として数えます。夜ふかしして0時を過ぎても、この時刻までは前の日です。
+        {say('day-start-select.span')}
       </span>
     </label>
   )

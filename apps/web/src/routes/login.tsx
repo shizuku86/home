@@ -8,6 +8,10 @@ import { errorText } from '#/lib/error-text'
 import { signInWithPasskey } from '#/lib/login/passkey-login'
 import { signInWithPassword } from '#/lib/login/password-login'
 
+import { textOf } from '#/lib/text/text'
+import loginText from '#/text/login.gen'
+
+const say = textOf(loginText)
 export const Route = createFileRoute('/login')({ component: Login })
 
 function Login() {
@@ -26,12 +30,7 @@ function Login() {
       await signInWithPassword(email, password)
     } catch (cause) {
       setBusy(false)
-      return setMessage(
-        errorText(
-          cause,
-          'ログインできませんでした。通信を確かめて、もう一度お試しください。',
-        ),
-      )
+      return setMessage(errorText(cause, say('login.error-text')))
     }
     setBusy(false)
     await navigate({ to: '/' })
@@ -42,15 +41,15 @@ function Login() {
     // Also asks the passkey for what opens the keys (login-secrets.ts).
     const result = await signInWithPasskey()
     setBusy(false)
-    if (result.error) return setMessage('Passkey でログインできませんでした。')
+    if (result.error) return setMessage(say('login.set-message'))
     await navigate({ to: '/' })
   }
 
   return (
     <AuthCard
       eyebrow="shizuku86 home"
-      title="ログイン"
-      description="自宅の蔵書や日用品を管理する、個人用のページです。"
+      title={say('login.button-3')}
+      description={say('login.description')}
     >
       <Button
         className="w-full"
@@ -59,16 +58,16 @@ function Login() {
         disabled={busy}
       >
         <KeyRound />
-        Passkey でログイン
+        {say('login.button')}
       </Button>
       <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
         <span className="h-px flex-1 bg-border" />
-        または
+        {say('login.div')}
         <span className="h-px flex-1 bg-border" />
       </div>
       <form className="space-y-4" onSubmit={passwordLogin}>
         <label className="block space-y-1.5 text-sm font-medium">
-          メールアドレス
+          {say('login.label')}
           <input
             className={inputClassName}
             type="email"
@@ -79,7 +78,7 @@ function Login() {
           />
         </label>
         <label className="block space-y-1.5 text-sm font-medium">
-          パスワード
+          {say('login.label-2')}
           <input
             className={inputClassName}
             type="password"
@@ -95,7 +94,7 @@ function Login() {
           </p>
         )}
         <Button className="w-full" type="submit" disabled={busy}>
-          {busy ? '確認しています…' : 'ログイン'}
+          {busy ? say('login.button-2') : say('login.button-3')}
         </Button>
       </form>
     </AuthCard>

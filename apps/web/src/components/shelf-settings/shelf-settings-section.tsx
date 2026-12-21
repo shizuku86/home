@@ -9,6 +9,10 @@ import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import type { ShelfSettings } from '#/lib/shelf/shelf-settings'
 import { ShelfViewChoice } from './shelf-view-choice'
 
+import { textOf } from '#/lib/text/text'
+import shelfSettingsText from '#/text/shelf-settings.gen'
+
+const say = textOf(shelfSettingsText)
 /** How one account shows its shelf, each change saved at once. */
 export function ShelfSettingsSection({ persona }: { persona: Persona }) {
   const { shelfSettings, setShelfSettings } = useSealedLibrary()
@@ -22,7 +26,7 @@ export function ShelfSettingsSection({ persona }: { persona: Persona }) {
     setMessage(undefined)
     try {
       await setShelfSettings(persona.id, next)
-      setMessage({ text: '保存しました。' })
+      setMessage({ text: say('shelf-settings-section.text') })
     } catch (cause) {
       setMessage({ error: true, text: errorText(cause) })
     } finally {
@@ -41,15 +45,15 @@ export function ShelfSettingsSection({ persona }: { persona: Persona }) {
       <div className="mt-4 grid gap-6">
         <SettingCheckbox
           checked={settings.ratedOnly}
-          description="評価をつけていない本と雑誌は、フォロワーにも公開ページにも見えなくなります。"
+          description={say('shelf-settings-section.description')}
           disabled={busy}
           role="switch"
-          title="評価した本だけ見せる"
+          title={say('shelf-settings-section.title')}
           onChange={(ratedOnly) => void save({ ...settings, ratedOnly })}
         />
         <ShelfViewChoice
           disabled={busy}
-          label="本"
+          label={say('shelf-settings-section.label')}
           value={settings.view.books}
           onChange={(books) =>
             void save({ ...settings, view: { ...settings.view, books } })
@@ -57,7 +61,7 @@ export function ShelfSettingsSection({ persona }: { persona: Persona }) {
         />
         <ShelfViewChoice
           disabled={busy}
-          label="雑誌"
+          label={say('shelf-settings-section.label-2')}
           value={settings.view.magazines}
           onChange={(magazines) =>
             void save({ ...settings, view: { ...settings.view, magazines } })

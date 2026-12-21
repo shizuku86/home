@@ -1,0 +1,148 @@
+# book-list の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# options
+# 一時的な置き場所の候補。「,」で区切ります。
+options.temporary-places = 鞄の中,車の中,トイレ,寝室,職場
+options.new = 新品
+options.used = 中古
+options.unknown = 不明
+options.priced = 入力済み
+options.none = 価格なし
+options.unknown-2 = 価格不明
+options.unpriced = 未入力
+options.good = 良い書影
+options.check = 要確認
+options.none-2 = なし
+options.isbn = ISBNの商品
+options.other = 別の商品
+
+# book-card
+book-card.label = {title}を選択
+book-card.p = 著者未登録
+book-card.p-2 = 所持 {reduce}冊
+book-card.p-3 = いまは{temporaryLocation}
+book-card.ko = 韓国語
+book-card.en = 英語
+book-card.other = その他
+book-card.a = Amazonの販売ページ
+book-card.a-2 = Amazonで検索
+
+# status-summary
+status-summary.join = ・
+
+# column-specs
+column-specs.label = シリーズ・巻
+column-specs.label-2 = レーベル
+column-specs.join = 、
+column-specs.label-3 = 著者
+column-specs.label-4 = 出版社
+column-specs.label-5 = 発売日
+column-specs.label-6 = 状況
+column-specs.label-7 = ジャンル
+column-specs.label-8 = 評価
+column-specs.label-9 = 置き場所
+column-specs.text = {temporaryLocation}（一時）
+column-specs.label-10 = 冊数
+column-specs.label-11 = 登録日
+column-specs.label-12 = 更新日
+
+# book-table
+book-table.span = 選択
+book-table.th = タイトル
+book-table.check-cell = {seriesName}の{length}冊を選択
+book-table.button = {seriesName}（{length}冊）
+
+# cover-grid
+cover-grid.span = {length}冊
+
+# series-card
+series-card.p = {length}冊{value}
+series-card.p-2 = （{range}）
+series-card.span = {length}冊を表示
+series-card.link = {value}の詳細
+series-card.link-2 = 最初の号
+series-card.link-3 = {volumeNumber}巻
+series-card.link-4 = 最初の巻
+
+# book-entries
+book-entries.button = さらに表示（残り{value}件）
+
+# describe-conditions
+describe-conditions.push = {name}「{join}」
+describe-conditions.push-2 = 検索「{words}」
+describe-conditions.add = 読書状況
+describe-conditions.add-2 = 未設定
+describe-conditions.add-3 = シリーズ
+describe-conditions.range = {value}〜{value2}
+describe-conditions.filter = 未評価
+describe-conditions.add-4 = 購入時の状態
+describe-conditions.add-5 = 購入価格
+describe-conditions.add-6 = 書影
+describe-conditions.add-7 = Amazon販売ページ
+
+# rating-bound
+rating-bound.span = 評価の{label}
+
+# rating-filter
+rating-filter.label = 最低
+rating-filter.span = 〜
+rating-filter.label-2 = 最高
+rating-filter.label-3 = 未評価の本
+
+# searchable-check-group
+searchable-check-group.span = を探す
+searchable-check-group.placeholder = {legend}を探す
+searchable-check-group.button = ほかの{value}件も表示
+searchable-check-group.label = {value}（{count}）
+
+# filter-fields
+filter-fields.label = 場所が未設定
+filter-fields.p = 「購入時の状態」と「購入価格」は1冊ずつ見ます。「新品」と「未入力」を選ぶと、新品で価格が未入力の本が出ます。 「書影」で「要確認」と「なし」を選ぶと、表紙画像を見直したい本が出ます。「Amazon販売ページ」の「別の商品」は、ISBNとは別の商品（Kindle版など）のページにつながっている本です。Amazonの書影と、本の詳細で「良い書影」にしたものが「良い書影」です。
+
+# list-summary
+list-summary.span = （シリーズをまとめて{entryCount}件）
+list-summary.p = {bookCount}冊中 {shownCount}冊が該当
+list-summary.p-2 = 全{bookCount}冊
+list-summary.button = 条件をすべて解除
+list-summary.p-3 = 絞り込み中：{join}
+list-summary.p-4 = 新品で買った本の合計
+list-summary.span-2 = {format}円
+list-summary.p-5 = （{copies}冊）
+list-summary.p-6 = ・該当分
+list-summary.p-7 = ・価格不明の{unknown}冊は含みません
+list-summary.button-2 = 価格が未入力の新品{unpriced}冊を表示
+list-summary.aria-label = 一覧の概要
+
+# search-bar
+search-bar.span = 蔵書を検索
+search-bar.placeholder = 題名・著者・シリーズ・タグ
+search-bar.button = 絞り込み
+
+# selection-tools
+selection-tools.label = 表示中の{length}冊をすべて選択
+selection-tools.button = 選択を解除
+selection-tools.button-2 = 読む本を選ぶ
+
+# save-list-defaults
+save-list-defaults.button = 保存中…
+save-list-defaults.button-2 = 今の表示を既定にする
+save-list-defaults.span = 既定にしました。
+
+# view-controls
+view-controls.span = 並び順
+view-controls.label = まとめ方
+view-controls.label-2 = 1冊ずつ
+view-controls.label-3 = シリーズごと
+view-controls.label-4 = 表示
+view-controls.label-5 = カード
+view-controls.label-6 = 表
+
+# view-settings
+view-settings.aria-label = 表示の設定
+
+# book-list
+book-list.div = 条件に合う本がありません。
+book-list.description = 選んだ条件はすぐに一覧へ反映されます。
+book-list.button = 絞り込みを解除
+book-list.description-2 = 絞り込みの条件（読書状況を除く）に合う本から選びます。

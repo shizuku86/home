@@ -17,7 +17,7 @@ export function bulkSuggestions(
   return {
     locationName: names(books.flatMap(bookLocations)),
     temporaryLocation: names([
-      ...temporaryPlaces,
+      ...temporaryPlaces(),
       ...books.map((book) => book.temporaryLocation),
     ]),
     publisher: names(books.map((book) => book.publisher)),

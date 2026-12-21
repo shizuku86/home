@@ -11,6 +11,10 @@ import { defaultSteps, stepsOf } from './routine-steps'
 import { ROUTINE_DAY_KIND, ROUTINE_KIND } from './routine-types'
 import type { RoutineStep, RoutineStore } from './routine-types'
 
+import { textOf } from '../text/text'
+import routineText from '../../text/routine.gen'
+
+const say = textOf(routineText)
 export interface SealedRoutineDeps {
   store: RoutineStore
   audienceId: string
@@ -43,10 +47,7 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
   /** Keeps the steps; refuses ones that cannot be kept. */
   async function saveSteps(next: unknown) {
     const kept = stepsOf(next)
-    if (!kept)
-      throw new RecordRefused(
-        '手順を保存できませんでした。名前と動画の URL を確かめてください。',
-      )
+    if (!kept) throw new RecordRefused(say('sealed-routine.record-refused'))
     await item.put({ steps: kept })
     return kept
   }

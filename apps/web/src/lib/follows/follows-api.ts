@@ -3,6 +3,10 @@ import { apiJson, SESSION_CHANGED } from '../api/api-request'
 import type { Person } from '../shelf/person'
 import { syncShelfWith } from '../shelf/sync-shelf'
 
+import { textOf } from '../text/text'
+import followsText from '../../text/follows.gen'
+
+const say = textOf(followsText)
 // Follows (docs/e2ee-design.md 4.9). Following asks; the person followed
 // accepts. Accepted followers can read the followee's shelf: the books'
 // public side (title, authors, cover, status, rating), encrypted in the
@@ -20,8 +24,8 @@ function api<T>(
   init: { method?: string; user?: string; persona?: Acting } = {},
 ): Promise<T> {
   return apiJson<T>(`/follows${path}`, init, {
-    messages: { 409: SESSION_CHANGED },
-    fallback: '処理できませんでした。通信を確かめて、もう一度お試しください。',
+    messages: { 409: SESSION_CHANGED() },
+    fallback: say('follows-api.fallback'),
   })
 }
 

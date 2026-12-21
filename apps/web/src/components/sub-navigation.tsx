@@ -1,6 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 /** A link of a section's menu in the side bar. */
 export const subLinkClassName =
   'flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring'
@@ -30,7 +34,10 @@ export function SubNavigation({
   pages: readonly Page[]
 }) {
   return (
-    <nav aria-label={`${label}ナビゲーション`} className="border-t px-3 py-4">
+    <nav
+      aria-label={say('sub-navigation.aria-label', { label })}
+      className="border-t px-3 py-4"
+    >
       <p className="mb-2 px-3 text-xs font-medium text-muted-foreground">
         {label}
       </p>

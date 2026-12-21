@@ -12,6 +12,10 @@ import {
 import type { Stopwatch } from '#/lib/clock/stopwatch'
 import { useNow } from '#/lib/clock/use-now'
 
+import { textOf } from '#/lib/text/text'
+import clockText from '#/text/clock.gen'
+
+const say = textOf(clockText)
 /**
  * The stopwatch: its four buttons always in the same places, each pressable
  * only when it does something.
@@ -30,7 +34,7 @@ export function StopwatchPanel() {
   const shortest = laps.length > 1 ? Math.min(...laps) : undefined
   const longest = laps.length > 1 ? Math.max(...laps) : undefined
   return (
-    <section aria-label="ストップウォッチ" className="py-8">
+    <section aria-label={say('stopwatch-panel.aria-label')} className="py-8">
       <p
         className="text-center text-6xl font-light tracking-tight tabular-nums sm:text-7xl"
         data-testid="stopwatch-time"
@@ -39,28 +43,28 @@ export function StopwatchPanel() {
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <Button disabled={running} onClick={() => change(startWatch)}>
-          開始
+          {say('stopwatch-panel.button')}
         </Button>
         <Button
           disabled={!running}
           variant="outline"
           onClick={() => change(pauseWatch)}
         >
-          一時停止
+          {say('stopwatch-panel.button-2')}
         </Button>
         <Button
           disabled={!running}
           variant="outline"
           onClick={() => change(lapWatch)}
         >
-          ラップ
+          {say('stopwatch-panel.button-3')}
         </Button>
         <Button
           disabled={running || shown === 0}
           variant="outline"
           onClick={() => change((watch) => resetWatch(watch))}
         >
-          リセット
+          {say('stopwatch-panel.button-4')}
         </Button>
       </div>
       {laps.length > 0 && (
@@ -71,14 +75,18 @@ export function StopwatchPanel() {
                 className="flex justify-between gap-4 border-b py-1.5"
                 key={index}
               >
-                <span>ラップ {index + 1}</span>
+                <span>{say('stopwatch-panel.span', { value: index + 1 })}</span>
                 <span>
                   {formatDuration(split, { hundredths: true })}
                   {split === shortest && (
-                    <span className="ml-2 text-xs text-emerald-700">最短</span>
+                    <span className="ml-2 text-xs text-emerald-700">
+                      {say('stopwatch-panel.span-2')}
+                    </span>
                   )}
                   {split === longest && (
-                    <span className="ml-2 text-xs text-destructive">最長</span>
+                    <span className="ml-2 text-xs text-destructive">
+                      {say('stopwatch-panel.span-3')}
+                    </span>
                   )}
                 </span>
                 <span className="text-muted-foreground">

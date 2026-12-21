@@ -16,6 +16,10 @@ import {
 import type { RoutineStep, RoutineStepKind } from '#/lib/routine/routine-types'
 import { videoIdOfUrl, watchUrl } from '#/lib/routine/youtube'
 
+import { textOf } from '#/lib/text/text'
+import routineText from '#/text/routine.gen'
+
+const say = textOf(routineText)
 /** A step as it is being edited: a video's link as typed. */
 interface DraftStep {
   id: string
@@ -25,17 +29,33 @@ interface DraftStep {
 }
 
 const kindNames: Record<RoutineStepKind, string> = {
-  wake: 'おはよう',
-  video: '動画',
-  weight: '体重',
-  check: 'チェック',
+  get wake() {
+    return say('routine-steps-editor.wake')
+  },
+  get video() {
+    return say('routine-steps-editor.video')
+  },
+  get weight() {
+    return say('routine-step-card.link-2')
+  },
+  get check() {
+    return say('routine-steps-editor.check')
+  },
 }
 
 const kindHelp: Record<RoutineStepKind, string> = {
-  wake: 'おはようを記録すると済みます。',
-  video: '動画を流し、終えたらチェックを入れます。',
-  weight: '体重を記録すると済みます。',
-  check: 'チェックを入れると済みます。',
+  get wake() {
+    return say('routine-steps-editor.wake-2')
+  },
+  get video() {
+    return say('routine-steps-editor.video-2')
+  },
+  get weight() {
+    return say('routine-steps-editor.weight')
+  },
+  get check() {
+    return say('routine-steps-editor.check-2')
+  },
 }
 
 const draftOf = (steps: readonly RoutineStep[]): DraftStep[] =>
@@ -50,13 +70,16 @@ const draftOf = (steps: readonly RoutineStep[]): DraftStep[] =>
 function stepsOfDraft(
   draft: DraftStep[],
 ): { steps: RoutineStep[] } | { error: string } {
-  if (draft.length === 0) return { error: '手順を1つ以上にしてください。' }
+  if (draft.length === 0) return { error: say('routine-steps-editor.error') }
   const steps: RoutineStep[] = []
   for (const [index, row] of draft.entries()) {
     const label = labelOf(row.label)
     if (!label)
       return {
-        error: `${index + 1}番目の手順の名前を入力してください（${LONGEST_LABEL}文字まで）。`,
+        error: say('routine-steps-editor.error-2', {
+          value: index + 1,
+          LONGESTLABEL: LONGEST_LABEL,
+        }),
       }
     if (row.kind !== 'video') {
       steps.push({ id: row.id, kind: row.kind, label })
@@ -65,7 +88,7 @@ function stepsOfDraft(
     const videoId = videoIdOfUrl(row.url)
     if (!videoId)
       return {
-        error: `${index + 1}番目の動画の URL が読めません。YouTube の動画の URL を貼ってください。`,
+        error: say('routine-steps-editor.error-3', { value: index + 1 }),
       }
     steps.push({ id: row.id, kind: row.kind, label, videoId })
   }
@@ -118,7 +141,9 @@ export function RoutineStepsEditor({
         {draft.map((row, index) => (
           <li
             key={row.id}
-            aria-label={`${index + 1}番目の手順`}
+            aria-label={say('routine-steps-editor.aria-label', {
+              value: index + 1,
+            })}
             className="grid gap-3 rounded-2xl border p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -132,13 +157,15 @@ export function RoutineStepsEditor({
                 busy={busy}
                 count={draft.length}
                 index={index}
-                removeLabel="この手順を外す"
+                removeLabel={say('routine-steps-editor.remove-label')}
                 onMove={(by) => setDraft(moved(draft, index, by))}
                 onRemove={() => setDraft(draft.filter((_, i) => i !== index))}
               />
             </div>
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">名前</span>
+              <span className="font-medium">
+                {say('routine-steps-editor.span')}
+              </span>
               <input
                 className={inputClassName}
                 disabled={busy}
@@ -149,7 +176,9 @@ export function RoutineStepsEditor({
             </label>
             {row.kind === 'video' && (
               <label className="grid gap-1 text-sm">
-                <span className="font-medium">YouTube の URL</span>
+                <span className="font-medium">
+                  {say('routine-steps-editor.span-2')}
+                </span>
                 <input
                   className={inputClassName}
                   disabled={busy}
@@ -169,11 +198,11 @@ export function RoutineStepsEditor({
         className="grid gap-3 rounded-2xl border border-dashed p-4"
       >
         <h2 id={`${ids}-add`} className="text-sm font-semibold">
-          手順を足す
+          {say('routine-steps-editor.h2')}
         </h2>
         <SegmentedControl
           disabled={busy}
-          label="種類"
+          label={say('routine-steps-editor.label')}
           options={kinds.map((kind) => ({
             value: kind,
             label: kindNames[kind],
@@ -200,11 +229,11 @@ export function RoutineStepsEditor({
           }
         >
           <Plus aria-hidden="true" />
-          足す
+          {say('routine-steps-editor.button')}
         </Button>
         {draft.length >= MOST_STEPS && (
           <p className="text-xs text-muted-foreground">
-            手順は {MOST_STEPS} までです。
+            {say('routine-steps-editor.p', { MOSTSTEPS: MOST_STEPS })}
           </p>
         )}
       </section>
@@ -212,8 +241,8 @@ export function RoutineStepsEditor({
       <EditorFooter
         busy={busy}
         error={error}
-        resetLabel="初めの手順に戻す"
-        resetNote="「初めの手順に戻す」は下書きだけを戻します。保存するまで記録の手順は変わりません。"
+        resetLabel={say('routine-steps-editor.reset-label')}
+        resetNote={say('routine-steps-editor.reset-note')}
         onReset={() => setDraft(draftOf(defaultSteps))}
       />
     </form>

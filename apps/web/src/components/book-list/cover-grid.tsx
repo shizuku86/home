@@ -9,6 +9,10 @@ import { BookLink } from '#/components/book-list/book-link'
 import { SelectBox } from '#/components/book-list/select-box'
 import type { Selection } from '#/components/book-list/selection'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /**
  * Large covers in rows, like a bookshop's shelf: the cover leads, with the
  * title and author under it. A series shows its first volume on a stack.
@@ -41,7 +45,10 @@ export function CoverGrid({
           >
             <SelectBox
               ids={entry.books.map((book) => book.id)}
-              label={`${entry.seriesName}の${entry.books.length}冊を選択`}
+              label={say('book-table.check-cell', {
+                seriesName: entry.seriesName,
+                length: entry.books.length,
+              })}
               selection={selection}
             />
             <button
@@ -54,7 +61,7 @@ export function CoverGrid({
                 <div className="relative aspect-[2/3] overflow-hidden rounded-md bg-muted shadow-sm ring-1 ring-black/5 transition group-hover:-translate-y-0.5 group-hover:shadow-md group-focus-visible:ring-2 group-focus-visible:ring-ring">
                   <BookCover book={entry.books[0]} />
                   <span className="absolute right-1 bottom-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white tabular-nums">
-                    {entry.books.length}冊
+                    {say('cover-grid.span', { length: entry.books.length })}
                   </span>
                 </div>
               </div>
@@ -78,7 +85,7 @@ export function CoverGrid({
           >
             <SelectBox
               ids={[entry.book.id]}
-              label={`${entry.book.title}を選択`}
+              label={say('book-card.label', { title: entry.book.title })}
               selection={selection}
             />
             <BookLink
@@ -89,7 +96,9 @@ export function CoverGrid({
                 <BookCover book={entry.book} />
                 {entry.book.temporaryLocation && (
                   <span className="absolute inset-x-1 bottom-1 truncate rounded bg-amber-100/95 px-1 py-0.5 text-[10px] font-medium text-amber-900">
-                    いまは{entry.book.temporaryLocation}
+                    {say('book-card.p-3', {
+                      temporaryLocation: entry.book.temporaryLocation,
+                    })}
                   </span>
                 )}
               </div>
@@ -97,7 +106,7 @@ export function CoverGrid({
                 {entry.book.title}
               </h3>
               <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
-                {formatAuthors(entry.book.authors) || '著者未登録'}
+                {formatAuthors(entry.book.authors) || say('book-card.p')}
               </span>
             </BookLink>
             <RatingStars className="mt-1" rating={entry.book.rating} />

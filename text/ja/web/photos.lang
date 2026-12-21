@@ -1,0 +1,30 @@
+# photos の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# record-photos
+record-photos.unusable = この写真は使えません。JPEG・PNG・WebPの画像を選んでください。
+record-photos.too-many = 写真は1件に{photosPerRecord}枚までです。
+
+# photo-changes
+photo-changes.unsent-record = 記録は保存しました。写真の一部を反映できませんでした。もう一度「保存」を押すと、残りを反映します。
+
+# photo-image
+photo-image.aria-label = {alt}（表示できませんでした）
+
+# photo-strip
+photo-strip.alt = {label}の写真{value}
+photo-strip.aria-label = {label}の写真
+
+# use-photo-changes
+use-photo-changes.error-text = 写真を読み込めませんでした。
+
+# photo-fields
+photo-fields.text = 保存
+photo-fields.legend = 写真（{photosPerRecord}枚まで）
+photo-fields.alt = 保存済みの写真{value}
+photo-fields.button = この写真を外す
+photo-fields.alt-2 = 追加する写真{value}
+photo-fields.button-2 = 追加をやめる
+photo-fields.label = 写真を準備中…
+photo-fields.label-2 = 写真を追加
+photo-fields.p = 写真は自動で小さくしてから送ります。追加・外した写真は「{saveLabel}」で反映されます。

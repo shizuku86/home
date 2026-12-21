@@ -7,9 +7,15 @@ export interface Contributor {
   role: string | null
 }
 
+/**
+ * The common role, kept as data in this spelling in every language: a
+ * book's authors are shown without it.
+ */
+export const authorRole = '著者'
+
 /** Roles offered in the UI. `null` means the role is unknown. */
 export const contributorRoles = [
-  '著者',
+  authorRole,
   '編者',
   '訳者',
   '監修',

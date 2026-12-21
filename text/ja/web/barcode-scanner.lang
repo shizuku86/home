@@ -1,0 +1,20 @@
+# barcode-scanner の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# use-barcode-camera
+use-barcode-camera.set-error = カメラを開始できませんでした。カメラの許可を確認するか、コードを手入力してください。
+
+# isbn-scanner
+isbn-scanner.p = ISBN：{value}
+isbn-scanner.p-2 = 未読取
+isbn-scanner.p-3 = 価格コード：{value}
+isbn-scanner.button = 価格コードなしで進む
+isbn-scanner.p-4 = 価格コードがない本は、ISBNを読み取った後に上のボタンで進めます。
+isbn-scanner.description = ISBNと、その下にある価格コードを順番に読み取ります。
+isbn-scanner.title = 書籍バーコードを読み取る
+
+# magazine-scanner
+magazine-scanner.p = 本のバーコードです。本は「本」のページで登録してください。
+magazine-scanner.p-2 = 価格が読み取れなかったときは、あとで入力できます。
+magazine-scanner.description = 裏表紙の「491」から始まるバーコードを、右側の短いバーコードまで入れて写してください。
+magazine-scanner.title = 雑誌のバーコードを読み取る

@@ -14,7 +14,7 @@ const shown = 6
 
 /** A book's authors, as the quote keeps them. */
 export const authorsOf = (book: ListedBook) =>
-  book.authors.map((author) => author.name).join('、')
+  book.authors.map((author) => author.name).join(say('book-picker.join'))
 
 /** Finding a book of the library to quote, by its title or author. */
 export function BookPicker({ onPick }: { onPick: (book: ListedBook) => void }) {

@@ -8,6 +8,10 @@ import { useSessionSettled } from '#/lib/session-check'
 import type { SpaceRoute } from '#/lib/sealed-space/space-route'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 /**
  * Shows a page of records only once they are open (docs/e2ee-design.md
  * 9.2): to a signed-in user only; while opening, a note; with the keys
@@ -30,7 +34,7 @@ export function SpaceGate<TEngine>({
   const settled = useSessionSettled(session)
   const status = route.useStatus()
   const keyring = useKeyring()
-  if (!settled) return <PageLoading label="確認中…" />
+  if (!settled) return <PageLoading label={say('space-gate.label')} />
   if (!session.data) return <SignInRequired />
   if (status === 'opening') return <PageLoading label={opening} />
   if (status === 'locked')

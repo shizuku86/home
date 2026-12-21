@@ -4,6 +4,10 @@ import { Button } from '#/components/ui/button'
 import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import peopleText from '#/text/people.gen'
+
+const say = textOf(peopleText)
 /** What followers see of the owner's books, and the default for new ones. */
 export function OwnShelfSettings() {
   const { defaultVisibility, setDefaultVisibility } = useSealedLibrary()
@@ -17,7 +21,7 @@ export function OwnShelfSettings() {
     try {
       await setDefaultVisibility(isPublic ? 'private' : 'public')
     } catch {
-      setError('設定を保存できませんでした。')
+      setError(say('own-shelf-settings.set-error'))
     } finally {
       setBusy(false)
     }
@@ -29,10 +33,10 @@ export function OwnShelfSettings() {
       className="mt-8 rounded-lg border p-4"
     >
       <h2 id="own-shelf-heading" className="font-medium">
-        あなたの本棚
+        {say('own-shelf-settings.h2')}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        フォロワーに見えるのは、公開にした本だけです。本の詳細やまとめて設定で切り替えられます。
+        {say('own-shelf-settings.p')}
       </p>
       <label className="mt-3 flex items-center gap-2 text-sm">
         <input
@@ -43,18 +47,18 @@ export function OwnShelfSettings() {
           disabled={busy}
           onChange={() => void toggle()}
         />
-        新しく登録する本を公開にする
+        {say('own-shelf-settings.label')}
       </label>
       <FormAlert className="mt-1" message={error} />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="outline" asChild>
-          <Link to="/people/me">フォロワーからの見え方を確認</Link>
+          <Link to="/people/me">{say('own-shelf-settings.link')}</Link>
         </Button>
         <Button size="sm" variant="ghost" asChild>
-          <Link to="/settings/shelf">本棚の見せ方</Link>
+          <Link to="/settings/shelf">{say('added-shelf-note.link')}</Link>
         </Button>
         <Button size="sm" variant="ghost" asChild>
-          <Link to="/settings/profile">プロフィールを編集</Link>
+          <Link to="/settings/profile">{say('own-shelf-settings.link-2')}</Link>
         </Button>
       </div>
     </section>

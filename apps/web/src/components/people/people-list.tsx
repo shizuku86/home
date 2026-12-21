@@ -6,6 +6,10 @@ import { PersonRow } from './person-row'
 import { usePeople } from './use-people'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import peopleText from '#/text/people.gen'
+
+const say = textOf(peopleText)
 /** Everyone as `viewer` sees them, those asking to follow first. */
 export function PeopleList({
   persona,
@@ -20,7 +24,8 @@ export function PeopleList({
   const user = useKeyring().authUserId
   const { people, busy, message, run } = usePeople(viewer, persona, store)
 
-  if (!people || !user || !store) return <PageLoading label="読み込み中…" />
+  if (!people || !user || !store)
+    return <PageLoading label={say('people-list.label')} />
   const actions = { store, user, persona, busy, run }
 
   return (
@@ -34,7 +39,7 @@ export function PeopleList({
         <ul className="divide-y rounded-2xl border">
           {people.length === 0 && (
             <li className="px-4 py-3 text-sm text-muted-foreground">
-              まだ誰もいません。
+              {say('people-list.li')}
             </li>
           )}
           {people.map((person) => (

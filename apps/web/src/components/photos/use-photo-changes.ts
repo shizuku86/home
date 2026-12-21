@@ -6,6 +6,10 @@ import { shrinkPhoto } from '#/lib/photo'
 import type { PhotoView } from '#/lib/photos/photo-types'
 import type { PhotoChanges } from './photo-changes'
 
+import { textOf } from '#/lib/text/text'
+import photosText from '#/text/photos.gen'
+
+const say = textOf(photosText)
 type AddedPhoto = { blob: Blob; preview: string }
 
 /**
@@ -46,9 +50,9 @@ export function usePhotoChanges(saved: PhotoView[]) {
       }
       setAdded((current) => [...current, ...next])
       if (files.length > chosen.length)
-        setError(`写真は1件に${photosPerRecord}枚までです。`)
+        setError(say('record-photos.too-many', { photosPerRecord }))
     } catch (cause) {
-      setError(errorText(cause, '写真を読み込めませんでした。'))
+      setError(errorText(cause, say('use-photo-changes.error-text')))
     } finally {
       setPreparing(false)
     }

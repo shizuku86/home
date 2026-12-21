@@ -2,6 +2,10 @@ import { Button } from '#/components/ui/button'
 import { lastRecordOffset, recordPageSize } from '#/lib/use-record-list'
 import type { RecordList } from '#/lib/use-record-list'
 
+import { textOf } from '#/lib/text/text'
+import recordsText from '#/text/records.gen'
+
+const say = textOf(recordsText)
 /** 前へ・次へ, for a list read a page at a time. */
 export function RecordPager<TRecord>({ list }: { list: RecordList<TRecord> }) {
   const { offset, loading, busy, error, records, setOffset } = list
@@ -14,9 +18,12 @@ export function RecordPager<TRecord>({ list }: { list: RecordList<TRecord> }) {
           setOffset((value) => Math.max(0, value - recordPageSize))
         }
       >
-        前へ
+        {say('record-pager.button')}
       </Button>
-      <span className="text-sm">{offset / recordPageSize + 1}ページ</span>
+      <span className="text-sm">
+        {offset / recordPageSize + 1}
+        {say('record-pager.span')}
+      </span>
       <Button
         variant="outline"
         disabled={
@@ -28,7 +35,7 @@ export function RecordPager<TRecord>({ list }: { list: RecordList<TRecord> }) {
         }
         onClick={() => setOffset((value) => value + recordPageSize)}
       >
-        次へ
+        {say('record-pager.button-2')}
       </Button>
     </div>
   )

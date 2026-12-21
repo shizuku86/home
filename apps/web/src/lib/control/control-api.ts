@@ -1,6 +1,10 @@
 import { apiJson } from '#/lib/api/api-request'
 import type { ApiInit } from '#/lib/api/api-fetch'
 
+import { textOf } from '../text/text'
+import controlText from '../../text/control.gen'
+
+const say = textOf(controlText)
 // The devices' hold (制御, docs/device-control.md). See
 // apps/api/src/control.ts.
 
@@ -12,7 +16,7 @@ export interface Control {
 
 function api(init: ApiInit = {}) {
   return apiJson<Control>('/control', init, {
-    fallback: '制御の状態を読めませんでした。',
+    fallback: say('control-api.fallback'),
   })
 }
 
@@ -26,7 +30,7 @@ export const registerPushDevice = (user: string, token: string) =>
   apiJson<{ ok: true }>(
     '/control/devices',
     { method: 'PUT', user, json: { token } },
-    { fallback: '通知の登録に失敗しました。' },
+    { fallback: say('control-api.fallback-2') },
   )
 
 /** 解除する on a covering screen: frees only the hold it covered for. */

@@ -1,0 +1,8 @@
+# night-events の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# night-marks
+night-marks.push = 緊急解除 {length} 回（{minutes} 分）
+night-marks.push-2 = 記録が途絶えた区間あり
+night-marks.push-3 = 時計の変更あり
+night-marks.join = ・

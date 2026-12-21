@@ -7,6 +7,10 @@ import { FormAlert } from '#/components/form-alert'
 import { LoginPasswordField } from './login-password-field'
 import { RecoveryDialog } from './recovery-dialog'
 
+import { textOf } from '#/lib/text/text'
+import keyFormsText from '#/text/key-forms.gen'
+
+const say = textOf(keyFormsText)
 // The forms behind the encryption (docs/e2ee-design.md stage 2). The user
 // never handles keys: the login password opens them (2.5), and these forms
 // ask for it only when this tab did not just sign in with it (a passkey
@@ -35,16 +39,16 @@ export function KeyUnlock() {
   }
   return (
     <section className="mt-8 rounded-2xl border p-6">
-      <h2 className="font-semibold">パスワードを入力してください</h2>
+      <h2 className="font-semibold">{say('key-setup.h2')}</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        この端末で初めて使うときだけ必要です。
+        {say('key-unlock.p')}
       </p>
       <form className="mt-6 space-y-4" onSubmit={submit}>
         <LoginPasswordField value={password} onChange={setPassword} />
         <FormAlert message={message} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={busy}>
-            {busy ? '確認しています…' : '続ける'}
+            {busy ? say('key-setup.button') : say('key-setup.button-2')}
           </Button>
           <Button
             type="button"
@@ -52,7 +56,7 @@ export function KeyUnlock() {
             disabled={busy}
             onClick={() => setRecovering(true)}
           >
-            パスワードを忘れた
+            {say('key-unlock.button')}
           </Button>
         </div>
       </form>

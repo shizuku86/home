@@ -8,6 +8,10 @@ import { PriceInput } from '#/components/price-input'
 import { Button } from '#/components/ui/button'
 import type { IssueDraft } from '#/lib/magazine-draft'
 
+import { textOf } from '#/lib/text/text'
+import magazinesText from '#/text/magazines.gen'
+
+const say = textOf(magazinesText)
 /** The issue to register: what the barcode said, and the rest typed. */
 export function IssueForm({
   draft,
@@ -29,12 +33,12 @@ export function IssueForm({
 }) {
   return (
     <form
-      aria-label="登録する号"
+      aria-label={say('issue-form.aria-label')}
       className="mt-6 rounded-2xl border p-4 sm:p-6"
       onSubmit={onSave}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="誌名" required wide>
+        <Field label={say('issue-form.label')} required wide>
           <SuggestedInput
             required
             suggestions={names}
@@ -45,11 +49,11 @@ export function IssueForm({
           />
           {draft.fromEarlier && (
             <span className="mt-1.5 block text-xs text-muted-foreground">
-              前に登録した同じ雑誌の号から、誌名・出版社・置き場所を引き継ぎました。
+              {say('issue-form.span')}
             </span>
           )}
         </Field>
-        <Field label="雑誌コード（5桁）" required>
+        <Field label={say('issue-form.label-2')} required>
           <input
             className={inputClassName}
             inputMode="numeric"
@@ -62,7 +66,7 @@ export function IssueForm({
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="年" required>
+          <Field label={say('issue-form.label-3')} required>
             <input
               className={inputClassName}
               inputMode="numeric"
@@ -73,7 +77,7 @@ export function IssueForm({
               onChange={(event) => update({ year: event.target.value })}
             />
           </Field>
-          <Field label="月（号数）" required>
+          <Field label={say('issue-form.label-4')} required>
             <input
               className={inputClassName}
               inputMode="numeric"
@@ -84,7 +88,7 @@ export function IssueForm({
             />
           </Field>
         </div>
-        <Field label="号の表示" required>
+        <Field label={say('issue-form.label-5')} required>
           <input
             className={inputClassName}
             required
@@ -94,7 +98,7 @@ export function IssueForm({
             }
           />
         </Field>
-        <Field label="出版社（任意）">
+        <Field label={say('issue-form.label-6')}>
           <input
             className={inputClassName}
             value={draft.publisher}
@@ -110,7 +114,7 @@ export function IssueForm({
           suggestions={locationNames}
           onChange={(locationName) => update({ locationName })}
         />
-        <Field label="本体価格（任意）">
+        <Field label={say('issue-form.label-7')}>
           <input
             className={inputClassName}
             inputMode="numeric"
@@ -118,7 +122,7 @@ export function IssueForm({
             onChange={(event) => update({ listPrice: event.target.value })}
           />
         </Field>
-        <Field label="購入時の状態">
+        <Field label={say('issue-form.label-8')}>
           <AcquisitionConditionSelect
             value={draft.acquisitionCondition}
             onChange={(acquisitionCondition) =>
@@ -126,9 +130,9 @@ export function IssueForm({
             }
           />
         </Field>
-        <Field as="div" label="購入価格（任意）">
+        <Field as="div" label={say('issue-form.label-9')}>
           <PriceInput
-            label="購入価格（任意）"
+            label={say('issue-form.label-9')}
             value={draft.price}
             onChange={(price) => update({ price })}
           />
@@ -136,18 +140,18 @@ export function IssueForm({
       </div>
       {draft.jan && Number(draft.jan[3]) === 0 && (
         <p className="mt-4 text-xs text-muted-foreground">
-          2025年までの雑誌のバーコードは年の下1桁しか持たないため、年を推測しています。違っていれば直してください。
+          {say('issue-form.p')}
         </p>
       )}
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
-          キャンセル
+          {say('issue-form.button')}
         </Button>
         <Button
           type="submit"
           disabled={saving || !draft.name.trim() || !draft.label.trim()}
         >
-          {saving ? '登録中…' : '雑誌を登録'}
+          {saving ? say('issue-form.button-2') : say('issue-form.button-3')}
         </Button>
       </div>
     </form>

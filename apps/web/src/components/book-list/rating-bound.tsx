@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { inputClassName } from '#/components/auth-card'
 import { parseRatingInput } from '#/components/rating'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /** One end of the score range; applied once the text is a valid score. */
 export function RatingBound({
   id,
@@ -31,7 +35,9 @@ export function RatingBound({
   const invalid = text.trim() !== '' && parseRatingInput(text) === null
   return (
     <label className="inline-flex items-center gap-1.5" htmlFor={id}>
-      <span className="text-xs text-muted-foreground">評価の{label}</span>
+      <span className="text-xs text-muted-foreground">
+        {say('rating-bound.span', { label })}
+      </span>
       <input
         aria-invalid={invalid || undefined}
         className={`${inputClassName} h-9 w-20 tabular-nums`}

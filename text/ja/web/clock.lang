@@ -1,0 +1,122 @@
+# clock の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# alarm
+alarm.bell = ベル
+alarm.beep = 電子音
+alarm.soft = やわらかい音
+
+# wake-alarm
+wake-alarm.message = 夜の制限の起床時刻に鳴ります
+wake-alarm.message-2 = 夜の制限の起床時刻の{minutesBefore}分前に鳴ります
+
+# clock-data
+clock-data.name = {m}分
+
+# ringing-dialog
+ringing-dialog.p = アラームの時刻です
+ringing-dialog.p-2 = タイマーが終わりました
+ringing-dialog.p-3 = このブラウザが音を出させないため、音は鳴っていません。
+ringing-dialog.message = 止めたことを保存できませんでした。通信を確かめて、もう一度押してください。
+ringing-dialog.button = スヌーズ（{snoozeMinutes}分）
+ringing-dialog.button-2 = 1分延ばす
+ringing-dialog.button-3 = 止める
+ringing-dialog.title = アラーム
+ringing-dialog.title-2 = タイマー
+
+# chime-fields
+chime-fields.label = 音
+chime-fields.label-2 = スヌーズ
+chime-fields.option = {minutes}分
+
+# alarm-dialog
+alarm-dialog.label = 時刻
+alarm-dialog.legend = 繰り返す曜日
+alarm-dialog.p = 選ばなければ、次のその時刻に1回だけ鳴ります。
+alarm-dialog.label-2 = 名前（任意）
+alarm-dialog.button = 保存中…
+alarm-dialog.button-2 = 保存
+alarm-dialog.title = アラームを変える
+alarm-dialog.title-2 = アラームを追加
+
+# sound-notice
+sound-notice.span = このブラウザは、いまは音を出させていません。鳴る時刻になっても音が出ません。
+sound-notice.button = 音を鳴らせるようにする
+
+# wake-alarm-dialog
+wake-alarm-dialog.label = 鳴らす時刻
+wake-alarm-dialog.option = 起床時刻ちょうど
+wake-alarm-dialog.option-2 = 起床時刻の{minutes}分前
+wake-alarm-dialog.p = 起床時刻は、睡眠の設定の「PCの夜の制限」で曜日ごとに決めた時刻です。おやすみの後、まだおはようを押していないときだけ鳴ります。止めてもおはようにはなりません。
+wake-alarm-dialog.title = 起床アラームを変える
+
+# wake-alarm-row
+wake-alarm-row.span = 起床アラームを
+wake-alarm-row.label = 鳴らす
+wake-alarm-row.span-2 = 起床アラーム
+wake-alarm-row.span-3 = いまは Windows アプリでだけ鳴ります。
+
+# alarm-panel
+alarm-panel.message = 毎日
+alarm-panel.message-2 = {date}のみ
+alarm-panel.message-3 = 1回
+alarm-panel.join = ・
+alarm-panel.set-error = 保存できませんでした。通信を確かめてください。
+alarm-panel.text = 変えられませんでした。通信を確かめてください。
+alarm-panel.p = アラームはありません。
+alarm-panel.span = を
+alarm-panel.span-2 = 次は {format}
+alarm-panel.aria-label = {label}を変える
+alarm-panel.aria-label-2 = {label}を削除
+alarm-panel.button = 通知も出す
+alarm-panel.span-3 = 鳴るときに、ブラウザの通知も出します。
+alarm-panel.p-2 = アラームはどの端末でも同じで、このページ（または home のどこか）を開いている端末で鳴ります。ブラウザは裏のタブの処理を遅らせることがあるので、時刻どおりに鳴るとは限りません。
+alarm-panel.save = {time}のアラームを保存しました。
+alarm-panel.save-2 = 起床アラームを保存しました。
+alarm-panel.p-3 = （{name}）
+alarm-panel.p-4 = のアラームを削除します。どの端末でも鳴らなくなります。
+alarm-panel.confirm-label = 削除
+alarm-panel.title = アラームを削除しますか？
+alarm-panel.working-label = 削除中…
+alarm-panel.save-3 = {time}のアラームを削除しました。
+
+# keys-gate
+keys-gate.label = 確認中…
+
+# missed-notice
+missed-notice.p = 鳴らせなかったアラーム・タイマー
+missed-notice.p-2 = ブラウザがこのページの処理を止めていたため、時刻から10分以上たってから気づきました。
+missed-notice.button = 確認した
+missed-notice.aria-label = 鳴らせなかったアラーム
+
+# stopwatch-panel
+stopwatch-panel.button = 開始
+stopwatch-panel.button-2 = 一時停止
+stopwatch-panel.button-3 = ラップ
+stopwatch-panel.button-4 = リセット
+stopwatch-panel.span = ラップ {value}
+stopwatch-panel.span-2 = 最短
+stopwatch-panel.span-3 = 最長
+stopwatch-panel.aria-label = ストップウォッチ
+
+# time-panel
+time-panel.aria-label = 現在時刻
+
+# timer-panel
+timer-panel.h2 = よく使う長さ
+timer-panel.p = 下で長さを決めるときに「よく使う長さに保存する」を選ぶと、ここに並びます。
+timer-panel.aria-label = {name}を消す
+timer-panel.h2-2 = 長さを決めて始める
+timer-panel.map = 時間
+timer-panel.map-2 = 分
+timer-panel.map-3 = 秒
+timer-panel.label = よく使う長さに保存する
+timer-panel.h2-3 = 動いているタイマー
+timer-panel.p-2 = 動いているタイマーはありません。
+timer-panel.button = 再開
+timer-panel.button-2 = 取りやめ
+timer-panel.p-3 = タイマーはどの端末でも同じで、開いている端末で鳴ります。ある端末で止めると、ほかの端末でも止まります。ブラウザは裏のタブの処理を遅らせることがあるので、時刻どおりに鳴るとは限りません。
+
+# clock
+clock.h1 = 時計
+clock.label = 表示

@@ -2,13 +2,17 @@ import { LoaderCircle } from 'lucide-react'
 
 import { cn } from '#/lib/utils'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 /**
  * Something is on its way: a turning circle beside what is awaited, so
  * waiting never looks like a page that has stopped. The circle stands still
  * for people who ask for less motion.
  */
 export function Loading({
-  label = '読み込み中…',
+  label = say('loading.text'),
   className,
 }: {
   label?: string
@@ -32,7 +36,11 @@ export function Loading({
 }
 
 /** A whole page waiting: the circle in the middle of the content area. */
-export function PageLoading({ label = '読み込み中…' }: { label?: string }) {
+export function PageLoading({
+  label = say('loading.text'),
+}: {
+  label?: string
+}) {
   return (
     <main className="flex min-h-[50vh] items-center justify-center p-6">
       <Loading label={label} />

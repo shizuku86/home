@@ -1,0 +1,37 @@
+# weight の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# sealed-weights
+sealed-weights.record-refused = 日付を入力してください。
+sealed-weights.record-refused-2 = 体重は 1〜500 kg の数で入力してください。
+sealed-weights.refused-plan = 記録が見つかりません。一覧を更新してください。
+sealed-weights.refused-plan-2 = 別の画面で記録が変わりました。一覧を更新してください。
+
+# weight-form
+weight-form.label = 日付
+weight-form.label-2 = 体重（kg）
+weight-form.button = 保存中…
+weight-form.button-2 = 記録する
+weight-form.p = この日は {kgText} と記録しています。記録すると書き換わります。
+weight-form.set-error = まだ来ていない日は記録できません。
+
+# weight-chart
+weight-chart.aria-label = 体重の移り変わり {dayLabel}〜{dayLabel2}
+
+# weight-analysis
+weight-analysis.label = 30日
+weight-analysis.label-2 = 90日
+weight-analysis.label-3 = 1年
+weight-analysis.label-4 = 最新
+weight-analysis.label-5 = この期間の変化
+weight-analysis.label-6 = この期間の平均
+weight-analysis.label-7 = 記録した日
+weight-analysis.value = {length}日
+weight-analysis.h2 = 体重の移り変わり
+weight-analysis.label-8 = 期間
+weight-analysis.p = この期間に記録はありません。
+
+# weight-list
+weight-list.p = 記録はありません。
+weight-list.name = {dayLabel}の体重
+weight-list.button = さらに{shownAtOnce}件を表示

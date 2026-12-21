@@ -10,20 +10,25 @@ import { useKeyring } from '#/lib/keys/keyring-context'
 import { accountUnchecked, useActingAccount } from '#/lib/acting-account'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import peopleText from '#/text/people.gen'
+
+const say = textOf(peopleText)
 // Everyone, and who follows whom (docs/e2ee-design.md 4.9).
 
 export const Route = createFileRoute('/people')({ component: People })
 
 function People() {
   const keyring = useKeyring()
-  if (keyring.status === 'loading') return <PageLoading label="確認中…" />
+  if (keyring.status === 'loading')
+    return <PageLoading label={say('people.label')} />
   if (keyring.status === 'signed-out') return <SignInRequired />
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
-      <h1 className="text-3xl font-semibold tracking-tight">みんな</h1>
-      <p className="mt-3 text-sm text-muted-foreground">
-        フォローして許可されると、その人が公開した本（本と評価）が見られます。読書メモ・価格・置き場所は見えません。
-      </p>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        {say('people.h1')}
+      </h1>
+      <p className="mt-3 text-sm text-muted-foreground">{say('people.p')}</p>
       {keyring.status === 'error' && (
         <FormAlert className="mt-6" message={keyring.error} />
       )}
@@ -40,7 +45,7 @@ function Unlocked() {
       <AccountSwitcher account={account} />
       <FormAlert
         className="mt-6"
-        message={account.failed ? accountUnchecked : undefined}
+        message={account.failed ? accountUnchecked() : undefined}
       />
       {account.acting ? <AddedShelfNote /> : <OwnShelfSettings />}
       {/* Another account starts afresh: nothing of the last one shows. */}

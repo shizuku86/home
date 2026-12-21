@@ -27,6 +27,10 @@ import { useProgressiveReveal } from '#/components/book-list/use-progressive-rev
 import { useSearchQuery } from '#/components/book-list/use-search-query'
 import { ViewSettings } from '#/components/book-list/view-settings'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /** The library's books: searched, filtered, sorted and shown, and chosen for bulk changes. */
 export function BookList({
   books,
@@ -189,7 +193,7 @@ export function BookList({
 
       {shown.length === 0 ? (
         <div className="mt-4 rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-          条件に合う本がありません。
+          {say('book-list.div')}
         </div>
       ) : (
         <BookEntries
@@ -214,7 +218,7 @@ export function BookList({
 
       <Dialog
         className="sm:max-w-3xl"
-        description="選んだ条件はすぐに一覧へ反映されます。"
+        description={say('book-list.description')}
         footer={
           <>
             <Button
@@ -231,15 +235,15 @@ export function BookList({
                 })
               }
             >
-              絞り込みを解除
+              {say('book-list.button')}
             </Button>
             <Button type="button" onClick={closeDialog}>
-              {shown.length}冊を表示
+              {say('series-card.span', { length: shown.length })}
             </Button>
           </>
         }
         open={dialog === 'filters'}
-        title="絞り込み"
+        title={say('search-bar.button')}
         onClose={closeDialog}
       >
         <FilterFields
@@ -250,9 +254,9 @@ export function BookList({
         />
       </Dialog>
       <Dialog
-        description="絞り込みの条件（読書状況を除く）に合う本から選びます。"
+        description={say('book-list.description-2')}
         open={dialog === 'pick'}
-        title="読む本を選ぶ"
+        title={say('selection-tools.button-2')}
         onClose={closeDialog}
       >
         <BookDraw

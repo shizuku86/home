@@ -2,6 +2,10 @@ import { ConfirmDialog } from '#/components/confirm-dialog'
 import type { Persona } from '#/lib/personas/persona'
 import { useAccountAction } from './use-account-action'
 
+import { textOf } from '#/lib/text/text'
+import accountsText from '#/text/accounts.gen'
+
+const say = textOf(accountsText)
 /** Deleting an account (not the first): asked first, as it cannot be undone. */
 export function DeleteAccountDialog({
   persona,
@@ -15,12 +19,12 @@ export function DeleteAccountDialog({
   const action = useAccountAction(onClose)
   return (
     <ConfirmDialog
-      confirmLabel="削除する"
+      confirmLabel={say('delete-account-dialog.confirm-label')}
       error={action.error}
       open={persona !== undefined}
-      title={`${persona?.name ?? ''} を削除`}
+      title={say('delete-account-dialog.title', { value: persona?.name ?? '' })}
       working={action.busy}
-      workingLabel="削除中…"
+      workingLabel={say('delete-account-dialog.working-label')}
       onClose={() => {
         action.reset()
         onClose()
@@ -29,9 +33,7 @@ export function DeleteAccountDialog({
         if (persona) void action.run(() => onDelete(persona))
       }}
     >
-      <p>
-        このアカウントのフォローとフォロワー、このアカウントで見せていた本棚などが消えます。記録（蔵書や睡眠など）は消えません。元に戻せません。
-      </p>
+      <p>{say('delete-account-dialog.p')}</p>
     </ConfirmDialog>
   )
 }

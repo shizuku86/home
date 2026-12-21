@@ -5,6 +5,10 @@ import { errorText } from '#/lib/error-text'
 import { sameListDefaults } from '../../../../shared/list-view'
 import type { ListDefaults } from '../../../../shared/list-view'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /**
  * Keeps the list's 並び順, まとめ方 and 表示 as the user's defaults, so the
  * list opens that way from now on. Nothing to do while they already are.
@@ -45,13 +49,17 @@ export function SaveListDefaults({
         variant="outline"
         onClick={() => void save()}
       >
-        {saving ? '保存中…' : '今の表示を既定にする'}
+        {saving
+          ? say('save-list-defaults.button')
+          : say('save-list-defaults.button-2')}
       </Button>
       <p aria-live="polite" className="text-xs">
         {error ? (
           <span className="text-destructive">{error}</span>
         ) : saved && isDefault && sameListDefaults(saved, current) ? (
-          <span className="text-muted-foreground">既定にしました。</span>
+          <span className="text-muted-foreground">
+            {say('save-list-defaults.span')}
+          </span>
         ) : null}
       </p>
     </div>

@@ -1,0 +1,67 @@
+# people の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# account-switcher
+account-switcher.label = 使うアカウント
+account-switcher.p = フォローや許可は、選んだアカウントで行います。ほかの人には、選んだアカウントだけが見えます。
+
+# added-shelf-note
+added-shelf-note.h2 = このアカウントの本棚
+added-shelf-note.p = このアカウントのフォロワーに見えるのは、本の詳細でこのアカウントを選んだ本だけです。新しく登録した本は見えません。睡眠の記録は、睡眠の設定でこのアカウントを選んだときだけ見えます。
+added-shelf-note.link = 本棚の見せ方
+
+# own-shelf-settings
+own-shelf-settings.set-error = 設定を保存できませんでした。
+own-shelf-settings.h2 = あなたの本棚
+own-shelf-settings.p = フォロワーに見えるのは、公開にした本だけです。本の詳細やまとめて設定で切り替えられます。
+own-shelf-settings.label = 新しく登録する本を公開にする
+own-shelf-settings.link = フォロワーからの見え方を確認
+own-shelf-settings.link-2 = プロフィールを編集
+
+# follow-requests
+follow-requests.h2 = フォローのお願い
+follow-requests.button = 許可する
+follow-requests.button-2 = 断る
+
+# person-row
+person-row.span = あなたをフォローしています
+person-row.button = フォローする
+person-row.button-2 = 申請中（取り消す）
+person-row.link = 本棚を見る
+person-row.button-3 = フォローをやめる
+person-row.button-4 = フォロワーから外す
+
+# use-people
+use-people.set-message = この人の登録情報が変わっています。安全のため、いまは続けられません。
+
+# people-list
+people-list.label = 読み込み中…
+people-list.li = まだ誰もいません。
+
+# people
+people.label = 確認中…
+people.h1 = みんな
+people.p = フォローして許可されると、その人が公開した本（本と評価）が見られます。読書メモ・価格・置き場所は見えません。
+
+# people-id
+people-id.back-link = みんなへ戻る
+people-id.h1 = {name}さんの本棚
+people-id.h1-2 = 本棚
+people-id.title = 睡眠
+people-id.label = 本棚を開いています…
+people-id.p = フォローが許可されると、ここに本棚が表示されます。
+people-id.p-2 = 公開されている本はまだありません。
+
+# people-me
+people-me.h1 = ほかの人から見たあなた
+people-me.p = 許可したフォロワーには、この通りに見えています。公開した本だけが並び、読書メモ・価格・置き場所は見えません。
+people-me.p-2 = 蔵書を開けませんでした。
+people-me.p-3 = 公開している本はまだありません。本の詳細で「公開する」を押すか、本を選んで「まとめて設定」から公開できます。
+people-me.p-4 = 自己紹介はまだありません。
+people-me.link = 編集
+people-me.aria-label = プロフィール
+people-me.p-5 = 睡眠記録は非公開です。
+people-me.link-2 = 睡眠の設定
+people-me.p-6 = で公開できます。
+people-me.label = 読み込んでいます…
+people-me.p-7 = 許可したフォロワーには、睡眠時間と、おやすみ・おはようの時刻（直近100回分）がこの通りに見えています。

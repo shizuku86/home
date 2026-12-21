@@ -2,6 +2,10 @@ import { useState } from 'react'
 
 import type { Chore } from '#/lib/cleaning/cleaning-types'
 
+import { textOf } from '#/lib/text/text'
+import cleaningText from '#/text/cleaning.gen'
+
+const say = textOf(cleaningText)
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString('ja-JP', {
     hour: '2-digit',
@@ -25,7 +29,10 @@ export function ChoresOfDay({
   // The chore being saved: its box shows the change until it is read back.
   const [saving, setSaving] = useState<{ id: string; checked: boolean }>()
   return (
-    <ul className="mt-4 grid gap-2" aria-label="この日の掃除">
+    <ul
+      className="mt-4 grid gap-2"
+      aria-label={say('chores-of-day.aria-label')}
+    >
       {chores.map((chore) => {
         const at = done[chore.id]
         const checked = saving?.id === chore.id ? saving.checked : Boolean(at)
@@ -50,7 +57,9 @@ export function ChoresOfDay({
               <span
                 className={`text-xs font-normal text-muted-foreground ${at ? '' : 'invisible'}`}
               >
-                {at ? `${clock(at)} 済み` : '済み'}
+                {at
+                  ? say('chores-of-day.span', { clock: clock(at) })
+                  : say('chores-of-day.span-2')}
               </span>
             </label>
           </li>

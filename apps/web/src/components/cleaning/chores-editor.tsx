@@ -10,17 +10,24 @@ import type { Chore } from '#/lib/cleaning/cleaning-types'
 import { LONGEST_LABEL, labelOf } from '#/lib/day-checks/check-labels'
 import { moved } from '#/lib/day-checks/moved'
 
+import { textOf } from '#/lib/text/text'
+import cleaningText from '#/text/cleaning.gen'
+
+const say = textOf(cleaningText)
 /** The chores to save, or what is wrong with the draft. */
 function choresOfDraft(
   draft: Chore[],
 ): { chores: Chore[] } | { error: string } {
-  if (draft.length === 0) return { error: '項目を1つ以上にしてください。' }
+  if (draft.length === 0) return { error: say('chores-editor.error') }
   const chores: Chore[] = []
   for (const [index, row] of draft.entries()) {
     const label = labelOf(row.label)
     if (!label)
       return {
-        error: `${index + 1}番目の項目の名前を入力してください（${LONGEST_LABEL}文字まで）。`,
+        error: say('chores-editor.error-2', {
+          value: index + 1,
+          LONGESTLABEL: LONGEST_LABEL,
+        }),
       }
     chores.push({ id: row.id, label })
   }
@@ -63,11 +70,14 @@ export function ChoresEditor({
         {draft.map((row, index) => (
           <li
             key={row.id}
-            aria-label={`${index + 1}番目の項目`}
+            aria-label={say('chores-editor.aria-label', { value: index + 1 })}
             className="flex flex-wrap items-end gap-3 rounded-2xl border p-4"
           >
             <label className="grid min-w-48 flex-1 gap-1 text-sm">
-              <span className="font-medium">{index + 1}. 名前</span>
+              <span className="font-medium">
+                {index + 1}
+                {say('chores-editor.span')}
+              </span>
               <input
                 className={inputClassName}
                 disabled={busy}
@@ -86,7 +96,7 @@ export function ChoresEditor({
               busy={busy}
               count={draft.length}
               index={index}
-              removeLabel="この項目を外す"
+              removeLabel={say('chores-editor.remove-label')}
               onMove={(by) => setDraft(moved(draft, index, by))}
               onRemove={() => setDraft(draft.filter((_, i) => i !== index))}
             />
@@ -104,19 +114,19 @@ export function ChoresEditor({
           }
         >
           <Plus aria-hidden="true" />
-          項目を足す
+          {say('chores-editor.button')}
         </Button>
         {draft.length >= MOST_CHORES && (
           <p className="text-xs text-muted-foreground">
-            項目は {MOST_CHORES} までです。
+            {say('chores-editor.p', { MOSTCHORES: MOST_CHORES })}
           </p>
         )}
       </div>
       <EditorFooter
         busy={busy}
         error={error}
-        resetLabel="初めの項目に戻す"
-        resetNote="「初めの項目に戻す」は下書きだけを戻します。保存するまで記録の項目は変わりません。"
+        resetLabel={say('chores-editor.reset-label')}
+        resetNote={say('chores-editor.reset-note')}
         onReset={() => setDraft(defaultChores.map((c) => ({ ...c })))}
       />
     </form>

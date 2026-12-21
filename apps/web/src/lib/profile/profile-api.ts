@@ -1,6 +1,10 @@
 import { apiRequest, SESSION_CHANGED } from '../api/api-request'
 import type { ApiInit } from '../api/api-fetch'
 
+import { textOf } from '../text/text'
+import profileText from '../../text/profile.gen'
+
+const say = textOf(profileText)
 // The signed-in user's profile (docs/e2ee-design.md 4.10): display name,
 // self-introduction and icon, which every signed-in user sees.
 
@@ -14,18 +18,17 @@ export interface Profile {
 export const maxNameLength = 40
 export const maxBioLength = 400
 
-const unusableImage =
-  'この画像は使えません。JPEG・PNG・WebPの画像を選んでください。'
+const unusableImage = () => say('profile-api.unusable-image')
 
 function call(path: string, init: ApiInit = {}) {
   return apiRequest(`/profiles${path}`, init, {
     messages: {
-      409: SESSION_CHANGED,
-      403: 'このアカウントは見つかりませんでした。削除されたかもしれません。',
-      413: unusableImage,
-      415: unusableImage,
+      409: SESSION_CHANGED(),
+      403: say('profile-api.text'),
+      413: unusableImage(),
+      415: unusableImage(),
     },
-    fallback: '保存できませんでした。通信を確かめて、もう一度お試しください。',
+    fallback: say('profile-api.fallback'),
   })
 }
 

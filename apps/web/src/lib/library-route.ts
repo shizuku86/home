@@ -2,13 +2,21 @@ import { SpaceRoute } from './sealed-space/space-route'
 import type { SealedBooks } from './sealed-books'
 import { answered } from './sealed-space/answered'
 
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
 // The library (books and magazines), encrypted and answered in this tab.
 // Opened by the SealedLibraryProvider; the pages send their requests
 // through `booksFetch`.
 
 export const libraryRoute = new SpaceRoute<SealedBooks>({
-  locked: 'パスワードを入力すると、蔵書を表示できます。',
-  notOpened: '蔵書を開けませんでした。ページを再読み込みしてください。',
+  get locked() {
+    return say('library-route.locked')
+  },
+  get notOpened() {
+    return say('library-route.not-opened')
+  },
 })
 
 /** Called after `booksFetch` changed the library (to sync the shelves). */

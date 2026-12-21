@@ -1,0 +1,22 @@
+# login の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# login-error
+login-error.text = Passkey が登録されているため、Passkey でログインしてください。
+login-error.text-2 = 試行が多すぎます。1分ほど待ってから、もう一度お試しください。
+login-error.text-3 = メールアドレスまたはパスワードを確認してください。
+
+# password-login
+password-login.error = ログインのパスワードが違います。
+password-login.error-2 = ログインのパスワードを確認できませんでした。
+
+# login
+login.error-text = ログインできませんでした。通信を確かめて、もう一度お試しください。
+login.set-message = Passkey でログインできませんでした。
+login.button = Passkey でログイン
+login.div = または
+login.label = メールアドレス
+login.label-2 = パスワード
+login.button-2 = 確認しています…
+login.button-3 = ログイン
+login.description = 自宅の蔵書や日用品を管理する、個人用のページです。

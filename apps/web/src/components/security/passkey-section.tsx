@@ -6,6 +6,10 @@ import { authClient } from '#/lib/auth-client'
 import { defaultPasskeyName } from './default-passkey-name'
 import { PasskeyNameDialog } from './passkey-name-dialog'
 
+import { textOf } from '#/lib/text/text'
+import securityText from '#/text/security.gen'
+
+const say = textOf(securityText)
 /** The passkey being named: one just added, or one being renamed. */
 interface Naming {
   id: string
@@ -33,7 +37,7 @@ export function PasskeySection() {
     } as Parameters<typeof authClient.passkey.addPasskey>[0])
     setBusy(false)
     if (result.error) {
-      setMessage('Passkey を追加できませんでした。')
+      setMessage(say('passkey-section.set-message'))
       return
     }
     setName(defaultPasskeyName())
@@ -59,19 +63,21 @@ export function PasskeySection() {
     })
     setBusy(false)
     if (result.error) {
-      setNameError('名前を保存できませんでした。Passkey 自体は登録済みです。')
+      setNameError(say('passkey-section.set-name-error'))
       return
     }
     setNaming(undefined)
     setName('')
     setMessage(
-      naming.isNew ? 'Passkey を追加しました。' : '名前を変更しました。',
+      naming.isNew
+        ? say('passkey-section.set-message-2')
+        : say('passkey-section.set-message-3'),
     )
   }
 
   function closeNaming() {
     // A new passkey keeps the name it was given by default.
-    if (naming?.isNew) setMessage('Passkey を既定の名前で追加しました。')
+    if (naming?.isNew) setMessage(say('passkey-section.set-message-4'))
     setNaming(undefined)
   }
 
@@ -81,11 +87,11 @@ export function PasskeySection() {
     const result = await authClient.passkey.deletePasskey({ id })
     setBusy(false)
     if (result.error) {
-      setDeleteError('Passkey を削除できませんでした。')
+      setDeleteError(say('passkey-section.set-delete-error'))
       return
     }
     setToDelete(undefined)
-    setMessage('Passkey を削除しました。')
+    setMessage(say('passkey-section.set-message-5'))
   }
 
   return (
@@ -94,7 +100,7 @@ export function PasskeySection() {
         <div>
           <h2 className="font-semibold">Passkey</h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Face ID、指紋認証、端末のPINなどでログインできます。
+            {say('passkey-section.p')}
           </p>
         </div>
         <Button
@@ -103,7 +109,7 @@ export function PasskeySection() {
           onClick={() => void addPasskey()}
         >
           <KeyRound />
-          追加
+          {say('passkey-section.button')}
         </Button>
       </div>
       <ul className="mt-5 space-y-2">
@@ -117,7 +123,7 @@ export function PasskeySection() {
               <span>{shown}</span>
               <span className="flex items-center gap-1">
                 <Button
-                  aria-label={`${shown}の名前を変更`}
+                  aria-label={say('passkey-section.aria-label', { shown })}
                   disabled={busy}
                   size="icon"
                   variant="ghost"
@@ -126,7 +132,7 @@ export function PasskeySection() {
                   <Pencil />
                 </Button>
                 <Button
-                  aria-label={`${shown}を削除`}
+                  aria-label={say('passkey-section.aria-label-2', { shown })}
                   disabled={busy}
                   size="icon"
                   variant="ghost"
@@ -143,7 +149,7 @@ export function PasskeySection() {
         })}
         {!passkeys.isPending && !passkeys.data?.length && (
           <li className="text-sm text-muted-foreground">
-            まだ登録されていません。
+            {say('passkey-section.li')}
           </li>
         )}
       </ul>
@@ -162,19 +168,20 @@ export function PasskeySection() {
         onSave={() => void saveName()}
       />
       <ConfirmDialog
-        confirmLabel="削除する"
+        confirmLabel={say('passkey-section.confirm-label')}
         error={deleteError}
         open={toDelete !== undefined}
-        title="Passkey を削除しますか？"
+        title={say('passkey-section.title')}
         working={busy}
-        workingLabel="削除中…"
+        workingLabel={say('passkey-section.working-label')}
         onClose={() => setToDelete(undefined)}
         onConfirm={() => {
           if (toDelete) void remove(toDelete.id)
         }}
       >
-        「{toDelete?.name}」を削除すると、この Passkey
-        ではログインできなくなります。
+        {say('passkey-section.confirm-dialog')}
+        {toDelete?.name}
+        {say('passkey-section.confirm-dialog-2')}
       </ConfirmDialog>
     </section>
   )

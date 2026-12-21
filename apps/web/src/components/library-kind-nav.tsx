@@ -3,6 +3,10 @@ import { BookOpen, Newspaper } from 'lucide-react'
 
 import { cn } from '#/lib/utils'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 /**
  * Books and magazines are two libraries on two pages: the one on screen is
  * filled in, like a segmented control, and choosing it again changes
@@ -14,17 +18,27 @@ export function LibraryKindNav({
   current: 'books' | 'magazines'
 }) {
   const options = [
-    { kind: 'books', to: '/library', label: '本', icon: <BookOpen /> },
+    {
+      kind: 'books',
+      to: '/library',
+      label: say('library-kind-nav.label'),
+      icon: <BookOpen />,
+    },
     {
       kind: 'magazines',
       to: '/library/magazines',
-      label: '雑誌',
+      label: say('app-navigation.link-3'),
       icon: <Newspaper />,
     },
   ] as const
   return (
-    <nav aria-label="蔵書の種類" className="flex items-center gap-2">
-      <span className="text-xs font-medium text-muted-foreground">種類</span>
+    <nav
+      aria-label={say('library-kind-nav.aria-label')}
+      className="flex items-center gap-2"
+    >
+      <span className="text-xs font-medium text-muted-foreground">
+        {say('library-kind-nav.span')}
+      </span>
       <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
         {options.map((option) => {
           const here = option.kind === current

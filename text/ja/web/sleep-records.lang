@@ -1,0 +1,8 @@
+# sleep-records の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# sleep-refusals
+sleep-refusals.invalid-times = 少なくとも一方の日時を入力し、両方ある場合は起床を就寝より後にしてください。
+sleep-refusals.not-found = 記録が見つかりません。一覧を更新してください。
+sleep-refusals.changed = 別の画面で記録が変わりました。一覧を更新してください。
+sleep-refusals.not-one-night = この2つの記録は一晩にまとめられません。一覧を更新してください。

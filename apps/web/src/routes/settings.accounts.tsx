@@ -26,6 +26,10 @@ import {
 import type { Persona } from '#/lib/personas/persona'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import settingsText from '#/text/settings.gen'
+
+const say = textOf(settingsText)
 export const Route = createFileRoute('/settings/accounts')({
   component: Accounts,
 })
@@ -50,7 +54,8 @@ function Accounts() {
     void load()
   }, [load])
 
-  if (keyring.status === 'loading') return <PageLoading label="確認中…" />
+  if (keyring.status === 'loading')
+    return <PageLoading label={say('settings-index.label')} />
   if (keyring.status === 'signed-out' || !user) return <SignInRequired />
 
   const lender =
@@ -71,20 +76,22 @@ function Accounts() {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
-      <BackLink to="/settings">設定へ戻る</BackLink>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">アカウント</h1>
+      <BackLink to="/settings">{say('back')}</BackLink>
+      <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+        {say('settings-accounts.h1')}
+      </h1>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">
-        1人で5つまでアカウントを持てます。記録（蔵書や睡眠など）はすべてのアカウントで共通です。ほかの人には、同じ人のアカウントだとは表示しません。ただし、投稿の時刻やアイコン・文体などから推測される可能性はあります。運営者には、どのアカウントが同じ人のものかがわかります。
+        {say('settings-accounts.p')}
       </p>
 
       <FormAlert className="mt-4" message={message} />
 
       {!personas ? (
-        <PageLoading label="読み込み中…" />
+        <PageLoading label={say('settings-accounts.label')} />
       ) : (
         <ul
           className="mt-6 divide-y rounded-2xl border"
-          aria-label="アカウント"
+          aria-label={say('settings-accounts.h1')}
         >
           {personas.map((persona) => (
             <AccountRow
@@ -101,7 +108,7 @@ function Accounts() {
         {keyring.status === 'locked' && (
           <>
             <p className="text-sm text-muted-foreground">
-              アカウントを追加・削除するには、パスワードを入力してください。
+              {say('settings-accounts.p-2')}
             </p>
             <KeyUnlock />
           </>
@@ -113,7 +120,7 @@ function Accounts() {
           onClick={() => setOpen({ kind: 'add' })}
         >
           <Plus />
-          アカウントを追加
+          {say('settings-accounts.button')}
         </Button>
       </section>
 

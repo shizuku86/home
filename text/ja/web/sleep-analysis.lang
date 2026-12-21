@@ -1,0 +1,49 @@
+# sleep-analysis の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# day-label
+day-label.message = {m}/{d}（{value}）
+
+# sleep-chart
+sleep-chart.night = 記録なし
+sleep-chart.night-2 = {hoursText}（{join}）
+sleep-chart.message = {night}・昼寝 {hoursText}
+sleep-chart.span = 睡眠時間（時間）
+sleep-chart.span-2 = 平均 {hoursText}
+sleep-chart.aria-label = ・昼寝 {hoursText}
+sleep-chart.aria-label-2 = 日ごとの睡眠時間
+
+# naps-text
+naps-text.text = {clockOf}〜{clockOf2}（{hoursText}）
+naps-text.join = ・
+
+# sleep-table
+sleep-table.summary = 表で見る
+sleep-table.day = 日
+sleep-table.th = 睡眠時間
+sleep-table.th-2 = おやすみ
+sleep-table.th-3 = おはよう
+sleep-table.th-4 = 昼寝
+sleep-table.th-5 = 夜の制限
+
+# sleep-summary
+sleep-summary.p = この期間の夜の制限: {marked}
+sleep-summary.p-2 = この期間の昼寝: {length}回・合わせて{hoursText}（睡眠時間と平均には入れていません）
+sleep-summary.p-3 = この期間に、睡眠時間がわかる記録はありません。
+sleep-summary.p-4 = この期間に、睡眠時間がわかる記録はありません。「おやすみ」から「おはよう」までが睡眠時間になり、ここに出ます。
+sleep-summary.label = 平均睡眠時間
+sleep-summary.label-2 = 平均の就寝
+sleep-summary.label-3 = 平均の起床
+sleep-summary.label-4 = 記録した日
+sleep-summary.value = {length}/{length2}日
+
+# sleep-analysis
+sleep-analysis.label = 7日
+sleep-analysis.label-2 = 30日
+sleep-analysis.text = 睡眠の分析
+sleep-analysis.label-3 = 期間
+sleep-analysis.p = 記録を読み込めませんでした。一覧を更新して再試行してください。
+
+# sleep-chart
+sleep-chart.text = {clockOf}〜{clockOf2}
+sleep-chart.join = 、

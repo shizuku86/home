@@ -5,6 +5,10 @@ import { useActingAccount } from '#/lib/acting-account'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 
+import { textOf } from '#/lib/text/text'
+import sleepSettingsText from '#/text/sleep-settings.gen'
+
+const say = textOf(sleepSettingsText)
 /**
  * Whether each added account's followers see the sleep records too
  * (docs/accounts-design.md A2-4c): a checkbox each, off unless chosen.
@@ -29,15 +33,15 @@ export function AccountSleepSharing() {
       await setAccountSleep(persona, shared)
       setMessage({
         text: shared
-          ? 'このアカウントのフォロワーにも見せます。'
-          : 'このアカウントのフォロワーからは見えなくなりました。',
+          ? say('account-sleep-sharing.text')
+          : say('account-sleep-sharing.text-2'),
       })
     } catch {
       setMessage({
         error: true,
         text: shared
-          ? '設定を保存できませんでした。'
-          : 'このアカウントのフォロワーの画面から消せませんでした。設定は変えていません。通信を確かめて、もう一度お試しください。',
+          ? say('account-sleep-sharing.text-3')
+          : say('account-sleep-sharing.text-4'),
       })
     } finally {
       setBusy(false)
@@ -47,7 +51,7 @@ export function AccountSleepSharing() {
   return (
     <fieldset className="mt-4 grid gap-1 text-sm">
       <legend className="font-medium">
-        ほかのアカウントのフォロワーにも見せる
+        {say('account-sleep-sharing.legend')}
       </legend>
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
         {added.map((persona) => (

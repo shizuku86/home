@@ -1,5 +1,9 @@
 import { KeyringError } from './keyring-error'
 
+import { textOf } from '../text/text'
+import keysText from '../../text/keys.gen'
+
+const say = textOf(keysText)
 /** Who an operation is for, and the generation it started in. */
 export interface Operation {
   user: string
@@ -31,8 +35,6 @@ export class UserGeneration {
   /** Throws once the signed-in user changed after `op` started. */
   ensureCurrent(op: Operation) {
     if (!this.isCurrent(op))
-      throw new KeyringError(
-        'ログインしている利用者が変わりました。ページを開き直してください。',
-      )
+      throw new KeyringError(say('user-generation.keyring-error'))
   }
 }

@@ -1,0 +1,19 @@
+# records の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# use-space-records
+use-space-records.unreadable = 記録を読み込めませんでした。一覧を更新してください。
+
+# record-pager
+record-pager.button = 前へ
+record-pager.span = ページ
+record-pager.button-2 = 次へ
+
+# delete-record
+delete-record.button = 削除
+delete-record.aria-label = {name}を削除
+delete-record.p = が削除されます。この操作は元に戻せません。
+delete-record.title = {name}を削除しますか？
+delete-record.confirm-label = 削除する
+delete-record.working-label = 削除中…
+delete-record.error = 削除できませんでした。もう一度お試しいただくか、閉じて一覧を更新してください。

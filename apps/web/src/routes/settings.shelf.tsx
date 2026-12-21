@@ -12,6 +12,10 @@ import { listPersonas } from '#/lib/personas/persona-accounts'
 import type { Persona } from '#/lib/personas/persona'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import settingsText from '#/text/settings.gen'
+
+const say = textOf(settingsText)
 // How each account shows its shelf to others (its followers, and anyone
 // on its public page): only the rated books, and how it opens.
 
@@ -21,14 +25,17 @@ export const Route = createFileRoute('/settings/shelf')({
 
 function ShelfSettingsPage() {
   const keyring = useKeyring()
-  if (keyring.status === 'loading') return <PageLoading label="確認中…" />
+  if (keyring.status === 'loading')
+    return <PageLoading label={say('settings-index.label')} />
   if (keyring.status === 'signed-out') return <SignInRequired />
   return (
     <main className="mx-auto max-w-xl px-6 py-12">
-      <BackLink to="/settings">設定へ戻る</BackLink>
-      <h1 className="text-3xl font-semibold tracking-tight">本棚の見せ方</h1>
+      <BackLink to="/settings">{say('back')}</BackLink>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        {say('settings-shelf.h1')}
+      </h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        フォロワーと公開ページに見せる本棚の設定です。アカウントごとに決められます。
+        {say('settings-shelf.p')}
       </p>
       {keyring.status === 'error' && (
         <FormAlert className="mt-6" message={keyring.error} />
@@ -56,7 +63,7 @@ function Accounts() {
     }
   }, [])
   if (message) return <FormAlert className="mt-6" message={message} />
-  if (!personas) return <PageLoading label="読み込んでいます…" />
+  if (!personas) return <PageLoading label={say('settings-profile.label')} />
   return (
     <div className="mt-8 grid gap-6">
       {personas.map((persona) => (

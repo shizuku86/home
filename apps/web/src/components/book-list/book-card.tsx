@@ -11,6 +11,10 @@ import { SelectBox } from '#/components/book-list/select-box'
 import type { Selection } from '#/components/book-list/selection'
 import { useShared } from '#/components/book-list/shared-shelf'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 export function BookCard({
   book,
   selection,
@@ -30,7 +34,7 @@ export function BookCard({
     >
       <SelectBox
         ids={[book.id]}
-        label={`${book.title}を選択`}
+        label={say('book-card.label', { title: book.title })}
         selection={selection}
       />
       <div className="h-28 w-20 shrink-0 overflow-hidden rounded-md bg-muted">
@@ -56,18 +60,25 @@ export function BookCard({
           </p>
         )}
         <p className="mt-1 truncate text-sm text-muted-foreground">
-          {formatAuthors(book.authors) || '著者未登録'}
+          {formatAuthors(book.authors) || say('book-card.p')}
         </p>
         <p className="mt-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">
           {shared
             ? book.publisher
-            : `所持 ${book.copies.reduce((total, copy) => total + copy.quantity, 0)}冊`}
+            : say('book-card.p-2', {
+                reduce: book.copies.reduce(
+                  (total, copy) => total + copy.quantity,
+                  0,
+                ),
+              })}
           {!shared && book.publisher ? ` · ${book.publisher}` : ''}
           {book.locationName ? ` · ${book.locationName}` : ''}
         </p>
         {book.temporaryLocation && (
           <p className="mt-1 text-xs font-medium text-amber-800 dark:text-amber-300 [overflow-wrap:anywhere]">
-            いまは{book.temporaryLocation}
+            {say('book-card.p-3', {
+              temporaryLocation: book.temporaryLocation,
+            })}
           </p>
         )}
         <RatingStars className="mt-1.5" rating={book.rating} />
@@ -85,7 +96,7 @@ export function BookCard({
           ))}
           {book.copies.some((copy) => copy.acquisitionCondition === 'used') && (
             <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
-              中古
+              {say('options.used')}
             </span>
           )}
           {book.tags.map((tag) => (
@@ -98,7 +109,13 @@ export function BookCard({
           ))}
           {book.language !== 'ja' && (
             <span className="inline-flex rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-              {{ ko: '韓国語', en: '英語', other: 'その他' }[book.language]}
+              {
+                {
+                  ko: say('book-card.ko'),
+                  en: say('book-card.en'),
+                  other: say('book-card.other'),
+                }[book.language]
+              }
             </span>
           )}
         </div>
@@ -109,7 +126,7 @@ export function BookCard({
             target="_blank"
             rel="noreferrer"
           >
-            {book.amazonProductUrl ? 'Amazonの販売ページ' : 'Amazonで検索'}
+            {book.amazonProductUrl ? say('book-card.a') : say('book-card.a-2')}
             <ExternalLink className="size-4" />
           </a>
         )}

@@ -2,6 +2,10 @@ import { useId, useState } from 'react'
 import { inputClassName } from '#/components/auth-card'
 import { CheckGroup } from '#/components/book-list/check-group'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /**
  * Check boxes for many names (series, labels, publishers, authors): a search box narrows the
  * list, and the most common names show first until the list is opened.
@@ -44,17 +48,20 @@ export function SearchableCheckGroup({
       legend={legend}
       options={listed.map(([value, count]) => ({
         value,
-        label: `${value}（${count}）`,
+        label: say('searchable-check-group.label', { value, count }),
       }))}
       selected={selected}
       onChange={onChange}
     >
       <label className="mt-2 block" htmlFor={id}>
-        <span className="sr-only">{legend}を探す</span>
+        <span className="sr-only">
+          {legend}
+          {say('searchable-check-group.span')}
+        </span>
         <input
           className={inputClassName}
           id={id}
-          placeholder={`${legend}を探す`}
+          placeholder={say('searchable-check-group.placeholder', { legend })}
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -66,7 +73,9 @@ export function SearchableCheckGroup({
           type="button"
           onClick={() => setAll(true)}
         >
-          ほかの{matching.length - listed.length}件も表示
+          {say('searchable-check-group.button', {
+            value: matching.length - listed.length,
+          })}
         </button>
       )}
     </CheckGroup>

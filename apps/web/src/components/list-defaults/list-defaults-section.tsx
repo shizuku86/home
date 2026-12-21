@@ -7,6 +7,10 @@ import { errorText } from '#/lib/error-text'
 import type { ListKind } from '../../../../shared/list-view'
 import { useListDefaults } from '#/lib/book-list/use-list-defaults'
 
+import { textOf } from '#/lib/text/text'
+import listDefaultsText from '#/text/list-defaults.gen'
+
+const say = textOf(listDefaultsText)
 /** The defaults of one list, each saved as soon as it changes. */
 export function ListDefaultsSection({
   kind,
@@ -27,7 +31,7 @@ export function ListDefaultsSection({
     setMessage(undefined)
     try {
       await save({ ...defaults, ...patch })
-      setMessage({ text: '保存しました。' })
+      setMessage({ text: say('list-defaults-section.text') })
     } catch (cause) {
       setMessage({ error: true, text: errorText(cause) })
     } finally {

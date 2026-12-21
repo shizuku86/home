@@ -25,24 +25,18 @@ const chosen = createIsomorphicFn()
       return undefined
     }
   })
-  .client(() => languageOfCookies(document.cookie))
+  // The page's cookies; this file is also read where there is no DOM (the
+  // API's tests use the records' code).
+  .client(() =>
+    languageOfCookies(
+      (globalThis as { document?: { cookie: string } }).document?.cookie ?? '',
+    ),
+  )
 
 /** The language chosen on this device; Japanese if none, or not known. */
 export function currentLanguage(): Language {
   const language = chosen()
   return known(language) ? language : 'ja'
-}
-
-/**
- * Chooses the language and shows the page again in it: the pages read
- * their text as they render. Choosing the one shown changes nothing.
- */
-export function chooseLanguage(language: Language) {
-  const shown: string = currentLanguage()
-  if (language === shown) return
-  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
-  document.cookie = `${languageCookie}=${language}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
-  window.location.reload()
 }
 
 export { languages }

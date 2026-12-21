@@ -1,6 +1,10 @@
 import { apiFetch } from '../api/api-fetch'
 import { PersonaError } from './persona-error'
 
+import { textOf } from '../text/text'
+import personasText from '../../text/personas.gen'
+
+const say = textOf(personasText)
 /** The library index the books of a copy were read at (A3). */
 export interface LibraryReadAt {
   audienceId: string
@@ -29,7 +33,7 @@ export async function putPublicShelf(
     error?: string
   }
   throw new PersonaError(
-    '公開の本棚を書けませんでした。',
+    say('public-shelf-copy.persona-error'),
     response.status,
     error === 'Stale'
       ? 'stale'

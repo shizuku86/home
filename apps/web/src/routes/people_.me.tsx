@@ -24,6 +24,10 @@ import {
 } from '../../../shared/book-classification'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import peopleText from '#/text/people.gen'
+
+const say = textOf(peopleText)
 // The owner's own shelf, exactly as followers are given it (4.9): the same
 // projection the sync writes, made from the books on this device.
 
@@ -40,20 +44,19 @@ export const Route = createFileRoute('/people_/me')({
 
 function OwnShelf() {
   const keyring = useKeyring()
-  if (keyring.status === 'loading') return <PageLoading label="確認中…" />
+  if (keyring.status === 'loading')
+    return <PageLoading label={say('people.label')} />
   if (keyring.status === 'signed-out') return <SignInRequired />
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <BackLink to="/people">みんなへ戻る</BackLink>
+      <BackLink to="/people">{say('people-id.back-link')}</BackLink>
       <h1 className="text-2xl font-semibold tracking-tight">
-        ほかの人から見たあなた
+        {say('people-me.h1')}
       </h1>
       <OwnProfile />
       <OwnSleep />
-      <h2 className="mt-8 text-xl font-semibold">本棚</h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        許可したフォロワーには、この通りに見えています。公開した本だけが並び、読書メモ・価格・置き場所は見えません。
-      </p>
+      <h2 className="mt-8 text-xl font-semibold">{say('people-id.h1-2')}</h2>
+      <p className="mt-2 text-sm text-muted-foreground">{say('people-me.p')}</p>
       {keyring.status === 'error' && (
         <FormAlert className="mt-6" message={keyring.error} />
       )}
@@ -86,18 +89,18 @@ function Books() {
   }, [ownShelf])
 
   if (message) return <FormAlert className="mt-6" message={message} />
-  if (books === undefined) return <PageLoading label="本棚を開いています…" />
+  if (books === undefined) return <PageLoading label={say('people-id.label')} />
   if (books === null)
     return (
       <p className="mt-6 text-sm text-muted-foreground">
-        蔵書を開けませんでした。
+        {say('people-me.p-2')}
       </p>
     )
   return (
     <>
       {books.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">
-          公開している本はまだありません。本の詳細で「公開する」を押すか、本を選んで「まとめて設定」から公開できます。
+          {say('people-me.p-3')}
         </p>
       ) : (
         <SharedShelfList
@@ -122,7 +125,7 @@ function OwnProfile() {
   const name = profile?.name ?? user.name
   return (
     <section
-      aria-label="プロフィール"
+      aria-label={say('people-me.aria-label')}
       className="mt-4 flex items-start gap-4 rounded-2xl border p-4"
     >
       <Avatar className="size-14 text-xl" name={name} url={profile?.iconUrl} />
@@ -134,12 +137,12 @@ function OwnProfile() {
           </p>
         ) : (
           <p className="mt-1 text-sm text-muted-foreground">
-            自己紹介はまだありません。
+            {say('people-me.p-4')}
           </p>
         )}
       </div>
       <Button asChild size="sm" variant="outline">
-        <Link to="/settings/profile">編集</Link>
+        <Link to="/settings/profile">{say('people-me.link')}</Link>
       </Button>
     </section>
   )
@@ -166,26 +169,29 @@ function OwnSleep() {
   }, [isPublic])
   if (!isPublic)
     return (
-      <section aria-label="睡眠" className="mt-8">
-        <h2 className="text-xl font-semibold">睡眠</h2>
+      <section aria-label={say('people-id.title')} className="mt-8">
+        <h2 className="text-xl font-semibold">{say('people-id.title')}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          睡眠記録は非公開です。
+          {say('people-me.p-5')}
           <Link className="underline underline-offset-4" to="/settings/sleep">
-            睡眠の設定
+            {say('people-me.link-2')}
           </Link>
-          で公開できます。
+          {say('people-me.p-6')}
         </p>
       </section>
     )
   return (
     <>
       {dayStartHour === undefined ? (
-        <PageLoading label="読み込んでいます…" />
+        <PageLoading label={say('people-me.label')} />
       ) : (
-        <SleepAnalysis dayStartHour={dayStartHour} title="睡眠" />
+        <SleepAnalysis
+          dayStartHour={dayStartHour}
+          title={say('people-id.title')}
+        />
       )}
       <p className="mt-2 text-sm text-muted-foreground">
-        許可したフォロワーには、睡眠時間と、おやすみ・おはようの時刻（直近100回分）がこの通りに見えています。
+        {say('people-me.p-7')}
       </p>
     </>
   )

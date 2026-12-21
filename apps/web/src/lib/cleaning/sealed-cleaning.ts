@@ -11,6 +11,10 @@ import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import { CLEANING_DAY_KIND, CLEANING_KIND } from './cleaning-types'
 import type { Chore, CleaningStore } from './cleaning-types'
 
+import { textOf } from '../text/text'
+import cleaningText from '../../text/cleaning.gen'
+
+const say = textOf(cleaningText)
 export interface SealedCleaningDeps {
   store: CleaningStore
   audienceId: string
@@ -43,10 +47,7 @@ export function createSealedCleaning(deps: SealedCleaningDeps) {
   /** Keeps the chores; refuses ones that cannot be kept. */
   async function saveChores(next: unknown) {
     const kept = choresOf(next)
-    if (!kept)
-      throw new RecordRefused(
-        '項目を保存できませんでした。名前を確かめてください。',
-      )
+    if (!kept) throw new RecordRefused(say('sealed-cleaning.record-refused'))
     await item.put({ chores: kept })
     return kept
   }

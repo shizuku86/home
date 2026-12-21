@@ -1,9 +1,22 @@
+import { textOf } from '../text/text'
+import booksText from '../../text/books.gen'
+
+const say = textOf(booksText)
+
 /** The languages a book can be in, with their names on screen. */
 export const languageLabels = {
-  ja: '日本語',
-  ko: '韓国語',
-  en: '英語',
-  other: 'その他',
+  get ja() {
+    return say('book-language.ja')
+  },
+  get ko() {
+    return say('book-language.ko')
+  },
+  get en() {
+    return say('book-language.en')
+  },
+  get other() {
+    return say('book-language.other')
+  },
 } as const
 
 export type Language = keyof typeof languageLabels

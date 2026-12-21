@@ -6,6 +6,10 @@ import type { Book } from './types'
 import { useBookChange } from './use-book-change'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import bookDetailText from '#/text/book-detail.gen'
+
+const say = textOf(bookDetailText)
 /**
  * Which added accounts' followers see this book (docs/accounts-design.md
  * A2-4): a checkbox each, shown only when there are added accounts. A
@@ -40,14 +44,14 @@ export function ShownToSection({
         ),
       (cause) =>
         cause instanceof ShownToError && cause.step === 'shelf'
-          ? 'このアカウントの本棚から外せませんでした。通信を確かめて、もう一度お試しください。'
-          : '設定を保存できませんでした。',
+          ? say('shown-to-section.text')
+          : say('shown-to-section.text-2'),
     )
 
   return (
     <fieldset className="mt-5">
       <legend className="text-sm font-medium text-muted-foreground">
-        ほかのアカウントのフォロワーにも見せる
+        {say('shown-to-section.legend')}
       </legend>
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
         {added.map((persona) => (

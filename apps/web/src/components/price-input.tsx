@@ -1,6 +1,10 @@
 import { inputClassName } from '#/components/auth-card'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 /** Why a copy has no price: none at all, or not known. */
 export type PriceStatus = 'none' | 'unknown'
 
@@ -34,10 +38,12 @@ export function priceValue(draft: PriceDraft): PriceValue {
 
 /** `880円`, `価格なし`, `価格不明`, or `未入力`. */
 export function formatPrice(value: PriceValue) {
-  if (value === 'none') return '価格なし'
-  if (value === 'unknown') return '価格不明'
-  if (value == null) return '未入力'
-  return `${value.toLocaleString('ja-JP')}円`
+  if (value === 'none') return say('price-input.message')
+  if (value === 'unknown') return say('price-input.message-2')
+  if (value == null) return say('price-input.message-3')
+  return say('price-input.message-4', {
+    toLocaleString: value.toLocaleString('ja-JP'),
+  })
 }
 
 /**
@@ -58,12 +64,12 @@ export function PriceInput({
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <SegmentedControl
-        label="価格の有無"
+        label={say('price-input.label')}
         labelHidden
         options={[
-          { value: 'amount', label: '金額' },
-          { value: 'none', label: '価格なし' },
-          { value: 'unknown', label: '価格不明' },
+          { value: 'amount', label: say('price-input.label-2') },
+          { value: 'none', label: say('price-input.message') },
+          { value: 'unknown', label: say('price-input.message-2') },
         ]}
         value={value.kind}
         onChange={(kind) => onChange({ ...value, kind })}
@@ -74,7 +80,9 @@ export function PriceInput({
         disabled={value.kind !== 'amount'}
         inputMode="numeric"
         min="0"
-        placeholder={value.kind === 'amount' ? '円' : ''}
+        placeholder={
+          value.kind === 'amount' ? say('price-input.placeholder') : ''
+        }
         type="number"
         value={value.kind === 'amount' ? value.text : ''}
         onChange={(event) => onChange({ ...value, text: event.target.value })}

@@ -1,0 +1,24 @@
+# sleep の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# sleep-route
+sleep-route.locked = パスワードを入力すると、健康の記録を表示できます。
+sleep-route.not-opened = 健康の記録を開けませんでした。ページを再読み込みしてください。
+
+# nights
+nights.message = {floor}時間{padStart}分
+
+# session-card
+session-card.message = {value}/{getDate}（{value2}）{timeValue}
+session-card.headline = 睡眠中・{hoursText}
+session-card.headline-2 = おはようが未記録
+session-card.headline-3 = おやすみが未記録
+session-card.span = おやすみ
+session-card.span-2 = おはよう
+session-card.span-3 = 睡眠中
+session-card.span-4 = の睡眠は
+session-card.span-5 = 昼寝
+session-card.button = 編集
+session-card.aria-label = {label}の睡眠記録を編集
+session-card.button-2 = 前の就寝とまとめる
+session-card.name = {label}の睡眠記録

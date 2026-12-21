@@ -6,6 +6,10 @@ import { Button } from '#/components/ui/button'
 import { useSleepToday } from '#/lib/sleep/sleep-today'
 import { lockedNight, needsRecord } from '#/lib/sleep/today-checks'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 const clock = (value: Date) =>
   value.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
 
@@ -41,22 +45,24 @@ export function SleepPrompt({
     <>
       {shown && (
         <section
-          aria-label="今日の睡眠"
+          aria-label={say('sleep-prompt.h2-3')}
           className="border-b bg-muted/40 px-5 py-5 sm:px-6"
         >
           <div className="mx-auto max-w-5xl">
             <h2 className="text-lg font-semibold">
               {night
-                ? 'おやすみ中です'
+                ? say('sleep-prompt.h2')
                 : asking
-                  ? '今日の睡眠をまだ記録していません'
-                  : '今日の睡眠'}
+                  ? say('sleep-prompt.h2-2')
+                  : say('sleep-prompt.h2-3')}
             </h2>
             {(night || asking) && (
               <p className="mt-1 text-sm text-muted-foreground">
                 {night
-                  ? `${clock(new Date(night.sleptAt!))}に寝たと記録しています。起きたら「おはよう」を押すと、ほかの機能を使えます。`
-                  : '記録すると、ほかの機能を使えます。'}
+                  ? say('sleep-prompt.p', {
+                      clock: clock(new Date(night.sleptAt!)),
+                    })
+                  : say('sleep-prompt.p-2')}
               </p>
             )}
             <div className="mt-4">
@@ -74,7 +80,7 @@ export function SleepPrompt({
                 variant="ghost"
                 onClick={() => setPressed(false)}
               >
-                閉じる
+                {say('account-menu.aria-label-2')}
               </Button>
             )}
           </div>

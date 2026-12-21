@@ -5,6 +5,10 @@ import type { Column } from './sleep-columns'
 import { ChartGrid } from '#/components/charts/chart-grid'
 import { useShownWidth } from '#/components/charts/use-shown-width'
 
+import { textOf } from '#/lib/text/text'
+import sleepAnalysisText from '#/text/sleep-analysis.gen'
+
+const say = textOf(sleepAnalysisText)
 const height = 180
 const top = 12
 const bottom = 22
@@ -27,13 +31,24 @@ const barPath = (
 function dayText(column: Column) {
   const night =
     column.hours === null
-      ? '記録なし'
-      : `${hoursText(column.hours)}（${column.nights
-          .map((n) => `${clockOf(n.sleptAt)}〜${clockOf(n.wokeAt)}`)
-          .join('、')}）`
+      ? say('sleep-chart.night')
+      : say('sleep-chart.night-2', {
+          hoursText: hoursText(column.hours),
+          join: column.nights
+            .map((n) =>
+              say('sleep-chart.text', {
+                clockOf: clockOf(n.sleptAt),
+                clockOf2: clockOf(n.wokeAt),
+              }),
+            )
+            .join(say('sleep-chart.join')),
+        })
   return column.napHours === null
     ? night
-    : `${night}・昼寝 ${hoursText(column.napHours)}`
+    : say('sleep-chart.message', {
+        night,
+        hoursText: hoursText(column.napHours),
+      })
 }
 
 /**
@@ -72,18 +87,18 @@ export function SleepChart({
   return (
     <figure className="mt-4 rounded-2xl border p-4">
       <figcaption className="flex min-h-6 flex-wrap items-baseline justify-between gap-2 text-sm">
-        <span className="font-medium">睡眠時間（時間）</span>
+        <span className="font-medium">{say('sleep-chart.span')}</span>
         <span aria-live="polite" className="text-muted-foreground">
           {shown
             ? `${dayLabel(shown.day)} ${dayText(shown)}`
             : average === undefined
               ? ''
-              : `平均 ${hoursText(average)}`}
+              : say('sleep-chart.span-2', { hoursText: hoursText(average) })}
         </span>
       </figcaption>
       <svg
         ref={box}
-        aria-label="日ごとの睡眠時間"
+        aria-label={say('sleep-chart.aria-label-2')}
         className="mt-2 w-full overflow-visible"
         height={height}
         role="img"
@@ -116,11 +131,15 @@ export function SleepChart({
             <g
               key={column.day}
               aria-label={`${dayLabel(column.day)} ${
-                column.hours === null ? '記録なし' : hoursText(column.hours)
+                column.hours === null
+                  ? say('sleep-chart.night')
+                  : hoursText(column.hours)
               }${
                 column.napHours === null
                   ? ''
-                  : `・昼寝 ${hoursText(column.napHours)}`
+                  : say('sleep-chart.aria-label', {
+                      hoursText: hoursText(column.napHours),
+                    })
               }`}
               className="outline-none"
               role="img"

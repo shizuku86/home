@@ -1,0 +1,45 @@
+# cleaning の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# cleaning-chores
+cleaning-chores.label = 掃除機をかける
+cleaning-chores.label-2 = 窓を開けて換気する
+cleaning-chores.label-3 = 洗濯機を回す
+cleaning-chores.label-4 = 洗濯物を干す
+cleaning-chores.label-5 = 洗濯物を畳む
+cleaning-chores.label-6 = トイレを掃除する
+cleaning-chores.label-7 = 風呂を掃除する
+cleaning-chores.label-8 = キッチンを掃除する
+cleaning-chores.label-9 = 洗面台を掃除する
+cleaning-chores.label-10 = 机を拭く
+cleaning-chores.label-11 = 布団を整える
+cleaning-chores.label-12 = ゴミを出す
+
+# sealed-cleaning
+sealed-cleaning.record-refused = 項目を保存できませんでした。名前を確かめてください。
+
+# chores-of-day
+chores-of-day.span = {clock} 済み
+chores-of-day.span-2 = 済み
+chores-of-day.aria-label = この日の掃除
+
+# cleaning
+cleaning.title = 掃除
+cleaning.opening = 掃除を開いています…
+cleaning.p = 済んだ掃除や洗濯に、1日ずつチェックを入れます。
+cleaning.link = 項目を変える
+cleaning.span = {count} / {length} 済み
+cleaning.label = 日付
+cleaning.failed = 記録できませんでした。もう一度お試しください。
+cleaning.title-2 = 最近の掃除
+
+# chores-editor
+chores-editor.error = 項目を1つ以上にしてください。
+chores-editor.error-2 = {value}番目の項目の名前を入力してください（{LONGESTLABEL}文字まで）。
+chores-editor.span = . 名前
+chores-editor.remove-label = この項目を外す
+chores-editor.aria-label = {value}番目の項目
+chores-editor.button = 項目を足す
+chores-editor.p = 項目は {MOSTCHORES} までです。
+chores-editor.reset-label = 初めの項目に戻す
+chores-editor.reset-note = 「初めの項目に戻す」は下書きだけを戻します。保存するまで記録の項目は変わりません。

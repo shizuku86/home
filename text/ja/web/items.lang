@@ -1,0 +1,65 @@
+# items の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# item-statuses
+item-statuses.active = 使用中
+item-statuses.consumed = 使い切り
+item-statuses.discarded = 廃棄
+
+# item-card
+item-card.text = 未設定
+item-card.dt = 使用開始
+item-card.dt-2 = 使用日数
+item-card.dd = {lifetimeDays}日
+item-card.dt-3 = 期限
+item-card.dt-4 = 事前通知
+item-card.dd-2 = 日前
+item-card.dt-5 = 通知時刻
+item-card.dt-6 = 確認済み
+item-card.button = 編集
+item-card.button-2 = 通知を確認済みにする
+item-card.button-3 = 削除
+
+# item-form
+item-form.h2 = 品目を編集
+item-form.h2-2 = 品目を登録
+item-form.label = 品名
+item-form.placeholder = タオル、食品など
+item-form.label-2 = 分類（任意）
+item-form.label-3 = 使用開始日時（任意）
+item-form.label-4 = 使用日数（任意）
+item-form.label-5 = 期限日時（任意）
+item-form.label-6 = 何日前に通知するか
+item-form.label-7 = 状態
+item-form.label-8 = メモ（任意）
+item-form.p = 日時は端末のタイムゾーンで入力・表示します。期限なしでも登録できます。予定や状態を変更すると通知の確認済み状態が解除されます。
+item-form.button = キャンセル
+item-form.button-2 = 保存中…
+item-form.button-3 = 保存
+item-form.set-validation = 品名を入力してください。
+item-form.set-validation-2 = 使用日数を指定する場合は使用開始日時が必要です。
+
+# items
+items.title = 日用品・食品
+items.opening = 品目を開いています…
+items.failed = 操作に失敗しました。
+items.back-link = ホームへ戻る
+items.p = 使用開始日や期限、交換・確認の目安を記録します。
+items.p-2 = 日数は24時間単位です。使用日数と期限の両方を設定すると早い方が目安になります。食品の安全性を判定するものではありません。
+items.mutate = 更新しました。
+items.mutate-2 = 登録しました。
+items.label = 表示
+items.option = 通知対象
+items.option-2 = すべて
+items.button = 一覧を更新
+items.p-3 = 一覧を更新して再試行できます。
+items.p-4 = 該当する品目はありません。
+items.mutate-3 = {value}に変更しました。
+items.mutate-4 = 通知を確認済みにしました。
+items.aria-label = 登録済み品目
+items.p-5 = 「
+items.p-6 = 」を削除します。この操作は元に戻せません。
+items.title-2 = この品目を削除しますか？
+items.confirm-label = 削除する
+items.working-label = 削除中…
+items.mutate-5 = 削除しました。

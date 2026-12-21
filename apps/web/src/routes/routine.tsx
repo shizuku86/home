@@ -13,6 +13,10 @@ import { morningOf, morningSteps } from '#/lib/routine/routine-morning'
 import { sleepRoute } from '#/lib/sleep/sleep-route'
 import { kgText } from '#/lib/weight/weight-values'
 
+import { textOf } from '#/lib/text/text'
+import routineText from '#/text/routine.gen'
+
+const say = textOf(routineText)
 export const Route = createFileRoute('/routine')({
   component: GatedRoutine,
 })
@@ -23,8 +27,8 @@ function GatedRoutine() {
   return (
     <SpaceGate
       route={sleepRoute}
-      title="朝の習慣"
-      opening="朝の習慣を開いています…"
+      title={say('routine.title')}
+      opening={say('routine.opening')}
     >
       <Routine />
     </SpaceGate>
@@ -63,12 +67,12 @@ function Routine() {
     <main className="mx-auto max-w-3xl px-5 py-8 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold">朝の習慣</h1>
+          <h1 className="text-3xl font-semibold">{say('routine.title')}</h1>
           {today && states && (
             <p className="mt-2 text-sm text-muted-foreground">
-              {morningText(today)}の朝 ・{' '}
+              {say('routine.p', { morningText: morningText(today) })}{' '}
               <span data-testid="routine-progress">
-                {done} / {states.length} 済み
+                {say('routine.span', { done, length: states.length })}
               </span>
             </p>
           )}
@@ -78,7 +82,7 @@ function Routine() {
           to="/settings/routine"
         >
           <Settings2 aria-hidden="true" className="size-4" />
-          手順を変える
+          {say('routine.link')}
         </Link>
       </div>
       <RecordMessages error={routine.error} notice={routine.notice} />
@@ -89,10 +93,13 @@ function Routine() {
               role="status"
               className="mt-6 rounded-2xl border border-primary/40 bg-primary/5 p-4 text-sm font-medium"
             >
-              今朝の手順はすべて済みました。いってらっしゃい。
+              {say('routine.p-2')}
             </p>
           )}
-          <ol className="mt-6 grid gap-4" aria-label="今朝の手順">
+          <ol
+            className="mt-6 grid gap-4"
+            aria-label={say('routine.aria-label')}
+          >
             {states.map((state, index) => (
               <RoutineStepCard
                 key={state.step.id}
@@ -112,7 +119,7 @@ function Routine() {
                         done: checked,
                       }),
                     {
-                      failed: '記録できませんでした。もう一度お試しください。',
+                      failed: say('routine.failed'),
                     },
                   )
                 }
@@ -120,8 +127,8 @@ function Routine() {
                   routine.change(
                     (engine) => engine.weights.record({ day, kg }),
                     {
-                      done: `${kgText(kg)} を記録しました。`,
-                      failed: '記録できませんでした。もう一度お試しください。',
+                      done: say('routine.done', { kgText: kgText(kg) }),
+                      failed: say('routine.failed'),
                     },
                   )
                 }

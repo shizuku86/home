@@ -9,6 +9,10 @@ import { minutesBeforeChoices } from '#/lib/clock/wake-alarm'
 import type { WakeAlarm } from '#/lib/clock/wake-alarm'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import clockText from '#/text/clock.gen'
+
+const say = textOf(clockText)
 /** Changes the wake alarm: when before the wake time, its sound, its snooze. */
 export function WakeAlarmDialog({
   alarm,
@@ -33,11 +37,11 @@ export function WakeAlarmDialog({
     <Dialog
       footer={
         <Button disabled={saving} form="wake-alarm-form" type="submit">
-          {saving ? '保存中…' : '保存'}
+          {saving ? say('alarm-dialog.button') : say('alarm-dialog.button-2')}
         </Button>
       }
       open
-      title="起床アラームを変える"
+      title={say('wake-alarm-dialog.title')}
       onClose={() => {
         if (!saving) onClose()
       }}
@@ -57,7 +61,7 @@ export function WakeAlarmDialog({
         }}
       >
         <label className="grid gap-1 text-sm">
-          鳴らす時刻
+          {say('wake-alarm-dialog.label')}
           <select
             className={`${inputClassName} w-48`}
             value={minutesBefore}
@@ -66,14 +70,14 @@ export function WakeAlarmDialog({
             {choices.map((minutes) => (
               <option key={minutes} value={minutes}>
                 {minutes === 0
-                  ? '起床時刻ちょうど'
-                  : `起床時刻の${minutes}分前`}
+                  ? say('wake-alarm-dialog.option')
+                  : say('wake-alarm-dialog.option-2', { minutes })}
               </option>
             ))}
           </select>
         </label>
         <p className="text-xs text-muted-foreground">
-          起床時刻は、睡眠の設定の「PCの夜の制限」で曜日ごとに決めた時刻です。おやすみの後、まだおはようを押していないときだけ鳴ります。止めてもおはようにはなりません。
+          {say('wake-alarm-dialog.p')}
         </p>
         <ChimeFields
           snoozeMinutes={snoozeMinutes}

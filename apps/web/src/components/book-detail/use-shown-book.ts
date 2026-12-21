@@ -11,6 +11,10 @@ import { toDraft } from './draft'
 import { noSuggestions } from './types'
 import type { Book, BookDraft, BookSuggestions } from './types'
 
+import { textOf } from '#/lib/text/text'
+import bookDetailText from '#/text/book-detail.gen'
+
+const say = textOf(bookDetailText)
 /**
  * The book on the detail page and its draft: shown at once from this tab's
  * memory, then fresh from the library, and kept only for the user it
@@ -68,9 +72,7 @@ export function useShownBook(bookId: string) {
       if (saved) {
         setDraft({ ...toDraft(found), ...saved })
         setEditing(true)
-        setNotice(
-          '編集途中の内容を戻しました。不要なら「キャンセル」で消せます。',
-        )
+        setNotice(say('use-shown-book.set-notice'))
       } else setDraft(toDraft(found))
     },
     [draftKey],
@@ -167,14 +169,14 @@ export function useShownBook(bookId: string) {
           forgetBook(userId, bookId)
           writeStored('session', draftKey(userId), undefined)
           clearShown()
-          throw new Error('本が見つかりません。')
+          throw new Error(say('use-shown-book.error'))
         }
-        if (!found) throw new Error('蔵書情報を取得できませんでした。')
+        if (!found) throw new Error(say('use-shown-book.error-2'))
         show(found, userId)
       } catch (cause) {
         if (controller.signal.aborted) return
         // A kept copy stays on screen; the error says it may be stale.
-        setError(errorText(cause, '蔵書情報を取得できませんでした。'))
+        setError(errorText(cause, say('use-shown-book.error-2')))
       } finally {
         if (!controller.signal.aborted) setLoading(false)
       }
@@ -234,7 +236,7 @@ export function useShownBook(bookId: string) {
       changed(updated)
       setEditing(false)
       dropKeptDraft()
-      setNotice('変更を保存しました。')
+      setNotice(say('use-shown-book.set-notice-2'))
     },
     /** The book deleted: nothing of it is kept. */
     deleted: () => {

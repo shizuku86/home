@@ -1,0 +1,15 @@
+# invites の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# i-id
+i-id.set-message = パスワードは12文字以上にしてください。
+i-id.error-text = 登録できませんでした。通信を確かめて、もう一度お試しください。
+i-id.label = 確認中…
+i-id.title = この招待は使えません
+i-id.description = 使用済み、期限切れ、または取り消された招待です。招待した人に、新しいリンクを頼んでください。
+i-id.label-2 = 表示名
+i-id.label-3 = メールアドレス
+i-id.label-4 = パスワード（12文字以上）
+i-id.button = 作成中…
+i-id.button-2 = アカウントを作る
+i-id.description-2 = {inviter}さんからの招待です。

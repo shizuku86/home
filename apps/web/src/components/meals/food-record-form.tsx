@@ -6,6 +6,10 @@ import type { PhotoChanges } from '../photos/photo-changes'
 import { PhotoFields } from '../photos/photo-fields'
 import { usePhotoChanges } from '../photos/use-photo-changes'
 
+import { textOf } from '#/lib/text/text'
+import mealsText from '#/text/meals.gen'
+
+const say = textOf(mealsText)
 /** Today in this device's time zone, as a date input takes it. */
 const today = () =>
   new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
@@ -50,12 +54,12 @@ export function FoodRecordForm({
       }}
     >
       <h2 className="mb-4 text-lg font-semibold">
-        {record ? '記録を編集' : '記録を登録'}
+        {record ? say('food-record-form.h2') : say('food-record-form.h2-2')}
       </h2>
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
         <label>
           <span className="mb-1.5 block text-sm font-medium">
-            食べた内容・料理名
+            {say('food-record-form.span')}
           </span>
           <textarea
             className={inputClassName}
@@ -66,7 +70,9 @@ export function FoodRecordForm({
           />
         </label>
         <label>
-          <span className="mb-1.5 block text-sm font-medium">日付</span>
+          <span className="mb-1.5 block text-sm font-medium">
+            {say('food-record-form.span-2')}
+          </span>
           <input
             className={inputClassName}
             name="recordedOn"
@@ -77,7 +83,9 @@ export function FoodRecordForm({
         </label>
         <label>
           <span className="mb-1.5 block text-sm font-medium">
-            {cooking ? '材料費（円）' : '金額（円）'}
+            {cooking
+              ? say('food-record-form.span-3')
+              : say('food-record-form.span-4')}
           </span>
           <input
             className={inputClassName}
@@ -94,7 +102,7 @@ export function FoodRecordForm({
           <>
             <label>
               <span className="mb-1.5 block text-sm font-medium">
-                食べた回数
+                {say('food-record-form.span-5')}
               </span>
               <input
                 className={inputClassName}
@@ -108,7 +116,9 @@ export function FoodRecordForm({
               />
             </label>
             <label className="sm:col-span-2">
-              <span className="mb-1.5 block text-sm font-medium">レシピ</span>
+              <span className="mb-1.5 block text-sm font-medium">
+                {say('food-record-form.span-6')}
+              </span>
               <textarea
                 className={`${inputClassName} min-h-32 py-2`}
                 name="recipe"
@@ -122,7 +132,7 @@ export function FoodRecordForm({
       </fieldset>
       {cooking && (
         <p className="mt-3 text-sm text-muted-foreground">
-          一食あたり＝材料費÷食べた回数。0回の場合は未計算です。表示は小数第2位までです。
+          {say('food-record-form.p')}
         </p>
       )}
       <PhotoFields photos={photos} busy={busy} open={foodPhotoUrl} />
@@ -133,10 +143,12 @@ export function FoodRecordForm({
           disabled={busy}
           onClick={onCancel}
         >
-          キャンセル
+          {say('food-record-form.button')}
         </Button>
         <Button type="submit" disabled={busy || photos.preparing}>
-          {busy ? '保存中…' : '保存'}
+          {busy
+            ? say('food-record-form.button-2')
+            : say('food-record-form.button-3')}
         </Button>
       </div>
     </form>

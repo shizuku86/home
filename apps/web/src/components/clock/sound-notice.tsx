@@ -3,6 +3,10 @@ import { appBridge } from '#/lib/app-bridge'
 import { prepareChime, useCanChime } from '#/lib/clock/chime'
 import { cn } from '#/lib/utils'
 
+import { textOf } from '#/lib/text/text'
+import clockText from '#/text/clock.gen'
+
+const say = textOf(clockText)
 /**
  * Says the browser will not let the page sound, with the press that lets
  * it. Hidden, it keeps its place, so nothing moves under the pointer.
@@ -19,11 +23,9 @@ export function SoundNotice({ shown }: { shown: boolean }) {
       )}
       role="status"
     >
-      <span className="flex-1">
-        このブラウザは、いまは音を出させていません。鳴る時刻になっても音が出ません。
-      </span>
+      <span className="flex-1">{say('sound-notice.span')}</span>
       <Button size="sm" variant="outline" onClick={prepareChime}>
-        音を鳴らせるようにする
+        {say('sound-notice.button')}
       </Button>
     </div>
   )

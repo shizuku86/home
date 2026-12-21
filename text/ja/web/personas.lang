@@ -1,0 +1,15 @@
+# personas の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# persona-error
+persona-error.text = このIDはほかで使われています。別のIDにしてください。
+persona-error.text-2 = アカウントはこれ以上増やせません（5つまで）。
+persona-error.text-3 = 名前またはIDが正しくありません。
+persona-error.fallback = 保存できませんでした。時間をおいてもう一度お試しください。
+
+# persona-store
+persona-store.persona-error = 先にパスワードを入力してください。
+persona-store.persona-error-2 = このアカウントの情報が見つかりません。
+
+# public-shelf-copy
+public-shelf-copy.persona-error = 公開の本棚を書けませんでした。

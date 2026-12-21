@@ -17,12 +17,15 @@ import { pageOf } from './sealed-records/list-page'
 import type { ListPage } from './sealed-records/list-page'
 import { RecordRefused, refusedPlan } from './sealed-records/record-refused'
 
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
 /** Which items a list shows: of one status, or due to be reminded of. */
 export type ItemFilter = { status?: ItemStatus; due?: boolean }
 
-const invalid = '入力内容を確認してください。'
-const notFound =
-  '対象が見つからないか、通知対象ではなくなりました。一覧を更新してください。'
+const invalid = () => say('sealed-sleep-settings.record-refused')
+const notFound = () => say('sealed-items.not-found')
 
 /** Changing one of these sets the reminder again (as the API). */
 const scheduleKeys = [
@@ -58,7 +61,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
       ItemFields | undefined
     // A lifetime counts from a start: one without it is refused.
     const remindAt = fields && remindAtOf(fields)
-    if (!fields || remindAt === undefined) throw new RecordRefused(invalid)
+    if (!fields || remindAt === undefined) throw new RecordRefused(invalid())
     const id = newId()
     await entries.refresh()
     return entries.change(() => {
@@ -81,14 +84,15 @@ export function createSealedItems(deps: SealedItemsDeps) {
   /** Changes the fields given of an item; the others stay. */
   async function update(id: string, input: object): Promise<ItemView> {
     const fields = itemFieldsOf(input as Record<string, unknown>, true)
-    if (!fields || !Object.keys(fields).length) throw new RecordRefused(invalid)
+    if (!fields || !Object.keys(fields).length)
+      throw new RecordRefused(invalid())
     await entries.refresh()
     return entries.change(() => {
       const entry = entries.get(id)
-      if (!entry) return refusedPlan(notFound)
+      if (!entry) return refusedPlan(notFound())
       const merged = { ...entry.value, ...fields }
       const remindAt = remindAtOf(merged)
-      if (remindAt === undefined) return refusedPlan(invalid)
+      if (remindAt === undefined) return refusedPlan(invalid())
       const reset = scheduleKeys.some((key) => key in fields)
       const item: StoredItem = {
         ...merged,
@@ -115,7 +119,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
         entry.value.remindAt === null ||
         entry.value.remindAt > at
       )
-        return refusedPlan(notFound)
+        return refusedPlan(notFound())
       const item: StoredItem = {
         ...entry.value,
         notifiedAt: entry.value.notifiedAt ?? at,
@@ -133,7 +137,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
     await entries.refresh()
     return entries.change(() => {
       const entry = entries.get(id)
-      if (!entry) return refusedPlan(notFound)
+      if (!entry) return refusedPlan(notFound())
       return {
         changes: [writeItem(id, entry.version)],
         result: () => undefined,

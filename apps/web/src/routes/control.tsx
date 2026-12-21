@@ -6,6 +6,10 @@ import { authClient } from '#/lib/auth-client'
 import { changeControl, useControl } from '#/lib/control/control-store'
 import { errorText } from '#/lib/error-text'
 
+import { textOf } from '#/lib/text/text'
+import controlText from '#/text/control.gen'
+
+const say = textOf(controlText)
 export const Route = createFileRoute('/control')({
   component: Control,
 })
@@ -28,7 +32,7 @@ function Control() {
     try {
       await changeControl(user, controlled)
     } catch (caught) {
-      setError(errorText(caught, '変えられませんでした。'))
+      setError(errorText(caught, say('control.error-text')))
     } finally {
       setBusy(false)
     }
@@ -36,7 +40,7 @@ function Control() {
 
   return (
     <main className="mx-auto flex max-w-xl flex-col items-center px-5 py-16">
-      <h1 className="sr-only">制御</h1>
+      <h1 className="sr-only">{say('control.h1')}</h1>
       <p
         className="min-h-6 text-sm text-muted-foreground"
         role="status"
@@ -45,8 +49,8 @@ function Control() {
         {control === undefined
           ? ''
           : control.controlled
-            ? 'いまは制御しています。'
-            : 'いまは制御していません。'}
+            ? say('control.p')
+            : say('control.p-2')}
       </p>
       <div className="mt-6 grid w-full gap-4 sm:grid-cols-2">
         <Button
@@ -54,7 +58,7 @@ function Control() {
           disabled={!user || busy}
           onClick={() => void press(true)}
         >
-          制御する
+          {say('control.button')}
         </Button>
         <Button
           className="h-24 text-lg"
@@ -62,7 +66,7 @@ function Control() {
           disabled={!user || busy}
           onClick={() => void press(false)}
         >
-          解除する
+          {say('control.button-2')}
         </Button>
       </div>
       <p className="mt-4 min-h-6 text-sm text-red-600" role="alert">

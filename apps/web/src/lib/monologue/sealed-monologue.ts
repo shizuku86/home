@@ -32,9 +32,10 @@ const postOf = (id: string, p: StoredPost): Post => ({
 })
 
 const say = textOf(monologueText)
-const tooLong = say('too-long', { max: maxPostLength.toLocaleString('ja-JP') })
-const notFound = say('not-found')
-const changed = say('changed')
+const tooLong = () =>
+  say('too-long', { max: maxPostLength.toLocaleString('ja-JP') })
+const notFound = () => say('not-found')
+const changed = () => say('changed')
 
 export function createSealedMonologue(deps: SealedMonologueDeps) {
   const now = deps.now ?? (() => Date.now())
@@ -45,7 +46,7 @@ export function createSealedMonologue(deps: SealedMonologueDeps) {
     cipher: deps.cipher,
     now,
     newId,
-    notFound,
+    notFound: notFound(),
   })
   const find = (id: string) => entries.get(id)
 
@@ -62,7 +63,7 @@ export function createSealedMonologue(deps: SealedMonologueDeps) {
    */
   async function post(input: { id?: string; text: unknown }): Promise<Post> {
     const text = postTextOf(input.text)
-    if (text === undefined) throw new RecordRefused(tooLong)
+    if (text === undefined) throw new RecordRefused(tooLong())
     const id = input.id ?? newId()
     await entries.refresh()
     return entries.change(() => {
@@ -93,12 +94,12 @@ export function createSealedMonologue(deps: SealedMonologueDeps) {
     input: { text: unknown },
   ): Promise<Post> {
     const text = postTextOf(input.text)
-    if (text === undefined) throw new RecordRefused(tooLong)
+    if (text === undefined) throw new RecordRefused(tooLong())
     await entries.refresh()
     return entries.change(() => {
       const entry = find(seen.id)
-      if (!entry) return refusedPlan(notFound)
-      if (entry.value.text !== seen.text) return refusedPlan(changed)
+      if (!entry) return refusedPlan(notFound())
+      if (entry.value.text !== seen.text) return refusedPlan(changed())
       const next: StoredPost = {
         ...entry.value,
         text,
@@ -119,9 +120,9 @@ export function createSealedMonologue(deps: SealedMonologueDeps) {
     await entries.refresh()
     const gone = await entries.change(() => {
       const entry = find(seen.id)
-      if (!entry) return refusedPlan(notFound)
+      if (!entry) return refusedPlan(notFound())
       if (isoOf(entry.value.updatedAt) !== seen.updatedAt)
-        return refusedPlan(changed)
+        return refusedPlan(changed())
       return {
         changes: [entries.write(seen.id, entry.version)],
         result: () => entry.value.photos,

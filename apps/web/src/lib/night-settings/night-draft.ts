@@ -1,6 +1,10 @@
 import { dayNames, nightSettingsProblem } from './night-settings'
 import type { NightSettings } from './night-settings'
 
+import { textOf } from '../text/text'
+import nightSettingsText from '../../text/night-settings.gen'
+
+const say = textOf(nightSettingsText)
 // The night settings as the form holds them while they are edited: a day
 // switched off keeps its times, and a number may be empty while typed.
 
@@ -23,7 +27,7 @@ const usualTimes = { bed: '23:00', wake: '07:00' }
 
 export function draftOf(settings: NightSettings): NightDraft {
   return {
-    days: dayNames.map((_, index) => {
+    days: dayNames().map((_, index) => {
       const times = settings.days[index]
       return times ? { on: true, ...times } : { on: false, ...usualTimes }
     }),
@@ -44,7 +48,7 @@ export function settingsOfDraft(
 ): { settings: NightSettings } | { problem: string } {
   if (draft.days.some((day) => day.on && (!day.bed || !day.wake)))
     return {
-      problem: '制限する曜日には、寝る時刻と起きる時刻を入れてください。',
+      problem: say('night-draft.problem'),
     }
   const settings: NightSettings = {
     days: draft.days.map((day) =>

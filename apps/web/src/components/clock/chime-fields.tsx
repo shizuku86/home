@@ -2,6 +2,10 @@ import { inputClassName } from '#/components/auth-card'
 import { chimeSoundLabels, chimeSounds } from '#/lib/clock/alarm'
 import type { ChimeSound } from '#/lib/clock/alarm'
 
+import { textOf } from '#/lib/text/text'
+import clockText from '#/text/clock.gen'
+
+const say = textOf(clockText)
 const snoozes = [1, 3, 5, 10, 15, 30]
 
 /** The sound and the snooze of an alarm or the wake alarm. */
@@ -19,7 +23,7 @@ export function ChimeFields({
   return (
     <div className="flex flex-wrap gap-4">
       <label className="grid gap-1 text-sm">
-        音
+        {say('chime-fields.label')}
         <select
           className={inputClassName}
           value={sound}
@@ -33,7 +37,7 @@ export function ChimeFields({
         </select>
       </label>
       <label className="grid gap-1 text-sm">
-        スヌーズ
+        {say('chime-fields.label-2')}
         <select
           className={inputClassName}
           value={snoozeMinutes}
@@ -41,7 +45,7 @@ export function ChimeFields({
         >
           {snoozes.map((minutes) => (
             <option key={minutes} value={minutes}>
-              {minutes}分
+              {say('chime-fields.option', { minutes })}
             </option>
           ))}
         </select>

@@ -4,10 +4,20 @@ import { timeValue } from '#/lib/sleep/moment-input'
 import { hoursText } from '#/lib/sleep/nights'
 import type { SleepRecord } from '#/lib/sleep/sleep-types'
 
-const weekdays = ['日', '月', '火', '水', '木', '金', '土']
+import { textOf } from '#/lib/text/text'
+import { weekdayNames } from '#/lib/text/weekday-names'
+import sleepText from '#/text/sleep.gen'
+
+const say = textOf(sleepText)
+const weekdays = weekdayNames
 const when = (value: string) => {
   const date = new Date(value)
-  return `${date.getMonth() + 1}/${date.getDate()}（${weekdays[date.getDay()]}）${timeValue(date)}`
+  return say('session-card.message', {
+    value: date.getMonth() + 1,
+    getDate: date.getDate(),
+    value2: weekdays()[date.getDay()],
+    timeValue: timeValue(date),
+  })
 }
 
 /**
@@ -43,10 +53,14 @@ export function SessionCard({
     sleptAt && wokeAt
       ? hoursText((Date.parse(wokeAt) - Date.parse(sleptAt)) / 3_600_000)
       : sleeping
-        ? `睡眠中・${hoursText((Date.now() - Date.parse(sleptAt)) / 3_600_000)}`
+        ? say('session-card.headline', {
+            hoursText: hoursText(
+              (Date.now() - Date.parse(sleptAt)) / 3_600_000,
+            ),
+          })
         : sleptAt
-          ? 'おはようが未記録'
-          : 'おやすみが未記録'
+          ? say('session-card.headline-2')
+          : say('session-card.headline-3')
   const label = when((sleptAt ?? wokeAt)!)
   return (
     <article className="min-w-0 rounded-2xl border p-5">
@@ -59,16 +73,16 @@ export function SessionCard({
       </p>
       <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
         <span>
-          <span className="sr-only">おやすみ </span>
+          <span className="sr-only">{say('session-card.span')} </span>
           {sleptAt ? <time dateTime={sleptAt}>{when(sleptAt)}</time> : '—'}
         </span>
         <span aria-hidden="true">→</span>
         <span>
-          <span className="sr-only">おはよう </span>
+          <span className="sr-only">{say('session-card.span-2')} </span>
           {wokeAt ? (
             <time dateTime={wokeAt}>{when(wokeAt)}</time>
           ) : sleeping ? (
-            '睡眠中'
+            say('session-card.span-3')
           ) : (
             '—'
           )}
@@ -83,26 +97,30 @@ export function SessionCard({
           onChange={(event) => onNap(event.target.checked)}
         />
         <span>
-          <span className="sr-only">{label}の睡眠は</span>昼寝
+          <span className="sr-only">
+            {label}
+            {say('session-card.span-4')}
+          </span>
+          {say('session-card.span-5')}
         </span>
       </label>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
           variant="outline"
           disabled={busy}
-          aria-label={`${label}の睡眠記録を編集`}
+          aria-label={say('session-card.aria-label', { label })}
           onClick={onEdit}
         >
-          編集
+          {say('session-card.button')}
         </Button>
         {onJoin && (
           <Button variant="outline" disabled={busy} onClick={onJoin}>
-            前の就寝とまとめる
+            {say('session-card.button-2')}
           </Button>
         )}
         <DeleteRecord
           busy={busy}
-          name={`${label}の睡眠記録`}
+          name={say('session-card.name', { label })}
           onDelete={onDelete}
         />
       </div>

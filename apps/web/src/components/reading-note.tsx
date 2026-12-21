@@ -6,6 +6,10 @@ import { Button } from '#/components/ui/button'
 import { readStored, writeStored } from '#/lib/stored'
 import { booksFetch } from '#/lib/library-route'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 const MarkdownEditor = lazy(() => import('#/components/markdown-editor'))
 
 /** How long typing may pause before the note is saved. */
@@ -20,18 +24,30 @@ const keepaliveLimit = 60_000
 type Status = 'saved' | 'waiting' | 'saving' | 'failed' | 'conflict'
 
 const statusText: Record<Status, string> = {
-  saved: '保存済み',
-  waiting: '入力中…',
-  saving: '保存中…',
-  failed: '保存できませんでした。続けて入力すると、もう一度保存します。',
-  conflict: '別の場所で保存された内容があります。',
+  get saved() {
+    return say('reading-note.saved')
+  },
+  get waiting() {
+    return say('reading-note.waiting')
+  },
+  get saving() {
+    return say('sleep-session-form.button-2')
+  },
+  get failed() {
+    return say('reading-note.failed')
+  },
+  get conflict() {
+    return say('reading-note.conflict')
+  },
 }
 
 /** `本のタイトル-読書メモ.md`, without characters file systems refuse. */
 export function noteFileName(title: string) {
   // Characters Windows and macOS refuse in a file name, and line breaks.
   const safe = title.replace(/[\\/:*?"<>|\r\n\t]/g, '_').trim()
-  return `${safe || '本'}-読書メモ.md`
+  return say('reading-note.message', {
+    value: safe || say('library-kind-nav.label'),
+  })
 }
 
 /** A note typed but not yet saved, kept in this tab until it is. */
@@ -236,7 +252,7 @@ export function ReadingNote<TBook>({
     <section aria-labelledby="reading-note-heading" className="mt-10">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold" id="reading-note-heading">
-          読書メモ
+          {say('reading-note.h2')}
         </h2>
         <div className="flex items-center gap-3">
           <p
@@ -256,40 +272,39 @@ export function ReadingNote<TBook>({
             variant="outline"
             onClick={download}
           >
-            <Download /> Markdownで保存
+            <Download /> {say('reading-note.button')}
           </Button>
         </div>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        自由に書けます。見出しや箇条書き、チェックリストは「＋
-        挿入」か「/」から選べます。文字を選ぶと太字などにできます。入力が止まると自動で保存します。
+        {say('reading-note.p')}
       </p>
       {theirs !== undefined && (
         <div
           className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
           role="alert"
         >
-          <p>
-            このメモは、別のタブや端末で先に保存されています。画面の内容はまだ保存していません。どちらを残しますか？
-          </p>
+          <p>{say('reading-note.p-2')}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" onClick={keepMine}>
-              画面の内容で上書きする
+              {say('reading-note.button-2')}
             </Button>
             <Button size="sm" variant="outline" onClick={takeTheirs}>
-              保存されている内容に戻す
+              {say('reading-note.button-3')}
             </Button>
           </div>
         </div>
       )}
       <Suspense
-        fallback={<Loading className="mt-3" label="エディタを準備中…" />}
+        fallback={
+          <Loading className="mt-3" label={say('reading-note.label')} />
+        }
       >
         <MarkdownEditor
           className="mt-3"
           key={editorKey}
-          label="読書メモ"
-          placeholder="感想や印象に残った言葉を書く…"
+          label={say('reading-note.h2')}
+          placeholder={say('reading-note.placeholder')}
           value={editorValue}
           onChange={setText}
         />

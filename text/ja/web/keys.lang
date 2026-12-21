@@ -1,0 +1,34 @@
+# keys の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# keyring-guards
+keyring-guards.keyring-error = 先にパスワードを入力してください。
+keyring-guards.keyring-error-2 = ログインが必要です。
+
+# user-generation
+user-generation.keyring-error = ログインしている利用者が変わりました。ページを開き直してください。
+
+# keep-on-device
+keep-on-device.keyring-error = この端末のデータを消せませんでした。ブラウザのサイトデータを削除してください。
+keep-on-device.keyring-error-2 = 別の画面で設定が変わったため、記憶しませんでした。もう一度お試しください。
+
+# keys-api
+keys-api.text = 別の画面や端末で状態が変わりました。ページを開き直してください。
+keys-api.fallback = 保存または読み込みに失敗しました。
+
+# unlock-message
+unlock-message.text = パスワード
+unlock-message.message = {what}が違います。
+unlock-message.message-2 = サーバーが以前より古い状態を返しました。安全のため開けません。
+unlock-message.message-3 = 証明が正しくありません。安全のため開けません。
+unlock-message.message-4 = {what}の形式が正しくありません。
+unlock-message.message-5 = 開けませんでした。
+
+# open-with-typed-secret
+open-with-typed-secret.unlock-message = キー
+
+# open-without-asking
+open-without-asking.message = サーバーにある保管庫が壊れているか、書き換えられています。安全のため開けません。
+
+# write-vault
+write-vault.keyring-error = アカウントの情報が見つかりません。ページを開き直してください。

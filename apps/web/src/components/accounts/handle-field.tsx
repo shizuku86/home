@@ -1,7 +1,11 @@
 import { inputClassName } from '#/components/auth-card'
 
+import { textOf } from '#/lib/text/text'
+import accountsText from '#/text/accounts.gen'
+
+const say = textOf(accountsText)
 /** What an ID may be, in words. */
-export const handleRule = '半角の英小文字・数字・「_」で3〜20文字'
+export const handleRule = () => say('handle-field.handle-rule')
 
 /** The account's ID (`@handle`), with its rule. */
 export function HandleField({
@@ -31,8 +35,7 @@ export function HandleField({
         />
       </span>
       <span className="text-xs font-normal text-muted-foreground">
-        {handleRule}
-        。あとから変えられますが、変えると前のIDのページは開けなくなります。
+        {say('handle-field.span', { handleRule: handleRule() })}
       </span>
     </label>
   )

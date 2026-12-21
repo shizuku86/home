@@ -2,6 +2,10 @@ import { Dialog } from '#/components/ui/dialog'
 import type { ListedBook } from '#/lib/library-cache'
 import { BulkEditForm } from './bulk-edit-form'
 
+import { textOf } from '#/lib/text/text'
+import bookBulkEditText from '#/text/book-bulk-edit.gen'
+
+const say = textOf(bookBulkEditText)
 /**
  * One setting at a time, applied to every chosen book. The window stays
  * open afterwards, so another setting can follow for the same books.
@@ -19,9 +23,11 @@ export function BookBulkEditDialog({
 }) {
   return (
     <Dialog
-      description={`選択中の${selectedIds.size}冊に、同じ設定をまとめて適用します。`}
+      description={say('bulk-edit-dialog.description', {
+        size: selectedIds.size,
+      })}
       open={open}
-      title="まとめて設定"
+      title={say('bulk-edit-bar.button')}
       onClose={onClose}
     >
       <BulkEditForm books={books} selectedIds={selectedIds} />

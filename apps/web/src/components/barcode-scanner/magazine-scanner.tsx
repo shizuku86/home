@@ -4,6 +4,10 @@ import { parseMagazineCode } from '../../../../shared/magazine-code'
 import { BarcodeScannerDialog } from './barcode-scanner-dialog'
 import type { ReadBarcode } from './use-barcode-camera'
 
+import { textOf } from '#/lib/text/text'
+import barcodeScannerText from '#/text/barcode-scanner.gen'
+
+const say = textOf(barcodeScannerText)
 /**
  * Reads a magazine's barcode with the camera. The add-on (the price) comes
  * with it when the camera catches it too; the price can be typed otherwise.
@@ -31,15 +35,13 @@ export function MagazineScanner({
 
   return (
     <BarcodeScannerDialog
-      description="裏表紙の「491」から始まるバーコードを、右側の短いバーコードまで入れて写してください。"
-      title="雑誌のバーコードを読み取る"
+      description={say('magazine-scanner.description')}
+      title={say('magazine-scanner.title')}
       onClose={onClose}
       onRead={read}
     >
       <p className="text-center text-xs text-muted-foreground" role="status">
-        {notMagazine
-          ? '本のバーコードです。本は「本」のページで登録してください。'
-          : '価格が読み取れなかったときは、あとで入力できます。'}
+        {notMagazine ? say('magazine-scanner.p') : say('magazine-scanner.p-2')}
       </p>
     </BarcodeScannerDialog>
   )

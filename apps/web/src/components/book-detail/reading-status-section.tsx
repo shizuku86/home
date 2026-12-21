@@ -6,6 +6,10 @@ import { patchBook } from './book-request'
 import type { Book } from './types'
 import { useBookChange } from './use-book-change'
 
+import { textOf } from '#/lib/text/text'
+import bookDetailText from '#/text/book-detail.gen'
+
+const say = textOf(bookDetailText)
 /** Switches 積読 / 読書中 / 読了 / 挫折 at once, without opening the editor. */
 export function ReadingStatusSection({
   book,
@@ -24,9 +28,13 @@ export function ReadingStatusSection({
     await run(
       async () => {
         onChanged(await patchBook(book.id, { readingStatus: status }))
-        setMessage(`「${readingStatusLabels[status]}」にしました。`)
+        setMessage(
+          say('reading-status-section.set-message', {
+            value: readingStatusLabels[status],
+          }),
+        )
       },
-      () => '読書状態を変更できませんでした。',
+      () => say('reading-status-section.text'),
     )
   }
 
@@ -37,7 +45,7 @@ export function ReadingStatusSection({
         className="text-sm font-medium text-muted-foreground"
         id="reading-status-heading"
       >
-        読書状態
+        {say('reading-status-section.h2')}
       </h2>
       <div className="mt-1">
         <ReadingStatusPicker

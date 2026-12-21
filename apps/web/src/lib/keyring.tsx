@@ -41,6 +41,10 @@ import { UserGeneration } from './keys/user-generation'
 import type { Operation } from './keys/user-generation'
 import { writeVault } from './keys/write-vault'
 
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
 // The account keys in this tab (docs/e2ee-design.md stage 2). They open
 // with the login password (2.5): right after a password login without
 // asking, otherwise (a passkey login on a new device) by asking for it
@@ -155,7 +159,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
       setError(
         cause instanceof KeyringError
           ? cause.message
-          : '状態を確認できませんでした。',
+          : say('keyring.set-error'),
       )
       setStatus('error')
     }
@@ -188,9 +192,7 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
    */
   const begin = useCallback(() => {
     if (!authUserId || !account)
-      throw new KeyringError(
-        'アカウントの情報が見つかりません。ページを開き直してください。',
-      )
+      throw new KeyringError(say('keyring.keyring-error'))
     return { ...generation.begin(authUserId), wire: account }
   }, [authUserId, account, generation])
 
@@ -267,7 +269,8 @@ export function KeyringProvider({ children }: { children: React.ReactNode }) {
 
   const prepareSetup = useCallback(
     async (password?: string): Promise<PendingSecret> => {
-      if (!authUserId || !email) throw new KeyringError('ログインが必要です。')
+      if (!authUserId || !email)
+        throw new KeyringError(say('keyring.keyring-error-2'))
       const op = generation.begin(authUserId)
       const login =
         loginFor(op.user) ??

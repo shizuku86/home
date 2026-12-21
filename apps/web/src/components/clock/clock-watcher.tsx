@@ -19,6 +19,10 @@ import { useClockRereads } from '#/lib/clock/use-clock-rereads'
 import { useNow } from '#/lib/clock/use-now'
 import { useKeyring } from '#/lib/keys/keyring-context'
 
+import { textOf } from '#/lib/text/text'
+import clockText from '#/text/clock.gen'
+
+const say = textOf(clockText)
 /** Rung longer than this, it stops by itself; found later, it is missed. */
 const longest = 10 * 60_000
 
@@ -32,10 +36,15 @@ function enqueue(ring: Ringing) {
     typeof Notification !== 'undefined' &&
     Notification.permission === 'granted'
   )
-    new Notification(ring.kind === 'alarm' ? 'アラーム' : 'タイマー', {
-      body: ring.name || undefined,
-      tag: ring.key,
-    })
+    new Notification(
+      ring.kind === 'alarm'
+        ? say('ringing-dialog.title')
+        : say('ringing-dialog.title-2'),
+      {
+        body: ring.name || undefined,
+        tag: ring.key,
+      },
+    )
 }
 
 /**
@@ -119,7 +128,11 @@ export function ClockWatcher() {
               ...state,
               missed: [
                 ...state.missed,
-                { key, name: timer.name || 'タイマー', at: endsAt },
+                {
+                  key,
+                  name: timer.name || say('ringing-dialog.title-2'),
+                  at: endsAt,
+                },
               ],
             }))
             change((data) => {

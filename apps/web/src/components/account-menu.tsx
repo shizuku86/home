@@ -7,6 +7,10 @@ import { authClient } from '#/lib/auth-client'
 import { refreshProfile, useMyProfile } from '#/lib/profile/my-profile'
 import { signOut } from '#/lib/sign-out'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 const itemClassName =
   'flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring'
 
@@ -63,7 +67,7 @@ export function AccountMenu() {
         ref={button}
         aria-controls={panelId}
         aria-expanded={open}
-        aria-label="アカウント"
+        aria-label={say('account-menu.aria-label')}
         className="flex size-10 items-center justify-center rounded-full hover:ring-2 hover:ring-accent focus-visible:outline-2 focus-visible:outline-ring"
         type="button"
         onClick={() => setOpen(true)}
@@ -84,7 +88,7 @@ export function AccountMenu() {
               </p>
             </div>
             <button
-              aria-label="閉じる"
+              aria-label={say('account-menu.aria-label-2')}
               className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
               type="button"
               onClick={() => {
@@ -100,14 +104,17 @@ export function AccountMenu() {
               {profile.bio}
             </p>
           )}
-          <nav aria-label="アカウントメニュー" className="border-t pt-2">
+          <nav
+            aria-label={say('account-menu.aria-label-3')}
+            className="border-t pt-2"
+          >
             <Link className={itemClassName} to="/settings/profile">
               <UserRound aria-hidden="true" className="size-4" />
-              プロフィールを編集
+              {say('account-menu.link')}
             </Link>
             <Link className={itemClassName} to="/settings">
               <Settings aria-hidden="true" className="size-4" />
-              設定
+              {say('account-menu.link-2')}
             </Link>
             <button
               className={itemClassName}
@@ -121,7 +128,9 @@ export function AccountMenu() {
               }}
             >
               <LogOut aria-hidden="true" className="size-4" />
-              {leaving ? 'ログアウト中…' : 'ログアウト'}
+              {leaving
+                ? say('account-menu.button')
+                : say('account-menu.button-2')}
             </button>
           </nav>
         </div>

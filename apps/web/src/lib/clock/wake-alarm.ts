@@ -1,6 +1,10 @@
 import { chimeSounds } from './alarm'
 import type { ChimeSound } from './alarm'
 
+import { textOf } from '../text/text'
+import clockText from '../../text/clock.gen'
+
+const say = textOf(clockText)
 /**
  * The wake alarm (docs/clock-design.md 5). It has no time of its own: it
  * rings `minutesBefore` the wake time of the night restriction, while
@@ -51,6 +55,6 @@ export function wakeAlarmOf(value: unknown): WakeAlarm {
 /** What the list says of when it rings. */
 export function wakeAlarmText(alarm: WakeAlarm) {
   return alarm.minutesBefore === 0
-    ? '夜の制限の起床時刻に鳴ります'
-    : `夜の制限の起床時刻の${alarm.minutesBefore}分前に鳴ります`
+    ? say('wake-alarm.message')
+    : say('wake-alarm.message-2', { minutesBefore: alarm.minutesBefore })
 }

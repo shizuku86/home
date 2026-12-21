@@ -29,6 +29,10 @@ import {
 } from '../../../shared/book-classification'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import peopleText from '#/text/people.gen'
+
+const say = textOf(peopleText)
 // Someone's shelf, as their followers see it (docs/e2ee-design.md 4.9),
 // with the library's search, filters and sorts.
 
@@ -46,11 +50,12 @@ export const Route = createFileRoute('/people_/$id')({
 function Shelf() {
   const keyring = useKeyring()
   const { id } = Route.useParams()
-  if (keyring.status === 'loading') return <PageLoading label="確認中…" />
+  if (keyring.status === 'loading')
+    return <PageLoading label={say('people.label')} />
   if (keyring.status === 'signed-out') return <SignInRequired />
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <BackLink to="/people">みんなへ戻る</BackLink>
+      <BackLink to="/people">{say('people-id.back-link')}</BackLink>
       {keyring.status === 'error' && (
         <FormAlert className="mt-6" message={keyring.error} />
       )}
@@ -65,8 +70,8 @@ function Shelf() {
 function ActingBooks({ id }: { id: string }) {
   const account = useActingAccount()
   if (account.failed)
-    return <FormAlert className="mt-6" message={accountUnchecked} />
-  if (!account.store) return <PageLoading label="読み込み中…" />
+    return <FormAlert className="mt-6" message={accountUnchecked()} />
+  if (!account.store) return <PageLoading label={say('people-list.label')} />
   // Another account or person starts afresh: nothing of the last shows.
   return (
     <Books
@@ -142,7 +147,7 @@ function Books({
         )}
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">
-            {name ? `${name}さんの本棚` : '本棚'}
+            {name ? say('people-id.h1', { name }) : say('people-id.h1-2')}
           </h1>
           {person?.bio && (
             <p
@@ -159,21 +164,23 @@ function Books({
           dayStartHour={sleep.dayStartHour}
           shared={sleep.records}
           sharedMarks={sleep.marks}
-          title="睡眠"
+          title={say('people-id.title')}
         />
       )}
-      {sleep && <h2 className="mt-10 text-xl font-semibold">本棚</h2>}
+      {sleep && (
+        <h2 className="mt-10 text-xl font-semibold">{say('people-id.h1-2')}</h2>
+      )}
       {message ? (
         <FormAlert className="mt-6" message={message} />
       ) : books === undefined ? (
-        <PageLoading label="本棚を開いています…" />
+        <PageLoading label={say('people-id.label')} />
       ) : books === null ? (
         <p className="mt-4 text-sm text-muted-foreground">
-          フォローが許可されると、ここに本棚が表示されます。
+          {say('people-id.p')}
         </p>
       ) : books.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">
-          公開されている本はまだありません。
+          {say('people-id.p-2')}
         </p>
       ) : (
         <SharedShelfList

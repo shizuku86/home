@@ -1,0 +1,17 @@
+# day-checks の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# sealed-day-checks
+sealed-day-checks.refused = 日付が読めません。
+
+# checks-table
+checks-table.th = 日
+checks-table.th-2 = 済んだ数
+checks-table.span = まだ
+
+# editor-footer
+editor-footer.button = 保存する
+
+# row-controls
+row-controls.aria-label = 上へ
+row-controls.aria-label-2 = 下へ

@@ -15,7 +15,7 @@ import { textOf } from '#/lib/text/text'
 
 const say = textOf(monologueText)
 
-const button = say('compose.send')
+const button = () => say('compose.send')
 
 /**
  * Writing a new post, photos included. Once sent, it starts again empty;
@@ -75,7 +75,7 @@ function Composer({
             saved,
             text,
             photos: changes,
-            button,
+            button: button(),
             onPostSaved: setSaved,
           }),
         ).then((done) => {
@@ -95,14 +95,14 @@ function Composer({
         busy={busy}
         open={monologuePhotoUrl}
         photos={photos}
-        saveLabel={button}
+        saveLabel={button()}
       />
       <div className="mt-4 flex justify-end">
         <Button
           type="submit"
           disabled={busy || photos.preparing || empty || over}
         >
-          <Send /> {sending ? say('compose.sending') : button}
+          <Send /> {sending ? say('compose.sending') : button()}
         </Button>
       </div>
     </form>

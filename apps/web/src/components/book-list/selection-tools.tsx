@@ -3,6 +3,10 @@ import { Dices } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import type { Selection } from './selection'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /** Choosing every shown book, clearing the choice, and 読む本を選ぶ. */
 export function SelectionTools({
   shownIds,
@@ -30,7 +34,7 @@ export function SelectionTools({
             type="checkbox"
             onChange={() => selection.toggle(shownIds)}
           />
-          表示中の{shownIds.length}冊をすべて選択
+          {say('selection-tools.label', { length: shownIds.length })}
         </label>
         <Button
           disabled={!selection.any}
@@ -38,7 +42,7 @@ export function SelectionTools({
           variant="ghost"
           onClick={onClear}
         >
-          選択を解除
+          {say('selection-tools.button')}
         </Button>
       </div>
       <Button
@@ -47,7 +51,7 @@ export function SelectionTools({
         variant="outline"
         onClick={onPick}
       >
-        <Dices /> 読む本を選ぶ
+        <Dices /> {say('selection-tools.button-2')}
       </Button>
     </div>
   )

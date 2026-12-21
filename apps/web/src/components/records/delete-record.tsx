@@ -4,6 +4,10 @@ import { Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '#/components/confirm-dialog'
 import { Button } from '#/components/ui/button'
 
+import { textOf } from '#/lib/text/text'
+import recordsText from '#/text/records.gen'
+
+const say = textOf(recordsText)
 /**
  * Deleting one record, confirmed in a window that covers the page. A
  * failure keeps the window open, to try again.
@@ -26,7 +30,7 @@ export function DeleteRecord({
     <>
       <Button
         aria-haspopup="dialog"
-        aria-label={`${name}を削除`}
+        aria-label={say('delete-record.aria-label', { name })}
         disabled={busy}
         variant="outline"
         onClick={() => {
@@ -34,19 +38,15 @@ export function DeleteRecord({
           setOpen(true)
         }}
       >
-        <Trash2 /> 削除
+        <Trash2 /> {say('delete-record.button')}
       </Button>
       <ConfirmDialog
         open={open}
-        title={`${name}を削除しますか？`}
-        confirmLabel="削除する"
-        workingLabel="削除中…"
+        title={say('delete-record.title', { name })}
+        confirmLabel={say('delete-record.confirm-label')}
+        workingLabel={say('delete-record.working-label')}
         working={deleting}
-        error={
-          failed
-            ? '削除できませんでした。もう一度お試しいただくか、閉じて一覧を更新してください。'
-            : undefined
-        }
+        error={failed ? say('delete-record.error') : undefined}
         icon={<Trash2 />}
         onConfirm={() => {
           setDeleting(true)
@@ -59,7 +59,10 @@ export function DeleteRecord({
         }}
         onClose={() => setOpen(false)}
       >
-        <p>{name}が削除されます。この操作は元に戻せません。</p>
+        <p>
+          {name}
+          {say('delete-record.p')}
+        </p>
       </ConfirmDialog>
     </>
   )

@@ -12,6 +12,10 @@ import { FloatingScrollbar } from '#/components/book-list/floating-scrollbar'
 import type { Selection } from '#/components/book-list/selection'
 import { useShared, ownerColumns } from '#/components/book-list/shared-shelf'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /**
  * Spreadsheet-like rows: no covers, one line per book or series. The column
  * the list is sorted by comes first (評価 when sorting by rating), so a
@@ -84,7 +88,7 @@ export function BookTable({
             <tr>
               {!shared && (
                 <th className="w-10 px-3 py-2" scope="col">
-                  <span className="sr-only">選択</span>
+                  <span className="sr-only">{say('book-table.span')}</span>
                 </th>
               )}
               {columns.map((column) => (
@@ -93,7 +97,9 @@ export function BookTable({
                   key={column}
                   scope="col"
                 >
-                  {column === 'title' ? 'タイトル' : columnSpecs[column].label}
+                  {column === 'title'
+                    ? say('book-table.th')
+                    : columnSpecs[column].label}
                 </th>
               ))}
             </tr>
@@ -110,7 +116,10 @@ export function BookTable({
                   >
                     {checkCell(
                       entry.books.map((book) => book.id),
-                      `${entry.seriesName}の${entry.books.length}冊を選択`,
+                      say('book-table.check-cell', {
+                        seriesName: entry.seriesName,
+                        length: entry.books.length,
+                      }),
                     )}
                     {columns.map((column) =>
                       column === 'title' ? (
@@ -123,7 +132,10 @@ export function BookTable({
                               onExpand(entry.seriesName)
                             }}
                           >
-                            {entry.seriesName}（{entry.books.length}冊）
+                            {say('book-table.button', {
+                              seriesName: entry.seriesName,
+                              length: entry.books.length,
+                            })}
                           </button>
                         </td>
                       ) : (
@@ -149,7 +161,10 @@ export function BookTable({
                   )}
                   onClick={() => open(book)}
                 >
-                  {checkCell([book.id], `${book.title}を選択`)}
+                  {checkCell(
+                    [book.id],
+                    say('book-card.label', { title: book.title }),
+                  )}
                   {columns.map((column) =>
                     column === 'title' ? (
                       <td className={titleClass} key={column}>

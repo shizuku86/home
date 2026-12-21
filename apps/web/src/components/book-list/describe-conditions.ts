@@ -10,56 +10,69 @@ import {
 } from '#/lib/book-list/options'
 import type { BookListView } from '#/lib/book-list/book-list-view'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /** The filters in words: `読書状況：積読・読書中`, one entry per kind. */
 export function describeConditions(view: BookListView, query: string) {
   const parts: string[] = []
   const add = (name: string, values: readonly string[] | undefined) => {
-    if (values?.length) parts.push(`${name}「${values.join('、')}」`)
+    if (values?.length)
+      parts.push(
+        say('describe-conditions.push', {
+          name,
+          join: values.join(say('column-specs.join')),
+        }),
+      )
   }
   const words = query.trim()
-  if (words) parts.push(`検索「${words}」`)
+  if (words) parts.push(say('describe-conditions.push-2', { words }))
   add(
-    '読書状況',
+    say('describe-conditions.add'),
     view.status?.map((status) => readingStatusLabels[status]),
   )
   add(
-    'ジャンル',
+    say('column-specs.label-7'),
     view.genre?.map((genre) => bookGenreLabels[genre]),
   )
-  add('置き場所', [
+  add(say('column-specs.label-9'), [
     ...(view.location ?? []),
-    ...(view.unplaced ? ['未設定'] : []),
+    ...(view.unplaced ? [say('describe-conditions.add-2')] : []),
   ])
-  add('シリーズ', view.series)
-  add('レーベル', view.label)
-  add('出版社', view.publisher)
-  add('著者', view.author)
+  add(say('describe-conditions.add-3'), view.series)
+  add(say('column-specs.label-2'), view.label)
+  add(say('column-specs.label-4'), view.publisher)
+  add(say('column-specs.label-3'), view.author)
   if (view.ratingMin != null || view.ratingMax != null || view.unrated) {
     const range =
       view.ratingMin != null || view.ratingMax != null
-        ? `${view.ratingMin?.toFixed(1) ?? ''}〜${view.ratingMax?.toFixed(1) ?? ''}`
+        ? say('describe-conditions.range', {
+            value: view.ratingMin?.toFixed(1) ?? '',
+            value2: view.ratingMax?.toFixed(1) ?? '',
+          })
         : null
     add(
-      '評価',
-      [range, view.unrated ? '未評価' : null].filter(
+      say('column-specs.label-8'),
+      [range, view.unrated ? say('describe-conditions.filter') : null].filter(
         (value): value is string => !!value,
       ),
     )
   }
   add(
-    '購入時の状態',
+    say('describe-conditions.add-4'),
     view.condition?.map((condition) => acquisitionConditionLabels[condition]),
   )
   add(
-    '購入価格',
+    say('describe-conditions.add-5'),
     view.price?.map((price) => priceStates[price]),
   )
   add(
-    '書影',
+    say('describe-conditions.add-6'),
     view.cover?.map((cover) => coverStates[cover]),
   )
   add(
-    'Amazon販売ページ',
+    say('describe-conditions.add-7'),
     view.amazon?.map((state) => amazonLinkStates[state]),
   )
   return parts

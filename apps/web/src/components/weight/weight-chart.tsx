@@ -3,6 +3,10 @@ import { ChartGrid } from '#/components/charts/chart-grid'
 import { useShownWidth } from '#/components/charts/use-shown-width'
 import type { WeightRecord } from '#/lib/weight/weight-types'
 
+import { textOf } from '#/lib/text/text'
+import weightText from '#/text/weight.gen'
+
+const say = textOf(weightText)
 const height = 180
 const top = 12
 const bottom = 22
@@ -46,10 +50,15 @@ export function WeightChart({
     .join(' ')
   return (
     <figure className="mt-4 rounded-2xl border p-4">
-      <figcaption className="text-sm font-medium">体重（kg）</figcaption>
+      <figcaption className="text-sm font-medium">
+        {say('weight-form.label-2')}
+      </figcaption>
       <svg
         ref={box}
-        aria-label={`体重の移り変わり ${dayLabel(from)}〜${dayLabel(to)}`}
+        aria-label={say('weight-chart.aria-label', {
+          dayLabel: dayLabel(from),
+          dayLabel2: dayLabel(to),
+        })}
         className="mt-2 w-full overflow-visible"
         height={height}
         role="img"

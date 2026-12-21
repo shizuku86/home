@@ -8,6 +8,10 @@ import { extend, snooze, stopRinging } from '#/lib/clock/ring-actions'
 import { useClockData } from '#/lib/clock/use-clock-data'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import clockText from '#/text/clock.gen'
+
+const say = textOf(clockText)
 const clockTime = new Intl.DateTimeFormat('ja-JP', {
   hour: '2-digit',
   minute: '2-digit',
@@ -49,7 +53,9 @@ export function RingingDialog({ ring }: { ring: Ringing | undefined }) {
                 variant="outline"
                 onClick={() => snooze(ring, Date.now())}
               >
-                スヌーズ（{ring.snoozeMinutes}分）
+                {say('ringing-dialog.button', {
+                  snoozeMinutes: ring.snoozeMinutes,
+                })}
               </Button>
             ) : (
               <Button
@@ -57,38 +63,36 @@ export function RingingDialog({ ring }: { ring: Ringing | undefined }) {
                 disabled={saving}
                 onClick={() => run(() => extend(ring, change, Date.now()))}
               >
-                1分延ばす
+                {say('ringing-dialog.button-2')}
               </Button>
             )}
             <Button
               disabled={saving}
               onClick={() => run(() => stopRinging(ring, change))}
             >
-              止める
+              {say('ringing-dialog.button-3')}
             </Button>
           </>
         )
       }
       open={!!ring}
-      title={alarm ? 'アラーム' : 'タイマー'}
+      title={
+        alarm ? say('ringing-dialog.title') : say('ringing-dialog.title-2')
+      }
       onClose={() => undefined}
     >
       <p className="text-lg font-medium">
         {ring?.name ||
-          (alarm ? 'アラームの時刻です' : 'タイマーが終わりました')}
+          (alarm ? say('ringing-dialog.p') : say('ringing-dialog.p-2'))}
       </p>
       {!sounds && (
         <p className="mt-2 text-xs text-muted-foreground">
-          このブラウザが音を出させないため、音は鳴っていません。
+          {say('ringing-dialog.p-3')}
         </p>
       )}
       <FormAlert
         className="mt-2"
-        message={
-          failed
-            ? '止めたことを保存できませんでした。通信を確かめて、もう一度押してください。'
-            : undefined
-        }
+        message={failed ? say('ringing-dialog.message') : undefined}
       />
     </Dialog>
   )

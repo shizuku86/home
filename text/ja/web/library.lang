@@ -1,0 +1,28 @@
+# library の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# library
+library.set-error = 入力候補を取得できませんでした。
+library.back-link = ホームへ戻る
+library.h1 = 蔵書
+library.p = {length}冊のタイトルを登録中
+library.button = 本を登録
+library.h2 = 登録済み
+library.button-2 = 再試行
+library.label = 蔵書を読み込み中…
+library.div = まだ本がありません。ISBNを入力して最初の一冊を登録しましょう。
+
+# library-book-id
+library-book-id.set-error = このISBNの本はすでに登録されています。
+library-book-id.set-error-2 = ISBNを確認してください。
+library-book-id.set-error-3 = 更新できませんでした。
+library-book-id.error = 削除できませんでした。
+library-book-id.error-2 = フォロワーの本棚から外せなかったので、削除していません。通信を確かめて、もう一度お試しください。
+library-book-id.p = 本が見つかりません。
+library-book-id.link = 蔵書へ戻る
+
+# library-magazines
+library-magazines.h1 = 雑誌
+library-magazines.p = {length}冊を登録中
+library-magazines.label = 雑誌を読み込み中…
+library-magazines.div = まだ雑誌がありません。裏表紙のバーコードを読み取って登録しましょう。

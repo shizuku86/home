@@ -22,6 +22,10 @@ import type {
 } from './registration-draft'
 import { useSeriesAuthors } from './use-series-authors'
 
+import { textOf } from '#/lib/text/text'
+import bookRegistrationText from '#/text/book-registration.gen'
+
+const say = textOf(bookRegistrationText)
 const keptDraft = 'draft:register'
 
 /**
@@ -60,7 +64,7 @@ export function useBookRegistration(focusScanner: () => void) {
     setDraft({ ...emptyDraft, ...saved.draft })
     setShowDetails(saved.showDetails)
     setShowForm(true)
-    setNotice('登録途中の内容を戻しました。不要なら「キャンセル」で消せます。')
+    setNotice(say('use-book-registration.set-notice'))
   }, [])
   useEffect(() => {
     if (showForm && restored.current)
@@ -86,9 +90,9 @@ export function useBookRegistration(focusScanner: () => void) {
     setError(undefined)
     try {
       if ((await seriesAuthors.inherit()) === 'none')
-        setNotice('このシリーズには著者が登録された巻がありません。')
+        setNotice(say('use-book-registration.set-notice-2'))
     } catch {
-      setError('前の巻の著者を取得できませんでした。')
+      setError(say('use-book-registration.set-error'))
     }
   }
 
@@ -138,15 +142,13 @@ export function useBookRegistration(focusScanner: () => void) {
       setError(undefined)
       setNotice(
         lookingUp.current || showForm
-          ? '価格コードを読み取りました。'
-          : '価格コードを読み取りました。続けてISBNを読み取ってください。',
+          ? say('use-book-registration.set-notice-3')
+          : say('use-book-registration.set-notice-4'),
       )
       return
     }
     if (lookingUp.current) {
-      setNotice(
-        '検索中です。終わるまでISBNは受け付けません（価格コードは読み取れます）。',
-      )
+      setNotice(say('use-book-registration.set-notice-5'))
       return
     }
     void lookup(code)
@@ -176,7 +178,7 @@ export function useBookRegistration(focusScanner: () => void) {
         setShowDetails(true)
         // Keep a price code scanned while the lookup was running.
         setDraft((current) => draftForUnknown(value, current))
-        setNotice('書誌情報が見つかりませんでした。内容を手入力できます。')
+        setNotice(say('use-book-registration.set-notice-6'))
         return
       }
       if (!response.ok) throw new Error(messageFromResponse(response.status))
@@ -199,14 +201,18 @@ export function useBookRegistration(focusScanner: () => void) {
       )
       setShowForm(true)
       // The cover alone is not worth opening the details for.
-      setShowDetails(missing.some((field) => field !== '表紙'))
+      setShowDetails(
+        missing.some((field) => field !== say('registration-draft.filter-4')),
+      )
       setNotice(
         missing.length > 0
-          ? `書誌情報を取得しました。見つからなかった項目：${missing.join('、')}。必要なら「詳細」から入力してください。`
-          : '書誌情報を取得しました。内容を確認して登録してください。',
+          ? say('use-book-registration.set-notice-7', {
+              join: missing.join(say('use-book-registration.join')),
+            })
+          : say('use-book-registration.set-notice-8'),
       )
     } catch (cause) {
-      setError(errorText(cause, '検索に失敗しました。'))
+      setError(errorText(cause, say('use-book-registration.error-text')))
     } finally {
       lookingUp.current = false
       setLoading(false)
@@ -232,14 +238,14 @@ export function useBookRegistration(focusScanner: () => void) {
       setShowForm(false)
       setShowDetails(false)
       writeStored('session', keptDraft, undefined)
-      setNotice('蔵書に登録しました。')
+      setNotice(say('use-book-registration.set-notice-9'))
       focusScanner()
       // Keep the list (its sort, filters, and scroll) on screen while the new
       // book loads; the load then shares this read.
       void cache.refresh()
       await cache.load()
     } catch (cause) {
-      setError(errorText(cause, '登録に失敗しました。'))
+      setError(errorText(cause, say('use-book-registration.error-text-2')))
     } finally {
       setSaving(false)
     }

@@ -7,6 +7,10 @@ import type { Book } from './types'
 import { useBookChange } from './use-book-change'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import bookDetailText from '#/text/book-detail.gen'
+
+const say = textOf(bookDetailText)
 const shortDate = new Intl.DateTimeFormat('ja-JP', {
   month: 'numeric',
   day: 'numeric',
@@ -32,7 +36,7 @@ export function TemporaryPlaceSection({
         onChanged(await patchBook(book.id, { temporaryLocation }))
         setPlace('')
       },
-      () => '一時的な場所を保存できませんでした。',
+      () => say('temporary-place-section.text'),
     )
 
   return (
@@ -41,15 +45,17 @@ export function TemporaryPlaceSection({
         className="text-sm font-medium text-muted-foreground"
         id="temporary-place-heading"
       >
-        一時的な場所
+        {say('temporary-place-section.h2')}
       </h2>
       {book.temporaryLocation && (
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <p className="text-sm" data-testid="temporary-place">
-            いまは
+            {say('temporary-place-section.p')}
             <span className="font-semibold">{book.temporaryLocation}</span>
             {book.temporaryLocationAt &&
-              `（${shortDate.format(new Date(book.temporaryLocationAt))}から）`}
+              say('temporary-place-section.p-2', {
+                format: shortDate.format(new Date(book.temporaryLocationAt)),
+              })}
           </p>
           <Button
             disabled={saving}
@@ -59,8 +65,10 @@ export function TemporaryPlaceSection({
             onClick={() => void save(null)}
           >
             {book.locationName
-              ? `${book.locationName}に戻した`
-              : 'いつもの場所に戻した'}
+              ? say('temporary-place-section.button', {
+                  locationName: book.locationName,
+                })
+              : say('temporary-place-section.button-2')}
           </Button>
         </div>
       )}
@@ -74,17 +82,19 @@ export function TemporaryPlaceSection({
         }}
       >
         <SuggestedInput
-          suggestions={temporaryPlaces.filter(
+          suggestions={temporaryPlaces().filter(
             (name) => name !== book.temporaryLocation,
           )}
           aria-label={
             book.temporaryLocation
-              ? '別の一時的な場所'
-              : '一時的に置いている場所'
+              ? say('temporary-place-section.aria-label')
+              : say('temporary-place-section.aria-label-2')
           }
           disabled={saving}
           placeholder={
-            book.temporaryLocation ? '移した先' : '鞄の中・車の中など'
+            book.temporaryLocation
+              ? say('temporary-place-section.placeholder')
+              : say('temporary-place-section.placeholder-2')
           }
           value={place}
           onChange={(event) => setPlace(event.target.value)}
@@ -96,7 +106,9 @@ export function TemporaryPlaceSection({
           type="submit"
           variant={book.temporaryLocation ? 'outline' : 'default'}
         >
-          {book.temporaryLocation ? '移した' : '記録'}
+          {book.temporaryLocation
+            ? say('temporary-place-section.button-3')
+            : say('temporary-place-section.button-4')}
         </Button>
       </form>
       <FormAlert className="mt-1 text-xs" message={error} />

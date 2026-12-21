@@ -4,6 +4,10 @@ import { X } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 
+import { textOf } from '#/lib/text/text'
+import uiText from '#/text/ui.gen'
+
+const say = textOf(uiText)
 /**
  * A modal window. The page behind it can be neither pressed nor scrolled,
  * and only the window's own body scrolls, so 閉じる at the top right stays
@@ -127,7 +131,7 @@ export function Dialog({
                 variant="ghost"
                 onClick={onClose}
               >
-                <X /> 閉じる
+                <X /> {say('dialog.button')}
               </Button>
             )}
           </header>

@@ -16,6 +16,10 @@ import { sealedPhotoUrl } from './photo-types'
 import { sniffPhotoType } from '../../../../shared/photo-type'
 import { maxPhotoBytes, photosPerRecord } from './photo-rules'
 
+import { textOf } from '../text/text'
+import photosText from '../../text/photos.gen'
+
+const say = textOf(photosText)
 const urlOf = (bytes: Uint8Array, type: string) =>
   URL.createObjectURL(new Blob([bytes.slice().buffer], { type }))
 
@@ -50,12 +54,12 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
     const { entries, deps } = this
     await entries.refresh()
     if (!find(id)) throw new RecordRefused(deps.notFound)
-    if (image.size > maxPhotoBytes) throw new RecordRefused(unusable)
+    if (image.size > maxPhotoBytes) throw new RecordRefused(unusable())
     const bytes = new Uint8Array(await image.arrayBuffer())
     const type = sniffPhotoType(bytes)
-    if (!type) throw new RecordRefused(unusable)
+    if (!type) throw new RecordRefused(unusable())
     if (find(id)!.value.photos.length >= photosPerRecord)
-      throw new RecordRefused(tooMany)
+      throw new RecordRefused(tooMany())
     const photoId = deps.newId()
     const sealed = deps.cipher.seal(bytes, photoAd(photoId, type))
     await deps.blobs.put(photoId, sealed.data)
@@ -67,7 +71,7 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
         const entry = find(id)
         if (!entry) return refusedPlan(deps.notFound)
         if (entry.value.photos.length >= photosPerRecord)
-          return refusedPlan(tooMany)
+          return refusedPlan(tooMany())
         return {
           changes: [
             rewritten(id, entry, {
@@ -152,8 +156,8 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
   }
 }
 
-const unusable = 'この写真は使えません。JPEG・PNG・WebPの画像を選んでください。'
-const tooMany = `写真は1件に${photosPerRecord}枚までです。`
+const unusable = () => say('record-photos.unusable')
+const tooMany = () => say('record-photos.too-many', { photosPerRecord })
 
 /** A record written over the version read. */
 const rewritten = <T, TKind extends number>(

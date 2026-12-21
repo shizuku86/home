@@ -1,0 +1,269 @@
+# app の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# sealed-sleep-settings
+sealed-sleep-settings.record-refused = 入力内容を確認してください。
+
+# sign-out
+sign-out.alert = この端末のデータを消せませんでした。ブラウザのサイトデータを削除してください。
+
+# account-menu
+account-menu.aria-label = アカウント
+account-menu.aria-label-2 = 閉じる
+account-menu.link = プロフィールを編集
+account-menu.link-2 = 設定
+account-menu.button = ログアウト中…
+account-menu.button-2 = ログアウト
+account-menu.aria-label-3 = アカウントメニュー
+
+# error-text
+error-text.text = 処理できませんでした。通信を確かめて、もう一度お試しください。
+
+# sleep-buttons
+sleep-buttons.set-error = まだ来ていない時刻は記録できません。日付と時刻を確かめてください。
+sleep-buttons.text = おはようございます。{time}に起きたと記録しました。睡眠時間は{hoursText}です。
+sleep-buttons.text-2 = おはようございます。{time}に起きたと記録しました。
+sleep-buttons.text-3 = おやすみなさい。{time}に寝たと記録しました。
+sleep-buttons.error-text = 記録できませんでした。
+sleep-buttons.error-text-2 = 取り消せませんでした。
+sleep-buttons.button = おはよう
+sleep-buttons.button-2 = おやすみ
+sleep-buttons.span = 時刻
+sleep-buttons.span-2 = 日付
+sleep-buttons.p = ボタンを押すと、この時刻で記録します。
+sleep-buttons.p-2 = 時刻が空なら、今の時刻で記録します。
+sleep-buttons.button-3 = 取り消す
+
+# sleep-prompt
+sleep-prompt.h2 = おやすみ中です
+sleep-prompt.h2-2 = 今日の睡眠をまだ記録していません
+sleep-prompt.h2-3 = 今日の睡眠
+sleep-prompt.p = {clock}に寝たと記録しています。起きたら「おはよう」を押すと、ほかの機能を使えます。
+sleep-prompt.p-2 = 記録すると、ほかの機能を使えます。
+
+# sub-navigation
+sub-navigation.aria-label = {label}ナビゲーション
+
+# health-pages
+health-pages.label = 睡眠
+health-pages.description = おやすみ・おはようの記録と睡眠の分析
+health-pages.label-2 = 体重
+health-pages.description-2 = 毎日の体重と、その移り変わり
+
+# library-cache
+library-cache.error = 蔵書一覧を取得できませんでした。再読み込みしてください。
+
+# settings-pages
+settings-pages.label = プロフィール
+settings-pages.description = 表示名・自己紹介・アイコン
+settings-pages.description-2 = アカウントの追加・ID
+settings-pages.label-2 = 蔵書の表示
+settings-pages.description-3 = 一覧を開いたときの並び順・まとめ方・表示
+settings-pages.label-3 = 本棚の見せ方
+settings-pages.description-4 = 評価した本だけ見せる・ほかの人が開いたときの表示
+settings-pages.description-5 = 一日の区切り・記録の確認
+settings-pages.label-4 = 朝の習慣
+settings-pages.description-6 = 毎朝の手順と順番・ラジオ体操などの動画
+settings-pages.label-5 = 掃除
+settings-pages.description-7 = 毎日チェックする掃除・洗濯の項目と順番
+settings-pages.label-6 = ほかの人からの見え方
+settings-pages.description-8 = ほかの人に見えるプロフィールと本棚
+settings-pages.label-7 = 言語
+settings-pages.description-9 = 画面に出す言語
+settings-pages.label-8 = セキュリティ
+settings-pages.description-10 = Passkey・この端末のデータ・ログアウト
+settings-pages.label-9 = 招待
+settings-pages.description-11 = アカウントを作るためのリンク
+
+# app-navigation
+app-navigation.label = ホーム
+app-navigation.label-2 = ひとりごと
+app-navigation.label-3 = 蔵書
+app-navigation.label-4 = みんな
+app-navigation.label-5 = 健康
+app-navigation.label-6 = 食事・自炊
+app-navigation.label-7 = 日用品・食品
+app-navigation.label-8 = 時計
+app-navigation.label-9 = 制御
+app-navigation.a = 本文へ移動
+app-navigation.aria-label = メインナビゲーション
+app-navigation.p = 蔵書メニュー
+app-navigation.link = 蔵書一覧
+app-navigation.link-2 = 本を登録
+app-navigation.link-3 = 雑誌
+app-navigation.aria-label-2 = 蔵書ナビゲーション
+app-navigation.label-10 = 健康のトップ
+app-navigation.label-11 = 設定のトップ
+
+# site-footer
+site-footer.a = ソースコード
+site-footer.a-2 = 配信中のコミット {slice}
+site-footer.span = 配信中のコミット: 開発版
+site-footer.a-3 = 記録は運営者にも読めないよう暗号化しています
+
+# keyring
+keyring.set-error = 状態を確認できませんでした。
+keyring.keyring-error = アカウントの情報が見つかりません。ページを開き直してください。
+keyring.keyring-error-2 = ログインが必要です。
+
+# library-route
+library-route.locked = パスワードを入力すると、蔵書を表示できます。
+library-route.not-opened = 蔵書を開けませんでした。ページを再読み込みしてください。
+
+# sealed-food
+sealed-food.not-found = 記録が見つかりません。一覧を更新してください。
+
+# food
+food.locked = パスワードを入力すると、食事・自炊の記録を表示できます。
+food.not-opened = 記録を開けませんでした。ページを再読み込みしてください。
+
+# sealed-items
+sealed-items.not-found = 対象が見つからないか、通知対象ではなくなりました。一覧を更新してください。
+
+# items-route
+items-route.locked = パスワードを入力すると、日用品・食品を表示できます。
+
+# loading
+loading.text = 読み込み中…
+
+# sign-in-required
+sign-in-required.h1 = ログインが必要です
+sign-in-required.link = ログインへ
+
+# space-gate
+space-gate.label = 確認中…
+
+# use-record-list
+use-record-list.error-text = 取得に失敗しました。
+
+# price-input
+price-input.message = 価格なし
+price-input.message-2 = 価格不明
+price-input.message-3 = 未入力
+price-input.message-4 = {toLocaleString}円
+price-input.label = 価格の有無
+price-input.label-2 = 金額
+price-input.placeholder = 円
+
+# author-input
+author-input.aria-label = 著者名 {value}
+author-input.placeholder = 候補から選択、または入力
+author-input.option = 役割なし
+author-input.aria-label-2 = 著者 {value} の役割
+author-input.aria-label-3 = 著者 {value} を削除
+author-input.button = 著者を追加
+author-input.text = {name}（{role}）
+author-input.join = 、
+
+# book-classification-inputs
+book-classification-inputs.aria-label = 読書状態
+book-classification-inputs.aria-label-2 = ジャンル
+book-classification-inputs.join = ・
+
+# book-draw
+book-draw.p = 条件に合う積読・読書中の本がありません。
+book-draw.p-2 = 積読・読書中の{length}件から引きます（シリーズの続き巻はいちばん小さい巻にまとめています）。
+book-draw.label = 引く冊数
+book-draw.label-2 = {value}冊
+book-draw.button = もう一度引く
+book-draw.button-2 = 抽選する
+book-draw.aria-label = 抽選結果
+book-draw.p-3 = {join}が出ました。
+book-draw.aria-label-2 = {title}の代わりを引く
+
+# rating
+rating.aria-label = 評価 {formatRating}（5点満点）
+rating.aria-label-2 = {rating}つ星
+rating.aria-label-3 = 評価
+rating.label = 評価を数値で入力（{minRating}.0〜{maxRating}.0）
+rating.button = 保存
+rating.button-2 = 評価を消す
+rating.p = 1.0〜5.0 の数を、小数第1位までで入力してください。
+rating.span = 平均（最小 {formatRating}・最大 {formatRating2}・{rated}冊）
+
+# tag-input
+tag-input.placeholder = 候補から選択、または新規入力
+tag-input.button = 追加
+tag-input.aria-label = {tag}を削除
+
+# cover-image
+cover-image.aria-label = {alt}を拡大
+
+# library-gate
+library-gate.opening = 蔵書を開いています…
+
+# library-kind-nav
+library-kind-nav.label = 本
+library-kind-nav.span = 種類
+library-kind-nav.aria-label = 蔵書の種類
+
+# photo
+photo.error = この画像は読み込めませんでした。JPEG・PNG・WebPの画像を選んでください。
+photo.error-2 = 画像を縮小できませんでした。
+
+# acting-account
+acting-account.account-unchecked = 選んでいたアカウントを確かめられませんでした。通信を確かめて、ページを開き直してください。
+
+# sleep-session-form
+sleep-session-form.aria-label = おやすみの時刻
+sleep-session-form.aria-label-2 = おやすみの日付
+sleep-session-form.legend = 睡眠時間
+sleep-session-form.aria-label-3 = 睡眠時間（時間）
+sleep-session-form.label = 時間
+sleep-session-form.aria-label-4 = 睡眠時間（分）
+sleep-session-form.label-2 = 分
+sleep-session-form.aria-label-5 = おはようの時刻
+sleep-session-form.aria-label-6 = おはようの日付
+sleep-session-form.label-3 = 昼寝（睡眠時間と平均には入れず、分けて表示します）
+sleep-session-form.p = おやすみと睡眠時間を入れると、おはようは自動で入ります。どちらかの時刻だけでも保存できます。
+sleep-session-form.button = キャンセル
+sleep-session-form.button-2 = 保存中…
+sleep-session-form.set-error = 日付を入力してください。
+sleep-session-form.set-error-2 = おやすみかおはようの時刻を入力してください。
+sleep-session-form.set-error-3 = おはようは、おやすみより後にしてください。
+sleep-session-form.set-error-4 = まだ来ていない時刻は記録できません。
+
+# invites
+invites.text = 招待できるのは管理者だけです。
+invites.text-2 = アカウントを作れませんでした。このメールアドレスはすでに使われている可能性があります。
+invites.text-3 = この招待は使えません（使用済み、期限切れ、または取り消し済みです）。
+invites.text-4 = 試行が多すぎます。しばらく待ってからお試しください。
+invites.fallback = 処理できませんでした。
+
+# link-dialog
+link-dialog.label = リンク先のURL
+link-dialog.set-error = http:// か https:// で始まるURLを入れてください。
+link-dialog.title = リンクを入れる
+link-dialog.button = リンクにする
+
+# markdown-editor
+markdown-editor.text = 書き始める…（「/」でメニュー）
+markdown-editor.button = 挿入
+markdown-editor.span = 「/」を打っても開けます。文字を選ぶと太字などにできます。
+
+# reading-note
+reading-note.saved = 保存済み
+reading-note.waiting = 入力中…
+reading-note.failed = 保存できませんでした。続けて入力すると、もう一度保存します。
+reading-note.conflict = 別の場所で保存された内容があります。
+reading-note.message = {value}-読書メモ.md
+reading-note.h2 = 読書メモ
+reading-note.button = Markdownで保存
+reading-note.p = 自由に書けます。見出しや箇条書き、チェックリストは「＋ 挿入」か「/」から選べます。文字を選ぶと太字などにできます。入力が止まると自動で保存します。
+reading-note.p-2 = このメモは、別のタブや端末で先に保存されています。画面の内容はまだ保存していません。どちらを残しますか？
+reading-note.button-2 = 画面の内容で上書きする
+reading-note.button-3 = 保存されている内容に戻す
+reading-note.placeholder = 感想や印象に残った言葉を書く…
+reading-note.label = エディタを準備中…
+
+# shared-shelf-list
+shared-shelf-list.label = 本（{length}）
+shared-shelf-list.label-2 = 雑誌（{length}）
+
+# app-error
+app-error.label = 新しい版を読み込んでいます…
+app-error.h1 = 新しい版になりました
+app-error.h1-2 = 表示できませんでした
+app-error.p = ページを読み込み直すと、続きから使えます。
+app-error.p-2 = 通信を確かめて、ページを読み込み直してください。
+app-error.button = 読み込み直す

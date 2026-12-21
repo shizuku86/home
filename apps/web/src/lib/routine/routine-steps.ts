@@ -3,6 +3,10 @@ import { videoIdOf } from './youtube'
 import { checkIdOf, labelOf } from '../day-checks/check-labels'
 import { checkListOf } from '../day-checks/check-list'
 
+import { textOf } from '../text/text'
+import routineText from '../../text/routine.gen'
+
+const say = textOf(routineText)
 /** The most steps a routine has. */
 export const MOST_STEPS = 20
 
@@ -12,21 +16,43 @@ export const singleKinds: readonly RoutineStepKind[] = ['wake', 'weight']
 
 /** The routine until the user changes it. */
 export const defaultSteps: readonly RoutineStep[] = [
-  { id: 'wake', kind: 'wake', label: 'おはようを記録する' },
+  {
+    id: 'wake',
+    kind: 'wake',
+    get label() {
+      return say('routine-steps.label')
+    },
+  },
   {
     id: 'radio-1',
     kind: 'video',
-    label: 'ラジオ体操第一',
+    get label() {
+      return say('routine-steps.label-2')
+    },
     videoId: '_YZZfaMGEOU',
   },
   {
     id: 'radio-2',
     kind: 'video',
-    label: 'ラジオ体操第二',
+    get label() {
+      return say('routine-steps.label-3')
+    },
     videoId: 'yi1TbzML2cU',
   },
-  { id: 'weight', kind: 'weight', label: '体重を測る' },
-  { id: 'dress', kind: 'check', label: '着替える' },
+  {
+    id: 'weight',
+    kind: 'weight',
+    get label() {
+      return say('routine-steps.label-4')
+    },
+  },
+  {
+    id: 'dress',
+    kind: 'check',
+    get label() {
+      return say('routine-steps.label-5')
+    },
+  },
 ]
 
 function stepOf(value: unknown): RoutineStep | undefined {

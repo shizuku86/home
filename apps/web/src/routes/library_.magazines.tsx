@@ -22,6 +22,10 @@ import { useListDefaults } from '#/lib/book-list/use-list-defaults'
 import type { BookListView } from '#/lib/book-list/book-list-view'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 
+import { textOf } from '#/lib/text/text'
+import libraryText from '#/text/library.gen'
+
+const say = textOf(libraryText)
 // Magazines (雑誌): issues registered one by one, listed by magazine. They
 // have no ISBN, and nothing is asked of anyone: the barcode gives the
 // 雑誌コード, the issue and the price; the magazine's name comes from the
@@ -80,14 +84,16 @@ function Magazines() {
 
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12">
-      <BackLink to="/">ホームへ戻る</BackLink>
+      <BackLink to="/">{say('library.back-link')}</BackLink>
       <header>
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Newspaper className="size-4" /> Magazines
         </p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">雑誌</h1>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+          {say('library-magazines.h1')}
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {magazines.length}冊を登録中
+          {say('library-magazines.p', { length: magazines.length })}
         </p>
       </header>
 
@@ -128,21 +134,21 @@ function Magazines() {
 
       <section aria-labelledby="magazines-heading" className="mt-10">
         <h2 id="magazines-heading" className="text-lg font-semibold">
-          登録済み
+          {say('library.h2')}
         </h2>
         {list.error && (
           <p role="alert" className="mt-4 text-sm">
             {list.error}{' '}
             <Button variant="outline" onClick={() => void cache.load()}>
-              再試行
+              {say('library.button-2')}
             </Button>
           </p>
         )}
         {!list.data && list.loading ? (
-          <Loading className="mt-4" label="雑誌を読み込み中…" />
+          <Loading className="mt-4" label={say('library-magazines.label')} />
         ) : !list.data ? null : magazines.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-            まだ雑誌がありません。裏表紙のバーコードを読み取って登録しましょう。
+            {say('library-magazines.div')}
           </div>
         ) : (
           <BookList

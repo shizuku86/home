@@ -6,6 +6,10 @@ import type { Book } from './types'
 import { useBookChange } from './use-book-change'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import bookDetailText from '#/text/book-detail.gen'
+
+const say = textOf(bookDetailText)
 /** Whether followers see this book on the shelf (4.9). */
 export function VisibilitySection({
   book,
@@ -35,8 +39,8 @@ export function VisibilitySection({
         ),
       (cause) =>
         cause instanceof ShownToError && cause.step === 'shelf'
-          ? 'フォロワーの本棚から外せなかったので、非公開にしていません。通信を確かめて、もう一度お試しください。'
-          : '公開の設定を保存できませんでした。',
+          ? say('visibility-section.text')
+          : say('visibility-section.text-2'),
     )
 
   return (
@@ -45,15 +49,15 @@ export function VisibilitySection({
         className="text-sm font-medium text-muted-foreground"
         id="visibility-heading"
       >
-        公開
+        {say('visibility-section.h2')}
       </h2>
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <p className="text-sm" data-testid="visibility">
           {saving && isPublic
-            ? '保存しています…'
+            ? say('visibility-section.p')
             : isPublic
-              ? '公開中（フォロワーの本棚に表示されます）'
-              : '非公開（自分だけ）'}
+              ? say('visibility-section.p-2')
+              : say('visibility-section.p-3')}
         </p>
         <Button
           type="button"
@@ -62,7 +66,9 @@ export function VisibilitySection({
           disabled={saving}
           onClick={() => void toggle()}
         >
-          {isPublic ? '非公開にする' : '公開する'}
+          {isPublic
+            ? say('visibility-section.button')
+            : say('visibility-section.button-2')}
         </Button>
       </div>
       <FormAlert className="mt-1" message={error} />

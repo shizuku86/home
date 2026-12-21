@@ -15,6 +15,10 @@ import type { Language } from '#/lib/books/book-language'
 import { textFields } from './bulk-fields'
 import type { Field, TextField } from './bulk-fields'
 
+import { textOf } from '#/lib/text/text'
+import bookBulkEditText from '#/text/book-bulk-edit.gen'
+
+const say = textOf(bookBulkEditText)
 /** What the chosen settings become, as typed so far. */
 export interface Draft {
   text: Record<TextField, string>
@@ -44,7 +48,14 @@ export const emptyDraft: Draft = {
   visible: true,
   genres: [],
   language: 'ja',
-  authors: [{ name: '', role: '著者' }],
+  authors: [
+    {
+      name: '',
+      get role() {
+        return say('bulk-fields.authors')
+      },
+    },
+  ],
 }
 
 /** `漫画, 少年` or `漫画、少年`: several tags at once. */
@@ -68,33 +79,50 @@ export function summary(field: Field, draft: Draft) {
     case 'readingStatus':
       return readingStatusLabels[draft.status]
     case 'visibility':
-      return draft.visible ? '公開' : '非公開'
+      return draft.visible
+        ? say('bulk-fields.visibility')
+        : say('bulk-draft.message')
     case 'coverApproved':
-      return draft.approve ? '良い書影' : '要確認'
+      return draft.approve
+        ? say('bulk-draft.message-2')
+        : say('bulk-draft.message-3')
     case 'purchasePrice': {
       const value = priceValue(draft.price)
-      return value == null ? '未入力' : formatPrice(value)
+      return value == null ? say('bulk-draft.message-4') : formatPrice(value)
     }
     case 'genres':
       return (
-        draft.genres.map((genre) => bookGenreLabels[genre]).join('・') || 'なし'
+        draft.genres
+          .map((genre) => bookGenreLabels[genre])
+          .join(say('bulk-draft.join')) || say('bulk-draft.message-5')
       )
     case 'language':
       return languageLabels[draft.language]
     case 'authors':
-      return formatAuthors(authorsForRequest(draft.authors)) || 'なし'
+      return (
+        formatAuthors(authorsForRequest(draft.authors)) ||
+        say('bulk-draft.message-5')
+      )
     case 'addTags':
-      return `${tagList(text)
-        .map((tag) => `「${tag}」`)
-        .join('')}を追加`
+      return say('bulk-draft.message-6', {
+        join: tagList(text)
+          .map((tag) => say('bulk-draft.text', { tag }))
+          .join(''),
+      })
     case 'removeTags':
-      return `${tagList(text)
-        .map((tag) => `「${tag}」`)
-        .join('')}を外す`
+      return say('bulk-draft.message-7', {
+        join: tagList(text)
+          .map((tag) => say('bulk-draft.text', { tag }))
+          .join(''),
+      })
     case 'temporaryLocation':
-      return text ? `「${text}」` : '元の場所に戻す'
+      return text
+        ? say('bulk-draft.message-8', { text })
+        : say('bulk-draft.message-9')
     default:
-      return text ? `「${text}」` : '空'
+      return text
+        ? say('bulk-draft.message-8', { text })
+        : say('bulk-draft.message-10')
   }
 }
 

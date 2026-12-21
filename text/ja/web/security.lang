@@ -1,0 +1,32 @@
+# security の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# default-passkey-name
+default-passkey-name.message = Android端末
+default-passkey-name.message-2 = この端末
+
+# passkey-name-dialog
+passkey-name-dialog.label = 名前
+passkey-name-dialog.placeholder = 例：iPhone、自宅PC
+passkey-name-dialog.description = 登録した Passkey を識別できる名前に変更できます。
+passkey-name-dialog.button = 名前を保存
+passkey-name-dialog.title = Passkey の名前
+
+# passkey-section
+passkey-section.set-message = Passkey を追加できませんでした。
+passkey-section.set-name-error = 名前を保存できませんでした。Passkey 自体は登録済みです。
+passkey-section.set-message-2 = Passkey を追加しました。
+passkey-section.set-message-3 = 名前を変更しました。
+passkey-section.set-message-4 = Passkey を既定の名前で追加しました。
+passkey-section.set-delete-error = Passkey を削除できませんでした。
+passkey-section.set-message-5 = Passkey を削除しました。
+passkey-section.p = Face ID、指紋認証、端末のPINなどでログインできます。
+passkey-section.button = 追加
+passkey-section.aria-label = {shown}の名前を変更
+passkey-section.aria-label-2 = {shown}を削除
+passkey-section.li = まだ登録されていません。
+passkey-section.confirm-dialog = 「
+passkey-section.confirm-dialog-2 = 」を削除すると、この Passkey ではログインできなくなります。
+passkey-section.confirm-label = 削除する
+passkey-section.title = Passkey を削除しますか？
+passkey-section.working-label = 削除中…

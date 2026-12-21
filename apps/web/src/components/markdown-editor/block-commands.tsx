@@ -12,6 +12,10 @@ import {
   SquareCode,
 } from 'lucide-react'
 
+import { textOf } from '#/lib/text/text'
+import markdownEditorText from '#/text/markdown-editor.gen'
+
+const say = textOf(markdownEditorText)
 /** A kind of block the menu can turn the current line into, or insert. */
 export interface BlockCommand {
   label: string
@@ -37,57 +41,89 @@ const intoList = (
 
 export const blockCommands: BlockCommand[] = [
   {
-    label: '本文',
-    hint: 'ふつうの文章',
+    get label() {
+      return say('block-commands.label')
+    },
+    get hint() {
+      return say('block-commands.hint')
+    },
     keywords: ['text', 'paragraph', 'ほんぶん'],
     icon: <Pilcrow />,
     run: (editor) => editor.chain().focus().setParagraph().run(),
   },
   {
-    label: '見出し1',
-    hint: '大きな見出し',
+    get label() {
+      return say('block-commands.label-2')
+    },
+    get hint() {
+      return say('block-commands.hint-2')
+    },
     keywords: ['h1', 'heading', 'みだし'],
     icon: <Heading1 />,
     run: (editor) => editor.chain().focus().setHeading({ level: 1 }).run(),
   },
   {
-    label: '見出し2',
-    hint: '中くらいの見出し',
+    get label() {
+      return say('block-commands.label-3')
+    },
+    get hint() {
+      return say('block-commands.hint-3')
+    },
     keywords: ['h2', 'heading', 'みだし'],
     icon: <Heading2 />,
     run: (editor) => editor.chain().focus().setHeading({ level: 2 }).run(),
   },
   {
-    label: '見出し3',
-    hint: '小さな見出し',
+    get label() {
+      return say('block-commands.label-4')
+    },
+    get hint() {
+      return say('block-commands.hint-4')
+    },
     keywords: ['h3', 'heading', 'みだし'],
     icon: <Heading3 />,
     run: (editor) => editor.chain().focus().setHeading({ level: 3 }).run(),
   },
   {
-    label: '箇条書き',
-    hint: '・で始まる行',
+    get label() {
+      return say('block-commands.label-5')
+    },
+    get hint() {
+      return say('block-commands.hint-5')
+    },
     keywords: ['list', 'bullet', 'かじょうがき'],
     icon: <List />,
     run: (editor) => intoList(editor, 'bulletList'),
   },
   {
-    label: '番号付きリスト',
-    hint: '1. 2. 3. と続く行',
+    get label() {
+      return say('block-commands.label-6')
+    },
+    get hint() {
+      return say('block-commands.hint-6')
+    },
     keywords: ['number', 'ordered', 'ばんごう'],
     icon: <ListOrdered />,
     run: (editor) => intoList(editor, 'orderedList'),
   },
   {
-    label: 'チェックリスト',
-    hint: 'チェックを付けられる行',
+    get label() {
+      return say('block-commands.label-7')
+    },
+    get hint() {
+      return say('block-commands.hint-7')
+    },
     keywords: ['todo', 'check', 'task', 'ちぇっく'],
     icon: <ListChecks />,
     run: (editor) => intoList(editor, 'taskList'),
   },
   {
-    label: '引用',
-    hint: '人の言葉や本の一節',
+    get label() {
+      return say('block-commands.label-8')
+    },
+    get hint() {
+      return say('block-commands.hint-8')
+    },
     keywords: ['quote', 'いんよう'],
     icon: <Quote />,
     run: (editor) => {
@@ -96,15 +132,23 @@ export const blockCommands: BlockCommand[] = [
     },
   },
   {
-    label: 'コード',
-    hint: '等幅の文字で書くかたまり',
+    get label() {
+      return say('block-commands.label-9')
+    },
+    get hint() {
+      return say('block-commands.hint-9')
+    },
     keywords: ['code', 'こーど'],
     icon: <SquareCode />,
     run: (editor) => editor.chain().focus().setCodeBlock().run(),
   },
   {
-    label: '区切り線',
-    hint: '横線で区切る',
+    get label() {
+      return say('block-commands.label-10')
+    },
+    get hint() {
+      return say('block-commands.hint-10')
+    },
     keywords: ['hr', 'divider', 'line', 'くぎり'],
     icon: <Minus />,
     run: (editor) => editor.chain().focus().setHorizontalRule().run(),

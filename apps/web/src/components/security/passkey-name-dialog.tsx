@@ -4,6 +4,10 @@ import { Button } from '#/components/ui/button'
 import { Dialog } from '#/components/ui/dialog'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import securityText from '#/text/security.gen'
+
+const say = textOf(securityText)
 /**
  * Names a passkey: a new one right after it is added, or one renamed.
  * Closing it keeps the name it had; it cannot be closed while saving.
@@ -29,14 +33,14 @@ export function PasskeyNameDialog({
   const formId = useId()
   return (
     <Dialog
-      description="登録した Passkey を識別できる名前に変更できます。"
+      description={say('passkey-name-dialog.description')}
       footer={
         <Button disabled={busy || !name.trim()} form={formId} type="submit">
-          名前を保存
+          {say('passkey-name-dialog.button')}
         </Button>
       }
       open={open}
-      title="Passkey の名前"
+      title={say('passkey-name-dialog.title')}
       onClose={() => {
         if (!busy) onClose()
       }}
@@ -49,7 +53,7 @@ export function PasskeyNameDialog({
         }}
       >
         <label className="text-sm font-medium" htmlFor={`${formId}-name`}>
-          名前
+          {say('passkey-name-dialog.label')}
         </label>
         <input
           autoFocus
@@ -57,7 +61,7 @@ export function PasskeyNameDialog({
           disabled={busy}
           id={`${formId}-name`}
           maxLength={64}
-          placeholder="例：iPhone、自宅PC"
+          placeholder={say('passkey-name-dialog.placeholder')}
           value={name}
           onChange={(event) => onNameChange(event.target.value)}
         />

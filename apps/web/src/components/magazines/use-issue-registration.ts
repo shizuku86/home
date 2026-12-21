@@ -18,6 +18,10 @@ import {
 import type { IssueDraft } from '#/lib/magazine-draft'
 import { messageOf, saveIssue } from './save-issue'
 
+import { textOf } from '#/lib/text/text'
+import magazinesText from '#/text/magazines.gen'
+
+const say = textOf(magazinesText)
 /**
  * Registering an issue: a barcode read (typed, scanned or from the
  * camera) opens a draft filled from it and from the earlier issues of the
@@ -44,14 +48,16 @@ export function useIssueRegistration(magazines: ListedBook[]) {
       if (!read) {
         setError(
           /^(97[89]|19[12])/.test(value)
-            ? '本のバーコードです。本は「本」のページで登録してください。'
-            : '雑誌のバーコード（491から始まる13桁）として読み取れませんでした。',
+            ? say('use-issue-registration.set-error')
+            : say('use-issue-registration.set-error-2'),
         )
         return
       }
       if (magazines.some((m) => m.magazine && sameIssue(m.magazine, read))) {
         setError(
-          `この号（${printedMagazineCode(read)}）はすでに登録されています。`,
+          say('use-issue-registration.set-error-3', {
+            printedMagazineCode: printedMagazineCode(read),
+          }),
         )
         return
       }
@@ -82,7 +88,7 @@ export function useIssueRegistration(magazines: ListedBook[]) {
     if (code.length === 5 && draft) {
       if (/^0\d{4}$/.test(code) && code !== '00000') {
         setDraft((current) => current && withListPrice(current, Number(code)))
-        setNotice('価格を読み取りました。')
+        setNotice(say('use-issue-registration.set-notice'))
       }
       return
     }
@@ -94,7 +100,7 @@ export function useIssueRegistration(magazines: ListedBook[]) {
     if (!draft) return
     const numbers = numbersOf(draft)
     if (!numbers || !/^\d{5}$/.test(draft.code)) {
-      setError('雑誌コード（5桁）と年・月を確認してください。')
+      setError(say('use-issue-registration.set-error-4'))
       return
     }
     setSaving(true)
@@ -103,7 +109,12 @@ export function useIssueRegistration(magazines: ListedBook[]) {
     try {
       await saveIssue(draft, numbers)
       setDraft(undefined)
-      setNotice(`${draft.name.trim()} ${draft.label.trim()}を登録しました。`)
+      setNotice(
+        say('use-issue-registration.set-notice-2', {
+          trim: draft.name.trim(),
+          trim2: draft.label.trim(),
+        }),
+      )
       requestAnimationFrame(() => scanRef.current?.focus())
       await cache.refresh()
     } catch (cause) {

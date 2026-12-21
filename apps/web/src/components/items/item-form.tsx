@@ -7,6 +7,10 @@ import type { ItemInput } from '#/lib/items'
 import type { ItemView } from '#/lib/items/item-types'
 import { statuses } from './item-statuses'
 
+import { textOf } from '#/lib/text/text'
+import itemsText from '#/text/items.gen'
+
+const say = textOf(itemsText)
 /** The form for a new or saved item. */
 export function ItemForm({
   item,
@@ -28,11 +32,11 @@ export function ItemForm({
         const data = new FormData(event.currentTarget)
         const value = (key: string) => String(data.get(key) ?? '').trim()
         if (!value('name')) {
-          setValidation('品名を入力してください。')
+          setValidation(say('item-form.set-validation'))
           return
         }
         if (value('lifetimeDays') && !value('startedAt')) {
-          setValidation('使用日数を指定する場合は使用開始日時が必要です。')
+          setValidation(say('item-form.set-validation-2'))
           return
         }
         setValidation('')
@@ -55,7 +59,7 @@ export function ItemForm({
       }}
     >
       <h2 className="mb-4 text-lg font-semibold">
-        {item ? '品目を編集' : '品目を登録'}
+        {item ? say('item-form.h2') : say('item-form.h2-2')}
       </h2>
       {validation && (
         <p role="alert" className="mb-4 text-sm text-red-800">
@@ -63,7 +67,7 @@ export function ItemForm({
         </p>
       )}
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
-        <Field label="品名">
+        <Field label={say('item-form.label')}>
           <input
             className={inputClassName}
             name="name"
@@ -72,16 +76,16 @@ export function ItemForm({
             defaultValue={item?.name}
           />
         </Field>
-        <Field label="分類（任意）">
+        <Field label={say('item-form.label-2')}>
           <input
             className={inputClassName}
             name="category"
             maxLength={100}
-            placeholder="タオル、食品など"
+            placeholder={say('item-form.placeholder')}
             defaultValue={item?.category ?? ''}
           />
         </Field>
-        <Field label="使用開始日時（任意）">
+        <Field label={say('item-form.label-3')}>
           <input
             className={inputClassName}
             name="startedAt"
@@ -90,7 +94,7 @@ export function ItemForm({
             defaultValue={localDateTime(item?.startedAt ?? null)}
           />
         </Field>
-        <Field label="使用日数（任意）">
+        <Field label={say('item-form.label-4')}>
           <input
             className={inputClassName}
             name="lifetimeDays"
@@ -107,7 +111,7 @@ export function ItemForm({
             }}
           />
         </Field>
-        <Field label="期限日時（任意）">
+        <Field label={say('item-form.label-5')}>
           <input
             className={inputClassName}
             name="expiresAt"
@@ -116,7 +120,7 @@ export function ItemForm({
             defaultValue={localDateTime(item?.expiresAt ?? null)}
           />
         </Field>
-        <Field label="何日前に通知するか">
+        <Field label={say('item-form.label-6')}>
           <input
             className={inputClassName}
             name="reminderLeadDays"
@@ -128,7 +132,7 @@ export function ItemForm({
             defaultValue={item?.reminderLeadDays ?? 0}
           />
         </Field>
-        <Field label="状態">
+        <Field label={say('item-form.label-7')}>
           <select
             className={inputClassName}
             name="status"
@@ -141,7 +145,7 @@ export function ItemForm({
             ))}
           </select>
         </Field>
-        <Field label="メモ（任意）">
+        <Field label={say('item-form.label-8')}>
           <textarea
             className={`${inputClassName} min-h-24 py-2`}
             name="notes"
@@ -150,9 +154,7 @@ export function ItemForm({
           />
         </Field>
       </fieldset>
-      <p className="mt-3 text-xs text-muted-foreground">
-        日時は端末のタイムゾーンで入力・表示します。期限なしでも登録できます。予定や状態を変更すると通知の確認済み状態が解除されます。
-      </p>
+      <p className="mt-3 text-xs text-muted-foreground">{say('item-form.p')}</p>
       <div className="mt-5 flex justify-end gap-2">
         <Button
           type="button"
@@ -160,10 +162,10 @@ export function ItemForm({
           disabled={busy}
           onClick={onCancel}
         >
-          キャンセル
+          {say('item-form.button')}
         </Button>
         <Button type="submit" disabled={busy}>
-          {busy ? '保存中…' : '保存'}
+          {busy ? say('item-form.button-2') : say('item-form.button-3')}
         </Button>
       </div>
     </form>

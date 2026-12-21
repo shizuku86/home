@@ -7,12 +7,16 @@ import type { OpenPhoto } from './photo-changes'
 import type { PhotoDraft } from './use-photo-changes'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import photosText from '#/text/photos.gen'
+
+const say = textOf(photosText)
 /** The photos part of a record's form: kept, added, and adding more. */
 export function PhotoFields({
   photos,
   busy,
   open,
-  saveLabel = '保存',
+  saveLabel = say('photo-fields.text'),
 }: {
   photos: PhotoDraft
   busy: boolean
@@ -23,13 +27,13 @@ export function PhotoFields({
   return (
     <fieldset className="mt-5" disabled={busy}>
       <legend className="mb-1.5 text-sm font-medium">
-        写真（{photosPerRecord}枚まで）
+        {say('photo-fields.legend', { photosPerRecord })}
       </legend>
       <ul className="flex flex-wrap gap-3">
         {photos.kept.map((photo, index) => (
           <li className="w-28" key={photo.id}>
             <PhotoImage
-              alt={`保存済みの写真${index + 1}`}
+              alt={say('photo-fields.alt', { value: index + 1 })}
               className="aspect-square w-full rounded-lg border object-cover"
               open={open}
               url={photo.url}
@@ -41,14 +45,14 @@ export function PhotoFields({
               variant="ghost"
               onClick={() => photos.remove(photo.id)}
             >
-              この写真を外す
+              {say('photo-fields.button')}
             </Button>
           </li>
         ))}
         {photos.added.map((item, index) => (
           <li className="w-28" key={item.preview}>
             <img
-              alt={`追加する写真${index + 1}`}
+              alt={say('photo-fields.alt-2', { value: index + 1 })}
               className="aspect-square w-full rounded-lg border object-cover"
               src={item.preview}
             />
@@ -59,7 +63,7 @@ export function PhotoFields({
               variant="ghost"
               onClick={() => photos.unadd(item)}
             >
-              追加をやめる
+              {say('photo-fields.button-2')}
             </Button>
           </li>
         ))}
@@ -68,7 +72,9 @@ export function PhotoFields({
         className={`mt-3 inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-accent has-[:disabled]:cursor-default has-[:disabled]:opacity-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring`}
       >
         <ImagePlus className="size-4" />
-        {photos.preparing ? '写真を準備中…' : '写真を追加'}
+        {photos.preparing
+          ? say('photo-fields.label')
+          : say('photo-fields.label-2')}
         <input
           accept="image/*"
           className="sr-only"
@@ -82,8 +88,7 @@ export function PhotoFields({
         />
       </label>
       <p className="mt-1.5 text-xs text-muted-foreground">
-        写真は自動で小さくしてから送ります。追加・外した写真は「{saveLabel}
-        」で反映されます。
+        {say('photo-fields.p', { saveLabel })}
       </p>
       <FormAlert className="mt-1.5" message={photos.error} />
     </fieldset>

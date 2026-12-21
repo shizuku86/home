@@ -10,6 +10,10 @@ import type { WeightRecord } from '#/lib/weight/weight-types'
 import { kgText } from '#/lib/weight/weight-values'
 import { cn } from '#/lib/utils'
 
+import { textOf } from '#/lib/text/text'
+import routineText from '#/text/routine.gen'
+
+const say = textOf(routineText)
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString('ja-JP', {
     hour: '2-digit',
@@ -61,7 +65,7 @@ export function RoutineStepCard({
           void onCheck(event.target.checked).finally(() => setSaving(undefined))
         }}
       />
-      済んだ
+      {say('routine-step-card.label')}
     </label>
   )
   return (
@@ -89,10 +93,10 @@ export function RoutineStepCard({
           {doneAt ? (
             <>
               <Check aria-hidden="true" className="size-4" />
-              {clock(doneAt)} 済み
+              {say('routine-step-card.p', { clock: clock(doneAt) })}
             </>
           ) : (
-            'まだです'
+            say('routine-step-card.p-2')
           )}
         </p>
       </div>
@@ -100,11 +104,11 @@ export function RoutineStepCard({
         {step.kind === 'wake' &&
           (doneAt ? (
             <p className="text-sm">
-              {clock(doneAt)} に起きたと記録しています。直すときは
+              {say('routine-step-card.p-3', { clock: clock(doneAt) })}
               <Link className="underline underline-offset-4" to="/health/sleep">
-                睡眠
+                {say('routine-step-card.link')}
               </Link>
-              のページで。
+              {say('routine-step-card.p-4')}
             </p>
           ) : (
             <SleepButtons
@@ -117,14 +121,14 @@ export function RoutineStepCard({
         {step.kind === 'weight' &&
           (weight ? (
             <p className="text-sm">
-              今朝は {kgText(weight.kg)} と記録しています。直すときは
+              {say('routine-step-card.p-5', { kgText: kgText(weight.kg) })}
               <Link
                 className="underline underline-offset-4"
                 to="/health/weight"
               >
-                体重
+                {say('routine-step-card.link-2')}
               </Link>
-              のページで。
+              {say('routine-step-card.p-4')}
             </p>
           ) : (
             <WeightForm

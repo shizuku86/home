@@ -21,6 +21,10 @@ import { formatDuration } from '#/lib/clock/format-duration'
 import { useClockData } from '#/lib/clock/use-clock-data'
 import { useNow } from '#/lib/clock/use-now'
 
+import { textOf } from '#/lib/text/text'
+import clockText from '#/text/clock.gen'
+
+const say = textOf(clockText)
 /**
  * Starting timers, and the ones going: several at once, the same on every
  * device (kept in the vault).
@@ -45,7 +49,7 @@ export function TimerPanel() {
     } catch {
       setMessage({
         error: true,
-        text: '保存できませんでした。通信を確かめてください。',
+        text: say('alarm-panel.set-error'),
       })
       return false
     }
@@ -78,12 +82,15 @@ export function TimerPanel() {
     })
 
   return (
-    <section aria-label="タイマー" className="grid gap-6 py-6">
+    <section
+      aria-label={say('ringing-dialog.title-2')}
+      className="grid gap-6 py-6"
+    >
       <div className="grid gap-3">
-        <h2 className="text-sm font-medium">よく使う長さ</h2>
+        <h2 className="text-sm font-medium">{say('timer-panel.h2')}</h2>
         {presets.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            下で長さを決めるときに「よく使う長さに保存する」を選ぶと、ここに並びます。
+            {say('timer-panel.p')}
           </p>
         ) : (
           <ul className="flex flex-wrap gap-2">
@@ -97,7 +104,9 @@ export function TimerPanel() {
                   {preset.name}
                 </Button>
                 <Button
-                  aria-label={`${preset.name}を消す`}
+                  aria-label={say('timer-panel.aria-label', {
+                    name: preset.name,
+                  })}
                   className="rounded-l-none border-l-0"
                   size="icon"
                   variant="outline"
@@ -132,13 +141,13 @@ export function TimerPanel() {
           })
         }}
       >
-        <h2 className="text-sm font-medium">長さを決めて始める</h2>
+        <h2 className="text-sm font-medium">{say('timer-panel.h2-2')}</h2>
         <div className="flex flex-wrap items-end gap-2">
           {(
             [
-              ['h', '時間'],
-              ['m', '分'],
-              ['s', '秒'],
+              ['h', say('timer-panel.map')],
+              ['m', say('timer-panel.map-2')],
+              ['s', say('timer-panel.map-3')],
             ] as const
           ).map(([unit, label]) => (
             <label className="grid gap-1 text-xs" key={unit}>
@@ -157,7 +166,7 @@ export function TimerPanel() {
             </label>
           ))}
           <label className="grid min-w-40 flex-1 gap-1 text-xs">
-            名前（任意）
+            {say('alarm-dialog.label-2')}
             <input
               className={inputClassName}
               value={name}
@@ -165,7 +174,7 @@ export function TimerPanel() {
             />
           </label>
           <Button disabled={!valid} type="submit">
-            開始
+            {say('stopwatch-panel.button')}
           </Button>
         </div>
         <label className="inline-flex items-center gap-2 text-sm">
@@ -175,15 +184,15 @@ export function TimerPanel() {
             type="checkbox"
             onChange={(event) => setKeep(event.target.checked)}
           />
-          よく使う長さに保存する
+          {say('timer-panel.label')}
         </label>
       </form>
       <StatusMessage message={message} />
       <div className="grid gap-2">
-        <h2 className="text-sm font-medium">動いているタイマー</h2>
+        <h2 className="text-sm font-medium">{say('timer-panel.h2-3')}</h2>
         {timers.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            動いているタイマーはありません。
+            {say('timer-panel.p-2')}
           </p>
         ) : (
           <ul className="grid gap-2">
@@ -210,7 +219,7 @@ export function TimerPanel() {
                       step(timer.id, (t) => pauseTimer(t, Date.now()))
                     }
                   >
-                    一時停止
+                    {say('stopwatch-panel.button-2')}
                   </Button>
                   <Button
                     disabled={running}
@@ -220,14 +229,14 @@ export function TimerPanel() {
                       step(timer.id, (t) => resumeTimer(t, Date.now()))
                     }
                   >
-                    再開
+                    {say('timer-panel.button')}
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
                     onClick={() => step(timer.id, () => null)}
                   >
-                    取りやめ
+                    {say('timer-panel.button-2')}
                   </Button>
                 </li>
               )
@@ -236,7 +245,7 @@ export function TimerPanel() {
         )}
         <SoundNotice shown={timers.length > 0} />
         <p className="text-xs text-muted-foreground">
-          タイマーはどの端末でも同じで、開いている端末で鳴ります。ある端末で止めると、ほかの端末でも止まります。ブラウザは裏のタブの処理を遅らせることがあるので、時刻どおりに鳴るとは限りません。
+          {say('timer-panel.p-3')}
         </p>
       </div>
     </section>

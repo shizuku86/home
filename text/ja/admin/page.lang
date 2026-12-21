@@ -1,0 +1,15 @@
+# 管理サイト（home.shizuku86.com/admin）の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+title = 管理
+page-title = 管理 - shizuku86
+
+usage.heading = Cloudflare 利用状況（無料枠・1日）
+usage.amount = {used} / {limit}（残り {remaining}）
+usage.times = 取得: {fetched}・リセット: {reset}
+
+signed-out = ログインが必要です。
+sign-in = home でログインする
+forbidden = このページは管理者だけが見られます。
+not-configured = Cloudflare の API トークンが設定されていません。
+failed = 利用状況を読み込めませんでした。少しあとで開き直してください。

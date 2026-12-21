@@ -71,6 +71,7 @@ export const targets: Record<string, string | null> = {
   api: 'apps/api/src/text',
   admin: 'apps/admin/src/text',
   portfolio: 'apps/portfolio/src/text',
+  shared: 'apps/shared/text',
   windows: null,
 }
 

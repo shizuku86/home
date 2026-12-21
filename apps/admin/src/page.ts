@@ -1,3 +1,8 @@
+import { textIn } from '../../shared/text-of'
+import pageText from './text/page.gen'
+
+const say = textIn(pageText)
+
 // home.shizuku86.com/admin, handed here by the web app (docs/accounts-design.md 3.4): pages rendered here,
 // with no script in the browser. The API decides who may see them.
 
@@ -44,26 +49,30 @@ function metric(m: UsageMetric) {
   return `<li>
   <div class="row"><span>${escapeHtml(m.label)}</span><span>${percent}%</span></div>
   <meter min="0" max="${m.limit}" value="${Math.min(m.used, m.limit)}" low="${m.limit * 0.7}" high="${m.limit * 0.9}" optimum="0">${percent}%</meter>
-  <p class="sub">${number.format(m.used)} / ${number.format(m.limit)}（残り ${number.format(m.remaining)}）</p>
+  <p class="sub">${escapeHtml(say('usage.amount', { used: number.format(m.used), limit: number.format(m.limit), remaining: number.format(m.remaining) }))}</p>
 </li>`
 }
 
 function body(outcome: Outcome, homeOrigin: string) {
   switch (outcome.kind) {
     case 'usage':
-      return `<h2>Cloudflare 利用状況（無料枠・1日）</h2>
+      return `<h2>${escapeHtml(say('usage.heading'))}</h2>
 <ul class="metrics">${outcome.usage.metrics.map(metric).join('')}</ul>
-<p class="sub">取得: ${escapeHtml(time.format(new Date(outcome.usage.generatedAt)))}
-・リセット: ${escapeHtml(time.format(new Date(outcome.usage.resetAt)))}</p>`
+<p class="sub">${escapeHtml(
+        say('usage.times', {
+          fetched: time.format(new Date(outcome.usage.generatedAt)),
+          reset: time.format(new Date(outcome.usage.resetAt)),
+        }),
+      )}</p>`
     case 'signed-out':
-      return `<p>ログインが必要です。</p>
-<p><a href="${escapeHtml(homeOrigin)}/login">home でログインする</a></p>`
+      return `<p>${escapeHtml(say('signed-out'))}</p>
+<p><a href="${escapeHtml(homeOrigin)}/login">${escapeHtml(say('sign-in'))}</a></p>`
     case 'forbidden':
-      return `<p>このページは管理者だけが見られます。</p>`
+      return `<p>${escapeHtml(say('forbidden'))}</p>`
     case 'failed':
       return outcome.notConfigured
-        ? `<p role="alert">Cloudflare の API トークンが設定されていません。</p>`
-        : `<p role="alert">利用状況を読み込めませんでした。少しあとで開き直してください。</p>`
+        ? `<p role="alert">${escapeHtml(say('not-configured'))}</p>`
+        : `<p role="alert">${escapeHtml(say('failed'))}</p>`
   }
 }
 
@@ -78,7 +87,7 @@ export function renderPage(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>管理 - shizuku86</title>
+<title>${escapeHtml(say('page-title'))}</title>
 <style nonce="${nonce}">
 :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
 body { margin: 0 auto; max-width: 40rem; padding: 3rem 1.5rem; line-height: 1.6; }
@@ -91,7 +100,7 @@ meter { width: 100%; height: 0.75rem; }
 </style>
 </head>
 <body>
-<h1>管理</h1>
+<h1>${escapeHtml(say('title'))}</h1>
 ${body(outcome, homeOrigin)}
 </body>
 </html>`

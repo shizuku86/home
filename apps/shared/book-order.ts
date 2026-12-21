@@ -1,18 +1,40 @@
 import type { ReadingStatus } from './book-classification'
+import { sharedLanguage } from './shared-language'
+import { textIn } from './text-of'
+import booksText from './text/books.gen'
 
 // How a list of books is ordered: in the library, on a shelf others see,
 // and on a public page (portfolio.shizuku86.com), the same way.
 
+const say = textIn(booksText, sharedLanguage)
+
+/** Each order's name, read when shown. */
 export const bookSorts = {
-  series: 'シリーズ・巻順',
-  unreadFirst: '積読を上に',
-  readingFirst: '読書中を上に',
-  rating: '評価が高い順',
-  added: '登録が新しい順',
-  updated: '更新が新しい順',
-  title: 'タイトル順',
-  published: '発売日が新しい順',
-} as const
+  get series() {
+    return say('sort.series')
+  },
+  get unreadFirst() {
+    return say('sort.unread-first')
+  },
+  get readingFirst() {
+    return say('sort.reading-first')
+  },
+  get rating() {
+    return say('sort.rating')
+  },
+  get added() {
+    return say('sort.added')
+  },
+  get updated() {
+    return say('sort.updated')
+  },
+  get title() {
+    return say('sort.title')
+  },
+  get published() {
+    return say('sort.published')
+  },
+}
 export type BookSort = keyof typeof bookSorts
 export const defaultSort: BookSort = 'series'
 

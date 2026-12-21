@@ -1,5 +1,9 @@
 import { accountPage, messagePage } from './page'
 import type { PublicAccount } from '../../shared/public-account'
+import { textIn } from '../../shared/text-of'
+import pageText from './text/page.gen'
+
+const say = textIn(pageText)
 
 interface Env {
   API: Fetcher
@@ -36,12 +40,7 @@ function html(body: (nonce: string) => string, status = 200) {
 
 const notFound = () =>
   html(
-    (n) =>
-      messagePage(
-        '見つかりません',
-        'このページはありません。公開をやめたか、IDが変わったのかもしれません。',
-        n,
-      ),
+    (n) => messagePage(say('not-found.title'), say('not-found.text'), n),
     404,
   )
 
@@ -59,11 +58,7 @@ export default {
       })
     if (pathname === '/')
       return html((n) =>
-        messagePage(
-          'portfolio.shizuku86.com',
-          '公開しているアカウントのページは /@ID で開けます。',
-          n,
-        ),
+        messagePage('portfolio.shizuku86.com', say('top.text'), n),
       )
     const match = /^\/@([^/]+)(\/icon)?$/.exec(pathname)
     const handle = match?.[1]
@@ -87,12 +82,7 @@ export default {
     if (response.status === 404) return notFound()
     if (!response.ok)
       return html(
-        (n) =>
-          messagePage(
-            '読み込めませんでした',
-            '少しあとで開き直してください。',
-            n,
-          ),
+        (n) => messagePage(say('failed.title'), say('failed.text'), n),
         502,
       )
     const account = await response.json<PublicAccount>()

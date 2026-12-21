@@ -1,0 +1,34 @@
+# 本の読書状態・ジャンル・並び順の名前です。Web とポートフォリオの両方で使います。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# 読書状態
+reading-status.unread = 積読
+reading-status.reading = 読書中
+reading-status.finished = 読了
+reading-status.abandoned = 挫折
+
+# ジャンル
+genre.manga = 漫画
+genre.novel = 小説
+genre.light-novel = ライトノベル
+genre.nonfiction = ノンフィクション
+genre.technical = 技術書
+genre.business = ビジネス
+genre.practical = 実用
+genre.study = 学習参考書
+genre.picture-book = 絵本
+genre.other = その他
+
+# 並び順
+sort.series = シリーズ・巻順
+sort.unread-first = 積読を上に
+sort.reading-first = 読書中を上に
+sort.rating = 評価が高い順
+sort.added = 登録が新しい順
+sort.updated = 更新が新しい順
+sort.title = タイトル順
+sort.published = 発売日が新しい順
+
+# シリーズの巻の範囲（1巻だけのときと、何巻かあるとき）
+volume.one = {low}巻
+volume.range = {low}〜{high}巻

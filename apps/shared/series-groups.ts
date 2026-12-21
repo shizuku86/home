@@ -1,7 +1,12 @@
 import { bySeries, volumeOf } from './book-order'
+import { sharedLanguage } from './shared-language'
+import { textIn } from './text-of'
+import booksText from './text/books.gen'
 import type { OrderedBook } from './book-order'
 import { summarizeRatings } from './ratings'
 import type { RatingSummary } from './ratings'
+
+const say = textIn(booksText, sharedLanguage)
 
 /** A series shown as one entry: its lowest volume stands for all of them. */
 export interface SeriesGroup<T extends OrderedBook> {
@@ -19,7 +24,9 @@ export function volumeRange(books: readonly OrderedBook[]) {
   const volumes = books.map(volumeOf).filter((value) => !Number.isNaN(value))
   if (volumes.length === 0) return null
   const [low, high] = [Math.min(...volumes), Math.max(...volumes)]
-  return low === high ? `${low}巻` : `${low}〜${high}巻`
+  return low === high
+    ? say('volume.one', { low })
+    : say('volume.range', { low, high })
 }
 
 /**

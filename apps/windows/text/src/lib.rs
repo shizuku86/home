@@ -3,3 +3,8 @@
 //! Japanese for now.
 
 include!(concat!(env!("OUT_DIR"), "/text.rs"));
+
+// The rules build.rs writes with, tested here.
+#[cfg(test)]
+#[path = "../gen.rs"]
+mod generate;

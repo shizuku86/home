@@ -17,6 +17,11 @@ body {
   user-select: none;
 }
 
+/* Until its words are read (page-text.js): no button shows without its name. */
+body[hidden] {
+  display: none;
+}
+
 main {
   display: flex;
   flex-direction: column;

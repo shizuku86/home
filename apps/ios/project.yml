@@ -34,6 +34,8 @@ targets:
         # page), which needs no export compliance papers.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         GENERATE_INFOPLIST_FILE: YES
+        # Merged into the generated one: the bundle name (Home/Info.plist).
+        INFOPLIST_FILE: Home/Info.plist
         # The same as on App Store Connect: "home" alone is taken (ITMS-90129).
         INFOPLIST_KEY_CFBundleDisplayName: shizuku86 home
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

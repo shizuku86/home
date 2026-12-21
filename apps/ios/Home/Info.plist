@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
+<!-- What the generated Info.plist (project.yml) cannot say. The bundle
+     name would be the product name, "Home", which another app already
+     uses: App Store Connect refuses it (ITMS-90129). The module stays
+     Home. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>shizuku86 home</string>
+</dict>
+</plist>

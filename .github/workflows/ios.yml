@@ -59,12 +59,28 @@ jobs:
           retention-days: 1
       - run: xcodegen generate
       - name: Test on a simulator
+        id: test
         run: |
           device=$(xcrun simctl list devices available -j \
             | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
           echo "Simulator: $device"
           xcodebuild test -project Home.xcodeproj -scheme Home \
             -destination "id=$device" CODE_SIGNING_ALLOWED=NO
+          echo "device=$device" >> "$GITHUB_OUTPUT"
+      # App Store Connect refuses a bundle or display name another app
+      # already uses (ITMS-90129): both must be the app's own name.
+      - name: Check the names App Store Connect sees
+        env:
+          DEVICE: ${{ steps.test.outputs.device }}
+        run: |
+          app=$(xcodebuild -showBuildSettings -project Home.xcodeproj -scheme Home \
+            -destination "id=$DEVICE" CODE_SIGNING_ALLOWED=NO \
+            | awk -F' = ' '/ CODESIGNING_FOLDER_PATH = /{print $2; exit}')
+          for key in CFBundleName CFBundleDisplayName; do
+            name=$(/usr/libexec/PlistBuddy -c "Print :$key" "$app/Info.plist")
+            echo "$key: $name"
+            test "$name" = 'shizuku86 home'
+          done
 
   # Signs and sends the app only from main, in the app-store environment
   # whose secrets are the App Store Connect API key. The key reaches only

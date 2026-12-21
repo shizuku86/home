@@ -7,7 +7,7 @@ import {
 } from '#/components/quotes/quote-draft'
 import { memoryStore } from '../sealed-records/memory-store.testing'
 import { RecordRefused } from '../sealed-records/record-refused'
-import { quoteFieldsOf } from './quote-fields'
+import { quoteFieldsOf, urlOf } from './quote-fields'
 import { quoteMatches } from './quote-search'
 import type { QUOTE_KIND, QuoteFields } from './quote-types'
 import { QuotesTampered } from './quotes-tampered'
@@ -117,6 +117,15 @@ describe('the 名言集 quotes', () => {
     const { quotes, memory } = quotesOver()
     memory.tamper({ missing: ['x'], mismatched: [], unlisted: [] })
     await expect(quotes.list()).rejects.toBeInstanceOf(QuotesTampered)
+  })
+})
+
+describe('the source URL', () => {
+  it('is empty, or a whole http(s) address', () => {
+    expect(urlOf('')).toBe('')
+    expect(urlOf(' https://example.com/a ')).toBe('https://example.com/a')
+    for (const url of ['https://', 'https://exa mple.com', 'ftp://x', 'x'])
+      expect(urlOf(url), url).toBeUndefined()
   })
 })
 

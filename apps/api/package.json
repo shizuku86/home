@@ -14,12 +14,12 @@
     "typecheck": "node ../../scripts/text-files.ts && tsc --noEmit"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "1.7.7",
-    "@better-auth/passkey": "1.7.7",
-    "@hono/swagger-ui": "^0.6.2",
+    "@better-auth/drizzle-adapter": "1.7.30",
+    "@better-auth/passkey": "1.7.30",
+    "@hono/swagger-ui": "^0.6.3",
     "@hono/zod-openapi": "latest",
-    "better-auth": "1.7.7",
-    "drizzle-orm": "^0.45.2",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.13.11",
     "zod": "^4.6.6"
   },
@@ -27,8 +27,8 @@
     "@shizuku86/e2ee": "workspace:*",
     "@types/node": "^24.13.5",
     "@cloudflare/workers-types": "latest",
-    "drizzle-kit": "^0.31.10",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^6.0.2",
-    "wrangler": "^4.169.1"
+    "wrangler": "^4.176.0"
   }
 }

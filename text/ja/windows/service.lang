@@ -1,0 +1,24 @@
+# 制限を受け持つサービス（home-service）の名前と、登録・削除のときに出る文です。
+# {error} には Windows が返した理由が入ります。
+
+display-name = home（睡眠と連動した制限）
+description = home.shizuku86.com の Windows アプリを、インストールした人のセッションで動かし続けます。
+usage = 使い方: home-service install [--app <アプリのパス>] | home-service uninstall
+start-failed = サービスとして起動できませんでした（{error}）。
+no-program-data = ProgramData が見つかりません。
+no-program-files = Program Files が見つかりません。
+no-app = アプリが見つかりません: {path}
+no-user = インストールする人が分かりませんでした。
+already-installed = サービスはもう登録されています。先に uninstall してください。
+installed = サービスを登録して起動しました。アプリ: {path}
+uninstalled = サービスを削除しました。
+left-until-restart = サービスは削除しましたが、{path} は使用中のため消せませんでした。次に Windows を起動したときに消えます。
+left-for-good = サービスは削除しましたが、{path} は使用中のため消せず、次の起動時に消す予約もできませんでした（{error}）。手で消してください。
+copy-failed = サービスのプログラムを Program Files に置けませんでした。管理者として実行してください（{error}）。
+open-failed = サービスを扱えませんでした。管理者として実行してください（{error}）。
+step-failed = サービスの{step}に失敗しました（{error}）。
+step.check = 確認
+step.register = 登録
+step.configure = 設定
+step.start = 起動
+step.delete = 削除

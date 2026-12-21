@@ -3,6 +3,7 @@
 //! be reached.
 
 use home_restriction::Refusal;
+use home_text::night as text;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum NightError {
@@ -22,19 +23,12 @@ impl NightError {
     /// What the restriction screen says.
     pub fn text(self) -> String {
         match self {
-            Self::Refused(Refusal::NotAsleep) => "いまは制限中ではありません。".into(),
-            Self::Refused(Refusal::TooEarly { from }) => {
-                format!("おはようは {} から押せます。", from.format("%H:%M"))
-            }
-            Self::Refused(Refusal::Unlocking) => "緊急解除はもう申し込んであります。".into(),
-            Self::Refused(Refusal::WrongPhrase) => {
-                "入力した文が違います。表示どおりに入力してください。".into()
-            }
-            Self::BadSettings => "この夜の設定は使えません。".into(),
-            Self::Unreachable => {
-                "制限を受け持つサービスとつながりません。少し待ってからもう一度お試しください。"
-                    .into()
-            }
+            Self::Refused(Refusal::NotAsleep) => text::not_asleep().into(),
+            Self::Refused(Refusal::TooEarly { from }) => text::too_early(from.format("%H:%M")),
+            Self::Refused(Refusal::Unlocking) => text::unlocking().into(),
+            Self::Refused(Refusal::WrongPhrase) => text::wrong_phrase().into(),
+            Self::BadSettings => text::bad_settings().into(),
+            Self::Unreachable => text::unreachable().into(),
         }
     }
 }

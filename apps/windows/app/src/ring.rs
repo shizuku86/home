@@ -11,6 +11,17 @@ pub enum RingKind {
     Wake,
 }
 
+impl RingKind {
+    /// What it is called: the ringing window's title and the notice's.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Alarm => home_text::clock::alarm(),
+            Self::Timer => home_text::clock::timer(),
+            Self::Wake => home_text::clock::wake(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ring {
     /// What it is and when, so the same is never queued twice.

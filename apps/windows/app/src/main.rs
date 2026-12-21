@@ -29,6 +29,7 @@ mod night_settings_commands;
 mod night_view;
 mod overlay;
 mod overlay_commands;
+mod page_text_commands;
 mod restriction_flag;
 mod ring;
 mod ring_commands;
@@ -82,6 +83,7 @@ fn main() {
             night_settings_commands::night_settings_changed,
             control_commands::control_changed,
             control_commands::control_release,
+            page_text_commands::page_text,
         ])
         .setup(|app| {
             let folder = app.path().app_local_data_dir()?;

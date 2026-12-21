@@ -1,0 +1,34 @@
+# 画面を覆う「制限の画面」の文言です（おやすみ・制御・試し）。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+title = 制限の画面
+
+# おやすみ
+night.heading = おやすみの時間です
+night.wake = おはよう
+night.can-wake = おはようを押すと、制限が終わります。
+night.wake-from = おはようは {time} から押せます。
+night.unlock-heading = どうしても使うとき
+night.open-unlock = 緊急解除
+night.cancel-unlock = 解除を取りやめる
+night.unlock-wait = あと {countdown} で、{minutes} 分だけ使えるようになります。
+
+# 制御
+control.heading = 制御しています
+control.note = ほかの画面は使えません。
+control.on = 制御する
+control.release = 解除する
+
+# 試し
+trial.heading = 試しに覆っています
+trial.note = 睡眠の記録にも、解除の記録にも残りません。
+trial.end = 試しを終える
+trial.left = あと {countdown} で自動で終わります。
+
+# 緊急解除のダイアログ
+unlock.heading = 緊急解除
+unlock.close = 閉じる
+unlock.lead = 次の文を入力すると、{wait} 分待ったあと {minutes} 分だけ使えます。解除したことは記録に残ります。
+unlock.phrase = 上の文を入力してください
+unlock.reason = 理由（任意。記録に残ります）
+unlock.ask = 解除を申し込む

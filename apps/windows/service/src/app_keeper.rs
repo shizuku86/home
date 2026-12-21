@@ -37,8 +37,7 @@ define_windows_service!(ffi_service_main, service_main);
 /// Hands this thread to the service manager until the service stops.
 pub fn run(user: String, app: PathBuf) -> Result<(), String> {
     let _ = KEPT.set((user, app));
-    service_dispatcher::start(NAME, ffi_service_main)
-        .map_err(|error| format!("サービスとして起動できませんでした（{error}）。"))
+    service_dispatcher::start(NAME, ffi_service_main).map_err(home_text::service::start_failed)
 }
 
 fn service_main(_arguments: Vec<OsString>) {

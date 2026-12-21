@@ -14,29 +14,31 @@ pub enum Command {
     Run { user: String, app: PathBuf },
 }
 
-pub const USAGE: &str =
-    "使い方: home-service install [--app <アプリのパス>] | home-service uninstall";
+/// How the command is used (text/ja/windows/service.lang).
+pub fn usage() -> &'static str {
+    home_text::service::usage()
+}
 
 pub fn parse(arguments: impl IntoIterator<Item = OsString>) -> Result<Command, &'static str> {
     let mut arguments = arguments.into_iter();
-    let verb = arguments.next().ok_or(USAGE)?;
+    let verb = arguments.next().ok_or_else(usage)?;
     let mut user = None;
     let mut app = None;
     while let Some(name) = arguments.next() {
-        let value = arguments.next().ok_or(USAGE)?;
+        let value = arguments.next().ok_or_else(usage)?;
         match name.to_str() {
             Some("--user") if user.is_none() => {
-                user = Some(value.into_string().map_err(|_| USAGE)?)
+                user = Some(value.into_string().map_err(|_| usage())?)
             }
             Some("--app") if app.is_none() => app = Some(PathBuf::from(value)),
-            _ => return Err(USAGE),
+            _ => return Err(usage()),
         }
     }
     match (verb.to_str(), user, app) {
         (Some("install"), None, app) => Ok(Command::Install { app }),
         (Some("uninstall"), None, None) => Ok(Command::Uninstall),
         (Some("run"), Some(user), Some(app)) => Ok(Command::Run { user, app }),
-        _ => Err(USAGE),
+        _ => Err(usage()),
     }
 }
 
@@ -78,7 +80,7 @@ mod tests {
             &["run", "--user", "S-1"],
             &["run", "--app", "a", "--app", "b", "--user", "S-1"],
         ] {
-            assert_eq!(parse_text(wrong), Err(USAGE), "{wrong:?}");
+            assert_eq!(parse_text(wrong), Err(usage()), "{wrong:?}");
         }
     }
 }

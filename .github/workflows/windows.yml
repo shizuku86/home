@@ -8,12 +8,14 @@ on:
   pull_request:
     paths:
       - apps/windows/**
+      - text/*/windows/**
       - crates/**
       - .github/workflows/windows.yml
   push:
     branches: [main]
     paths:
       - apps/windows/**
+      - text/*/windows/**
       - crates/**
       - .github/workflows/windows.yml
 

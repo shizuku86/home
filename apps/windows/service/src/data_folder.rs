@@ -20,7 +20,7 @@ const SDDL: &str = "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
 
 pub fn open() -> Result<PathBuf, String> {
     let folder = known_folders::program_data()
-        .ok_or("ProgramData が見つかりません。")?
+        .ok_or(home_text::service::no_program_data())?
         .join("home");
     if folder.exists() && !folder_trust::is_trusted(&folder) {
         let stamp = SystemTime::now()

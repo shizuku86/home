@@ -32,7 +32,9 @@ function render(ring) {
   name.textContent = ring.name
   due.textContent = ring.due
   second.textContent =
-    ring.kind === 'timer' ? '1分延ばす' : `スヌーズ（${ring.snoozeMinutes}分）`
+    ring.kind === 'timer'
+      ? say('extend')
+      : say('snooze', { minutes: ring.snoozeMinutes })
   second.classList.toggle('invisible', false)
   second.disabled = false
   stop.disabled = false
@@ -43,7 +45,7 @@ function render(ring) {
     refused?.key === ring.key
       ? refused.text
       : ring.wakeFrom && !ring.canWake
-        ? `${ring.wakeFrom} から押せます`
+        ? say('wake-from', { time: ring.wakeFrom })
         : ''
 }
 
@@ -79,12 +81,15 @@ wake.addEventListener('click', async () => {
   } catch (error) {
     refused = {
       key,
-      text: typeof error === 'string' ? error : 'おはようにできませんでした。',
+      text: typeof error === 'string' ? error : say('wake-failed'),
     }
   } finally {
     await refresh()
   }
 })
 
-refresh()
-setInterval(refresh, 500)
+// The words first, then what rings, twice a second.
+loadPageText('ring').then(() => {
+  refresh()
+  setInterval(refresh, 500)
+})

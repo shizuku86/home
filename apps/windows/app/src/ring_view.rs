@@ -29,11 +29,7 @@ impl RingView {
         Self {
             key: ring.key.clone(),
             kind: ring.kind,
-            title: match ring.kind {
-                RingKind::Alarm => "アラーム",
-                RingKind::Timer => "タイマー",
-                RingKind::Wake => "起床アラーム",
-            },
+            title: ring.kind.name(),
             name: ring.name.clone(),
             due: time(ring.due),
             snooze_minutes: ring.snooze_minutes,

@@ -10,6 +10,8 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
 
+use home_text::tray as text;
+
 use crate::main_window;
 use crate::night_keeper::NightKeeper;
 use crate::trial_cover::TrialCover;
@@ -30,30 +32,12 @@ impl Tray {
 
 /// Puts the icon in the tray.
 pub fn create(app: &AppHandle) -> tauri::Result<Tray> {
-    let open = MenuItem::with_id(app, "open", "開く", true, None::<&str>)?;
-    let sleep = MenuItem::with_id(app, "sleep", "おやすみ", true, None::<&str>)?;
-    let relock = MenuItem::with_id(
-        app,
-        "relock",
-        "緊急解除を終えて制限に戻す",
-        true,
-        None::<&str>,
-    )?;
-    let trial_short = MenuItem::with_id(
-        app,
-        "trial-1",
-        "試しに覆う（1分。記録しない）",
-        true,
-        None::<&str>,
-    )?;
-    let trial_long = MenuItem::with_id(
-        app,
-        "trial-5",
-        "試しに覆う（5分。記録しない）",
-        true,
-        None::<&str>,
-    )?;
-    let quit = MenuItem::with_id(app, "quit", "終了", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", text::open(), true, None::<&str>)?;
+    let sleep = MenuItem::with_id(app, "sleep", text::sleep(), true, None::<&str>)?;
+    let relock = MenuItem::with_id(app, "relock", text::relock(), true, None::<&str>)?;
+    let trial_short = MenuItem::with_id(app, "trial-1", text::trial_short(), true, None::<&str>)?;
+    let trial_long = MenuItem::with_id(app, "trial-5", text::trial_long(), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", text::quit(), true, None::<&str>)?;
     let line = PredefinedMenuItem::separator(app)?;
     let trial_line = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(

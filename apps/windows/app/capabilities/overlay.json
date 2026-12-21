@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "overlay",
-  "description": "The restriction screen (the app's own page) reads the state, asks for おはよう and the emergency unlock, ends a trial, and frees the devices' hold (解除する).",
+  "description": "The restriction screen (the app's own page) reads the state, asks for おはよう and the emergency unlock, ends a trial, and frees the devices' hold (解除する), and reads its words.",
   "windows": ["overlay-*"],
   "permissions": [
     "allow-cover-status",
@@ -9,6 +9,7 @@
     "allow-wake",
     "allow-ask-unlock",
     "allow-relock",
-    "allow-control-release"
+    "allow-control-release",
+    "allow-page-text"
   ]
 }

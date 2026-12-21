@@ -1,0 +1,9 @@
+# アラーム・タイマーが鳴っているときの小さな画面です。
+
+title = アラーム
+stop = 止める
+wake = おはよう
+extend = 1分延ばす
+snooze = スヌーズ（{minutes}分）
+wake-from = {time} から押せます
+wake-failed = おはようにできませんでした。

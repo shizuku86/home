@@ -65,7 +65,7 @@ pub fn hide(app: &AppHandle) {
 fn cover(app: &AppHandle, monitor: &Monitor) {
     let built =
         WebviewWindowBuilder::new(app, label(monitor), WebviewUrl::App("index.html".into()))
-            .title("おやすみ中")
+            .title(home_text::night::window_title())
             .decorations(false)
             .resizable(false)
             .always_on_top(true)

@@ -1,4 +1,5 @@
 import type { FoodKind } from '#/lib/food/food-kinds'
+import type { PhotoView } from '#/lib/photos/photo-types'
 
 export type { FoodKind }
 
@@ -11,15 +12,12 @@ export type FoodRecordInput = {
   timesEaten?: number
 }
 
-import type { PhotoView } from '#/lib/photos/photo-types'
-
 /** A record as the list and the form show it. */
 export type FoodRecord = FoodRecordInput & {
   id: string
   costPerMeal?: number | null
   photos?: PhotoView[]
 }
-
 
 export const yen = (value: number) =>
   `${value.toLocaleString('ja-JP', { maximumFractionDigits: 2 })}円`

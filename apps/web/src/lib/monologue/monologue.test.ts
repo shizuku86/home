@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest'
+
+import type { PhotoCipher, SealedBlobs } from '../photos/photo-types'
+import { memoryStore } from '../sealed-records/memory-store.testing'
+import { MonologueRefused, MonologueTampered } from './monologue-errors'
+import type { POST_KIND } from './monologue-types'
+import { postTimeText } from './post-time'
+import { createSealedMonologue } from './sealed-monologue'
+
+// The ひとりごと posts over an in-memory store with the encrypted store's
+// versioning, and a cipher that only marks its bytes.
+
+const cipher: PhotoCipher = {
+  seal: (bytes, ad) => ({
+    key: 'k',
+    data: new Uint8Array([...new TextEncoder().encode(ad), 0, ...bytes]),
+  }),
+  open: (_key, data, ad) => data.slice(new TextEncoder().encode(ad).length + 1),
+}
+
+const png = new Blob(
+  [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+  { type: 'image/png' },
+)
+
+function monologueOver(memory = memoryStore<typeof POST_KIND>()) {
+  let clock = Date.parse('2026-12-21T09:00:00Z')
+  let ids = 0
+  const blobs = new Map<string, Uint8Array>()
+  const blobStore: SealedBlobs = {
+    put: async (id, bytes) => {
+      blobs.set(id, bytes)
+    },
+    get: async (id) => blobs.get(id)!,
+    remove: async (id) => {
+      blobs.delete(id)
+    },
+  }
+  const monologue = createSealedMonologue({
+    store: memory.store,
+    audienceId: 'a',
+    blobs: blobStore,
+    cipher,
+    now: () => clock,
+    newId: () => `p${++ids}`,
+  })
+  return {
+    memory,
+    monologue,
+    blobs,
+    tick: () => {
+      clock += 60_000
+    },
+  }
+}
+
+describe('posts', () => {
+  it('lists the newest first, keeping the text as written', async () => {
+    const { monologue, tick } = monologueOver()
+    await monologue.post({ text: '一つめ' })
+    tick()
+    await monologue.post({ text: '  二つめ\n\n改行も  ' })
+    const posts = await monologue.list()
+    expect(posts.map((p) => p.text)).toEqual(['  二つめ\n\n改行も  ', '一つめ'])
+    expect(posts[1].createdAt).toBe('2026-12-21T09:00:00.000Z')
+  })
+
+  it('refuses what is not text or longer than 2,000 characters', async () => {
+    const { monologue } = monologueOver()
+    await expect(monologue.post({ text: 1 })).rejects.toThrow(MonologueRefused)
+    await expect(monologue.post({ text: 'あ'.repeat(2001) })).rejects.toThrow(
+      MonologueRefused,
+    )
+    // An emoji counts as one.
+    await monologue.post({ text: '😀'.repeat(2000) })
+    // A post of photos only has no text.
+    await monologue.post({ text: '' })
+    expect(await monologue.list()).toHaveLength(2)
+  })
+
+  it('edits the text unless another screen changed it', async () => {
+    const { monologue, tick } = monologueOver()
+    const first = await monologue.post({ text: 'まえ' })
+    tick()
+    const edited = await monologue.edit(first, { text: 'あと' })
+    expect(edited.text).toBe('あと')
+    expect(edited.createdAt).toBe(first.createdAt)
+    expect(edited.updatedAt).not.toBe(first.updatedAt)
+    // Seen before the edit: refused, nothing written over.
+    await expect(monologue.edit(first, { text: '古い' })).rejects.toThrow(
+      '別の画面',
+    )
+    // A photo added meanwhile does not stand in the way.
+    await monologue.addPhoto(first.id, png)
+    expect((await monologue.edit(edited, { text: '3' })).text).toBe('3')
+    await expect(
+      monologue.edit({ id: 'nope', text: '' }, { text: 'x' }),
+    ).rejects.toThrow('見つかりません')
+  })
+
+  it('keeps photos encrypted, up to six, and drops them with the post', async () => {
+    const { monologue, blobs } = monologueOver()
+    const post = await monologue.post({ text: '' })
+    for (let i = 0; i < 6; i++) await monologue.addPhoto(post.id, png)
+    await expect(monologue.addPhoto(post.id, png)).rejects.toThrow('6枚')
+    await expect(
+      monologue.addPhoto(post.id, new Blob(['<svg/>'])),
+    ).rejects.toThrow('使えません')
+    expect(blobs.size).toBe(6)
+    const [listed] = await monologue.list()
+    expect(listed.photos[0].url).toBe(
+      `sealed-photo:${post.id}/${listed.photos[0].id}`,
+    )
+    await monologue.removePhoto(post.id, listed.photos[0].id)
+    // Already gone counts as removed.
+    await monologue.removePhoto(post.id, listed.photos[0].id)
+    expect(blobs.size).toBe(5)
+    const [now] = await monologue.list()
+    await monologue.remove(now)
+    expect(await monologue.list()).toEqual([])
+    expect(blobs.size).toBe(0)
+  })
+
+  it('deletes only the post as it was seen', async () => {
+    const { monologue, tick } = monologueOver()
+    const post = await monologue.post({ text: 'x' })
+    tick()
+    await monologue.edit(post, { text: 'y' })
+    await expect(monologue.remove(post)).rejects.toThrow('別の画面')
+    expect(await monologue.list()).toHaveLength(1)
+  })
+
+  it('uses nothing the server altered or that is not a post', async () => {
+    const memory = memoryStore<typeof POST_KIND>()
+    const { monologue } = monologueOver(memory)
+    await monologue.post({ text: 'x' })
+    memory.tamper({ missing: ['p1'], mismatched: [], unlisted: [] })
+    await expect(monologue.list()).rejects.toThrow(MonologueTampered)
+    memory.tamper({ missing: [], mismatched: [], unlisted: [] })
+    memory.items.set('p9', {
+      kind: 16,
+      version: 1n,
+      state: 1,
+      json: JSON.stringify({ schema: 1, text: 'x', photos: 'no' }),
+    })
+    await expect(monologue.list()).rejects.toThrow(MonologueTampered)
+  })
+})
+
+describe('postTimeText', () => {
+  it('names the day and time, and the year only when not this one', () => {
+    const now = new Date(2026, 11, 21, 12)
+    expect(postTimeText(new Date(2026, 11, 21, 18, 4).toISOString(), now)).toBe(
+      '12月21日（月）18:04',
+    )
+    expect(postTimeText(new Date(2025, 0, 2, 7, 30).toISOString(), now)).toBe(
+      '2025年1月2日（木）7:30',
+    )
+  })
+})

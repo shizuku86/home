@@ -81,6 +81,7 @@ it('records where a kind of records is kept, the first one staying', async () =>
   expect(await (await call('/library')).json()).toEqual({ audienceId: A })
   // Each kind, and each user, apart.
   expect(await (await call('/items')).json()).toEqual({ audienceId: null })
+  expect(await (await call('/monologue')).json()).toEqual({ audienceId: null })
   expect(
     await (await call('/library', 'GET', undefined, { user: 'other' })).json(),
   ).toEqual({ audienceId: null })

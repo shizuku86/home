@@ -17,6 +17,7 @@ import { Route as ItemsRouteImport } from './routes/items'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MealsRouteImport } from './routes/meals'
+import { Route as MonologueRouteImport } from './routes/monologue'
 import { Route as PeopleRouteImport } from './routes/people'
 import { Route as RoutineRouteImport } from './routes/routine'
 import { Route as SleepRouteImport } from './routes/sleep'
@@ -77,6 +78,11 @@ const LoginRoute = LoginRouteImport.update({
 const MealsRoute = MealsRouteImport.update({
   id: '/meals',
   path: '/meals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MonologueRoute = MonologueRouteImport.update({
+  id: '/monologue',
+  path: '/monologue',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PeopleRoute = PeopleRouteImport.update({
@@ -194,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/meals': typeof MealsRoute
+  '/monologue': typeof MonologueRoute
   '/people': typeof PeopleRoute
   '/routine': typeof RoutineRoute
   '/sleep': typeof SleepRoute
@@ -225,6 +232,7 @@ export interface FileRoutesByTo {
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/meals': typeof MealsRoute
+  '/monologue': typeof MonologueRoute
   '/people': typeof PeopleRoute
   '/routine': typeof RoutineRoute
   '/sleep': typeof SleepRoute
@@ -257,6 +265,7 @@ export interface FileRoutesById {
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
   '/meals': typeof MealsRoute
+  '/monologue': typeof MonologueRoute
   '/people': typeof PeopleRoute
   '/routine': typeof RoutineRoute
   '/sleep': typeof SleepRoute
@@ -290,6 +299,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/login'
     | '/meals'
+    | '/monologue'
     | '/people'
     | '/routine'
     | '/sleep'
@@ -321,6 +331,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/login'
     | '/meals'
+    | '/monologue'
     | '/people'
     | '/routine'
     | '/sleep'
@@ -352,6 +363,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/login'
     | '/meals'
+    | '/monologue'
     | '/people'
     | '/routine'
     | '/sleep'
@@ -384,6 +396,7 @@ export interface RootRouteChildren {
   LibraryRoute: typeof LibraryRoute
   LoginRoute: typeof LoginRoute
   MealsRoute: typeof MealsRoute
+  MonologueRoute: typeof MonologueRoute
   PeopleRoute: typeof PeopleRoute
   RoutineRoute: typeof RoutineRoute
   SleepRoute: typeof SleepRoute
@@ -463,6 +476,13 @@ declare module '@tanstack/react-router' {
       path: '/meals'
       fullPath: '/meals'
       preLoaderRoute: typeof MealsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/monologue': {
+      id: '/monologue'
+      path: '/monologue'
+      fullPath: '/monologue'
+      preLoaderRoute: typeof MonologueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/people': {
@@ -624,6 +644,7 @@ const rootRouteChildren: RootRouteChildren = {
   LibraryRoute: LibraryRoute,
   LoginRoute: LoginRoute,
   MealsRoute: MealsRoute,
+  MonologueRoute: MonologueRoute,
   PeopleRoute: PeopleRoute,
   RoutineRoute: RoutineRoute,
   SleepRoute: SleepRoute,

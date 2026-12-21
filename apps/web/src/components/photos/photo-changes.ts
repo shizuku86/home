@@ -12,7 +12,10 @@ export interface PhotoChanges {
   removed: { id: string; onGone: () => void }[]
 }
 
-const unsent =
+/** The record was saved, but not all of its photo changes. */
+export class PhotosUnsent extends Error {}
+
+const unsentRecord =
   '記録は保存しました。写真の一部を反映できませんでした。もう一度「保存」を押すと、残りを反映します。'
 
 /** Sends a saved record's photo changes (a photo needs the record's id). */
@@ -22,16 +25,18 @@ export async function savePhotoChanges(
     add: (blob: Blob) => Promise<PhotoView>
     remove: (photoId: string) => Promise<void>
   },
+  /** What to say when not all were sent: what to press to send the rest. */
+  unsent = unsentRecord,
 ) {
   for (const item of changes.removed) {
     await send.remove(item.id).catch(() => {
-      throw new Error(unsent)
+      throw new PhotosUnsent(unsent)
     })
     item.onGone()
   }
   for (const item of changes.added) {
     const photo = await send.add(item.blob).catch(() => {
-      throw new Error(unsent)
+      throw new PhotosUnsent(unsent)
     })
     item.onSent(photo)
   }

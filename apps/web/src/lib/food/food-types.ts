@@ -30,6 +30,4 @@ export interface FoodView {
 
 export type FoodStore = SealedStore<FoodKindCode>
 
-
-
 export type FoodResponse = RecordResponse

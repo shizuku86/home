@@ -11,10 +11,13 @@ export function PhotoFields({
   photos,
   busy,
   open,
+  saveLabel = '保存',
 }: {
   photos: PhotoDraft
   busy: boolean
   open: OpenPhoto
+  /** The button that sends the changes. */
+  saveLabel?: string
 }) {
   return (
     <fieldset className="mt-5" disabled={busy}>
@@ -78,7 +81,8 @@ export function PhotoFields({
         />
       </label>
       <p className="mt-1.5 text-xs text-muted-foreground">
-        写真は自動で小さくしてから送ります。追加・外した写真は「保存」で反映されます。
+        写真は自動で小さくしてから送ります。追加・外した写真は「{saveLabel}
+        」で反映されます。
       </p>
       {photos.error && (
         <p className="mt-1.5 text-sm text-destructive" role="alert">

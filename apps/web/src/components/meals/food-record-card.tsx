@@ -1,7 +1,8 @@
 import { Button } from '#/components/ui/button'
 import { yen } from './food-record'
 import type { FoodRecord } from './food-record'
-import { PhotoStrip } from './photo-strip'
+import { foodPhotoUrl } from '#/lib/food'
+import { PhotoStrip } from '../photos/photo-strip'
 
 /** One meal or cooking record in the list. */
 export function FoodRecordCard({
@@ -18,7 +19,11 @@ export function FoodRecordCard({
   return (
     <article className="min-w-0 rounded-2xl border p-5">
       {!!record.photos?.length && (
-        <PhotoStrip photos={record.photos} label={record.content} />
+        <PhotoStrip
+          photos={record.photos}
+          label={record.content}
+          open={foodPhotoUrl}
+        />
       )}
       <p className="text-sm text-muted-foreground">{record.recordedOn}</p>
       <h3 className="mt-2 whitespace-pre-wrap break-words text-lg font-semibold">

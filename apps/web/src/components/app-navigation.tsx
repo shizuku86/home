@@ -5,6 +5,7 @@ import {
   Clock,
   HeartPulse,
   Home,
+  MessageCircle,
   Package,
   Plus,
   Newspaper,
@@ -36,6 +37,7 @@ import { cn } from '#/lib/utils'
 const destinations = [
   { to: '/', label: 'ホーム', icon: Home },
   { to: '/routine', label: '朝の習慣', icon: Sunrise },
+  { to: '/monologue', label: 'ひとりごと', icon: MessageCircle },
   { to: '/cleaning', label: '掃除', icon: Sparkles },
   { to: '/library', label: '蔵書', icon: BookOpen },
   { to: '/people', label: 'みんな', icon: Users },

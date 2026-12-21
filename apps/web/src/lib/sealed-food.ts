@@ -13,14 +13,9 @@ import { fieldsOf } from './food/food-fields'
 import type { Fields } from './food/food-fields'
 import { codeOf } from './food/food-kinds'
 import type { FoodKind } from './food/food-kinds'
-import { FoodPhotos } from './food/food-photos'
-import type {
-  FoodBlobs,
-  FoodResponse,
-  FoodStore,
-  PhotoCipher,
-  StoredFood,
-} from './food/food-types'
+import type { FoodResponse, FoodStore, StoredFood } from './food/food-types'
+import { RecordPhotos } from './photos/record-photos'
+import type { PhotoCipher, SealedBlobs } from './photos/photo-types'
 import { foodViewOf } from './food/food-view'
 import { recordPage } from './sealed-records/record-page'
 import { readRecordRequest, recordIdOf } from './sealed-records/record-request'
@@ -30,7 +25,7 @@ import { nextUpdated } from './sealed-records/record-times'
 export interface SealedFoodDeps {
   store: FoodStore
   audienceId: string
-  blobs: FoodBlobs
+  blobs: SealedBlobs
   cipher: PhotoCipher
   now?: () => number
   newId?: () => string
@@ -40,7 +35,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
   const entries = new FoodEntries(deps.store, deps.audienceId)
-  const photos = new FoodPhotos(entries, {
+  const photos = new RecordPhotos(entries, {
     blobs: deps.blobs,
     cipher: deps.cipher,
     now,
@@ -133,9 +128,9 @@ export function createSealedFood(deps: SealedFoodDeps) {
   return {
     request,
     addPhoto: (kind: FoodKind, id: string, image: Blob) =>
-      photos.add(kind, id, image),
+      photos.add((r) => entries.ofKind(kind, r), id, image),
     removePhoto: (kind: FoodKind, id: string, photoId: string) =>
-      photos.remove(kind, id, photoId),
+      photos.remove((r) => entries.ofKind(kind, r), id, photoId),
     photoUrl: (url: string) => photos.url(url),
   }
 }

@@ -1,8 +1,10 @@
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
-import type { FoodRecord, FoodRecordInput, PhotoChanges } from './food-record'
-import { PhotoFields } from './photo-fields'
-import { usePhotoChanges } from './use-photo-changes'
+import { foodPhotoUrl } from '#/lib/food'
+import type { FoodRecord, FoodRecordInput } from './food-record'
+import type { PhotoChanges } from '../photos/photo-changes'
+import { PhotoFields } from '../photos/photo-fields'
+import { usePhotoChanges } from '../photos/use-photo-changes'
 
 /** Today in this device's time zone, as a date input takes it. */
 const today = () =>
@@ -123,7 +125,7 @@ export function FoodRecordForm({
           一食あたり＝材料費÷食べた回数。0回の場合は未計算です。表示は小数第2位までです。
         </p>
       )}
-      <PhotoFields photos={photos} busy={busy} />
+      <PhotoFields photos={photos} busy={busy} open={foodPhotoUrl} />
       <div className="mt-5 flex justify-end gap-2">
         <Button
           type="button"

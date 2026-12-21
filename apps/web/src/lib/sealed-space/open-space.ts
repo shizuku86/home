@@ -1,7 +1,7 @@
 import type { ApiInit } from '../api/api-fetch'
 
 /** The kinds of records, each kept in an audience of its own. */
-export type SpaceName = 'library' | 'items' | 'food' | 'sleep'
+export type SpaceName = 'library' | 'items' | 'food' | 'sleep' | 'monologue'
 
 /** What the vault keeps for the spaces. */
 export type SpaceVault = {

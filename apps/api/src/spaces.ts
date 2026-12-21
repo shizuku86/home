@@ -6,11 +6,17 @@ import type { SignedInEnv } from './signed-in'
 
 // Where each kind of a user's records is kept (docs/e2ee-design.md): the
 // audience the browser made for the books (`library`), the items, the
-// meals (`food`) and the sleep records. `/api/v1/spaces/{space}` reads it
-// and records it once; the first one recorded stays, so two devices that
-// start at once end in the same place.
+// meals (`food`), the sleep records and the ひとりごと posts (`monologue`).
+// `/api/v1/spaces/{space}` reads it and records it once; the first one
+// recorded stays, so two devices that start at once end in the same place.
 
-export const spaces = ['library', 'items', 'food', 'sleep'] as const
+export const spaces = [
+  'library',
+  'items',
+  'food',
+  'sleep',
+  'monologue',
+] as const
 
 const spaceSchema = z.enum(spaces)
 const recordSchema = z

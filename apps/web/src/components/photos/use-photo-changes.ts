@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { errorText } from '#/lib/error-text'
 
-import { photosPerRecord } from '#/lib/food/photo-rules'
+import { photosPerRecord } from '#/lib/photos/photo-rules'
 import { shrinkPhoto } from '#/lib/photo'
-import type { FoodPhoto, PhotoChanges } from './food-record'
+import type { PhotoView } from '#/lib/photos/photo-types'
+import type { PhotoChanges } from './photo-changes'
 
 type AddedPhoto = { blob: Blob; preview: string }
 
@@ -11,12 +12,12 @@ type AddedPhoto = { blob: Blob; preview: string }
  * The photos of a record being edited: those it keeps, those added, and
  * what saving sends. Changes an earlier try already sent are not sent again.
  */
-export function usePhotoChanges(saved: FoodPhoto[]) {
+export function usePhotoChanges(saved: PhotoView[]) {
   const [removed, setRemoved] = useState<string[]>([])
   const [added, setAdded] = useState<AddedPhoto[]>([])
   // Changes already applied by an earlier try that did not finish.
   const [gone, setGone] = useState<string[]>([])
-  const [sent, setSent] = useState<FoodPhoto[]>([])
+  const [sent, setSent] = useState<PhotoView[]>([])
   const [error, setError] = useState('')
   const [preparing, setPreparing] = useState(false)
   const kept = [

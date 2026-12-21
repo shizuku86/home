@@ -8,6 +8,7 @@ import { LibraryCacheProvider } from '../lib/library-cache-provider'
 import { SealedLibraryProvider } from '../lib/sealed-library/sealed-library-provider'
 import { SealedFoodProvider } from '#/lib/sealed-food-provider'
 import { SealedItemsProvider } from '#/lib/sealed-items-provider'
+import { SealedMonologueProvider } from '#/lib/monologue/sealed-monologue-provider'
 import { SealedSleepProvider } from '../lib/sealed-sleep-provider'
 
 import appCss from '../styles.css?url'
@@ -47,14 +48,16 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           <SealedSleepProvider>
             <SealedFoodProvider>
               <SealedItemsProvider>
-                <SealedLibraryProvider>
-                  <LibraryCacheProvider>
-                    <AppNavigation>
-                      <div className="px-6"></div>
-                      {children}
-                    </AppNavigation>
-                  </LibraryCacheProvider>
-                </SealedLibraryProvider>
+                <SealedMonologueProvider>
+                  <SealedLibraryProvider>
+                    <LibraryCacheProvider>
+                      <AppNavigation>
+                        <div className="px-6"></div>
+                        {children}
+                      </AppNavigation>
+                    </LibraryCacheProvider>
+                  </SealedLibraryProvider>
+                </SealedMonologueProvider>
               </SealedItemsProvider>
             </SealedFoodProvider>
           </SealedSleepProvider>

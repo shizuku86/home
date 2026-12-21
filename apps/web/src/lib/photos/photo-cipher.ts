@@ -1,6 +1,6 @@
 import type { Sodium } from '@shizuku86/e2ee'
 
-import type { PhotoCipher } from './food-types'
+import type { PhotoCipher } from './photo-types'
 
 /** Binds a blob to its id and type: the server cannot swap or relabel it. */
 export const photoAd = (id: string, type: string) =>

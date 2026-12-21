@@ -544,6 +544,15 @@ unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-set
   済んだ時刻（ミリ秒）。読み書きは朝の習慣と共通（`apps/web/src/lib/day-checks/`）。
 - ほかの人には渡さない。
 
+### 5.1.12 ひとりごと
+
+- 自分だけが見る投稿（`/monologue`、docs/monologue.md）。専用の範囲（`monologue`）を作り、1件の投稿を1件のデータ
+  （種類 `post` = 16）として `{schema: 1, text, photos, createdAt, updatedAt}` の形で置く
+  （`apps/web/src/lib/monologue/`）。`text` は 0〜2,000 文字（写真だけの投稿は空）。
+- 写真は食事の記録と同じく、1枚ごとの鍵で暗号化した blob に置き、その鍵を投稿の中に持つ（1件に6枚まで、
+  `apps/web/src/lib/photos/`）。投稿を消すと、その写真の blob も消す。
+- ほかの人には渡さない。
+
 ### 5.1.7 平文の仕組みの削除（2026-12-07）
 
 - 利用者は開発者本人だけで、本・持ち物・食事・睡眠はすべて移行済みだったため、平文の API、

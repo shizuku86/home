@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { createSealedFood } from './sealed-food'
-import type {
-  FoodBlobs,
-  FoodStore,
-  FoodView,
-  PhotoCipher,
-  StoredFood,
-} from './food/food-types'
+import type { FoodStore, FoodView, StoredFood } from './food/food-types'
+import type { PhotoCipher, SealedBlobs } from './photos/photo-types'
 
 // The meal and cooking records' rules over an in-memory store with the
 // encrypted store's versioning, and a cipher that only marks its bytes.
@@ -42,7 +37,7 @@ function memory() {
       return list.map((w) => w.id!)
     },
   }
-  const blobStore: FoodBlobs = {
+  const blobStore: SealedBlobs = {
     put: async (id, bytes) => {
       puts++
       blobs.set(id, bytes)

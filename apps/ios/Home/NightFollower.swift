@@ -29,9 +29,10 @@ struct NightFollower: Codable, Equatable {
     }
 
     /// A press a notification passed on for `user`, at `now`: only the
-    /// signed-in user's, and only newer than the last one taken. Nil: nothing to do.
+    /// signed-in user's, and only newer than the last one taken (Apple may
+    /// deliver one twice). Nil: nothing to do.
     mutating func told(_ press: SleepPress, user: String, now: Int64) -> Bool? {
-        guard self.user == user, press.changedAt >= newestTold else { return nil }
+        guard self.user == user, press.changedAt > newestTold else { return nil }
         newestTold = press.changedAt
         until =
             press.asleep && SleepMark.isFresh(press.at, now: now)
@@ -41,7 +42,7 @@ struct NightFollower: Codable, Equatable {
 
     /// At `now`: whether a shield has run out. Nil: nothing to do.
     mutating func check(now: Int64) -> Bool? {
-        guard let until, now > until else { return nil }
+        guard let until, now >= until else { return nil }
         self.until = nil
         return false
     }

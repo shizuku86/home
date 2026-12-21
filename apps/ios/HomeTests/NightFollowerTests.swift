@@ -31,6 +31,8 @@ final class NightFollowerTests: XCTestCase {
         // the notifications.
         XCTAssertTrue(follower.read(SleepMark(sleptAt: now, wokeAt: nil), user: "u1", now: now))
         XCTAssertNil(follower.told(press(false, at: now, changedAt: 8), user: "u1", now: now))
+        // The same notification delivered twice is taken once.
+        XCTAssertNil(follower.told(press(false, at: now, changedAt: 9), user: "u1", now: now))
         XCTAssertTrue(follower.held)
     }
 
@@ -49,8 +51,8 @@ final class NightFollowerTests: XCTestCase {
         var follower = NightFollower()
         _ = follower.read(nil, user: "u1", now: now)
         XCTAssertEqual(follower.told(press(true, at: now, changedAt: 1), user: "u1", now: now), true)
-        XCTAssertNil(follower.check(now: now + 12 * hour))
-        XCTAssertEqual(follower.check(now: now + 12 * hour + 1), false)
+        XCTAssertNil(follower.check(now: now + 12 * hour - 1))
+        XCTAssertEqual(follower.check(now: now + 12 * hour), false)
         XCTAssertFalse(follower.held)
         XCTAssertNil(follower.check(now: now + 13 * hour))
         // A press already too old is not followed.

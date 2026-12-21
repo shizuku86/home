@@ -10,7 +10,7 @@ struct SleepMark: Decodable, Equatable {
     /// おはよう (ms), if pressed.
     let wokeAt: Int64?
 
-    /// A press older than this is not followed (a night left open for days
+    /// A press this old or older is not followed (a night left open for days
     /// does not shield the device).
     static let fresh: Int64 = 12 * 60 * 60_000
     /// A press this far ahead of the device's clock is still taken.
@@ -18,7 +18,7 @@ struct SleepMark: Decodable, Equatable {
 
     /// Whether a press at `at` is still followed at `now` (ms).
     static func isFresh(_ at: Int64, now: Int64) -> Bool {
-        at <= now + ahead && now - at <= fresh
+        at <= now + ahead && now - at < fresh
     }
 
     static func read(_ value: Any?) -> SleepMark? {

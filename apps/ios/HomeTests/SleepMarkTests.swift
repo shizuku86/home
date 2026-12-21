@@ -13,8 +13,8 @@ final class SleepMarkTests: XCTestCase {
     }
 
     func testDoesNotFollowANightLeftOpenOrAhead() {
-        XCTAssertTrue(SleepMark(sleptAt: now - 12 * hour, wokeAt: nil).asleep(now: now))
-        XCTAssertFalse(SleepMark(sleptAt: now - 12 * hour - 1, wokeAt: nil).asleep(now: now))
+        XCTAssertTrue(SleepMark(sleptAt: now - 12 * hour + 1, wokeAt: nil).asleep(now: now))
+        XCTAssertFalse(SleepMark(sleptAt: now - 12 * hour, wokeAt: nil).asleep(now: now))
         // Clocks drift: a few minutes ahead is still taken.
         XCTAssertTrue(SleepMark(sleptAt: now + 5 * 60_000, wokeAt: nil).asleep(now: now))
         XCTAssertFalse(SleepMark(sleptAt: now + hour, wokeAt: nil).asleep(now: now))

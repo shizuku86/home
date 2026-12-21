@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { RecordRefused } from './sealed-records/record-refused'
 import {
   createSealedSleepSettings,
   defaultSleepSettings,
@@ -52,20 +53,17 @@ describe('the encrypted sleep settings', () => {
   it('gives the defaults until the settings are saved', async () => {
     const m = memory()
     const engine = settings(m)
-    expect(await engine.request('GET')).toEqual({
-      status: 200,
-      json: defaultSleepSettings,
-    })
+    expect(await engine.get()).toEqual(defaultSleepSettings)
     expect(m.rows.size).toBe(0)
-    await engine.request('PUT', mine)
+    await engine.put(mine)
     expect(m.rows.get('s1')).toMatchObject({
       kind: SLEEP_SETTINGS_KIND,
       state: 1,
     })
-    expect(await engine.request('GET')).toEqual({ status: 200, json: mine })
+    expect(await engine.get()).toEqual(mine)
   })
 
-  it('saves as the API does, and keeps one item', async () => {
+  it('saves only valid settings, and keeps one item', async () => {
     const m = memory()
     // Two tabs each copied the settings.
     for (const [id, at, hour] of [
@@ -85,14 +83,8 @@ describe('the encrypted sleep settings', () => {
         }),
       })
     const engine = settings(m)
-    expect(
-      ((await engine.request('GET')).json as { dayStartHour: number })
-        .dayStartHour,
-    ).toBe(6)
-    expect(await engine.request('PUT', { ...mine, extra: 1 })).toEqual({
-      status: 200,
-      json: mine,
-    })
+    expect((await engine.get()).dayStartHour).toBe(6)
+    expect(await engine.put({ ...mine, extra: 1 })).toEqual(mine)
     expect(m.rows.get('t2')).toMatchObject({ state: 1, version: 2n })
     expect(m.rows.get('t1')).toMatchObject({ state: 2 })
     for (const body of [
@@ -102,6 +94,6 @@ describe('the encrypted sleep settings', () => {
       { ...mine, prompt: 'yes' },
       { dayStartHour: 5, prompt: true },
     ])
-      expect((await engine.request('PUT', body)).status).toBe(400)
+      await expect(engine.put(body)).rejects.toBeInstanceOf(RecordRefused)
   })
 })

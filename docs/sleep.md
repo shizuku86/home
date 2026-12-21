@@ -1,26 +1,28 @@
 # 睡眠（健康）
 
-> **今の仕組み（2026-12-07〜）**: 記録はすべて暗号化して保存し、下の API はサーバーにはもうありません。
-> 画面はこれと同じ形の要求を、ブラウザの中で暗号化した記録から答えます（`apps/web/src/lib/sealed-sleep.ts`）。
-> サーバーにあるのは、暗号化したデータ（`/api/v1/sealed-items`）、その置き場所の記録
-> （`/api/v1/spaces/{space}`）、暗号化した写真（`/api/v1/blobs/{id}`）だけです
-> （[e2ee-design.md](e2ee-design.md) 5.1.7）。下の入力の決まりと応答の形は、ブラウザの中の処理の仕様です。
+> **今の仕組み（2026-12-07〜）**: 記録はすべて暗号化して保存し、サーバーに API はありません。画面は
+> ブラウザの中の関数（`apps/web/src/lib/sealed-sleep.ts`）を直接呼び、暗号化した記録を読み書きします
+> （2026-12-21 までは元の HTTP API と同じ形の要求を送っていました）。サーバーにあるのは、暗号化した
+> データ（`/api/v1/sealed-items`）、その置き場所の記録（`/api/v1/spaces/{space}`）、暗号化した写真
+> （`/api/v1/blobs/{id}`）だけです（[e2ee-design.md](e2ee-design.md) 5.1.7）。下の入力の決まりは、その関数の仕様です。
 > 設定（1日の始まりの時刻など）も暗号化した記録の1件で、まだ保存していなければ既定値を使います。
 
 ログイン後、メインナビゲーションの「健康」の中の「睡眠」（`/health/sleep`。前の `/sleep` はここへ移ります）から、寝た時間と起きた時間を登録・確認・編集・削除できます。入力・表示は端末のタイムゾーンを使い、ブラウザの中の処理がオフセット付きISO 8601日時をUTCへ正規化して暗号化した記録に書きます。日をまたぐ記録に対応し、起床日時は就寝日時より後である必要があります。
 
-## 画面からの要求（ブラウザの中で答える）
+## ブラウザの中の関数
 
-画面は次の形の要求を `apps/web/src/lib/sleep/sleep-route.ts` の `sleepRequest` で送り、ブラウザの中の処理（`sealed-sleep.ts`）が暗号化した記録から答えます。サーバーには届きません。
+画面は `apps/web/src/lib/sleep/sleep-route.ts` の `sleepCall` を通して、開いている記録（`sealed-sleep.ts`）の関数を直接呼びます。サーバーには届きません。
 
-- `GET /?limit=50&offset=0`: 記録されている最新時刻の降順。limitは1〜100、offsetは0〜1000000。
-- `POST /`: `{ "sleptAt": "2026-11-05T23:00:00+09:00", "wokeAt": "2026-11-06T07:00:00+09:00" }` を登録。どちらか片方だけでも登録できます。
-  昼寝なら `"nap": true` を付けます（省略すると昼寝ではない記録）。
-- `GET /{id}`: 単一記録を取得。無ければ404。
-- `PATCH /{id}`: 上記と同じ形式で両方のキーを送信して変更。値を `null` にするとその時刻を消去できます。日時の前後関係を一度の更新で検証するため、キーは両方必須です。`nap` は省略するとそのまま、`true`・`false` で付け外しします。`expectedUpdatedAt` を付けると、別の画面で変わっていたとき409にします。
-- `DELETE /{id}?expectedUpdatedAt=...`: 記録を削除。`expectedUpdatedAt` は PATCH と同じ働きです。
+- `list(page)`: 記録されている最新時刻の降順で、`page` の `limit` 件を `offset` から。
+- `create(input)`: `{ sleptAt: "2026-11-05T23:00:00+09:00", wokeAt: "2026-11-06T07:00:00+09:00" }` を登録。どちらか片方だけでも登録できます。
+  昼寝なら `nap: true` を付けます（省略すると昼寝ではない記録）。
+- `update(id, input)`: 上と同じ形で両方のキーを渡して変更。値を `null` にするとその時刻を消去できます。日時の前後関係を一度に検証するため、キーは両方必須です。`nap` は省略するとそのまま、`true`・`false` で付け外しします。`expectedUpdatedAt` を付けると、別の画面で変わっていたときは拒否します。
+- `remove(id, expectedUpdatedAt?)`: 記録を削除。`expectedUpdatedAt` は `update` と同じ働きです。
+- `wake(wokeAt)`: おはよう。前の日のうちで、まだ起床のない最後の夜を終えます。その夜より後に何か記録していれば、起床だけを記録します。どちらにしたか（`completed`・`created`）を返し、取り消しに使います。
+- `merge(nightId, wakeId)`: 起床だけの記録を、その前の夜にまとめます。
+- 設定は `settings.get()`（保存していなければ既定値）と `settings.put(value)` です。
 
-応答は `id`、`sleptAt`、`wokeAt`、`nap`、`createdAt`、`updatedAt`。日時はUTCのISO 8601形式です。
+返す記録は `id`、`sleptAt`、`wokeAt`、`nap`、`createdAt`、`updatedAt`。日時はUTCのISO 8601形式です。決まりに合わない入力、見つからない記録、別の画面で変わった記録は、画面に出す文言つきで拒否します（`RecordRefused`）。
 
 ## 画面
 
@@ -30,4 +32,4 @@
 ## 確認
 
 - `pnpm check`: 静的解析、単体テスト、ビルド。
-- `E2E_BASE_URL=http://localhost:3000 pnpm exec playwright test e2e/sleep.spec.ts`: ローカルWeb起動後、本物の API をテストの中で動かしてモバイル・デスクトップの登録・編集・入力検証と未ログイン画面を確認。外部環境には実行しないでください。
+- `E2E_BASE_URL=http://localhost:3000 pnpm exec playwright test e2e/sleep.spec.ts`: ローカルWeb起動後、暗号化した記録の置き場所をテストの中で動かしてモバイル・デスクトップの登録・編集・入力検証と未ログイン画面を確認。外部環境には実行しないでください。

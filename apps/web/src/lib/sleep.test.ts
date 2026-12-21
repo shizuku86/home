@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { SpaceLocked } from './sealed-space/space-route'
 import { typedMoment } from './sleep/moment-input'
@@ -7,7 +7,8 @@ import { parseSleepShare, sleepShareOf } from './shared-sleep'
 import { averageClock, nightsOf } from './sleep/nights'
 import { oneNight } from './sleep/one-night'
 import { morning, recordedSince, sleepDayStart } from './sleep/sleep-day'
-import { sleepRequest, sleepRoute } from './sleep/sleep-route'
+import { sleepCall, sleepRoute } from './sleep/sleep-route'
+import type { SleepEngine } from './sleep/sleep-types'
 
 const at = (text: string) => new Date(text)
 
@@ -120,57 +121,29 @@ describe('the sleep day', () => {
   })
 })
 
-describe('where the records requests go', () => {
-  it('refuses while the keys are closed, and answers the records and the settings in the tab', async () => {
+describe('where the records calls go', () => {
+  it('refuses while the keys are closed, and reaches the records open in the tab', async () => {
     try {
       sleepRoute.set({ kind: 'locked' })
-      await expect(sleepRequest('')).rejects.toBeInstanceOf(SpaceLocked)
-      sleepRoute.set({
-        kind: 'open',
-        engine: {
-          request: async (method: string, path: string) => ({
-            status: 200,
-            json: { method, path },
-          }),
-          settings: async (method: string, body?: unknown) => ({
-            status: 200,
-            json: { method, settings: body },
-          }),
-          nightEvents: async () => [],
-          nightMarks: async () => [],
-          nightSettings: {
-            get: async () => undefined,
-            put: async () => undefined,
-          },
-          weights: {
-            list: async () => [],
-            record: async () => ({ id: '', day: '', kg: 0, updatedAt: '' }),
-            remove: async () => undefined,
-          },
-          routine: {
-            steps: async () => [],
-            saveSteps: async () => [],
-            days: async () => [],
-            mark: async () => undefined,
-          },
-          cleaning: {
-            chores: async () => [],
-            saveChores: async () => [],
-            days: async () => [],
-            mark: async () => undefined,
-          },
-        },
-      })
+      await expect(sleepCall(async () => 1)).rejects.toBeInstanceOf(SpaceLocked)
+      // Only what a call uses: the rest is never reached.
+      const engine = {
+        settings: { get: async () => ({ dayStartHour: 4 }) },
+      } as unknown as SleepEngine
+      sleepRoute.set({ kind: 'open', engine })
       expect(
-        await sleepRequest('/wake', { method: 'POST', body: '{}' }),
-      ).toEqual({ method: 'POST', path: '/wake' })
-      // The settings are kept encrypted too.
-      expect(
-        await sleepRequest('/settings', {
-          method: 'PUT',
-          body: '{"prompt":false}',
+        await sleepCall(
+          async (open) => (await open.settings.get()).dayStartHour,
+        ),
+      ).toBe(4)
+      // A failure that is not a refusal shows as a failed connection.
+      const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+      await expect(
+        sleepCall(async () => {
+          throw new Error('503')
         }),
-      ).toEqual({ method: 'PUT', settings: { prompt: false } })
+      ).rejects.toThrow('通信に失敗しました')
+      quiet.mockRestore()
     } finally {
       sleepRoute.set(undefined)
     }

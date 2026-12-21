@@ -1,10 +1,6 @@
 import { useHealthRecords } from '#/components/records/use-health-records'
 import type { MorningRecords } from '#/lib/routine/routine-morning'
-import {
-  defaultSleepSettings,
-  settingsValueOf,
-} from '#/lib/sealed-sleep-settings'
-import type { SleepEngine, SleepRecord } from '#/lib/sleep/sleep-types'
+import type { SleepEngine } from '#/lib/sleep/sleep-types'
 
 /** The sleep records a morning looks at: the latest 100 cover weeks. */
 const SLEEPS_READ = 100
@@ -16,19 +12,10 @@ async function load(engine: SleepEngine): Promise<MorningRecords> {
     engine.routine.steps(),
     engine.routine.days(),
     engine.weights.list(),
-    engine.settings('GET'),
-    engine.request('GET', `?limit=${SLEEPS_READ}`),
+    engine.settings.get(),
+    engine.sleeps.list({ limit: SLEEPS_READ, offset: 0 }),
   ])
-  if (settings.status >= 300 || sleeps.status >= 300)
-    throw new Error('the sleep records could not be read')
-  return {
-    steps,
-    days,
-    weights,
-    sleeps: Array.isArray(sleeps.json) ? (sleeps.json as SleepRecord[]) : [],
-    dayStartHour: (settingsValueOf(settings.json) ?? defaultSleepSettings)
-      .dayStartHour,
-  }
+  return { steps, days, weights, sleeps, dayStartHour: settings.dayStartHour }
 }
 
 /**

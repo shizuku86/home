@@ -1,17 +1,11 @@
 import { newestFirst } from '../sealed-records/newest-first'
 import { SealedEntries } from '../sealed-records/sealed-entries'
-import type { SealedChange, SealedPlan } from '../sealed-records/sealed-entries'
+import type { SealedChange } from '../sealed-records/sealed-entries'
 import { parseStoredSleep } from './parse-stored-sleep'
 import { SleepTampered } from './sleep-tampered'
 import { latestOf } from './sleep-times'
 import { SLEEP_KIND } from './sleep-types'
-import type { SleepResponse, SleepStore, StoredSleep } from './sleep-types'
-
-export type SleepPlan = SealedPlan<
-  StoredSleep,
-  typeof SLEEP_KIND,
-  SleepResponse
->
+import type { SleepStore, StoredSleep } from './sleep-types'
 
 /** The sleep records of one audience. */
 export class SleepEntries extends SealedEntries<

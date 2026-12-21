@@ -12,7 +12,7 @@ import { SpaceGate } from '#/components/space-gate'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { mergeNight, oneNight } from '#/lib/sleep/one-night'
-import { sleepRequest, sleepRoute } from '#/lib/sleep/sleep-route'
+import { sleepCall, sleepRoute } from '#/lib/sleep/sleep-route'
 import { invalidateSleep, useSleepToday } from '#/lib/sleep/sleep-today'
 import { recordedToday } from '#/lib/sleep/today-checks'
 import type { SleepInput, SleepRecord } from '#/lib/sleep/sleep-types'
@@ -33,8 +33,8 @@ function GatedSleep() {
   )
 }
 
-const readSleep = (page: ListPage) =>
-  sleepRequest<SleepRecord[]>(`?limit=${page.limit}&offset=${page.offset}`)
+const readSleep = (page: ListPage): Promise<SleepRecord[]> =>
+  sleepCall((engine) => engine.sleeps.list(page))
 
 function Sleep() {
   const session = authClient.useSession()
@@ -133,17 +133,13 @@ function Sleep() {
             onSave={(input: SleepInput) =>
               void change(
                 () =>
-                  sleepRequest<SleepRecord>(
-                    `/${encodeURIComponent(editor.record.id)}`,
-                    {
-                      method: 'PATCH',
-                      // An edit made elsewhere since the list was read is
-                      // not lost.
-                      body: JSON.stringify({
-                        ...input,
-                        expectedUpdatedAt: editor.record.updatedAt,
-                      }),
-                    },
+                  sleepCall((engine) =>
+                    // An edit made elsewhere since the list was read is
+                    // not lost.
+                    engine.sleeps.update(editor.record.id, {
+                      ...input,
+                      expectedUpdatedAt: editor.record.updatedAt,
+                    }),
                   ),
                 { done: '保存しました。', failed: '保存に失敗しました。' },
               ).then((saved) => {
@@ -168,11 +164,7 @@ function Sleep() {
               onCancel={() => setAdding(false)}
               onSave={(input: SleepInput) =>
                 void change(
-                  () =>
-                    sleepRequest<SleepRecord>('', {
-                      method: 'POST',
-                      body: JSON.stringify(input),
-                    }),
+                  () => sleepCall((engine) => engine.sleeps.create(input)),
                   { done: '記録しました。', failed: '記録できませんでした。' },
                 ).then((added) => {
                   if (!added) return
@@ -215,17 +207,13 @@ function Sleep() {
                 onNap={(nap) =>
                   void change(
                     () =>
-                      sleepRequest<SleepRecord>(
-                        `/${encodeURIComponent(record.id)}`,
-                        {
-                          method: 'PATCH',
-                          body: JSON.stringify({
-                            sleptAt: record.sleptAt,
-                            wokeAt: record.wokeAt,
-                            nap,
-                            expectedUpdatedAt: record.updatedAt,
-                          }),
-                        },
+                      sleepCall((engine) =>
+                        engine.sleeps.update(record.id, {
+                          sleptAt: record.sleptAt,
+                          wokeAt: record.wokeAt,
+                          nap,
+                          expectedUpdatedAt: record.updatedAt,
+                        }),
                       ),
                     {
                       done: nap ? '昼寝にしました。' : '昼寝から外しました。',
@@ -237,15 +225,10 @@ function Sleep() {
                 onDelete={() =>
                   change(
                     () =>
-                      sleepRequest<void>(
+                      sleepCall((engine) =>
                         // A change made elsewhere since the list was read
                         // is not deleted unseen.
-                        `/${encodeURIComponent(record.id)}${
-                          record.updatedAt
-                            ? `?expectedUpdatedAt=${encodeURIComponent(record.updatedAt)}`
-                            : ''
-                        }`,
-                        { method: 'DELETE' },
+                        engine.sleeps.remove(record.id, record.updatedAt),
                       ),
                     {
                       done: '削除しました。',

@@ -1,5 +1,5 @@
 import { defaultSleepSettings } from '../sealed-sleep-settings'
-import { sleepRequest } from './sleep-route'
+import { sleepCall } from './sleep-route'
 import type { SleepSettings } from './sleep-types'
 
 /**
@@ -25,13 +25,10 @@ function settingsOf(value: unknown): SleepSettings {
 }
 
 export async function loadSleepSettings() {
-  return settingsOf(await sleepRequest<unknown>('/settings'))
+  return settingsOf(await sleepCall((engine) => engine.settings.get()))
 }
 
 /** Writes the settings (see `saveSleepSettings`, which shows them too). */
 export async function putSleepSettings(settings: SleepSettings) {
-  await sleepRequest<SleepSettings>('/settings', {
-    method: 'PUT',
-    body: JSON.stringify(settings),
-  })
+  await sleepCall((engine) => engine.settings.put(settings))
 }

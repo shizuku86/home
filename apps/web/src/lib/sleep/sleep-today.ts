@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { sharedChanged } from '../shared-change'
-import { sleepRequest } from './sleep-route'
+import { sleepCall } from './sleep-route'
 import { loadSleepSettings, putSleepSettings } from './sleep-settings'
 import type { Pressed, SleepRecord, SleepSettings } from './sleep-types'
 
@@ -45,7 +45,7 @@ class SleepTodayStore {
     const started = ++this.generation
     const promise = Promise.all([
       loadSleepSettings(),
-      sleepRequest<SleepRecord[]>('?limit=20'),
+      sleepCall((engine) => engine.sleeps.list({ limit: 20, offset: 0 })),
     ])
       .then(([settings, recent]) => {
         if (this.generation !== started) return

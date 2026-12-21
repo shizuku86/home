@@ -10,9 +10,7 @@ import type { Shelf } from '../shelf/shelf-book'
 import { shelfSettingsOf } from '../shelf/shelf-settings'
 import type { ShelfSettings } from '../shelf/shelf-settings'
 import { changeAccountSleep } from '../shown-to'
-import { sleepRequest, sleepRoute } from '../sleep/sleep-route'
-import { loadSleepSettings } from '../sleep/sleep-settings'
-import type { SleepRecord } from '../sleep/sleep-types'
+import { sleepCall } from '../sleep/sleep-route'
 import type { Visibility } from '../books/stored-book'
 import { accountSleepChange } from './account-sleep-change'
 import { changeShelfSettings } from './change-shelf-settings'
@@ -75,11 +73,13 @@ export function SealedLibraryProvider({
   }, [])
   /** The sleep records as followers see them (this user's own store). */
   const sleepShare = useCallback(async () => {
-    const [records, settings, marks] = await Promise.all([
-      sleepRequest<SleepRecord[]>(`?limit=${SHARED_SLEEPS}`),
-      loadSleepSettings(),
-      sleepRoute.open().then((sleep) => sleep.nightMarks()),
-    ])
+    const [records, settings, marks] = await sleepCall((engine) =>
+      Promise.all([
+        engine.sleeps.list({ limit: SHARED_SLEEPS, offset: 0 }),
+        engine.settings.get(),
+        engine.nightMarks(),
+      ]),
+    )
     return sleepShareOf(records, settings.dayStartHour, marks)
   }, [])
   const storeUser = keyring.authUserId

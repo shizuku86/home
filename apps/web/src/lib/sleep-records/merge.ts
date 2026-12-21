@@ -1,43 +1,33 @@
-import {
-  answer,
-  fail,
-  invalid,
-  notFound,
-} from '../sealed-records/record-response'
+import { RecordRefused, refusedPlan } from '../sealed-records/record-refused'
 import { nextUpdated } from '../sealed-records/record-times'
 import { writeSleep } from './sleep-entries'
-import type { SleepEntries, SleepPlan } from './sleep-entries'
+import type { SleepEntries } from './sleep-entries'
+import { changed, notFound, notOneNight } from './sleep-refusals'
 import { day } from './sleep-times'
-import type { StoredSleep } from './sleep-types'
+import type { SleepView, StoredSleep } from './sleep-types'
 import { sleepViewOf } from './sleep-view'
 
 /** Puts a waking time recorded alone into the night before it. */
-export function mergeWake(
+export async function mergeWake(
   entries: SleepEntries,
-  body: Record<string, unknown>,
+  nightId: string,
+  wakeId: string,
   now: () => number,
-) {
-  const { nightId, wakeId } = body
-  if (
-    typeof nightId !== 'string' ||
-    typeof wakeId !== 'string' ||
-    !nightId ||
-    !wakeId
-  )
-    return invalid()
+): Promise<SleepView> {
+  if (!nightId || !wakeId) throw new RecordRefused(notFound)
   let seen: { night: number; wake: number } | undefined
-  return entries.change((): SleepPlan => {
+  await entries.refresh()
+  return entries.change(() => {
     const night = entries.get(nightId)
     const awake = entries.get(wakeId)
-    if (!night || !awake || nightId === wakeId)
-      return { changes: [], result: () => notFound() }
+    if (!night || !awake || nightId === wakeId) return refusedPlan(notFound)
     // A retry after a conflict: only the records as first read.
     if (
       seen &&
       (seen.night !== night.value.updatedAt ||
         seen.wake !== awake.value.updatedAt)
     )
-      return { changes: [], result: () => fail(409, 'Changed') }
+      return refusedPlan(changed)
     seen = { night: night.value.updatedAt, wake: awake.value.updatedAt }
     const n = night.value,
       w = awake.value
@@ -49,10 +39,7 @@ export function mergeWake(
       !(Date.parse(w.wokeAt) > Date.parse(n.sleptAt)) ||
       Date.parse(w.wokeAt) - Date.parse(n.sleptAt) >= day
     )
-      return {
-        changes: [],
-        result: () => fail(400, 'These records are not one night'),
-      }
+      return refusedPlan(notOneNight)
     const from = Date.parse(n.sleptAt),
       to = Date.parse(w.wokeAt)
     const between = (time: string | null) =>
@@ -66,7 +53,7 @@ export function mergeWake(
           id !== wakeId &&
           (between(r.sleptAt) || between(r.wokeAt)),
       )
-    if (crowded) return { changes: [], result: () => fail(409, 'Changed') }
+    if (crowded) return refusedPlan(changed)
     const record: StoredSleep = {
       ...n,
       wokeAt: w.wokeAt,
@@ -77,7 +64,7 @@ export function mergeWake(
         writeSleep(nightId, night.version, record),
         writeSleep(wakeId, awake.version),
       ],
-      result: () => answer(200, sleepViewOf(nightId, record)),
+      result: () => sleepViewOf(nightId, record),
     }
   })
 }

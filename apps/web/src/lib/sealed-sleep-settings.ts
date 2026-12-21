@@ -1,3 +1,4 @@
+import { RecordRefused } from './sealed-records/record-refused'
 import { createSealedSingleItem } from './sealed-records/sealed-single-item'
 import type { SealedStore } from './sealed-records/sealed-store'
 
@@ -31,7 +32,7 @@ export interface SealedSleepSettingsDeps {
   newId?: () => string
 }
 
-/** The settings as the API takes them; undefined when refused. */
+/** The settings as they are kept; undefined when not valid. */
 export function settingsValueOf(
   value: unknown,
 ): SleepSettingsValue | undefined {
@@ -63,24 +64,20 @@ export function createSealedSleepSettings(deps: SealedSleepSettingsDeps) {
     name: 'sleep settings',
   })
 
+  /** The settings, or the defaults until the user changes them. */
   async function get(): Promise<SleepSettingsValue> {
     return (await item.get()) ?? { ...defaultSleepSettings }
   }
 
-  /** Answers GET and PUT `/settings`. */
-  async function request(
-    method: string,
-    body?: unknown,
-  ): Promise<{ status: number; json?: unknown }> {
-    if (method === 'GET') return { status: 200, json: await get() }
-    if (method !== 'PUT') return { status: 404, json: { error: 'Not found' } }
-    const value = settingsValueOf(body)
-    if (!value) return { status: 400, json: { error: 'Invalid request' } }
+  /** Writes the settings; refused when they are not valid. */
+  async function put(input: unknown): Promise<SleepSettingsValue> {
+    const value = settingsValueOf(input)
+    if (!value) throw new RecordRefused('入力内容を確認してください。')
     await item.put(value)
-    return { status: 200, json: value }
+    return value
   }
 
-  return { request }
+  return { get, put }
 }
 
 export type SealedSleepSettings = ReturnType<typeof createSealedSleepSettings>

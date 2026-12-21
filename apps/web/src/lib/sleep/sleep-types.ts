@@ -1,6 +1,10 @@
 import type { SealedNightEvents } from '../night-events/sealed-night-events'
 import type { SealedNightSettings } from '../night-settings/sealed-night-settings'
-import type { SleepSettingsValue } from '../sealed-sleep-settings'
+import type { SealedSleep } from '../sealed-sleep'
+import type {
+  SealedSleepSettings,
+  SleepSettingsValue,
+} from '../sealed-sleep-settings'
 import type { SealedCleaning } from '../cleaning/sealed-cleaning'
 import type { SealedRoutine } from '../routine/sealed-routine'
 import type { SealedWeights } from '../weight/sealed-weights'
@@ -23,16 +27,10 @@ export type SleepSettings = SleepSettingsValue
 
 /** The sleep records and their settings, open in this tab. */
 export interface SleepEngine {
-  request: (
-    method: string,
-    path: string,
-    body?: unknown,
-  ) => Promise<{ status: number; json?: unknown }>
-  /** GET and PUT `/settings`, kept encrypted too. */
-  settings: (
-    method: string,
-    body?: unknown,
-  ) => Promise<{ status: number; json?: unknown }>
+  /** The sleep records. */
+  sleeps: SealedSleep
+  /** The sleep settings, kept encrypted too. */
+  settings: SealedSleepSettings
   /** Writes the Windows app's night events; which checked ids are held. */
   nightEvents: SealedNightEvents['record']
   /** The marks of the night's events recorded. */

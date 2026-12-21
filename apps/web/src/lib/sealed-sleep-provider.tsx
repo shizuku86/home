@@ -16,7 +16,7 @@ import { createSealedWeights } from './weight/sealed-weights'
 
 // The health records (sleep, its settings, the weights, the morning routine, the cleaning), kept encrypted
 // (docs/e2ee-design.md stage 6) and opened with the user's keys. Pages
-// send their requests through `sleepRequest`.
+// reach them through `sleepRoute` (`sleepCall`).
 
 export function SealedSleepProvider({
   children,
@@ -27,8 +27,8 @@ export function SealedSleepProvider({
   const build = useCallback((store: Store, audienceId: string): SleepEngine => {
     const events = createSealedNightEvents({ store, audienceId })
     return {
-      request: createSealedSleep({ store, audienceId }).request,
-      settings: createSealedSleepSettings({ store, audienceId }).request,
+      sleeps: createSealedSleep({ store, audienceId }),
+      settings: createSealedSleepSettings({ store, audienceId }),
       nightEvents: events.record,
       nightMarks: events.marks,
       nightSettings: createSealedNightSettings({ store, audienceId }),

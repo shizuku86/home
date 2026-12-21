@@ -358,6 +358,13 @@
       "when": 1796620157348,
       "tag": "0050_drop_plaintext",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "6",
+      "when": 1797832826637,
+      "tag": "0051_device_control",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CleaningRouteImport } from './routes/cleaning'
 import { Route as ClockRouteImport } from './routes/clock'
+import { Route as ControlRouteImport } from './routes/control'
 import { Route as ItemsRouteImport } from './routes/items'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LoginRouteImport } from './routes/login'
@@ -51,6 +52,11 @@ const CleaningRoute = CleaningRouteImport.update({
 const ClockRoute = ClockRouteImport.update({
   id: '/clock',
   path: '/clock',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ControlRoute = ControlRouteImport.update({
+  id: '/control',
+  path: '/control',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ItemsRoute = ItemsRouteImport.update({
@@ -183,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cleaning': typeof CleaningRoute
   '/clock': typeof ClockRoute
+  '/control': typeof ControlRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cleaning': typeof CleaningRoute
   '/clock': typeof ClockRoute
+  '/control': typeof ControlRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
@@ -244,6 +252,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/cleaning': typeof CleaningRoute
   '/clock': typeof ClockRoute
+  '/control': typeof ControlRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
   '/login': typeof LoginRoute
@@ -276,6 +285,7 @@ export interface FileRouteTypes {
     | '/'
     | '/cleaning'
     | '/clock'
+    | '/control'
     | '/items'
     | '/library'
     | '/login'
@@ -306,6 +316,7 @@ export interface FileRouteTypes {
     | '/'
     | '/cleaning'
     | '/clock'
+    | '/control'
     | '/items'
     | '/library'
     | '/login'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/'
     | '/cleaning'
     | '/clock'
+    | '/control'
     | '/items'
     | '/library'
     | '/login'
@@ -367,6 +379,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CleaningRoute: typeof CleaningRoute
   ClockRoute: typeof ClockRoute
+  ControlRoute: typeof ControlRoute
   ItemsRoute: typeof ItemsRoute
   LibraryRoute: typeof LibraryRoute
   LoginRoute: typeof LoginRoute
@@ -415,6 +428,13 @@ declare module '@tanstack/react-router' {
       path: '/clock'
       fullPath: '/clock'
       preLoaderRoute: typeof ClockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/control': {
+      id: '/control'
+      path: '/control'
+      fullPath: '/control'
+      preLoaderRoute: typeof ControlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/items': {
@@ -599,6 +619,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CleaningRoute: CleaningRoute,
   ClockRoute: ClockRoute,
+  ControlRoute: ControlRoute,
   ItemsRoute: ItemsRoute,
   LibraryRoute: LibraryRoute,
   LoginRoute: LoginRoute,

@@ -53,7 +53,8 @@ mod tests {
                 "allow-sleep-changed",
                 "allow-pending-events",
                 "allow-events-seen",
-                "allow-night-settings-changed"
+                "allow-night-settings-changed",
+                "allow-control-changed"
             ])
         );
         // The app's own pages take nothing from a remote page.
@@ -65,7 +66,7 @@ mod tests {
             assert!(own.get("remote").is_none());
             let permissions = own["permissions"].as_array().unwrap();
             assert!(!permissions.iter().any(|p| {
-                ["clock", "sleep"]
+                ["clock", "sleep", "control-changed"]
                     .iter()
                     .any(|word| p.as_str().unwrap().contains(word))
             }));

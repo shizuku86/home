@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use tauri::State;
 
+use crate::control_cover::ControlCover;
 use crate::cover_view::CoverView;
 use crate::night_error::NightError;
 use crate::night_keeper::NightKeeper;
@@ -14,8 +15,9 @@ use crate::trial_cover::TrialCover;
 pub fn cover_status(
     keeper: State<'_, Arc<NightKeeper>>,
     trial: State<'_, Arc<TrialCover>>,
+    control: State<'_, Arc<ControlCover>>,
 ) -> CoverView {
-    CoverView::now(&keeper, &trial)
+    CoverView::now(&keeper, &trial, &control)
 }
 
 /// 試しを終える. It ends only a trial: the night stays as it is.

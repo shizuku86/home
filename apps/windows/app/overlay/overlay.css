@@ -161,3 +161,10 @@ input {
   color: inherit;
   user-select: text;
 }
+
+/* 制御する and 解除する, side by side. */
+.choices {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+}

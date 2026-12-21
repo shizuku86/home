@@ -33,6 +33,12 @@ for (const width of [390, 1280]) {
     await expect(
       page.getByText('記録はありません。', { exact: true }),
     ).toBeVisible()
+    // Each press is passed on to the phones (docs/device-control.md 5).
+    const relayed: unknown[] = []
+    page.on('request', (request) => {
+      if (request.url().endsWith('/api/v1/control/sleep'))
+        relayed.push(request.postDataJSON())
+    })
     // A time typed under the buttons; the date apart from it.
     await page.getByLabel('時刻', { exact: true }).fill('23:00')
     await page.getByLabel('日付', { exact: true }).fill('2026-11-05')
@@ -40,6 +46,9 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole('status').first()).toContainText(
       '23:00に寝たと記録しました。',
     )
+    await expect
+      .poll(() => relayed)
+      .toEqual([{ asleep: true, at: new Date(2026, 10, 5, 23).getTime() }])
     // The fields are cleared for the next time.
     await expect(page.getByLabel('時刻', { exact: true })).toHaveValue('')
     await page.getByLabel('時刻', { exact: true }).fill('07:00')
@@ -48,6 +57,9 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole('status').first()).toContainText(
       '07:00に起きたと記録しました。',
     )
+    await expect
+      .poll(() => relayed.at(-1))
+      .toEqual({ asleep: false, at: new Date(2026, 10, 6, 7).getTime() })
     // おはよう completed the night instead of starting another record.
     expect(await records()).toHaveLength(1)
     expect((await records())[0]).toMatchObject({

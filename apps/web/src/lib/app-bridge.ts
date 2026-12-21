@@ -16,8 +16,9 @@ export function appBridge(): AppBridge | undefined {
 
 /**
  * The iOS and iPadOS app's bridge, when this page runs in the app's web
- * view (`window.webkit.messageHandlers.home`). It takes only the devices'
- * hold (docs/device-control.md); undefined in a browser.
+ * view (`window.webkit.messageHandlers.home`). It takes the devices' hold
+ * and the newest sleep record (docs/device-control.md); undefined in a
+ * browser.
  */
 export function iosBridge(): AppBridge | undefined {
   if (typeof window === 'undefined') return undefined

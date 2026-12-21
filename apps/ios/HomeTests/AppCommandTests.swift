@@ -24,6 +24,45 @@ final class AppCommandTests: XCTestCase {
         XCTAssertEqual(AppCommand.read(body), .controlChanged(nil, user: nil))
     }
 
+    func testReadsTheNewestSleepRecord() {
+        let body: [String: Any] = [
+            "command": "sleep_changed",
+            "args": [
+                "state": [
+                    "user": "u1",
+                    "record": ["id": "r1", "sleptAt": 1_800_000_000_000, "wokeAt": NSNull()],
+                ]
+            ],
+        ]
+        XCTAssertEqual(
+            AppCommand.read(body),
+            .sleepChanged(SleepMark(sleptAt: 1_800_000_000_000, wokeAt: nil), user: "u1"))
+        // No record yet, and signed out.
+        XCTAssertEqual(
+            AppCommand.read([
+                "command": "sleep_changed", "args": ["state": ["user": "u1", "record": NSNull()]],
+            ]),
+            .sleepChanged(nil, user: "u1"))
+        XCTAssertEqual(
+            AppCommand.read(["command": "sleep_changed", "args": ["state": NSNull()]]),
+            .sleepChanged(nil, user: nil))
+        // A record without whose it is is not taken.
+        XCTAssertNil(
+            AppCommand.read([
+                "command": "sleep_changed",
+                "args": ["state": ["record": ["sleptAt": 1, "wokeAt": NSNull()]]],
+            ]))
+    }
+
+    func testReadsThePressANotificationPassesOn() {
+        let info: [AnyHashable: Any] = [
+            "sleep": ["asleep": true, "at": 41, "changedAt": 42], "user": "u1",
+        ]
+        XCTAssertEqual(
+            SleepPress.read(info["sleep"]), SleepPress(asleep: true, at: 41, changedAt: 42))
+        XCTAssertNil(SleepPress.read(["asleep": true]))
+    }
+
     func testReadsTheAskForThePushToken() {
         XCTAssertEqual(AppCommand.read(["command": "push_token", "args": [:]]), .pushToken)
     }

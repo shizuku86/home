@@ -5,6 +5,7 @@ import type { ControlNow } from './control-push'
 import type { ApiBindings } from '../bindings'
 import { controlErrors, controlResponse } from './control-app'
 import type { ControlApp } from './control-app'
+import { inBackground } from './in-background'
 
 function tell(
   c: {
@@ -14,12 +15,7 @@ function tell(
   userId: string,
   now: ControlNow,
 ) {
-  const sent = sendControlPush(c.env, userId, now).catch(() => undefined)
-  try {
-    c.executionCtx.waitUntil(sent)
-  } catch {
-    // No execution context (tests): it runs on its own.
-  }
+  inBackground(c, sendControlPush(c.env, userId, now))
 }
 
 export function routePutControl(controlApp: ControlApp) {

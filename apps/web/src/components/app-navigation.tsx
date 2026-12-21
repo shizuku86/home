@@ -138,11 +138,13 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   // One person's stopwatch and timers do not carry over to the next.
   const userId = session.data?.user.id
   const bridge = appBridge()
-  // In the iOS app, only the devices' hold is handed over.
+  // In the iOS app, the devices' hold and the sleep records are handed
+  // over (the app shields itself for both).
   const ios = bridge ? undefined : iosBridge()
   const iosControl = ios && (
     <>
       <ControlToApp bridge={ios} />
+      <SleepToApp bridge={ios} />
       <PushToServer bridge={ios} />
     </>
   )

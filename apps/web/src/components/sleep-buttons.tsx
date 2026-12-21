@@ -7,6 +7,7 @@ import { Button } from '#/components/ui/button'
 import { dateValue, typedMoment } from '#/lib/sleep/moment-input'
 import { hoursText } from '#/lib/sleep/nights'
 import { goodMorning, goodNight, undoPress } from '#/lib/sleep/presses'
+import { relayPress } from '#/lib/sleep/sleep-relay'
 import { morning } from '#/lib/sleep/sleep-day'
 import { notePress } from '#/lib/sleep/sleep-today'
 import type { Pressed } from '#/lib/sleep/sleep-types'
@@ -60,6 +61,7 @@ export function SleepButtons({
     try {
       const pressed =
         kind === 'morning' ? await goodMorning(at) : await goodNight(at)
+      relayPress(user, pressed)
       setTyped({ date: dateValue(new Date()), time: '', dateChanged: false })
       const time = clock(
         (kind === 'morning' ? pressed.record.wokeAt : pressed.record.sleptAt) ??
@@ -96,6 +98,7 @@ export function SleepButtons({
     setError('')
     try {
       await undoPress(done.pressed)
+      relayPress(user, done.pressed, true)
       notePress(user, done.pressed, true)
       setDone(undefined)
       onChange?.()

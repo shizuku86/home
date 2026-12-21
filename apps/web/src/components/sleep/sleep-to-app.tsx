@@ -10,9 +10,10 @@ import { refreshSleep, useSleepToday } from '#/lib/sleep/sleep-today'
 const every = 60_000
 
 /**
- * In the Windows app's window: hands the app the newest sleep record, so
- * おやすみ and おはよう pressed on a phone restrict and open this PC
- * (docs/windows-app-design.md 4). It reads again every minute, with the
+ * In the Windows app's window and the iOS app's: hands the app the newest
+ * sleep record, so おやすみ and おはよう pressed on another device restrict
+ * and open this one (docs/windows-app-design.md 4, docs/device-control.md
+ * 5). It reads again every minute, with the
  * window hidden too (the app keeps running in the tray); signed out, it
  * tells the app to forget.
  */

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sqliteD1 } from '../testing/sqlite-d1'
 import { controlPayload, sendControlPush } from './control-push'
+import { sendSleepPush, sleepPayload } from './sleep-push'
 
 // Telling the phones, against a real SQLite database and a fake APNs.
 
@@ -123,6 +124,24 @@ describe('telling the phones', () => {
       send,
     )
     expect(devices()).toHaveLength(3)
+  })
+
+  it('sends a press of おやすみ the same way, under its own thread', async () => {
+    const send = vi.fn(async () => new Response(null, { status: 200 }))
+    const press = { asleep: true, at: 41, changedAt: 42 }
+    await sendSleepPush(env(), 'member', press, send)
+    const calls = send.mock.calls as unknown as [string, RequestInit][]
+    expect(calls).toHaveLength(1)
+    const [, init] = calls[0]
+    expect((init.headers as Record<string, string>)['apns-collapse-id']).toBe(
+      'sleep',
+    )
+    const payload = JSON.parse(init.body as string)
+    expect(payload).toEqual(sleepPayload('member', press))
+    expect(payload.aps.alert.title).toBe('おやすみ中です')
+    expect(
+      sleepPayload('member', { ...press, asleep: false }).aps.alert.title,
+    ).toBe('おはようございます')
   })
 
   it('sends nothing without the APNs key', async () => {

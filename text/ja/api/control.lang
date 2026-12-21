@@ -4,3 +4,9 @@ controlled.title = 制御しています
 controlled.body = ほかのアプリは使えません。
 released.title = 制御を解除しました
 released.body = ほかのアプリを使えます。
+
+# おやすみ・おはようを押したときに、iPhone や iPad に届く通知の文言です。
+night.title = おやすみ中です
+night.body = ほかのアプリは使えません。
+morning.title = おはようございます
+morning.body = 夜の制限を終えました。

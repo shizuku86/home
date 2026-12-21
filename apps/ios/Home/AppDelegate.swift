@@ -1,8 +1,9 @@
 import UIKit
 
-/// Apple's push service (docs/device-control.md 4): the app asks for its
-/// device token at launch, and a notification of the devices' hold, woken
-/// in the background, holds or frees this device like the page does.
+/// Apple's push service (docs/device-control.md 4 and 5): the app asks for
+/// its device token at launch, and a notification of the devices' hold or
+/// of おやすみ and おはよう, woken in the background, shields or frees this
+/// device like the page does.
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
@@ -25,11 +26,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didReceiveRemoteNotification info: [AnyHashable: Any]
     ) async -> UIBackgroundFetchResult {
-        guard
-            let state = ControlState.read(info["control"]),
-            let user = info["user"] as? String
-        else { return .noData }
-        await MainActor.run { AppBridge.shield.applyPushed(state, user: user) }
-        return .newData
+        // Any wake ends a night shield that has run out.
+        await MainActor.run { AppBridge.night.check() }
+        guard let user = info["user"] as? String else { return .noData }
+        if let state = ControlState.read(info["control"]) {
+            await MainActor.run { AppBridge.shield.applyPushed(state, user: user) }
+            return .newData
+        }
+        if let press = SleepPress.read(info["sleep"]) {
+            await MainActor.run { AppBridge.night.applyPushed(press, user: user) }
+            return .newData
+        }
+        return .noData
     }
 }

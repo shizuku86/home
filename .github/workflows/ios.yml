@@ -29,8 +29,10 @@ permissions:
   contents: read
 
 jobs:
+  # Xcode 27 (the iOS 27 SDK), which App Store Connect requires from
+  # April 2027 (ITMS-90725).
   swift:
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 30
     defaults:
       run:
@@ -45,9 +47,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             crates/target
-          key: ios-rust-${{ hashFiles('crates/Cargo.lock', 'crates/rust-toolchain.toml') }}-${{ hashFiles('crates/**/*.rs', 'crates/**/Cargo.toml') }}
+          key: ios-rust-xcode27-${{ hashFiles('crates/Cargo.lock', 'crates/rust-toolchain.toml') }}-${{ hashFiles('crates/**/*.rs', 'crates/**/Cargo.toml') }}
           restore-keys: |
-            ios-rust-${{ hashFiles('crates/Cargo.lock', 'crates/rust-toolchain.toml') }}-
+            ios-rust-xcode27-${{ hashFiles('crates/Cargo.lock', 'crates/rust-toolchain.toml') }}-
       - run: brew install xcodegen
       - run: scripts/build-rust.sh
       # The release job uses the same build of the rules.
@@ -88,7 +90,7 @@ jobs:
   release:
     needs: swift
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 45
     environment: app-store
     defaults:

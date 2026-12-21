@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { hoursText } from '#/lib/sleep/nights'
 import { clockOf, dayLabel } from './day-label'
 import type { Column } from './sleep-columns'
-import { useShownWidth } from './use-shown-width'
+import { ChartGrid } from '#/components/charts/chart-grid'
+import { useShownWidth } from '#/components/charts/use-shown-width'
 
 const height = 180
 const top = 12
@@ -89,26 +90,7 @@ export function SleepChart({
         viewBox={`0 0 ${width} ${height}`}
         onMouseLeave={() => setActive(undefined)}
       >
-        {ticks.map((tick) => (
-          <g key={tick}>
-            <line
-              className="stroke-border"
-              x1={left}
-              x2={width}
-              y1={y(tick)}
-              y2={y(tick)}
-            />
-            <text
-              className="fill-muted-foreground text-[11px]"
-              dominantBaseline="middle"
-              textAnchor="end"
-              x={left - 6}
-              y={y(tick)}
-            >
-              {tick}
-            </text>
-          </g>
-        ))}
+        <ChartGrid left={left} ticks={ticks} width={width} y={y} />
         {average !== undefined && (
           <line
             className="stroke-muted-foreground"

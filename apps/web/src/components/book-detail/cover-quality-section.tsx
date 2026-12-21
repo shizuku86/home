@@ -2,6 +2,7 @@ import { isAmazonCover } from '#/lib/book-list/cover-state'
 import { patchBook } from './book-request'
 import type { Book } from './types'
 import { useBookChange } from './use-book-change'
+import { FormAlert } from '#/components/form-alert'
 
 /**
  * Whether the cover is a good one: Amazon's are on their own; any other can
@@ -49,11 +50,7 @@ export function CoverQualitySection({
       <p className="text-muted-foreground">
         確認して問題のない書影なら、チェックを入れてください。書影を変えると外れます。
       </p>
-      {error && (
-        <p className="mt-1 text-destructive" role="alert">
-          {error}
-        </p>
-      )}
+      <FormAlert className="mt-1 text-xs" message={error} />
     </div>
   )
 }

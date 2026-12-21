@@ -21,12 +21,13 @@ import {
 import type { SharedSleep } from '#/lib/shared-sleep'
 import type { Shelf } from '#/lib/follows'
 import { useKeyring } from '#/lib/keys/keyring-context'
-import { useActingAccount } from '#/lib/acting-account'
+import { accountUnchecked, useActingAccount } from '#/lib/acting-account'
 import type { Store } from '@shizuku86/e2ee'
 import {
   bookGenres,
   readingStatuses,
 } from '../../../shared/book-classification'
+import { FormAlert } from '#/components/form-alert'
 
 // Someone's shelf, as their followers see it (docs/e2ee-design.md 4.9),
 // with the library's search, filters and sorts.
@@ -51,9 +52,7 @@ function Shelf() {
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <BackLink to="/people">みんなへ戻る</BackLink>
       {keyring.status === 'error' && (
-        <p role="alert" className="mt-6 text-sm text-destructive">
-          {keyring.error}
-        </p>
+        <FormAlert className="mt-6" message={keyring.error} />
       )}
       {keyring.status === 'locked' && <KeyUnlock />}
       {/* A new person (or login) starts afresh: nothing of the last shows. */}
@@ -66,11 +65,7 @@ function Shelf() {
 function ActingBooks({ id }: { id: string }) {
   const account = useActingAccount()
   if (account.failed)
-    return (
-      <p role="alert" className="mt-6 text-sm text-destructive">
-        選んでいたアカウントを確かめられませんでした。通信を確かめて、ページを開き直してください。
-      </p>
-    )
+    return <FormAlert className="mt-6" message={accountUnchecked} />
   if (!account.store) return <PageLoading label="読み込み中…" />
   // Another account or person starts afresh: nothing of the last shows.
   return (
@@ -169,9 +164,7 @@ function Books({
       )}
       {sleep && <h2 className="mt-10 text-xl font-semibold">本棚</h2>}
       {message ? (
-        <p role="alert" className="mt-6 text-sm text-destructive">
-          {message}
-        </p>
+        <FormAlert className="mt-6" message={message} />
       ) : books === undefined ? (
         <PageLoading label="本棚を開いています…" />
       ) : books === null ? (

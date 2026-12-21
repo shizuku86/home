@@ -4,6 +4,7 @@ import { ShownToError, changeVisibility } from '#/lib/shown-to'
 import { patchBook } from './book-request'
 import type { Book } from './types'
 import { useBookChange } from './use-book-change'
+import { FormAlert } from '#/components/form-alert'
 
 /** Whether followers see this book on the shelf (4.9). */
 export function VisibilitySection({
@@ -64,11 +65,7 @@ export function VisibilitySection({
           {isPublic ? '非公開にする' : '公開する'}
         </Button>
       </div>
-      {error && (
-        <p role="alert" className="mt-1 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FormAlert className="mt-1" message={error} />
     </section>
   )
 }

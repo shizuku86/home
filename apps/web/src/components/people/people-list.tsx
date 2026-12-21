@@ -4,6 +4,7 @@ import type { Store } from '@shizuku86/e2ee'
 import { FollowRequests } from './follow-requests'
 import { PersonRow } from './person-row'
 import { usePeople } from './use-people'
+import { FormAlert } from '#/components/form-alert'
 
 /** Everyone as `viewer` sees them, those asking to follow first. */
 export function PeopleList({
@@ -24,11 +25,7 @@ export function PeopleList({
 
   return (
     <>
-      {message && (
-        <p role="alert" className="mt-6 text-sm text-destructive">
-          {message}
-        </p>
-      )}
+      <FormAlert className="mt-6" message={message} />
       <FollowRequests
         actions={actions}
         asking={people.filter((p) => p.follower === 'asked')}

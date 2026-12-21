@@ -4,6 +4,7 @@ import { ShownToError, changeShownTo } from '#/lib/shown-to'
 import { patchBook } from './book-request'
 import type { Book } from './types'
 import { useBookChange } from './use-book-change'
+import { FormAlert } from '#/components/form-alert'
 
 /**
  * Which added accounts' followers see this book (docs/accounts-design.md
@@ -64,11 +65,7 @@ export function ShownToSection({
           </label>
         ))}
       </div>
-      {error && (
-        <p role="alert" className="mt-1 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FormAlert className="mt-1" message={error} />
     </fieldset>
   )
 }

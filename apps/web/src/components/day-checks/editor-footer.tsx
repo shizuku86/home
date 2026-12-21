@@ -1,4 +1,5 @@
 import { Button } from '#/components/ui/button'
+import { FormAlert } from '#/components/form-alert'
 
 /**
  * The end of a list editor: what is wrong, 保存する, and putting the
@@ -21,11 +22,7 @@ export function EditorFooter({
 }) {
   return (
     <>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FormAlert message={error} />
       <div className="flex flex-wrap gap-3">
         <Button disabled={busy} type="submit">
           保存する

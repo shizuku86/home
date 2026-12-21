@@ -5,6 +5,7 @@ import { json } from '../http/openapi-responses'
 import { currentKey } from './current-key'
 import type { BundleRow, VaultRow } from './key-rows'
 import { keyErrors, storedAccountSchema } from './key-schemas'
+import { keyCertificateOf } from './key-certificate'
 
 /** GET /me: the user's keys, key bundles and vault. */
 export function routeReadKeys(app: KeysApp) {
@@ -43,11 +44,7 @@ export function routeReadKeys(app: KeysApp) {
       return c.json(
         {
           account: {
-            keyVersion: String(key.key_version),
-            signingPublicKey: key.signing_public,
-            receivingPublicKey: key.receiving_public,
-            createdAt: String(key.certificate_created_at),
-            signature: key.signature,
+            ...keyCertificateOf(key),
             bundles: bundles.results.map((row) => ({
               revision: String(row.revision),
               kind: row.kind as 1 | 2,

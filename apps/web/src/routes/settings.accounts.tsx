@@ -24,6 +24,7 @@ import {
   setPersonaPublic,
 } from '#/lib/personas/persona-accounts'
 import type { Persona } from '#/lib/personas/persona'
+import { FormAlert } from '#/components/form-alert'
 
 export const Route = createFileRoute('/settings/accounts')({
   component: Accounts,
@@ -76,11 +77,7 @@ function Accounts() {
         1人で5つまでアカウントを持てます。記録（蔵書や睡眠など）はすべてのアカウントで共通です。ほかの人には、同じ人のアカウントだとは表示しません。ただし、投稿の時刻やアイコン・文体などから推測される可能性はあります。運営者には、どのアカウントが同じ人のものかがわかります。
       </p>
 
-      {message && (
-        <p role="alert" className="mt-4 text-sm text-destructive">
-          {message}
-        </p>
-      )}
+      <FormAlert className="mt-4" message={message} />
 
       {!personas ? (
         <PageLoading label="読み込み中…" />
@@ -109,11 +106,7 @@ function Accounts() {
             <KeyUnlock />
           </>
         )}
-        {keyring.status === 'error' && (
-          <p role="alert" className="text-sm text-destructive">
-            {keyring.error}
-          </p>
-        )}
+        {keyring.status === 'error' && <FormAlert message={keyring.error} />}
         <Button
           className="mt-2"
           disabled={!lender || (personas?.length ?? 0) >= 5}

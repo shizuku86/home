@@ -10,6 +10,7 @@ import { goodMorning, goodNight, undoPress } from '#/lib/sleep/presses'
 import { morning } from '#/lib/sleep/sleep-day'
 import { notePress } from '#/lib/sleep/sleep-today'
 import type { Pressed } from '#/lib/sleep/sleep-types'
+import { FormAlert } from '#/components/form-alert'
 
 const clock = (value: string) =>
   new Date(value).toLocaleTimeString('ja-JP', {
@@ -182,11 +183,7 @@ export function SleepButtons({
           </Button>
         </p>
       )}
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FormAlert className="mt-3" message={error} />
     </div>
   )
 }

@@ -4,7 +4,7 @@ import { Button } from '#/components/ui/button'
 import { errorText } from '#/lib/error-text'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { loginFor } from '#/lib/login-secrets'
-import { FormAlert } from './form-alert'
+import { FormAlert } from '#/components/form-alert'
 import { LoginPasswordField } from './login-password-field'
 
 /**

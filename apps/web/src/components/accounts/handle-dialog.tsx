@@ -6,6 +6,7 @@ import { handlePattern } from '#/lib/personas/persona'
 import type { Persona } from '#/lib/personas/persona'
 import { HandleField } from './handle-field'
 import { useAccountAction } from './use-account-action'
+import { FormAlert } from '#/components/form-alert'
 
 /** A new ID for an account. */
 export function HandleDialog({
@@ -57,11 +58,7 @@ export function HandleDialog({
         }}
       >
         <HandleField value={handle} onChange={setHandle} />
-        {action.error && (
-          <p role="alert" className="text-sm text-destructive">
-            {action.error}
-          </p>
-        )}
+        <FormAlert message={action.error} />
       </form>
     </Dialog>
   )

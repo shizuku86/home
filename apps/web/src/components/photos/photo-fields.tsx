@@ -5,6 +5,7 @@ import { photosPerRecord } from '#/lib/photos/photo-rules'
 import { PhotoImage } from './photo-image'
 import type { OpenPhoto } from './photo-changes'
 import type { PhotoDraft } from './use-photo-changes'
+import { FormAlert } from '#/components/form-alert'
 
 /** The photos part of a record's form: kept, added, and adding more. */
 export function PhotoFields({
@@ -84,11 +85,7 @@ export function PhotoFields({
         写真は自動で小さくしてから送ります。追加・外した写真は「{saveLabel}
         」で反映されます。
       </p>
-      {photos.error && (
-        <p className="mt-1.5 text-sm text-destructive" role="alert">
-          {photos.error}
-        </p>
-      )}
+      <FormAlert className="mt-1.5" message={photos.error} />
     </fieldset>
   )
 }

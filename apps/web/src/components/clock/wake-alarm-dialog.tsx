@@ -7,6 +7,7 @@ import { Dialog } from '#/components/ui/dialog'
 import type { ChimeSound } from '#/lib/clock/alarm'
 import { minutesBeforeChoices } from '#/lib/clock/wake-alarm'
 import type { WakeAlarm } from '#/lib/clock/wake-alarm'
+import { FormAlert } from '#/components/form-alert'
 
 /** Changes the wake alarm: when before the wake time, its sound, its snooze. */
 export function WakeAlarmDialog({
@@ -80,11 +81,7 @@ export function WakeAlarmDialog({
           onSnooze={setSnooze}
           onSound={setSound}
         />
-        {error && (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        )}
+        <FormAlert message={error} />
       </form>
     </Dialog>
   )

@@ -7,7 +7,8 @@ import { AddedShelfNote } from '#/components/people/added-shelf-note'
 import { OwnShelfSettings } from '#/components/people/own-shelf-settings'
 import { PeopleList } from '#/components/people/people-list'
 import { useKeyring } from '#/lib/keys/keyring-context'
-import { useActingAccount } from '#/lib/acting-account'
+import { accountUnchecked, useActingAccount } from '#/lib/acting-account'
+import { FormAlert } from '#/components/form-alert'
 
 // Everyone, and who follows whom (docs/e2ee-design.md 4.9).
 
@@ -24,9 +25,7 @@ function People() {
         フォローして許可されると、その人が公開した本（本と評価）が見られます。読書メモ・価格・置き場所は見えません。
       </p>
       {keyring.status === 'error' && (
-        <p role="alert" className="mt-6 text-sm text-destructive">
-          {keyring.error}
-        </p>
+        <FormAlert className="mt-6" message={keyring.error} />
       )}
       {keyring.status === 'locked' && <KeyUnlock />}
       {keyring.status === 'unlocked' && <Unlocked />}
@@ -39,11 +38,10 @@ function Unlocked() {
   return (
     <>
       <AccountSwitcher account={account} />
-      {account.failed && (
-        <p role="alert" className="mt-6 text-sm text-destructive">
-          選んでいたアカウントを確かめられませんでした。通信を確かめて、ページを開き直してください。
-        </p>
-      )}
+      <FormAlert
+        className="mt-6"
+        message={account.failed ? accountUnchecked : undefined}
+      />
       {account.acting ? <AddedShelfNote /> : <OwnShelfSettings />}
       {/* Another account starts afresh: nothing of the last one shows. */}
       <PeopleList

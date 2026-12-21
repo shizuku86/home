@@ -6,6 +6,7 @@ import { useCanChime } from '#/lib/clock/chime'
 import type { Ringing } from '#/lib/clock/clock-store'
 import { extend, snooze, stopRinging } from '#/lib/clock/ring-actions'
 import { useClockData } from '#/lib/clock/use-clock-data'
+import { FormAlert } from '#/components/form-alert'
 
 const clockTime = new Intl.DateTimeFormat('ja-JP', {
   hour: '2-digit',
@@ -81,11 +82,14 @@ export function RingingDialog({ ring }: { ring: Ringing | undefined }) {
           このブラウザが音を出させないため、音は鳴っていません。
         </p>
       )}
-      {failed && (
-        <p className="mt-2 text-sm text-destructive" role="alert">
-          止めたことを保存できませんでした。通信を確かめて、もう一度押してください。
-        </p>
-      )}
+      <FormAlert
+        className="mt-2"
+        message={
+          failed
+            ? '止めたことを保存できませんでした。通信を確かめて、もう一度押してください。'
+            : undefined
+        }
+      />
     </Dialog>
   )
 }

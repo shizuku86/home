@@ -5,6 +5,7 @@ import { temporaryPlaces } from '#/lib/book-list/options'
 import { patchBook } from './book-request'
 import type { Book } from './types'
 import { useBookChange } from './use-book-change'
+import { FormAlert } from '#/components/form-alert'
 
 const shortDate = new Intl.DateTimeFormat('ja-JP', {
   month: 'numeric',
@@ -98,11 +99,7 @@ export function TemporaryPlaceSection({
           {book.temporaryLocation ? '移した' : '記録'}
         </Button>
       </form>
-      {error && (
-        <p className="mt-1 text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      )}
+      <FormAlert className="mt-1 text-xs" message={error} />
     </section>
   )
 }

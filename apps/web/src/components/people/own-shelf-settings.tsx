@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Button } from '#/components/ui/button'
 import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
+import { FormAlert } from '#/components/form-alert'
 
 /** What followers see of the owner's books, and the default for new ones. */
 export function OwnShelfSettings() {
@@ -44,11 +45,7 @@ export function OwnShelfSettings() {
         />
         新しく登録する本を公開にする
       </label>
-      {error && (
-        <p role="alert" className="mt-1 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FormAlert className="mt-1" message={error} />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="outline" asChild>
           <Link to="/people/me">フォロワーからの見え方を確認</Link>

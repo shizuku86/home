@@ -1,5 +1,6 @@
 import { Button } from '#/components/ui/button'
 import { Dialog } from '#/components/ui/dialog'
+import { FormAlert } from '#/components/form-alert'
 
 /**
  * Asks before something that cannot be undone, in a window that covers
@@ -49,11 +50,7 @@ export function ConfirmDialog({
       }}
     >
       <div className="text-sm leading-6">{children}</div>
-      {error && (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      )}
+      <FormAlert className="mt-3" message={error} />
     </Dialog>
   )
 }

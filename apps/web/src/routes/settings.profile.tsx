@@ -22,6 +22,7 @@ import {
   saveProfile,
 } from '#/lib/profile'
 import type { Profile } from '#/lib/profile'
+import { FormAlert } from '#/components/form-alert'
 
 // The display name, self-introduction and icon that every signed-in user
 // sees (docs/e2ee-design.md 4.10).
@@ -115,9 +116,7 @@ function Form({ user, persona }: { user: string; persona?: string }) {
 
   if (!profile)
     return message ? (
-      <p role="alert" className="mt-6 text-sm text-destructive">
-        {message.text}
-      </p>
+      <FormAlert className="mt-6" message={message.text} />
     ) : (
       <PageLoading label="読み込んでいます…" />
     )

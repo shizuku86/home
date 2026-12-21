@@ -1,0 +1,67 @@
+# 名言集（/quotes）の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+title = 名言集
+lead = 本や動画で出会った言葉を、自分のために残しておく場所です。ほかの人には見えません。
+opening = 名言集を開いています…
+locked = パスワードを入力すると、名言集を表示できます。
+not-opened = 名言集を開けませんでした。ページを再読み込みしてください。
+
+# 一覧
+add = 名言を記録する
+search = 絞り込み
+search.placeholder = 言葉・人物・題名で探す
+list.title = 記録した名言
+list.empty = まだ名言はありません。
+list.none-found = 当てはまる名言はありません。
+list.count = {count}件
+
+# 1件の名言
+quote.label = 「{start}」
+quote.edit = 編集
+quote.edit-label = 「{start}」を編集
+quote.unknown-speaker = 人物不明
+quote.open-book = 蔵書で見る
+quote.open-url = 開く
+quote.from = 出典
+
+# 記録・編集のダイアログ
+dialog.add = 名言を記録
+dialog.edit = 名言を編集
+dialog.save = 保存する
+dialog.saving = 保存中…
+dialog.lines = 言葉
+dialog.lines-hint = 対話なら「発言を足す」で行を足し、話した順に並べます。
+dialog.speaker = 人物
+dialog.speaker-placeholder = 言った人
+dialog.text = 言葉
+dialog.line = {n}行目
+dialog.add-line = 発言を足す
+dialog.remove-line = {n}行目を消す
+dialog.source = 出典
+dialog.source-title = 題名
+dialog.source-title-placeholder = 本・動画・記事の題名
+dialog.source-author = 著者・作者
+dialog.source-url = URL
+dialog.where = 場所
+dialog.where-placeholder = ページ・行、動画の時刻など
+dialog.book = 蔵書から選ぶ
+dialog.book-placeholder = 書名・著者で探す
+dialog.book-pick = 「{title}」を選ぶ
+dialog.book-picked = 蔵書の「{title}」から
+dialog.book-unpick = 蔵書から外す
+dialog.book-none = 当てはまる本はありません。
+dialog.book-unavailable = 蔵書を読めないため、選べません。題名を入力してください。
+
+# 結果
+added = 記録しました。
+add-failed = 記録できませんでした。もう一度お試しください。
+saved = 保存しました。
+save-failed = 保存できませんでした。もう一度お試しください。
+deleted = 削除しました。
+delete-failed = 削除できませんでした。
+
+# 断るとき
+refused.invalid = 入力内容を確認してください（言葉は必ず入れ、URL は http か https で始めます）。
+refused.not-found = 名言が見つかりません。一覧を更新してください。
+refused.changed = 別の画面で名言が変わりました。一覧を更新してください。

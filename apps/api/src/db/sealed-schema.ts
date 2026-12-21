@@ -209,7 +209,7 @@ export const sealedSpace = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     space: text('space', {
-      enum: ['library', 'items', 'food', 'sleep', 'monologue'],
+      enum: ['library', 'items', 'food', 'sleep', 'monologue', 'quotes'],
     }).notNull(),
     audienceId: text('audience_id').notNull(),
     createdAt: integer('created_at').notNull(),

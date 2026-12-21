@@ -553,6 +553,14 @@ unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-set
   `apps/web/src/lib/photos/`）。投稿を消すと、その写真の blob も消す。
 - ほかの人には渡さない。
 
+### 5.1.13 名言集
+
+- 自分だけが見る名言の記録（`/quotes`、docs/quotes.md）。専用の範囲（`quotes`）を作り、1件の名言を1件のデータ
+  （種類 `quote` = 17）として `{schema: 1, lines, source, where, createdAt, updatedAt}` の形で置く
+  （`apps/web/src/lib/quotes/`）。`lines` は `{speaker, text}` の1〜50行、`source` は `{title, author, url, bookId}`。
+- 蔵書から選んだ本は `bookId` と、選んだときの題名・著者を持つ。蔵書（別の範囲）は名言から書き換えない。
+- ほかの人には渡さない。
+
 ### 5.1.7 平文の仕組みの削除（2026-12-07）
 
 - 利用者は開発者本人だけで、本・持ち物・食事・睡眠はすべて移行済みだったため、平文の API、

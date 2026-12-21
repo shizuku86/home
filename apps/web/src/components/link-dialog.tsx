@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { Dialog } from '#/components/ui/dialog'
+import { FormAlert } from '#/components/form-alert'
 
 /** Asks for a link's address: http:// or https:// only. */
 export function LinkDialog({
@@ -65,11 +66,7 @@ export function LinkDialog({
             setError('')
           }}
         />
-        {error && (
-          <p className="mt-1.5 text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        )}
+        <FormAlert className="mt-1.5" message={error} />
       </form>
     </Dialog>
   )

@@ -7,6 +7,7 @@ import { Dialog } from '#/components/ui/dialog'
 import { nextDate } from '#/lib/clock/alarm'
 import type { Alarm, ChimeSound } from '#/lib/clock/alarm'
 import { prepareChime } from '#/lib/clock/chime'
+import { FormAlert } from '#/components/form-alert'
 
 const dayNames = ['日', '月', '火', '水', '木', '金', '土']
 
@@ -120,11 +121,7 @@ export function AlarmDialog({
           onSnooze={setSnooze}
           onSound={setSound}
         />
-        {error && (
-          <p className="text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        )}
+        <FormAlert message={error} />
       </form>
     </Dialog>
   )

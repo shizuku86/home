@@ -1,5 +1,6 @@
 import { dayLabel } from '#/components/sleep-analysis/day-label'
-import { useShownWidth } from '#/components/sleep-analysis/use-shown-width'
+import { ChartGrid } from '#/components/charts/chart-grid'
+import { useShownWidth } from '#/components/charts/use-shown-width'
 import type { WeightRecord } from '#/lib/weight/weight-types'
 
 const height = 180
@@ -54,26 +55,7 @@ export function WeightChart({
         role="img"
         viewBox={`0 0 ${width} ${height}`}
       >
-        {ticks.map((tick) => (
-          <g key={tick}>
-            <line
-              className="stroke-border"
-              x1={left}
-              x2={width}
-              y1={y(tick)}
-              y2={y(tick)}
-            />
-            <text
-              className="fill-muted-foreground text-[11px]"
-              dominantBaseline="middle"
-              textAnchor="end"
-              x={left - 6}
-              y={y(tick)}
-            >
-              {tick}
-            </text>
-          </g>
-        ))}
+        <ChartGrid left={left} ticks={ticks} width={width} y={y} />
         <path className="fill-none stroke-primary" strokeWidth={2} d={line} />
         {points.map((p) => (
           <circle

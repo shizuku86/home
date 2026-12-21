@@ -6,6 +6,7 @@ import { ListDefaultsSection } from '#/components/list-defaults/list-defaults-se
 import { PageLoading } from '#/components/loading'
 import { SignInRequired } from '#/components/sign-in-required'
 import { useKeyring } from '#/lib/keys/keyring-context'
+import { FormAlert } from '#/components/form-alert'
 
 // How the lists of the library open, chosen by each user and kept
 // encrypted with their keys, so every device shows them the same way.
@@ -26,9 +27,7 @@ function LibraryViewSettings() {
         一覧を開いたときの並び順・まとめ方・表示です。一覧の「今の表示を既定にする」でも変えられます。
       </p>
       {keyring.status === 'error' && (
-        <p role="alert" className="mt-6 text-sm text-destructive">
-          {keyring.error}
-        </p>
+        <FormAlert className="mt-6" message={keyring.error} />
       )}
       {keyring.status === 'locked' && <KeyUnlock />}
       {keyring.status === 'unlocked' && (

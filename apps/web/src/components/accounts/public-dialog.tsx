@@ -6,6 +6,7 @@ import { SegmentedControl } from '#/components/ui/segmented-control'
 import { portfolioOrigin } from '#/lib/personas/persona'
 import type { Persona } from '#/lib/personas/persona'
 import { useAccountAction } from './use-account-action'
+import { FormAlert } from '#/components/form-alert'
 
 type Audience = 'followers' | 'anyone'
 
@@ -84,11 +85,7 @@ export function PublicDialog({
           公開しているあいだ、この本棚は運営者を含め誰でも読めます。公開をやめると、すぐにサーバーから消します。ただし、それまでにほかの人が保存したものは消せません。
         </p>
       </div>
-      {action.error && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          {action.error}
-        </p>
-      )}
+      <FormAlert className="mt-3" message={action.error} />
     </Dialog>
   )
 }

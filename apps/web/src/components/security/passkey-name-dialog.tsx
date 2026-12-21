@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { Dialog } from '#/components/ui/dialog'
+import { FormAlert } from '#/components/form-alert'
 
 /**
  * Names a passkey: a new one right after it is added, or one renamed.
@@ -60,11 +61,7 @@ export function PasskeyNameDialog({
           value={name}
           onChange={(event) => onNameChange(event.target.value)}
         />
-        {error && (
-          <p className="mt-3 text-sm text-destructive" role="alert">
-            {error}
-          </p>
-        )}
+        <FormAlert className="mt-3" message={error} />
       </form>
     </Dialog>
   )

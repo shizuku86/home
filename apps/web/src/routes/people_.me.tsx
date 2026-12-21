@@ -22,6 +22,7 @@ import {
   bookGenres,
   readingStatuses,
 } from '../../../shared/book-classification'
+import { FormAlert } from '#/components/form-alert'
 
 // The owner's own shelf, exactly as followers are given it (4.9): the same
 // projection the sync writes, made from the books on this device.
@@ -54,9 +55,7 @@ function OwnShelf() {
         許可したフォロワーには、この通りに見えています。公開した本だけが並び、読書メモ・価格・置き場所は見えません。
       </p>
       {keyring.status === 'error' && (
-        <p role="alert" className="mt-6 text-sm text-destructive">
-          {keyring.error}
-        </p>
+        <FormAlert className="mt-6" message={keyring.error} />
       )}
       {keyring.status === 'locked' && <KeyUnlock />}
       {keyring.status === 'unlocked' && <Books />}
@@ -86,12 +85,7 @@ function Books() {
     }
   }, [ownShelf])
 
-  if (message)
-    return (
-      <p role="alert" className="mt-6 text-sm text-destructive">
-        {message}
-      </p>
-    )
+  if (message) return <FormAlert className="mt-6" message={message} />
   if (books === undefined) return <PageLoading label="本棚を開いています…" />
   if (books === null)
     return (

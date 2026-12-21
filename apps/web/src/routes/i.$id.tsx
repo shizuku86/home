@@ -8,6 +8,7 @@ import { authClient } from '#/lib/auth-client'
 import { errorText } from '#/lib/error-text'
 import { fetchInvite, redeemInvite } from '#/lib/invites'
 import { deriveLogin, rememberLogin } from '#/lib/login-secrets'
+import { FormAlert } from '#/components/form-alert'
 
 // Signing up with an invite link: the link is all it takes.
 
@@ -119,11 +120,7 @@ function Invite() {
             required
           />
         </label>
-        {message && (
-          <p role="alert" className="text-sm text-destructive">
-            {message}
-          </p>
-        )}
+        <FormAlert message={message} />
         <Button className="w-full" type="submit" disabled={busy}>
           {busy ? '作成中…' : 'アカウントを作る'}
         </Button>

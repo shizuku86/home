@@ -5,6 +5,7 @@ import { DayStartSelect } from './day-start-select'
 import { SettingCheckbox } from '#/components/setting-checkbox'
 import { SleepSharing } from './sleep-sharing'
 import { useSleepSettings } from './use-sleep-settings'
+import { FormAlert } from '#/components/form-alert'
 
 /** `user`'s sleep settings, each saved as soon as it changes. */
 export function SleepSettingsForm({ user }: { user: string }) {
@@ -12,9 +13,7 @@ export function SleepSettingsForm({ user }: { user: string }) {
 
   if (!settings)
     return message ? (
-      <p role="alert" className="mt-6 text-sm text-destructive">
-        {message.text}
-      </p>
+      <FormAlert className="mt-6" message={message.text} />
     ) : (
       <PageLoading label="読み込んでいます…" />
     )

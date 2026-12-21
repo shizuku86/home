@@ -5,6 +5,7 @@ import { DeviceSection } from './device-section'
 import { KeySetup } from './key-setup'
 import { KeyUnlock } from './key-unlock'
 import { RecoveryKeySection } from './recovery-key-section'
+import { FormAlert } from '#/components/form-alert'
 
 /** The settings behind the encryption, in plain words. */
 export function EncryptionSettings() {
@@ -18,9 +19,7 @@ export function EncryptionSettings() {
   if (status === 'error')
     return (
       <section className="mt-4 rounded-2xl border p-6">
-        <p role="alert" className="text-sm text-destructive">
-          {keyring.error}
-        </p>
+        <FormAlert message={keyring.error} />
         <Button className="mt-4" onClick={() => void keyring.refresh()}>
           もう一度確認する
         </Button>

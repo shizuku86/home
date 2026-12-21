@@ -1,53 +1,22 @@
 import { isoOf } from '../sealed-records/record-times'
 import { canRate } from '../../../../shared/book-classification'
-import type {
-  BookGenre,
-  ReadingStatus,
-} from '../../../../shared/book-classification'
-import type { Contributor } from '../../../../shared/book-contributors'
 import type { StoredMagazine } from './magazine'
 import type {
-  Language,
-  MetadataSource,
+  BookDetails,
   StoredBook,
   StoredCopy,
   Visibility,
 } from './stored-book'
 
 /** A book as the pages receive it (the books API's `bookSchema`). */
-export interface BookView {
+export interface BookView extends BookDetails {
   id: string
-  isbn13: string | null
-  priceCode: string | null
-  cCode: string | null
-  listPriceExTax: number | null
   seriesId: string | null
-  seriesName: string | null
-  volumeNumber: string | null
-  label: string | null
-  labelNumber: string | null
-  language: Language
-  tags: string[]
-  edition: string | null
-  title: string
-  subtitle: string | null
-  publisher: string | null
-  publishedDate: string | null
-  description: string | null
-  readingNote: string | null
-  coverImageUrl: string | null
   coverApproved: boolean
-  metadataSource: MetadataSource
-  metadataSourceId: string | null
-  amazonUrl: string | null
-  amazonProductUrl: string | null
-  authors: Contributor[]
   copies: (Omit<StoredCopy, 'locationName'> & {
     locationId: string | null
     locationName: string | null
   })[]
-  readingStatus: ReadingStatus
-  genres: BookGenre[]
   rating: number | null
   /** The score as stored, also while 積読 (when `rating` shows none). */
   keptRating?: number | null

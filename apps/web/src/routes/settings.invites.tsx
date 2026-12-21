@@ -14,6 +14,7 @@ import {
 } from '#/lib/invites'
 import type { ServerInvite } from '#/lib/invites'
 import { errorText } from '#/lib/error-text'
+import { FormAlert } from '#/components/form-alert'
 
 export const Route = createFileRoute('/settings/invites')({
   component: Invites,
@@ -107,11 +108,7 @@ function Invites() {
             </Button>
           </div>
         )}
-        {message && (
-          <p role="alert" className="mt-4 text-sm text-destructive">
-            {message}
-          </p>
-        )}
+        <FormAlert className="mt-4" message={message} />
       </section>
 
       {open.length > 0 && (

@@ -7,6 +7,7 @@ import {
 import { patchBook } from './book-request'
 import type { Book } from './types'
 import { useBookChange } from './use-book-change'
+import { FormAlert } from '#/components/form-alert'
 
 /**
  * When the Amazon page is not the ISBN's own (a `B0…` product, most often
@@ -63,11 +64,7 @@ export function AmazonLinkNote({
           ISBNが978で始まらないため、ISBNの販売ページは作れません。
         </p>
       )}
-      {error && (
-        <p className="mt-2 text-destructive" role="alert">
-          {error}
-        </p>
-      )}
+      <FormAlert className="mt-2" message={error} />
     </div>
   )
 }

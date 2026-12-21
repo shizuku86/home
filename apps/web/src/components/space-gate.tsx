@@ -6,6 +6,7 @@ import { authClient } from '#/lib/auth-client'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { useSessionSettled } from '#/lib/session-check'
 import type { SpaceRoute } from '#/lib/sealed-space/space-route'
+import { FormAlert } from '#/components/form-alert'
 
 /**
  * Shows a page of records only once they are open (docs/e2ee-design.md
@@ -37,9 +38,7 @@ export function SpaceGate<TEngine>({
       <main className="mx-auto w-full max-w-xl px-6 py-16">
         <h1 className="text-2xl font-semibold">{title}</h1>
         {keyring.status === 'error' ? (
-          <p role="alert" className="mt-6 text-sm text-destructive">
-            {keyring.error}
-          </p>
+          <FormAlert className="mt-6" message={keyring.error} />
         ) : keyring.status === 'not-set-up' ? (
           <KeySetup />
         ) : (

@@ -7,6 +7,7 @@ import { handlePattern } from '#/lib/personas/persona'
 import { maxNameLength } from '#/lib/profile'
 import { HandleField } from './handle-field'
 import { useAccountAction } from './use-account-action'
+import { FormAlert } from '#/components/form-alert'
 
 /** A new account: its name and ID. */
 export function AddAccountDialog({
@@ -64,11 +65,7 @@ export function AddAccountDialog({
           />
         </label>
         <HandleField value={handle} onChange={setHandle} />
-        {action.error && (
-          <p role="alert" className="text-sm text-destructive">
-            {action.error}
-          </p>
-        )}
+        <FormAlert message={action.error} />
       </form>
     </Dialog>
   )

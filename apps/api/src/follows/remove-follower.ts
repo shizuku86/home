@@ -2,7 +2,7 @@ import { createRoute, z } from '@hono/zod-openapi'
 import { okResponse } from '../http/openapi-responses'
 import { errors, userId } from './follows-app'
 import type { FollowsApp } from './follows-app'
-import { revokeGrants } from './revoke-grants'
+import { endFollow } from './end-follow'
 
 /** Ends someone's follow, taking back what they were given. */
 export function routeRemoveFollower(followsApp: FollowsApp) {
@@ -16,12 +16,7 @@ export function routeRemoveFollower(followsApp: FollowsApp) {
     async (c) => {
       const me = c.get('followUserId')
       const { id } = c.req.valid('param')
-      await c.env.DB.batch([
-        c.env.DB.prepare(
-          `DELETE FROM follow WHERE follower_id = ? AND followee_id = ?`,
-        ).bind(id, me),
-        revokeGrants(c.env.DB, id, me),
-      ])
+      await endFollow(c.env.DB, id, me)
       return c.json({ ok: true as const }, 200)
     },
   )

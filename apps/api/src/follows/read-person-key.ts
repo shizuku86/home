@@ -1,6 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi'
 import { json } from '../http/openapi-responses'
 import { currentKey } from '../keys/current-key'
+import { keyCertificateOf } from '../keys/key-certificate'
 import { errors, userId } from './follows-app'
 import type { FollowsApp } from './follows-app'
 
@@ -28,16 +29,7 @@ export function routeReadPersonKey(followsApp: FollowsApp) {
     async (c) => {
       const key = await currentKey(c.env.DB, c.req.valid('param').id)
       if (!key) return c.json({ error: 'Not found' }, 404)
-      return c.json(
-        {
-          keyVersion: String(key.key_version),
-          signingPublicKey: key.signing_public,
-          receivingPublicKey: key.receiving_public,
-          createdAt: String(key.certificate_created_at),
-          signature: key.signature,
-        },
-        200,
-      )
+      return c.json(keyCertificateOf(key), 200)
     },
   )
 }

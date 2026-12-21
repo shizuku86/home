@@ -16,6 +16,10 @@ const key = (user: string) => `acting-account:${user}`
 /** The personas of each user, read once per tab and kept here. */
 let known: { user: string; personas: Persona[] } | undefined
 
+/** Shown when the account chosen could not be confirmed (`failed`). */
+export const accountUnchecked =
+  '選んでいたアカウントを確かめられませんでした。通信を確かめて、ページを開き直してください。'
+
 export function useActingAccount() {
   const keyring = useKeyring()
   const user = keyring.authUserId

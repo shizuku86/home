@@ -35,9 +35,11 @@ export interface StoredCopy {
   notes: string | null
 }
 
-/** A book as stored (encrypted) in its item: version 1 of the format. */
-export interface StoredBook {
-  schema: 1
+/**
+ * What a book says about itself and its reading, the same as stored and as
+ * the pages receive it.
+ */
+export interface BookDetails {
   isbn13: string | null
   priceCode: string | null
   cCode: string | null
@@ -56,16 +58,21 @@ export interface StoredBook {
   description: string | null
   readingNote: string | null
   coverImageUrl: string | null
-  /** The cover the user judged good; it counts only while it is the cover. */
-  coverApprovedUrl: string | null
   metadataSource: MetadataSource
   metadataSourceId: string | null
   amazonUrl: string | null
   amazonProductUrl: string | null
   authors: Contributor[]
-  copies: StoredCopy[]
   readingStatus: ReadingStatus
   genres: BookGenre[]
+}
+
+/** A book as stored (encrypted) in its item: version 1 of the format. */
+export interface StoredBook extends BookDetails {
+  schema: 1
+  /** The cover the user judged good; it counts only while it is the cover. */
+  coverApprovedUrl: string | null
+  copies: StoredCopy[]
   /** Kept while the book is 積読, but shown only once it is read. */
   ratingTenths: number | null
   temporaryLocation: string | null

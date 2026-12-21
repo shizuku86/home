@@ -10,6 +10,7 @@ import { errorText } from '#/lib/error-text'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { listPersonas } from '#/lib/personas/persona-accounts'
 import type { Persona } from '#/lib/personas/persona'
+import { FormAlert } from '#/components/form-alert'
 
 // How each account shows its shelf to others (its followers, and anyone
 // on its public page): only the rated books, and how it opens.
@@ -30,9 +31,7 @@ function ShelfSettingsPage() {
         フォロワーと公開ページに見せる本棚の設定です。アカウントごとに決められます。
       </p>
       {keyring.status === 'error' && (
-        <p role="alert" className="mt-6 text-sm text-destructive">
-          {keyring.error}
-        </p>
+        <FormAlert className="mt-6" message={keyring.error} />
       )}
       {keyring.status === 'locked' && <KeyUnlock />}
       {keyring.status === 'unlocked' && <Accounts />}
@@ -56,12 +55,7 @@ function Accounts() {
       current = false
     }
   }, [])
-  if (message)
-    return (
-      <p role="alert" className="mt-6 text-sm text-destructive">
-        {message}
-      </p>
-    )
+  if (message) return <FormAlert className="mt-6" message={message} />
   if (!personas) return <PageLoading label="読み込んでいます…" />
   return (
     <div className="mt-8 grid gap-6">

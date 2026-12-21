@@ -31,7 +31,7 @@ final class AppBridge: NSObject, WKScriptMessageHandlerWithReply {
         return frame.isMainFrame && trusts(scheme: origin.protocol, host: origin.host, port: origin.port)
     }
 
-    static func trusts(scheme: String, host: String, port: Int) -> Bool {
+    nonisolated static func trusts(scheme: String, host: String, port: Int) -> Bool {
         var parts = URLComponents()
         parts.scheme = scheme
         parts.host = host

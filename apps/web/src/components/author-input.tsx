@@ -1,6 +1,6 @@
 import { Plus, X } from 'lucide-react'
 
-import { contributorRoles } from '../../../shared/book-contributors'
+import { authorRole, contributorRoles } from '../../../shared/book-contributors'
 import type { Contributor } from '../../../shared/book-contributors'
 
 import { inputClassName } from '#/components/auth-card'
@@ -87,9 +87,7 @@ export function AuthorInput({
         size="sm"
         type="button"
         variant="outline"
-        onClick={() =>
-          onChange([...authors, { name: '', role: say('author-input.role') }])
-        }
+        onClick={() => onChange([...authors, newAuthor()])}
       >
         <Plus /> {say('author-input.button')}
       </Button>
@@ -104,13 +102,19 @@ export function AuthorInput({
   )
 }
 
+/**
+ * A row for one more author. The role is data, kept in the catalogs'
+ * spelling whatever the language shown.
+ */
+export const newAuthor = (): Contributor => ({ name: '', role: authorRole })
+
 /** `夏目漱石、鈴木一郎（訳者）`: the common author role is left implicit. */
 export function formatAuthors(
   authors: { name: string; role?: string | null }[],
 ) {
   return authors
     .map((author) =>
-      author.role && author.role !== '著者'
+      author.role && author.role !== authorRole
         ? say('author-input.text', { name: author.name, role: author.role })
         : author.name,
     )

@@ -152,7 +152,6 @@ author-input.option = 役割なし
 author-input.aria-label-2 = 著者 {value} の役割
 author-input.aria-label-3 = 著者 {value} を削除
 author-input.button = 著者を追加
-author-input.role = 著者
 author-input.text = {name}（{role}）
 author-input.join = 、
 

@@ -13,10 +13,8 @@ const japanese = /[\u3040-\u30ff\u3400-\u9fff]/
  * Japanese that stays in the code on purpose: each language's own name,
  * and the words matched against what is typed or looked up (docs/text.md).
  */
-const allowed: Record<string, RegExp> = {
+const allowed: Partial<Record<string, RegExp>> = {
   'lib/text/language-names.ts': /'日本語'/,
-  // The role a book's data gives its writers, as the catalog spells it.
-  'components/author-input.tsx': /'著者'/,
   // Readings typed to find a block, as well as its English names.
   'components/markdown-editor/block-commands.tsx': /keywords: \[/,
 }

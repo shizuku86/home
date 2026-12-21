@@ -42,7 +42,7 @@ export function ControlToApp({ bridge }: { bridge: AppBridge }) {
     const state = signedOut ? null : user ? control : undefined
     if (state === undefined) return
     bridge
-      .invoke('control_changed', { state })
+      .invoke('control_changed', { state, user: state ? user : null })
       .then((answer) => {
         const release = (answer as { release?: number | null } | null)?.release
         if (user && typeof release === 'number')

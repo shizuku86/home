@@ -17,8 +17,8 @@ final class AppBridge: NSObject, WKScriptMessageHandlerWithReply {
     ) async -> (Any?, String?) {
         guard AppBridge.trusts(message.frameInfo) else { return (nil, "refused") }
         switch AppCommand.read(message.body) {
-        case .controlChanged(let state):
-            Self.shield.apply(state)
+        case .controlChanged(let state, let user):
+            Self.shield.apply(state, user: user)
             // No covering screen here: nothing is asked to be freed.
             return (["release": NSNull()], nil)
         case .pushToken:

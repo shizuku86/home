@@ -69,7 +69,9 @@ describe('telling the phones', () => {
     expect(headers['apns-topic']).toBe('com.shizuku86.home')
     expect(headers['apns-push-type']).toBe('alert')
     expect(headers.authorization).toMatch(/^bearer [\w-]+\.[\w-]+\.[\w-]+$/)
-    expect(JSON.parse(init.body as string)).toEqual(controlPayload(now))
+    expect(JSON.parse(init.body as string)).toEqual(
+      controlPayload('owner', now),
+    )
   })
 
   it('signs the token as Apple reads it', async () => {

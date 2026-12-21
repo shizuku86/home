@@ -25,8 +25,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didReceiveRemoteNotification info: [AnyHashable: Any]
     ) async -> UIBackgroundFetchResult {
-        guard let state = ControlState.read(info["control"]) else { return .noData }
-        await MainActor.run { AppBridge.shield.applyPushed(state) }
+        guard
+            let state = ControlState.read(info["control"]),
+            let user = info["user"] as? String
+        else { return .noData }
+        await MainActor.run { AppBridge.shield.applyPushed(state, user: user) }
         return .newData
     }
 }

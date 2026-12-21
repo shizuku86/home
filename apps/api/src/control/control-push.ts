@@ -16,8 +16,11 @@ export interface ControlNow {
   changedAt: number
 }
 
-/** What the notification carries: the hold, and the words shown. */
-export function controlPayload(control: ControlNow) {
+/**
+ * What the notification carries: the hold, whose it is (the app follows
+ * only the signed-in user's), and the words shown.
+ */
+export function controlPayload(userId: string, control: ControlNow) {
   return {
     aps: {
       alert: control.controlled
@@ -27,6 +30,7 @@ export function controlPayload(control: ControlNow) {
       // Only the newest one is kept on the screen.
       'thread-id': 'control',
     },
+    user: userId,
     control,
   }
 }
@@ -45,7 +49,7 @@ export async function sendControlPush(
     .all<{ token: string }>()
   if (!results.length) return
   const token = await apnsToken(env.APNS_PRIVATE_KEY, env.APNS_KEY_ID)
-  const body = JSON.stringify(controlPayload(control))
+  const body = JSON.stringify(controlPayload(userId, control))
   await Promise.all(
     results.map(async (device) => {
       try {

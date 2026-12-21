@@ -6,16 +6,22 @@ final class AppCommandTests: XCTestCase {
     func testReadsTheHold() {
         let body: [String: Any] = [
             "command": "control_changed",
-            "args": ["state": ["controlled": true, "changedAt": 42]],
+            "args": ["state": ["controlled": true, "changedAt": 42], "user": "u1"],
         ]
         XCTAssertEqual(
             AppCommand.read(body),
-            .controlChanged(ControlState(controlled: true, changedAt: 42)))
+            .controlChanged(ControlState(controlled: true, changedAt: 42), user: "u1"))
+        // A hold without whose it is is not taken.
+        XCTAssertNil(
+            AppCommand.read([
+                "command": "control_changed",
+                "args": ["state": ["controlled": true, "changedAt": 42]],
+            ]))
     }
 
     func testReadsSignedOutAsNothingHeld() {
         let body: [String: Any] = ["command": "control_changed", "args": ["state": NSNull()]]
-        XCTAssertEqual(AppCommand.read(body), .controlChanged(nil))
+        XCTAssertEqual(AppCommand.read(body), .controlChanged(nil, user: nil))
     }
 
     func testReadsTheAskForThePushToken() {

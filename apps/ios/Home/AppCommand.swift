@@ -4,8 +4,8 @@ import Foundation
 /// takes them (docs/windows-app-design.md 4). Only the devices' hold for
 /// now; anything else is refused.
 enum AppCommand: Equatable {
-    /// The hold now (nil: signed out).
-    case controlChanged(ControlState?)
+    /// The hold now and whose it is (nil: signed out).
+    case controlChanged(ControlState?, user: String?)
     /// This device's push token, for the page to register.
     case pushToken
 
@@ -19,8 +19,9 @@ enum AppCommand: Equatable {
         switch command {
         case "control_changed":
             let state = args["state"]
-            if state == nil || state is NSNull { return .controlChanged(nil) }
-            return ControlState.read(state).map { .controlChanged($0) }
+            if state == nil || state is NSNull { return .controlChanged(nil, user: nil) }
+            guard let user = args["user"] as? String, !user.isEmpty else { return nil }
+            return ControlState.read(state).map { .controlChanged($0, user: user) }
         case "push_token":
             return .pushToken
         default:

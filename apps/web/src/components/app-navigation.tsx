@@ -72,7 +72,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   ) : (
     <ClockWatcher />
   )
-  if (!session.data || pathname === '/login' || pathname === '/setup')
+  if (!session.data || pathname === '/login')
     return (
       <>
         {bridge && watcher}
@@ -81,7 +81,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
     )
 
   return (
-    <div className="min-h-screen">
+    <div className="flex-1">
       <a
         href="#page-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-background focus:p-3 focus:ring-2"

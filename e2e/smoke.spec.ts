@@ -13,19 +13,26 @@ test('public pages are available', async ({ page }) => {
   await expect(page.locator('main')).toBeVisible()
 
   await page.goto('/login')
-  await expect(page.locator('input[type="email"]')).toHaveValue(
-    'home@shizuku86.com',
-  )
+  // Nobody's address is filled in for them.
+  await expect(page.locator('input[type="email"]')).toHaveValue('')
   await expect(page.locator('input[type="password"]')).toBeVisible()
   await expect(
     page.getByText('Passkey', { exact: false }).first(),
   ).toBeVisible()
+  await expect(page.getByText('home@shizuku86.com')).toHaveCount(0)
+})
 
-  await page.goto('/setup')
-  await expect(page.locator('input[autocomplete="name"]')).toHaveValue(
-    'shizuku86',
-  )
-  await expect(page.locator('input:disabled')).toHaveValue('home@shizuku86.com')
+test('the login page fits a phone screen, the footer in it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/login')
+  await expect(page.locator('footer')).toBeInViewport({ ratio: 1 })
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight <= window.innerHeight,
+    ),
+  ).toBe(true)
 })
 
 for (const path of [

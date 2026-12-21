@@ -42,12 +42,16 @@
 }
 
 html,
-body,
 #app {
   min-height: 100%;
 }
 
+/* The page fills the screen, with the footer at its foot: a short page
+   (the login) does not scroll, and the footer is seen at once. */
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
   margin: 0;
   background: var(--background);
   color: var(--foreground);

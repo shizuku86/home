@@ -1,4 +1,8 @@
+import { textIn } from '../../shared/text-of'
 import type { AuthBindings } from './auth'
+import usageText from './text/usage.gen'
+
+const say = textIn(usageText)
 
 const WORKERS_DAILY_REQUEST_LIMIT = 100_000
 const D1_DAILY_ROWS_READ_LIMIT = 5_000_000
@@ -117,19 +121,19 @@ export async function getCloudflareUsage(env: AuthBindings) {
     metrics: [
       metric(
         'workers-requests',
-        'Workers リクエスト',
+        say('workers-requests'),
         workerRequests,
         WORKERS_DAILY_REQUEST_LIMIT,
       ),
       metric(
         'd1-rows-read',
-        'D1 読み取り行数',
+        say('d1-rows-read'),
         d1RowsRead,
         D1_DAILY_ROWS_READ_LIMIT,
       ),
       metric(
         'd1-rows-written',
-        'D1 書き込み行数',
+        say('d1-rows-written'),
         d1RowsWritten,
         D1_DAILY_ROWS_WRITTEN_LIMIT,
       ),

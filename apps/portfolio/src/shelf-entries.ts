@@ -1,4 +1,5 @@
-import { bookCompare, defaultSort } from '../../shared/book-order'
+import { bookCompare } from '../../shared/book-order'
+import { defaultSort } from '../../shared/book-sorts'
 import type { ListDefaults } from '../../shared/list-view'
 import type { PublicBook } from '../../shared/public-account'
 import { groupBySeries } from '../../shared/series-groups'

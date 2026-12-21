@@ -6,11 +6,18 @@ import type { PublicAccount, PublicBook } from '../../shared/public-account'
 import type { RatingSummary } from '../../shared/ratings'
 import { volumeRange } from '../../shared/series-groups'
 import type { ListEntry, SeriesGroup } from '../../shared/series-groups'
+import { textIn } from '../../shared/text-of'
 import { shelfEntries } from './shelf-entries'
+import pageText from './text/page.gen'
 import type { ShelfEntryBook } from './shelf-entries'
 
 // portfolio.shizuku86.com (docs/accounts-design.md 4, A3): the pages of
 // public accounts, rendered here with no script in the browser.
+
+const say = textIn(pageText)
+
+/** Between the facts under a book: ` ・ `. */
+const metaJoin = () => ` ${escapeHtml(say('meta.separator'))} `
 
 export function escapeHtml(text: string) {
   return text.replace(
@@ -47,9 +54,9 @@ function book(b: PublicBook) {
   return `<li class="book">
 ${cover(b.coverImageUrl)}
 <div>
-<p class="title">${escapeHtml(b.title)}${b.seriesName && !b.title.includes(b.seriesName) ? `<span class="sub">（${escapeHtml(b.seriesName)}${escapeHtml(volume)}）</span>` : ''}</p>
-${b.authors.length ? `<p class="sub">${escapeHtml(b.authors.join('、'))}</p>` : ''}
-<p class="sub">${meta.map(escapeHtml).join(' ・ ')}</p>
+<p class="title">${escapeHtml(b.title)}${b.seriesName && !b.title.includes(b.seriesName) ? `<span class="sub">${escapeHtml(say('series.label', { series: b.seriesName, volume }))}</span>` : ''}</p>
+${b.authors.length ? `<p class="sub">${escapeHtml(b.authors.join(say('authors.separator')))}</p>` : ''}
+<p class="sub">${meta.map(escapeHtml).join(metaJoin())}</p>
 </div>
 </li>`
 }
@@ -98,15 +105,17 @@ function series(group: SeriesGroup<ShelfEntryBook>) {
   const first = group.books[0]
   const range = volumeRange(group.books)
   const meta = [
-    `${group.books.length}冊${range ? `（${range}）` : ''}`,
+    range
+      ? say('series.count-range', { count: group.books.length, range })
+      : say('series.count', { count: group.books.length }),
     seriesRating(group.rating),
   ].filter(Boolean)
   return `<li class="book">
 ${cover(first.coverImageUrl)}
 <div>
 <p class="title">${escapeHtml(group.seriesName)}</p>
-${first.authors.length ? `<p class="sub">${escapeHtml(first.authors.join('、'))}</p>` : ''}
-<p class="sub">${meta.map(escapeHtml).join(' ・ ')}</p>
+${first.authors.length ? `<p class="sub">${escapeHtml(first.authors.join(say('authors.separator')))}</p>` : ''}
+<p class="sub">${meta.map(escapeHtml).join(metaJoin())}</p>
 </div>
 </li>`
 }
@@ -138,15 +147,15 @@ ${icon}
 ${account.bio ? `<p class="bio">${escapeHtml(account.bio)}</p>` : ''}
 </div>
 </header>
-<h2>本棚（${books.length}冊）</h2>
+<h2>${escapeHtml(say('books.heading', { count: books.length }))}</h2>
 ${
   books.length
     ? `<ul class="books">${entries(shelfEntries(books, view.books))}</ul>`
-    : '<p class="sub">まだ本はありません。</p>'
+    : `<p class="sub">${escapeHtml(say('books.none'))}</p>`
 }${
       magazines.length
         ? `
-<h2>雑誌（${magazines.length}冊）</h2>
+<h2>${escapeHtml(say('magazines.heading', { count: magazines.length }))}</h2>
 <ul class="books">${entries(shelfEntries(magazines, view.magazines))}</ul>`
         : ''
     }`,

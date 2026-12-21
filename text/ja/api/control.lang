@@ -1,0 +1,6 @@
+# 制御を始めたとき・解除したときに、iPhone や iPad に届く通知の文言です。
+
+controlled.title = 制御しています
+controlled.body = ほかのアプリは使えません。
+released.title = 制御を解除しました
+released.body = ほかのアプリを使えます。

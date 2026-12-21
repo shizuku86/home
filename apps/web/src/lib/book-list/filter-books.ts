@@ -1,11 +1,8 @@
 import { amazonLinkState } from '../../../../shared/amazon-url'
 import type { ListedBook } from '../library-cache'
 import type { BookListView } from './book-list-view'
-import {
-  bookCompare,
-  readingStatusOf,
-  defaultSort,
-} from '../../../../shared/book-order'
+import { bookCompare, readingStatusOf } from '../../../../shared/book-order'
+import { defaultSort } from '../../../../shared/book-sorts'
 import { bookLocations } from './book-places'
 import { coverState } from './cover-state'
 import { priceState } from './price-state'

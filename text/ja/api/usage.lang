@@ -1,0 +1,5 @@
+# 管理サイトに出す、Cloudflare の利用状況の項目の名前です。
+
+workers-requests = Workers リクエスト
+d1-rows-read = D1 読み取り行数
+d1-rows-written = D1 書き込み行数

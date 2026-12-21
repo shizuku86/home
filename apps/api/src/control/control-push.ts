@@ -1,3 +1,5 @@
+import { textIn } from '../../../shared/text-of'
+import controlText from '../text/control.gen'
 import { apnsToken } from './apns-token'
 import type { ApiBindings } from '../bindings'
 
@@ -16,6 +18,8 @@ export interface ControlNow {
   changedAt: number
 }
 
+const say = textIn(controlText)
+
 /**
  * What the notification carries: the hold, whose it is (the app follows
  * only the signed-in user's), and the words shown.
@@ -24,8 +28,8 @@ export function controlPayload(userId: string, control: ControlNow) {
   return {
     aps: {
       alert: control.controlled
-        ? { title: '制御しています', body: 'ほかのアプリは使えません。' }
-        : { title: '制御を解除しました', body: 'ほかのアプリを使えます。' },
+        ? { title: say('controlled.title'), body: say('controlled.body') }
+        : { title: say('released.title'), body: say('released.body') },
       'content-available': 1,
       // Only the newest one is kept on the screen.
       'thread-id': 'control',

@@ -22,6 +22,7 @@ temp/
 .wrangler/
 # The text modules, written from text/ (docs/text.md)
 apps/*/src/text/*.gen.ts
+apps/shared/text/*.gen.ts
 
 # Logs
 *.log

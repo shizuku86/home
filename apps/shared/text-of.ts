@@ -16,12 +16,12 @@ type Values<TText extends string> = [Names<TText>] extends [never]
   : [values: Record<Names<TText>, string | number>]
 
 /**
- * The text of `area` in the language `language()` names; a key that
- * language does not have is shown in Japanese.
+ * The text of `area` in the language `language()` names (Japanese if not
+ * given); a key that language does not have is shown in Japanese.
  */
 export function textIn<T extends { ja: Table }>(
   area: T,
-  language: () => string,
+  language: () => string = () => 'ja',
 ) {
   return function text<TKey extends keyof T['ja'] & string>(
     key: TKey,

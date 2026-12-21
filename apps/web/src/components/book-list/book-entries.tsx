@@ -1,7 +1,7 @@
 import type { ListedBook } from '#/lib/library-cache'
 import { Button } from '#/components/ui/button'
 import type { BookLayout } from '../../../../shared/list-view'
-import type { BookSort } from '../../../../shared/book-order'
+import type { BookSort } from '../../../../shared/book-sorts'
 import type { ListEntry } from '../../../../shared/series-groups'
 import { BookCard } from './book-card'
 import { BookTable } from './book-table'

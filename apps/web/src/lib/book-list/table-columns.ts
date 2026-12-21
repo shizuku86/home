@@ -1,5 +1,5 @@
-import { defaultSort } from '../../../../shared/book-order'
-import type { BookSort } from '../../../../shared/book-order'
+import { defaultSort } from '../../../../shared/book-sorts'
+import type { BookSort } from '../../../../shared/book-sorts'
 
 export type TableColumn =
   | 'title'

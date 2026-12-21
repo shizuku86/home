@@ -1,23 +1,8 @@
 import type { ReadingStatus } from './book-classification'
+import type { BookSort } from './book-sorts'
 
 // How a list of books is ordered: in the library, on a shelf others see,
 // and on a public page (portfolio.shizuku86.com), the same way.
-
-export const bookSorts = {
-  series: 'シリーズ・巻順',
-  unreadFirst: '積読を上に',
-  readingFirst: '読書中を上に',
-  rating: '評価が高い順',
-  added: '登録が新しい順',
-  updated: '更新が新しい順',
-  title: 'タイトル順',
-  published: '発売日が新しい順',
-} as const
-export type BookSort = keyof typeof bookSorts
-export const defaultSort: BookSort = 'series'
-
-/** Sorts by what only the owner has, left out of a shelf others see. */
-export const ownerSorts = new Set<BookSort>(['updated'])
 
 /** What the order reads of a book; a shelf's books lack the owner-only parts. */
 export interface OrderedBook {

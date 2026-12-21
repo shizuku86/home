@@ -1,0 +1,19 @@
+# 公開ページ（portfolio.shizuku86.com）の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+top.text = 公開しているアカウントのページは /@ID で開けます。
+not-found.title = 見つかりません
+not-found.text = このページはありません。公開をやめたか、IDが変わったのかもしれません。
+failed.title = 読み込めませんでした
+failed.text = 少しあとで開き直してください。
+
+books.heading = 本棚（{count}冊）
+books.none = まだ本はありません。
+magazines.heading = 雑誌（{count}冊）
+
+# 本やシリーズの下に並べる情報の区切り、著者の区切り
+meta.separator = ・
+authors.separator = 、
+series.label = （{series}{volume}）
+series.count = {count}冊
+series.count-range = {count}冊（{range}）

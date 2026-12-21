@@ -11,10 +11,10 @@ import {
   priceStates,
 } from './options'
 import { bookLayouts, bookGroupings } from '../../../../shared/list-view'
-import { bookSorts } from '../../../../shared/book-order'
+import { bookSorts } from '../../../../shared/book-sorts'
 import type { BookGrouping, BookLayout } from '../../../../shared/list-view'
 import type { AcquisitionCondition, CoverState, PriceState } from './options'
-import type { BookSort } from '../../../../shared/book-order'
+import type { BookSort } from '../../../../shared/book-sorts'
 
 /**
  * The list's view, kept in the URL. Each filter holds the values to keep;

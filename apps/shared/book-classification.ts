@@ -1,4 +1,10 @@
+import { sharedLanguage } from './shared-language'
+import { textIn } from './text-of'
+import booksText from './text/books.gen'
+
 /** Reading status and genre, shared by the API and the web forms. */
+
+const say = textIn(booksText, sharedLanguage)
 
 export const readingStatuses = [
   'unread',
@@ -8,11 +14,20 @@ export const readingStatuses = [
 ] as const
 export type ReadingStatus = (typeof readingStatuses)[number]
 
+/** Read when shown, in the language of that page (docs/text.md). */
 export const readingStatusLabels: Record<ReadingStatus, string> = {
-  unread: '積読',
-  reading: '読書中',
-  finished: '読了',
-  abandoned: '挫折',
+  get unread() {
+    return say('reading-status.unread')
+  },
+  get reading() {
+    return say('reading-status.reading')
+  },
+  get finished() {
+    return say('reading-status.finished')
+  },
+  get abandoned() {
+    return say('reading-status.abandoned')
+  },
 }
 
 /** A book can be rated once the owner has started reading it. */
@@ -50,16 +65,36 @@ export const bookGenres = [
 export type BookGenre = (typeof bookGenres)[number]
 
 export const bookGenreLabels: Record<BookGenre, string> = {
-  manga: '漫画',
-  novel: '小説',
-  light_novel: 'ライトノベル',
-  nonfiction: 'ノンフィクション',
-  technical: '技術書',
-  business: 'ビジネス',
-  practical: '実用',
-  study: '学習参考書',
-  picture_book: '絵本',
-  other: 'その他',
+  get manga() {
+    return say('genre.manga')
+  },
+  get novel() {
+    return say('genre.novel')
+  },
+  get light_novel() {
+    return say('genre.light-novel')
+  },
+  get nonfiction() {
+    return say('genre.nonfiction')
+  },
+  get technical() {
+    return say('genre.technical')
+  },
+  get business() {
+    return say('genre.business')
+  },
+  get practical() {
+    return say('genre.practical')
+  },
+  get study() {
+    return say('genre.study')
+  },
+  get picture_book() {
+    return say('genre.picture-book')
+  },
+  get other() {
+    return say('genre.other')
+  },
 }
 
 /** Catalog data that can tell a genre apart. */

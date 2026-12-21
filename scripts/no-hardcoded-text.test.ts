@@ -2,11 +2,18 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// The pages' words are written in text/<language>/web/*.lang, never in the
-// code (docs/text.md). This finds Japanese left in the code, outside
+// The words shown are written in text/<language>/<app>/*.lang, never in
+// the code (docs/text.md). This finds Japanese left in the code, outside
 // comments, so a new screen cannot slip its words in.
 
-const srcDir = join(import.meta.dirname, '..', '..')
+const rootDir = join(import.meta.dirname, '..')
+const codeDirs = [
+  'apps/web/src',
+  'apps/api/src',
+  'apps/admin/src',
+  'apps/portfolio/src',
+  'apps/shared',
+]
 const japanese = /[\u3040-\u30ff\u3400-\u9fff]/
 
 /**
@@ -14,10 +21,29 @@ const japanese = /[\u3040-\u30ff\u3400-\u9fff]/
  * and the words matched against what is typed or looked up (docs/text.md).
  */
 const allowed: Partial<Record<string, RegExp>> = {
-  'lib/text/language-names.ts': /'日本語'/,
+  'apps/web/src/lib/text/language-names.ts': /'日本語'/,
   // Readings typed to find a block, as well as its English names.
-  'components/markdown-editor/block-commands.tsx': /keywords: \[/,
+  'apps/web/src/components/markdown-editor/block-commands.tsx': /keywords: \[/,
+  // Patterns for the series and labels a catalog names.
+  'apps/shared/book-classification.ts': /^\s*(const \w+ = )?\/.*\/[a-z]*,?$/,
 }
+
+/**
+ * Files that read Japanese book data, or write it in the form it is kept
+ * in: the catalogs' words, volume and role spellings, magazine codes.
+ * Translating them would stop them matching (docs/text.md).
+ */
+const bookData = [
+  'apps/api/src/book-lookup/',
+  'apps/shared/book-catalog.ts',
+  'apps/shared/book-contributors.ts',
+  'apps/shared/book-order.ts',
+  'apps/shared/book-series.ts',
+  'apps/shared/book-series-rules.ts',
+  'apps/shared/book-text.ts',
+  'apps/shared/book-title.ts',
+  'apps/shared/magazine-code.ts',
+]
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -41,8 +67,11 @@ const withoutComments = (source: string) =>
 describe('the pages’ words', () => {
   it('are not written in the code', () => {
     const found: string[] = []
-    for (const file of sourceFiles(srcDir)) {
-      const name = relative(srcDir, file).split('\\').join('/')
+    for (const file of codeDirs.flatMap((dir) =>
+      sourceFiles(join(rootDir, dir)),
+    )) {
+      const name = relative(rootDir, file).split('\\').join('/')
+      if (bookData.some((data) => name.startsWith(data))) continue
       const lines = withoutComments(readFileSync(file, 'utf8')).split('\n')
       lines.forEach((line, at) => {
         if (!japanese.test(line)) return

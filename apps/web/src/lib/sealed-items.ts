@@ -1,29 +1,28 @@
 // Items (日用品・食品), encrypted (docs/e2ee-design.md stage 8). Each item
 // is one encrypted item, of kind `trackedItem`, in an audience only its
-// owner reads. `createSealedItems` answers the items page's requests
-// (docs/items-api.md) from the encrypted items, here in the browser.
+// owner reads, read and written here in the browser (docs/items-api.md).
 
 import { ItemEntries, writeItem } from './items/item-entries'
-import type { ItemPlan } from './items/item-entries'
 import { itemFieldsOf } from './items/item-fields'
 import type { ItemFields } from './items/item-fields'
-import { statuses } from './items/item-types'
 import type {
   ItemStatus,
-  ItemsResponse,
+  ItemView,
   ItemsStore,
   StoredItem,
 } from './items/item-types'
 import { itemViewOf } from './items/item-view'
 import { remindAtOf } from './items/remind-at'
-import { recordPage } from './sealed-records/record-page'
-import { readRecordRequest, recordIdOf } from './sealed-records/record-request'
-import {
-  answer,
-  fail,
-  invalid,
-  notFound,
-} from './sealed-records/record-response'
+import { pageOf } from './sealed-records/list-page'
+import type { ListPage } from './sealed-records/list-page'
+import { RecordRefused, refusedPlan } from './sealed-records/record-refused'
+
+/** Which items a list shows: of one status, or due to be reminded of. */
+export type ItemFilter = { status?: ItemStatus; due?: boolean }
+
+const invalid = '入力内容を確認してください。'
+const notFound =
+  '対象が見つからないか、通知対象ではなくなりました。一覧を更新してください。'
 
 /** Changing one of these sets the reminder again (as the API). */
 const scheduleKeys = [
@@ -45,40 +44,24 @@ export function createSealedItems(deps: SealedItemsDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
   const entries = new ItemEntries(deps.store, deps.audienceId)
-  const change = (plan: () => ItemPlan) => entries.change(plan)
 
-  /** `GET /`: the items asked for, a page at a time. */
-  function list(query: URLSearchParams) {
-    const status = query.get('status')
-    const due = query.get('due') ?? 'false'
-    const page = recordPage(query)
-    if (
-      (status !== null && !(statuses as readonly string[]).includes(status)) ||
-      (due !== 'true' && due !== 'false') ||
-      !page
-    )
-      return invalid()
-    const picked = entries.listed(
-      status as ItemStatus | null,
-      due === 'true',
-      now(),
-    )
-    return answer(
-      200,
-      picked
-        .slice(page.offset, page.offset + page.limit)
-        .map(([id, { value }]) => itemViewOf(id, value)),
-    )
+  /** A page of the items `filter` picks: the soonest reminder first. */
+  async function list(filter: ItemFilter, page: ListPage): Promise<ItemView[]> {
+    await entries.refresh()
+    const picked = entries.listed(filter.status ?? null, !!filter.due, now())
+    return pageOf(picked, page).map(([id, { value }]) => itemViewOf(id, value))
   }
 
-  function create(body: Record<string, unknown>) {
-    const fields = itemFieldsOf(body, false) as ItemFields | undefined
-    if (!fields) return invalid()
-    const remindAt = remindAtOf(fields)
-    if (remindAt === undefined)
-      return fail(400, 'lifetimeDays requires startedAt')
+  /** Registers an item; refused when a field is not valid. */
+  async function create(input: object): Promise<ItemView> {
+    const fields = itemFieldsOf(input as Record<string, unknown>, false) as
+      ItemFields | undefined
+    // A lifetime counts from a start: one without it is refused.
+    const remindAt = fields && remindAtOf(fields)
+    if (!fields || remindAt === undefined) throw new RecordRefused(invalid)
     const id = newId()
-    return change(() => {
+    await entries.refresh()
+    return entries.change(() => {
       const at = now()
       const item: StoredItem = {
         schema: 1,
@@ -90,24 +73,22 @@ export function createSealedItems(deps: SealedItemsDeps) {
       }
       return {
         changes: [writeItem(id, 0n, item)],
-        result: () => answer(201, itemViewOf(id, item)),
+        result: () => itemViewOf(id, item),
       }
     })
   }
 
-  function patch(id: string, body: Record<string, unknown>) {
-    const fields = itemFieldsOf(body, true)
-    if (!fields || !Object.keys(fields).length) return invalid()
-    return change(() => {
+  /** Changes the fields given of an item; the others stay. */
+  async function update(id: string, input: object): Promise<ItemView> {
+    const fields = itemFieldsOf(input as Record<string, unknown>, true)
+    if (!fields || !Object.keys(fields).length) throw new RecordRefused(invalid)
+    await entries.refresh()
+    return entries.change(() => {
       const entry = entries.get(id)
-      if (!entry) return { changes: [], result: notFound }
+      if (!entry) return refusedPlan(notFound)
       const merged = { ...entry.value, ...fields }
       const remindAt = remindAtOf(merged)
-      if (remindAt === undefined)
-        return {
-          changes: [],
-          result: () => fail(400, 'lifetimeDays requires startedAt'),
-        }
+      if (remindAt === undefined) return refusedPlan(invalid)
       const reset = scheduleKeys.some((key) => key in fields)
       const item: StoredItem = {
         ...merged,
@@ -117,14 +98,15 @@ export function createSealedItems(deps: SealedItemsDeps) {
       }
       return {
         changes: [writeItem(id, entry.version, item)],
-        result: () => answer(200, itemViewOf(id, item)),
+        result: () => itemViewOf(id, item),
       }
     })
   }
 
   /** Marks a reminder that came as seen; seen again keeps the first time. */
-  function acknowledge(id: string) {
-    return change(() => {
+  async function acknowledge(id: string): Promise<ItemView> {
+    await entries.refresh()
+    return entries.change(() => {
       const entry = entries.get(id)
       const at = now()
       if (
@@ -133,7 +115,7 @@ export function createSealedItems(deps: SealedItemsDeps) {
         entry.value.remindAt === null ||
         entry.value.remindAt > at
       )
-        return { changes: [], result: () => fail(404, 'Due item not found') }
+        return refusedPlan(notFound)
       const item: StoredItem = {
         ...entry.value,
         notifiedAt: entry.value.notifiedAt ?? at,
@@ -141,53 +123,25 @@ export function createSealedItems(deps: SealedItemsDeps) {
       }
       return {
         changes: [writeItem(id, entry.version, item)],
-        result: () => answer(200, itemViewOf(id, item)),
+        result: () => itemViewOf(id, item),
       }
     })
   }
 
-  function remove(id: string) {
-    return change(() => {
+  /** Deletes an item. */
+  async function remove(id: string): Promise<void> {
+    await entries.refresh()
+    return entries.change(() => {
       const entry = entries.get(id)
-      if (!entry) return { changes: [], result: notFound }
+      if (!entry) return refusedPlan(notFound)
       return {
         changes: [writeItem(id, entry.version)],
-        result: () => answer(204),
+        result: () => undefined,
       }
     })
   }
 
-  /**
-   * Answers one request of the items API (`path` below `/api/v1/items`,
-   * query included), as docs/items-api.md describes.
-   */
-  async function request(
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<ItemsResponse> {
-    await entries.refresh()
-    const { route, query, input } = readRecordRequest(method, path, body)
-    if (route === '' && method === 'GET') return list(query)
-    if (!input) return invalid()
-    if (route === '' && method === 'POST') return create(input)
-    const acknowledged = recordIdOf(route, 'acknowledge')
-    if (acknowledged !== undefined && method === 'POST')
-      return acknowledge(acknowledged)
-    const id = recordIdOf(route)
-    if (id !== undefined) {
-      if (id.length > 100) return invalid()
-      if (method === 'GET') {
-        const entry = entries.get(id)
-        return entry ? answer(200, itemViewOf(id, entry.value)) : notFound()
-      }
-      if (method === 'PATCH') return patch(id, input)
-      if (method === 'DELETE') return remove(id)
-    }
-    return notFound()
-  }
-
-  return { request }
+  return { list, create, update, acknowledge, remove }
 }
 
 export type SealedItems = ReturnType<typeof createSealedItems>

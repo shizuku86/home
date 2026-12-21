@@ -1,4 +1,3 @@
-import type { RecordResponse } from '../sealed-records/record-response'
 import type { SealedStore } from '../sealed-records/sealed-store'
 
 export const ITEM_KIND = 7
@@ -23,7 +22,7 @@ export interface StoredItem {
   updatedAt: number
 }
 
-/** An item as the API answers it. */
+/** An item as the page shows it. */
 export interface ItemView {
   id: string
   name: string
@@ -41,5 +40,3 @@ export interface ItemView {
 }
 
 export type ItemsStore = SealedStore<typeof ITEM_KIND>
-
-export type ItemsResponse = RecordResponse

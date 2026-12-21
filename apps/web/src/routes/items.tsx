@@ -15,8 +15,10 @@ import { SpaceGate } from '#/components/space-gate'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { changedFields } from '#/lib/items'
-import type { ItemView } from '#/lib/items/item-types'
-import { itemsRequest, itemsRoute } from '#/lib/items-route'
+import type { ItemStatus, ItemView } from '#/lib/items/item-types'
+import { itemsRoute } from '#/lib/items-route'
+import type { ItemFilter, SealedItems } from '#/lib/sealed-items'
+import { spaceCall } from '#/lib/sealed-space/space-call'
 import type { ListPage } from '#/lib/sealed-records/list-page'
 import { useRecordList } from '#/lib/use-record-list'
 
@@ -34,20 +36,15 @@ function GatedItems() {
   )
 }
 
-/** A change of the items, answered in this tab. */
-const change = (path: string, method: string, body?: unknown) =>
-  itemsRequest<unknown>(path, {
-    method,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+/** A change of the items open now. */
+const change = (work: (items: SealedItems) => Promise<unknown>) =>
+  spaceCall(itemsRoute, work)
 
-const itemPath = (item: ItemView) => `/${encodeURIComponent(item.id)}`
-
-/** The list's filter as the API takes it. */
-function queryOf(filter: string) {
-  if (filter === 'due') return 'due=true'
-  if (filter === 'all') return ''
-  return `status=${filter}`
+/** The items the list's filter picks. */
+function filterOf(filter: string): ItemFilter {
+  if (filter === 'due') return { due: true }
+  if (filter === 'all') return {}
+  return { status: filter as ItemStatus }
 }
 
 function Items() {
@@ -55,12 +52,8 @@ function Items() {
   const userId = session.data?.user.id
   const [filter, setFilter] = useState('active')
   const read = useCallback(
-    (page: ListPage) => {
-      const query = new URLSearchParams(queryOf(filter))
-      query.set('limit', String(page.limit))
-      query.set('offset', String(page.offset))
-      return itemsRequest<ItemView[]>(`?${query}`)
-    },
+    (page: ListPage) =>
+      spaceCall(itemsRoute, (items) => items.list(filterOf(filter), page)),
     [filter],
   )
   const list = useRecordList({ owner: userId, read })
@@ -128,8 +121,8 @@ function Items() {
             void mutate(
               () =>
                 original
-                  ? change(itemPath(original), 'PATCH', patch)
-                  : change('', 'POST', patch),
+                  ? change((items) => items.update(original.id, patch))
+                  : change((items) => items.create(patch)),
               original ? '更新しました。' : '登録しました。',
             )
           }}
@@ -184,13 +177,13 @@ function Items() {
                 }}
                 onStatus={(status) =>
                   void mutate(
-                    () => change(itemPath(item), 'PATCH', { status }),
+                    () => change((items) => items.update(item.id, { status })),
                     `${statuses[status]}に変更しました。`,
                   )
                 }
                 onAcknowledge={() =>
                   void mutate(
-                    () => change(`${itemPath(item)}/acknowledge`, 'POST'),
+                    () => change((items) => items.acknowledge(item.id)),
                     '通知を確認済みにしました。',
                   )
                 }
@@ -214,7 +207,7 @@ function Items() {
         onConfirm={() => {
           if (!deleting) return
           void mutate(
-            () => change(itemPath(deleting), 'DELETE'),
+            () => change((items) => items.remove(deleting.id)),
             '削除しました。',
           ).then((deleted) => {
             if (deleted) setDeleting(null)

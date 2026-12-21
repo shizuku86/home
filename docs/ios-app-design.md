@@ -102,7 +102,7 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
   付け、`https://shizuku86.com/.well-known/apple-app-site-association` の `webcredentials.apps` にチーム ID と
   アプリの ID を載せる。画面の Origin は `home.shizuku86.com` のまま。
 - 実装（2026-12-21）: `apps/ios/Home/Home.entitlements` に `webcredentials:shizuku86.com`。`shizuku86.com` は
-  `apps/apex`（Worker `shizuku86-apex`）が受け持ち、`/.well-known/apple-app-site-association` に
+  `apps/redirect`（Worker `shizuku86-domain-redirect`。`sizuku86.com` の転送と同じ Worker）が受け持ち、`/.well-known/apple-app-site-association` に
   `54V522KY3M.com.shizuku86.home` を返し、ほかのパスは `home.shizuku86.com` へ 308 で送る。独自ドメイン
   `shizuku86.com` は持ち主が Cloudflare の管理画面で Worker に付ける（デプロイのトークンにその権限が無いため）。
   これが無いあいだ、アプリの中の Passkey はすぐに失敗していた（iOS が許可を確かめられないため）。

@@ -244,16 +244,15 @@ Issue と Pull Request を歓迎します。脆弱性は Issue ではなく
 
 ## Architecture
 
-| Workspace        | Technology                              | Production URL                     |
-| ---------------- | --------------------------------------- | ---------------------------------- |
-| `apps/web`       | TanStack Start, Tailwind CSS, shadcn/ui | `https://home.shizuku86.com`       |
-| `apps/api`       | Hono, OpenAPI, Cloudflare Workers       | `https://home.shizuku86.com/api`   |
-| `apps/admin`     | Cloudflare Workers（サーバーで描画）    | `https://home.shizuku86.com/admin` |
-| `apps/portfolio` | Cloudflare Workers（サーバーで描画）    | `https://portfolio.shizuku86.com`  |
-| `apps/redirect`  | Cloudflare Workers                      | `sizuku86.com` → `shizuku86.com`   |
-| `apps/apex`      | Cloudflare Workers                      | `shizuku86.com`（iOS の Passkey）  |
-| `apps/windows`   | Tauri 2（Rust、WebView2）               | Windows アプリ（開発中）           |
-| `apps/ios`       | Swift（SwiftUI、WKWebView）             | iOS・iPadOS アプリ（TestFlight）   |
+| Workspace        | Technology                              | Production URL                                                                      |
+| ---------------- | --------------------------------------- | ----------------------------------------------------------------------------------- |
+| `apps/web`       | TanStack Start, Tailwind CSS, shadcn/ui | `https://home.shizuku86.com`                                                        |
+| `apps/api`       | Hono, OpenAPI, Cloudflare Workers       | `https://home.shizuku86.com/api`                                                    |
+| `apps/admin`     | Cloudflare Workers（サーバーで描画）    | `https://home.shizuku86.com/admin`                                                  |
+| `apps/portfolio` | Cloudflare Workers（サーバーで描画）    | `https://portfolio.shizuku86.com`                                                   |
+| `apps/redirect`  | Cloudflare Workers                      | `sizuku86.com` → `shizuku86.com`、`shizuku86.com`（iOS の Passkey、ほかは home へ） |
+| `apps/windows`   | Tauri 2（Rust、WebView2）               | Windows アプリ（開発中）                                                            |
+| `apps/ios`       | Swift（SwiftUI、WKWebView）             | iOS・iPadOS アプリ（TestFlight）                                                    |
 
 データベースには Cloudflare D1 と Drizzle ORM、認証には Better Auth と Passkey
 を使用します。将来の iOS・iPadOS アプリは、Windows アプリと同じく本番の Web を開く Swift のアプリとして追加します（[設計](docs/ios-app-design.md)）。

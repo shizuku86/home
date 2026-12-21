@@ -16,7 +16,13 @@ describe('shizuku86.com', () => {
     })
   })
 
-  it('sends everything else to the site', () => {
+  it('sends the misspelt domain to shizuku86.com', () => {
+    const response = worker.fetch(new Request('https://www.sizuku86.com/a?b=1'))
+    expect(response.status).toBe(308)
+    expect(response.headers.get('location')).toBe('https://shizuku86.com/a?b=1')
+  })
+
+  it('sends everything else on shizuku86.com to the site', () => {
     const response = worker.fetch(
       new Request('https://shizuku86.com/library?view=shelf'),
     )

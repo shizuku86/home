@@ -127,13 +127,13 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
   - 秘密情報は API キー（キー ID・発行者 ID・`.p8`）だけで、持ち主がその environment の Secrets に入れる。
   - 実装（2026-12-21）: environment は `app-store`（`main` だけ）。Secrets は `APP_STORE_CONNECT_KEY`（`.p8` の中身）・
     `APP_STORE_CONNECT_KEY_ID`・`APP_STORE_CONNECT_ISSUER_ID`。`ios.yml` の release ジョブが `apps/ios/scripts/release.sh`
-    を呼び、`.p8` を一時ファイルに書いて archive と export（`ExportOptions.plist` の `destination: upload` で
-    そのまま App Store Connect に送る）を行い、終わりに消す。ビルド番号はワークフローの実行番号。
+    を呼び、`.p8` を一時ファイルに書いて archive・export・送信（下）を行い、終わりに消す。ビルド番号はワークフローの実行番号。
     アプリは HTTPS しか使わない（暗号化はページの中で行う）ので、`ITSAppUsesNonExemptEncryption` を `NO` にし、
     送るたびの輸出規制の質問を省く。
-  - archive は証明書を使わずに「ローカルで動かす」署名（`CODE_SIGN_IDENTITY=-`）で作り、entitlements が残ったことを確かめてから、
-    export で Apple が持つ配布用の証明書（クラウド署名）で署名し直す。ランナーは毎回新しいので、開発用の署名にすると
-    実行のたびに開発用の証明書ができ、2026-12-21 に Apple の上限に達して送れなくなった。
+  - archive は署名せずに作り（`CODE_SIGNING_ALLOWED=NO`）、export で Apple が持つ配布用の証明書（クラウド署名）で署名して
+    フォルダーに書き出す。署名したアプリに entitlements（Family Controls・APNs・Associated Domains）があることを確かめてから、
+    同じ API キーで `altool` で送る。ランナーは毎回新しいので、開発用の署名にすると実行のたびに開発用の証明書ができ、
+    2026-12-21 に Apple の上限に達して送れなくなった（ローカルで動かす署名は iOS では使えない）。証明書は作らない（持ち主の決定）。
 - **Family Controls の配布用の利用申請**: 開発用は登録だけで使えるが、TestFlight で配るには Apple に申請して
   承認を受ける必要がある。アプリと拡張の ID ごとに申請する。承認まで日数がかかるため、I1 の最初に出す。
 - **TestFlight**: 自分は内部テスター。仲の良い人は外部テスターとして招く（各版の最初の配布に Beta App Review がある）。

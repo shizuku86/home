@@ -7,6 +7,7 @@ export default [
       '**/dist/**',
       '**/.wrangler/**',
       '**/routeTree.gen.ts',
+      'apps/web/src/text/*.gen.ts',
       '**/worker-configuration.d.ts',
       'apps/windows/target/**',
       'apps/windows/app/gen/**',

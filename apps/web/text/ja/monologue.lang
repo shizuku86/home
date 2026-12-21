@@ -1,0 +1,44 @@
+# ひとりごと（/monologue）の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+title = ひとりごと
+opening = 投稿を開いています…
+locked = パスワードを入力すると、ひとりごとを表示できます。
+not-opened = 投稿を開けませんでした。ページを再読み込みしてください。
+lead = 自分だけが見られる投稿です。ほかの人には見えません。
+
+# 投稿する欄
+compose.section = 投稿する
+compose.field = 投稿する内容
+compose.placeholder = いま思っていること
+compose.send = 投稿する
+compose.sending = 投稿中…
+compose.failed = 投稿できませんでした。もう一度お試しください。
+photos-unsent = 投稿は保存しました。写真の一部を保存できませんでした。もう一度「{button}」を押すと、残りを保存します。
+
+# これまでの投稿
+list.title = これまでの投稿
+list.empty = まだ投稿はありません。
+post.label = {when}の投稿
+post.edit-label = {when}の投稿を編集
+post.edit = 編集
+deleted = 削除しました。
+delete-failed = 削除できませんでした。
+saved = 保存しました。
+save-failed = 保存できませんでした。もう一度お試しください。
+
+# 投稿を編集するダイアログ
+edit.title = 投稿を編集
+edit.field = 投稿の内容
+edit.save = 保存
+edit.saving = 保存中…
+
+# 断るとき
+too-long = {max}文字までで書いてください。
+not-found = 投稿が見つかりません。一覧を更新してください。
+changed = 別の画面で投稿が変わりました。一覧を更新してください。
+
+# 投稿の日時。年は今年でないときだけ付けます。曜日は日曜から順に、空白で区切ります。
+time.date = {month}月{day}日（{weekday}）{time}
+time.date-with-year = {year}年{month}月{day}日（{weekday}）{time}
+time.weekdays = 日 月 火 水 木 金 土

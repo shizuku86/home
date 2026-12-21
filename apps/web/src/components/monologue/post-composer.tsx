@@ -10,8 +10,12 @@ import type { Post } from '#/lib/monologue/monologue-types'
 import type { SealedMonologue } from '#/lib/monologue/sealed-monologue'
 import { PostTextField, lengthOf } from './post-text-field'
 import { savePost } from './save-post'
+import monologueText from '#/text/monologue.gen'
+import { textOf } from '#/lib/text/text'
 
-const button = '投稿する'
+const say = textOf(monologueText)
+
+const button = say('compose.send')
 
 /**
  * Writing a new post, photos included. Once sent, it starts again empty;
@@ -81,7 +85,11 @@ function Composer({
       }}
     >
       <fieldset disabled={busy}>
-        <PostTextField label="投稿する内容" value={text} onChange={setText} />
+        <PostTextField
+          label={say('compose.field')}
+          value={text}
+          onChange={setText}
+        />
       </fieldset>
       <PhotoFields
         busy={busy}
@@ -94,7 +102,7 @@ function Composer({
           type="submit"
           disabled={busy || photos.preparing || empty || over}
         >
-          <Send /> {sending ? '投稿中…' : button}
+          <Send /> {sending ? say('compose.sending') : button}
         </Button>
       </div>
     </form>

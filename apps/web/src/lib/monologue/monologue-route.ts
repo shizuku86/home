@@ -1,12 +1,16 @@
 import { SpaceRoute } from '../sealed-space/space-route'
 import type { SealedMonologue } from './sealed-monologue'
+import monologueText from '../../text/monologue.gen'
+import { textOf } from '../text/text'
+
+const say = textOf(monologueText)
 
 // The ひとりごと posts, encrypted and opened in this tab by the
 // SealedMonologueProvider; the page reaches them through here.
 
 export const monologueRoute = new SpaceRoute<SealedMonologue>({
-  locked: 'パスワードを入力すると、ひとりごとを表示できます。',
-  notOpened: '投稿を開けませんでした。ページを再読み込みしてください。',
+  locked: say('locked'),
+  notOpened: say('not-opened'),
 })
 
 /** The URL an <img> shows for a post's photo, opened here. */

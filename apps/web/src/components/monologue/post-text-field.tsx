@@ -1,5 +1,9 @@
 import { inputClassName } from '#/components/auth-card'
 import { maxPostLength } from '#/lib/monologue/monologue-types'
+import monologueText from '#/text/monologue.gen'
+import { textOf } from '#/lib/text/text'
+
+const say = textOf(monologueText)
 
 /** Characters as a person counts them (an emoji is one). */
 export const lengthOf = (text: string) => [...text].length
@@ -22,7 +26,7 @@ export function PostTextField({
       <textarea
         aria-invalid={over || undefined}
         className={`${inputClassName} min-h-28 resize-y leading-relaxed`}
-        placeholder="いま思っていること"
+        placeholder={say('compose.placeholder')}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

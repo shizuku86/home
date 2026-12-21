@@ -22,7 +22,8 @@ final class AppBridge: NSObject, WKScriptMessageHandlerWithReply {
             // No covering screen here: nothing is asked to be freed.
             return (["release": NSNull()], nil)
         case .pushToken:
-            return (["token": PushDevice.shared.token ?? NSNull()], nil)
+            let token: Any = PushDevice.shared.token ?? NSNull()
+            return (["token": token], nil)
         case nil:
             return (nil, "unknown command")
         }

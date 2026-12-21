@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Languages,
   LibraryBig,
   Eye,
   Moon,
@@ -60,6 +61,12 @@ export const settingsPages = [
     label: 'ほかの人からの見え方',
     description: 'ほかの人に見えるプロフィールと本棚',
     icon: Eye,
+  },
+  {
+    to: '/settings/language',
+    label: '言語',
+    description: '画面に出す言語',
+    icon: Languages,
   },
   {
     to: '/settings/security',

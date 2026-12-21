@@ -18,13 +18,13 @@ import {
   readTexts,
 } from './text-files'
 
-const webDir = join(import.meta.dirname, '..')
+const rootDir = join(import.meta.dirname, '..')
 
-/** A text folder made for a test, from `{ 'ja/a.lang': '…' }`. */
+/** A text folder made for a test, from `{ 'ja/web/a.lang': '…' }`. */
 function textDirOf(files: Record<string, string>) {
   const dir = mkdtempSync(join(tmpdir(), 'text-'))
   for (const [name, source] of Object.entries(files)) {
-    mkdirSync(join(dir, name.split('/')[0]), { recursive: true })
+    mkdirSync(join(dir, ...name.split('/').slice(0, -1)), { recursive: true })
     writeFileSync(join(dir, name), source)
   }
   return dir
@@ -47,24 +47,28 @@ describe('the .lang files', () => {
   })
 
   it('check each other language against Japanese', () => {
-    const base = { 'ja/a.lang': 'hi = {name}さん\nbye = さようなら' }
+    const base = { 'ja/web/a.lang': 'hi = {name}さん\nbye = さようなら' }
     expect(
-      readTexts(textDirOf({ ...base, 'en/a.lang': 'hi = Hi {name}' })),
+      readTexts(textDirOf({ ...base, 'en/web/a.lang': 'hi = Hi {name}' })),
     ).toEqual({
-      a: {
-        ja: { hi: '{name}さん', bye: 'さようなら' },
-        en: { hi: 'Hi {name}' },
+      web: {
+        a: {
+          ja: { hi: '{name}さん', bye: 'さようなら' },
+          en: { hi: 'Hi {name}' },
+        },
       },
     })
     for (const other of <Record<string, string>[]>[
-      { 'en/a.lang': 'hi = Hi' },
-      { 'en/a.lang': 'hello = Hi {name}' },
-      { 'en/b.lang': 'hi = Hi' },
+      { 'en/web/a.lang': 'hi = Hi' },
+      { 'en/web/a.lang': 'hello = Hi {name}' },
+      { 'en/web/b.lang': 'hi = Hi' },
+      { 'en/api/a.lang': 'hi = Hi {name}' },
+      { 'ja/phone/a.lang': 'hi = もしもし' },
     ])
       expect(() => readTexts(textDirOf({ ...base, ...other }))).toThrow(
         TextFileError,
       )
-    expect(() => readTexts(textDirOf({ 'en/a.lang': 'hi = Hi' }))).toThrow(
+    expect(() => readTexts(textDirOf({ 'en/web/a.lang': 'hi = Hi' }))).toThrow(
       'ja のフォルダ',
     )
   })
@@ -86,21 +90,33 @@ describe('the .lang files', () => {
       )
   })
 
-  it('write a module per area, and remove one whose files are gone', () => {
-    const web = textDirOf({ 'ja/a.lang': 'hi = こんにちは' })
-    const text = join(web, 'text')
-    mkdirSync(text)
-    renameSync(join(web, 'ja'), join(text, 'ja'))
-    mkdirSync(join(web, 'src', 'text'), { recursive: true })
-    writeFileSync(join(web, 'src', 'text', 'gone.gen.ts'), '')
-    generateTexts(web)
-    expect(readdirSync(join(web, 'src', 'text'))).toEqual(['a.gen.ts'])
-    expect(readFileSync(join(web, 'src', 'text', 'a.gen.ts'), 'utf8')).toBe(
-      moduleOf('a', { ja: { hi: 'こんにちは' } }),
+  it('write a module per area into its app, and the languages', () => {
+    const root = mkdtempSync(join(tmpdir(), 'text-root-'))
+    const text = textDirOf({
+      'ja/web/a.lang': 'hi = こんにちは',
+      'en/web/a.lang': 'hi = Hello',
+      'ja/api/b.lang': 'no = いいえ',
+    })
+    renameSync(text, join(root, 'text'))
+    const web = join(root, 'apps', 'web', 'src', 'text')
+    mkdirSync(web, { recursive: true })
+    writeFileSync(join(web, 'gone.gen.ts'), '')
+    generateTexts(root)
+    expect(readdirSync(web).sort()).toEqual(['a.gen.ts', 'languages.gen.ts'])
+    expect(readFileSync(join(web, 'a.gen.ts'), 'utf8')).toBe(
+      moduleOf('web', 'a', { ja: { hi: 'こんにちは' }, en: { hi: 'Hello' } }),
     )
+    expect(readFileSync(join(web, 'languages.gen.ts'), 'utf8')).toContain(
+      '["ja","en"]',
+    )
+    expect(
+      readdirSync(join(root, 'apps', 'api', 'src', 'text')).sort(),
+    ).toEqual(['b.gen.ts', 'languages.gen.ts'])
   })
 
-  it('of this app read without a mistake', () => {
-    expect(Object.keys(readTexts(join(webDir, 'text')))).toContain('common')
+  it('of this repository read without a mistake', () => {
+    expect(Object.keys(readTexts(join(rootDir, 'text')).web)).toContain(
+      'common',
+    )
   })
 })

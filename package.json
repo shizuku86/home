@@ -18,7 +18,7 @@
     "format:check": "prettier --check .",
     "lint": "pnpm text && eslint .",
     "postinstall": "pnpm text",
-    "text": "node apps/web/scripts/text-files.ts",
+    "text": "node scripts/text-files.ts",
     "security:boundaries": "node scripts/check-security-boundaries.mjs",
     "test": "vitest run --passWithNoTests",
     "typecheck": "pnpm -r --if-present typecheck && node scripts/typecheck-e2e.mjs",

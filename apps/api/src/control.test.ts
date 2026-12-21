@@ -141,6 +141,31 @@ describe('the devices’ hold', () => {
     expect((await read('owner')).controlled).toBe(false)
   })
 
+  it('registers a device for its last user', async () => {
+    const device = 'ab'.repeat(32)
+    const register = (user: string, token: unknown) =>
+      app.request(
+        '/api/v1/control/devices',
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Test-User': user,
+            'X-Expected-User': user,
+            Origin: WEB,
+          },
+          body: JSON.stringify({ token }),
+        },
+        env,
+      )
+    expect((await register('owner', device)).status).toBe(200)
+    expect((await register('member', device)).status).toBe(200)
+    expect(sqlite.db.prepare(`SELECT user_id FROM push_device`).all()).toEqual([
+      { user_id: 'member' },
+    ])
+    expect((await register('owner', 'not a token')).status).toBe(400)
+  })
+
   it('is never cached', async () => {
     const response = await call({ user: 'owner' })
     expect(response.headers.get('Cache-Control')).toBe('no-store')

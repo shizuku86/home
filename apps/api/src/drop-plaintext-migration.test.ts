@@ -47,6 +47,7 @@ it('leaves only the tables in use, rows or not', () => {
     'passkey_unlock',
     'persona',
     'public_shelf',
+    'push_device',
     'sealed_blob',
     'sealed_item',
     'sealed_space',

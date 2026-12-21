@@ -1,7 +1,26 @@
 import { createRoute, z } from '@hono/zod-openapi'
 import { body } from '../http/openapi-responses'
+import { sendControlPush } from './control-push'
+import type { ControlNow } from './control-push'
+import type { ApiBindings } from '../bindings'
 import { controlErrors, controlResponse } from './control-app'
 import type { ControlApp } from './control-app'
+
+function tell(
+  c: {
+    env: ApiBindings
+    executionCtx: { waitUntil: (p: Promise<unknown>) => void }
+  },
+  userId: string,
+  now: ControlNow,
+) {
+  const sent = sendControlPush(c.env, userId, now).catch(() => undefined)
+  try {
+    c.executionCtx.waitUntil(sent)
+  } catch {
+    // No execution context (tests): it runs on its own.
+  }
+}
 
 export function routePutControl(controlApp: ControlApp) {
   controlApp.openapi(
@@ -26,24 +45,23 @@ export function routePutControl(controlApp: ControlApp) {
       if (ifChangedAt !== undefined) {
         // Only freeing is asked for a given hold.
         if (controlled) return c.json({ error: 'Invalid request' }, 400)
-        await c.env.DB.prepare(
+        const freed = await c.env.DB.prepare(
           `UPDATE device_control SET controlled = 0, changed_at = changed_at + 1
           WHERE user_id = ? AND controlled = 1 AND changed_at = ?`,
         )
           .bind(me, ifChangedAt)
           .run()
-        const now = await c.env.DB.prepare(
+        const row = await c.env.DB.prepare(
           `SELECT controlled, changed_at FROM device_control WHERE user_id = ?`,
         )
           .bind(me)
           .first<{ controlled: number; changed_at: number }>()
-        return c.json(
-          {
-            controlled: now?.controlled === 1,
-            changedAt: now?.changed_at ?? 0,
-          },
-          200,
-        )
+        const now = {
+          controlled: row?.controlled === 1,
+          changedAt: row?.changed_at ?? 0,
+        }
+        if (freed.meta.changes === 1) tell(c, me, now)
+        return c.json(now, 200)
       }
       // Every press is a new change, the same value too: a device that was
       // freed on its own screen is held again by the next 制御する.
@@ -62,10 +80,9 @@ export function routePutControl(controlApp: ControlApp) {
       )
         .bind(me)
         .first<{ changed_at: number }>()
-      return c.json(
-        { controlled, changedAt: row?.changed_at ?? changedAt },
-        200,
-      )
+      const now = { controlled, changedAt: row?.changed_at ?? changedAt }
+      tell(c, me, now)
+      return c.json(now, 200)
     },
   )
 }

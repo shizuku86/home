@@ -75,9 +75,13 @@ async function installIos(page: Page) {
       webkit: {
         messageHandlers: {
           home: {
-            postMessage: (body: unknown) => {
+            postMessage: (body: { command: string }) => {
               posted.push(structuredClone(body))
-              return Promise.resolve({ release: null })
+              return Promise.resolve(
+                body.command === 'push_token'
+                  ? { token: 'ab'.repeat(32) }
+                  : { release: null },
+              )
             },
           },
         },
@@ -137,4 +141,19 @@ test('in the iOS app, a session not read yet or not readable frees nothing', asy
   await page.goto('/control')
   await page.waitForTimeout(2000)
   expect(await handed()).not.toContain(null)
+})
+
+test('in the iOS app, the page registers the device for notifications', async ({
+  page,
+  owner,
+}) => {
+  void owner
+  await installIos(page)
+  const registered = page.waitForRequest(
+    (request) =>
+      request.url().endsWith('/api/v1/control/devices') &&
+      request.method() === 'PUT',
+  )
+  await page.goto('/control')
+  expect((await registered).postDataJSON()).toEqual({ token: 'ab'.repeat(32) })
 })

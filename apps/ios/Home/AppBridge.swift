@@ -8,7 +8,8 @@ import WebKit
 final class AppBridge: NSObject, WKScriptMessageHandlerWithReply {
     static let name = "home"
 
-    private let shield = ControlShield()
+    /// One for the app: the page and the notifications hold the same way.
+    static let shield = ControlShield()
 
     func userContentController(
         _ controller: WKUserContentController,
@@ -16,10 +17,13 @@ final class AppBridge: NSObject, WKScriptMessageHandlerWithReply {
     ) async -> (Any?, String?) {
         guard AppBridge.trusts(message.frameInfo) else { return (nil, "refused") }
         switch AppCommand.read(message.body) {
-        case .controlChanged(let state):
-            shield.apply(state)
+        case .controlChanged(let state, let user):
+            Self.shield.apply(state, user: user)
             // No covering screen here: nothing is asked to be freed.
             return (["release": NSNull()], nil)
+        case .pushToken:
+            let token: Any = PushDevice.shared.token.map { $0 as Any } ?? NSNull()
+            return (["token": token], nil)
         case nil:
             return (nil, "unknown command")
         }

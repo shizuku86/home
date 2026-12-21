@@ -18,3 +18,22 @@ test('the language is chosen in 設定, each named in its own language', async (
   await expect(page).toHaveURL(/\/settings\/language$/)
   await expect(japanese).toBeChecked()
 })
+
+test('a language not written is shown in Japanese, on the server too', async ({
+  page,
+  context,
+  owner,
+}) => {
+  owner.signInBrowser()
+  const url = new URL(
+    test.info().project.use.baseURL ?? 'http://localhost:3000',
+  )
+  await context.addCookies([
+    { name: 'shizuku86-language', value: 'xx', url: url.origin },
+  ])
+  const answer = await page.request.get('/settings/language')
+  expect(await answer.text()).toContain('<html lang="ja"')
+  await page.goto('/settings/language')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
+  await expect(page.getByRole('radio', { name: '日本語' })).toBeChecked()
+})

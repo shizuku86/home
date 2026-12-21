@@ -10,6 +10,7 @@ import { SealedFoodProvider } from '#/lib/sealed-food-provider'
 import { SealedItemsProvider } from '#/lib/sealed-items-provider'
 import { SealedMonologueProvider } from '#/lib/monologue/sealed-monologue-provider'
 import { SealedQuotesProvider } from '#/lib/quotes/sealed-quotes-provider'
+import { currentLanguage } from '#/lib/text/language'
 import { SealedSleepProvider } from '../lib/sealed-sleep-provider'
 
 import appCss from '../styles.css?url'
@@ -40,7 +41,7 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ja">
+    <html lang={currentLanguage()}>
       <head>
         <HeadContent />
       </head>

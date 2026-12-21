@@ -166,6 +166,36 @@ describe('the devices’ hold', () => {
     expect((await register('owner', 'not a token')).status).toBe(400)
   })
 
+  it('passes おやすみ and おはよう on without keeping them', async () => {
+    const press = (body: unknown, origin?: string | null) =>
+      app.request(
+        '/api/v1/control/sleep',
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Test-User': 'owner',
+            'X-Expected-User': 'owner',
+            ...(origin === null ? {} : { Origin: origin ?? WEB }),
+          },
+          body: JSON.stringify(body),
+        },
+        env,
+      )
+    const tables = () =>
+      sqlite.db.prepare(`SELECT COUNT(*) AS n FROM device_control`).get() as {
+        n: number
+      }
+    expect((await press({ asleep: true, at: 1_800_000_000_000 })).status).toBe(
+      200,
+    )
+    expect((await press({ asleep: false, at: 1 })).status).toBe(200)
+    expect(tables().n).toBe(0)
+    expect((await press({ asleep: 'yes', at: 1 })).status).toBe(400)
+    expect((await press({ asleep: true })).status).toBe(400)
+    expect((await press({ asleep: true, at: 1 }, null)).status).toBe(403)
+  })
+
   it('is never cached', async () => {
     const response = await call({ user: 'owner' })
     expect(response.headers.get('Cache-Control')).toBe('no-store')

@@ -33,6 +33,18 @@ export const registerPushDevice = (user: string, token: string) =>
     { fallback: say('control-api.fallback-2') },
   )
 
+/**
+ * Passes おやすみ (asleep) or おはよう on to the user's iPhones and iPads,
+ * which shield or free themselves for the night (docs/device-control.md
+ * 5). `at` is the time the press recorded (ms). The server keeps nothing.
+ */
+export const relaySleep = (user: string, asleep: boolean, at: number) =>
+  apiJson<{ ok: true }>(
+    '/control/sleep',
+    { method: 'PUT', user, json: { asleep, at } },
+    { fallback: say('control-api.fallback-2') },
+  )
+
 /** 解除する on a covering screen: frees only the hold it covered for. */
 export const releaseControl = (user: string, changedAt: number) =>
   api({

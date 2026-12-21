@@ -8,8 +8,10 @@ import WebKit
 final class AppBridge: NSObject, WKScriptMessageHandlerWithReply {
     static let name = "home"
 
-    /// One for the app: the page and the notifications hold the same way.
+    /// One each for the app: the page and the notifications hold the same
+    /// way.
     static let shield = ControlShield()
+    static let night = NightShield()
 
     func userContentController(
         _ controller: WKUserContentController,
@@ -21,6 +23,9 @@ final class AppBridge: NSObject, WKScriptMessageHandlerWithReply {
             Self.shield.apply(state, user: user)
             // No covering screen here: nothing is asked to be freed.
             return (["release": NSNull()], nil)
+        case .sleepChanged(let mark, let user):
+            Self.night.apply(mark, user: user)
+            return (["ok": true], nil)
         case .pushToken:
             let token: Any = PushDevice.shared.token.map { $0 as Any } ?? NSNull()
             return (["token": token], nil)

@@ -150,7 +150,7 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
 ## 11. まだ決めていないこと
 
 （2026-12-21 に決めたこと: アプリの ID は `com.shizuku86.home`、App Store Connect の名前は「shizuku86 home」、
-ホーム画面の表示は「home」（App Store Connect の名前とは別。2026-12-21 に戻した）、製品名から決まるバンドル名は「Shizuku86Home」（モジュール名は Home のまま）。バンドル名「Home」はほかのアプリと重なり受け付けられなかった（ITMS-90129。そのときは表示名も「home」だったので、表示名だけを戻して確かめる）。CI の swift ジョブが2つの名前を確かめる。）
+ホーム画面の表示は「shizuku86」（App Store Connect の名前とは別）、製品名から決まるバンドル名は「Shizuku86Home」（モジュール名は Home のまま）。バンドル名「Home」（ビルド 27）と表示名「home」（ビルド 34）は、ほかのアプリと重なり受け付けられなかった（ITMS-90129）。CI の swift ジョブが2つの名前を確かめる。）
 
 - 15 分より短い緊急解除の扱い（4 節）。
 - Family Controls の規約の線引き（6 節）が Apple の解釈と合っているか。

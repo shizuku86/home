@@ -5,7 +5,8 @@
 
 import { createSealedDayChecks } from '../day-checks/sealed-day-checks'
 import { createSealedSingleItem } from '../sealed-records/sealed-single-item'
-import { RoutineRefused, RoutineTampered } from './routine-errors'
+import { RoutineTampered } from './routine-errors'
+import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import { defaultSteps, stepsOf } from './routine-steps'
 import { ROUTINE_DAY_KIND, ROUTINE_KIND } from './routine-types'
 import type { RoutineStep, RoutineStore } from './routine-types'
@@ -31,7 +32,7 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
     ...deps,
     kind: ROUTINE_DAY_KIND,
     tampered: (message) => new RoutineTampered(message),
-    refused: (message) => new RoutineRefused(message),
+    refused: (message) => new RecordRefused(message),
   })
 
   /** The steps in order: the defaults until the user changes them. */
@@ -43,7 +44,7 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
   async function saveSteps(next: unknown) {
     const kept = stepsOf(next)
     if (!kept)
-      throw new RoutineRefused(
+      throw new RecordRefused(
         '手順を保存できませんでした。名前と動画の URL を確かめてください。',
       )
     await item.put({ steps: kept })

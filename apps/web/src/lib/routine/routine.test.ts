@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { memoryStore } from '../sealed-records/memory-store.testing'
-import { RoutineRefused, RoutineTampered } from './routine-errors'
+import { RoutineTampered } from './routine-errors'
+import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import { recentDays } from '../day-checks/recent-days'
 import { morningOf, morningSteps } from './routine-morning'
 import { defaultSteps, stepsOf } from './routine-steps'
@@ -80,7 +81,7 @@ describe('sealed routine', () => {
     const mine = [{ id: 'a', kind: 'check', label: '水を飲む' }]
     await routine.saveSteps(mine)
     expect(await routine.steps()).toEqual(mine)
-    await expect(routine.saveSteps([])).rejects.toBeInstanceOf(RoutineRefused)
+    await expect(routine.saveSteps([])).rejects.toBeInstanceOf(RecordRefused)
   })
 
   it('keeps each morning’s checks in one record', async () => {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { createSealedFood } from './sealed-food'
-import type { FoodStore, FoodView, StoredFood } from './food/food-types'
+import type { FoodStore, StoredFood } from './food/food-types'
+import { RecordRefused } from './sealed-records/record-refused'
 import type { PhotoCipher, SealedBlobs } from './photos/photo-types'
 
 // The meal and cooking records' rules over an in-memory store with the
@@ -88,34 +89,34 @@ function foodOver(m = memory()) {
   }
 }
 
-const views = (json: unknown) => json as FoodView[]
+const page = { limit: 50, offset: 0 }
+const meal = { content: ' カレー ', amount: 800, recordedOn: '2026-12-01' }
 
 describe('sealed food records', () => {
-  it('records and lists as the API: newest day first, kinds apart', async () => {
+  it('records and lists them: newest day first, kinds apart', async () => {
     const { food, tick } = foodOver()
-    const meal = { content: ' カレー ', amount: 800, recordedOn: '2026-12-01' }
-    expect(await food.request('meals', 'POST', '', meal)).toMatchObject({
-      status: 201,
-      json: { content: 'カレー', amount: 800, photos: [] },
+    expect(await food.create('meals', meal)).toMatchObject({
+      content: 'カレー',
+      amount: 800,
+      photos: [],
     })
     tick()
-    await food.request('meals', 'POST', '', {
-      ...meal,
-      recordedOn: '2026-11-30',
-    })
+    await food.create('meals', { ...meal, recordedOn: '2026-11-30' })
     tick()
-    await food.request('meals', 'POST', '', meal)
-    const listed = views((await food.request('meals', 'GET', '?limit=50')).json)
+    await food.create('meals', meal)
+    const listed = await food.list('meals', page)
     expect(listed.map((r) => r.id)).toEqual(['id3', 'id1', 'id2'])
-    expect(views((await food.request('cooking', 'GET', '')).json)).toEqual([])
+    expect(
+      (await food.list('meals', { limit: 1, offset: 1 })).map((r) => r.id),
+    ).toEqual(['id1'])
+    expect(await food.list('cooking', page)).toEqual([])
     // A meal is not a cooking record.
-    expect((await food.request('cooking', 'GET', '/id1')).status).toBe(404)
-    // As the API: the list is read before the body is looked at.
-    expect((await food.request('meals', 'GET', '', [1])).status).toBe(200)
-    expect((await food.request('meals', 'POST', '', [1])).status).toBe(400)
+    await expect(food.update('cooking', 'id1', { amount: 1 })).rejects.toThrow(
+      RecordRefused,
+    )
   })
 
-  it('refuses what the API refuses, and patches only what is given', async () => {
+  it('refuses what is not valid, and updates only what is given', async () => {
     const { food } = foodOver()
     for (const body of [
       {},
@@ -125,72 +126,70 @@ describe('sealed food records', () => {
       { content: 'x', amount: 1, recordedOn: '2026-02-30' },
       { content: 'x', amount: '1', recordedOn: '2026-12-01' },
     ])
-      expect((await food.request('meals', 'POST', '', body)).status).toBe(400)
+      await expect(food.create('meals', body)).rejects.toThrow(
+        '入力内容を確認してください。',
+      )
     // Cooking needs a recipe and how many times it was eaten.
-    expect(
-      (
-        await food.request('cooking', 'POST', '', {
-          content: 'x',
-          amount: 1,
-          recordedOn: '2026-12-01',
-        })
-      ).status,
-    ).toBe(400)
-    const made = await food.request('cooking', 'POST', '', {
+    await expect(
+      food.create('cooking', {
+        content: 'x',
+        amount: 1,
+        recordedOn: '2026-12-01',
+      }),
+    ).rejects.toThrow(RecordRefused)
+    const made = await food.create('cooking', {
       content: '煮物',
       recipe: '煮る',
       amount: 900,
       timesEaten: 0,
       recordedOn: '2026-12-01',
     })
-    expect(made.json).toMatchObject({ costPerMeal: null })
+    expect(made).toMatchObject({ costPerMeal: null })
     // Unknown keys alone are no change.
+    await expect(food.update('cooking', 'id1', { other: 1 })).rejects.toThrow(
+      RecordRefused,
+    )
     expect(
-      (await food.request('cooking', 'PATCH', '/id1', { other: 1 })).status,
-    ).toBe(400)
-    expect(
-      await food.request('cooking', 'PATCH', '/id1', { timesEaten: 3 }),
-    ).toMatchObject({
-      status: 200,
-      json: { content: '煮物', timesEaten: 3, costPerMeal: 300 },
-    })
-    expect(
-      (await food.request('cooking', 'PATCH', '/nope', { amount: 1 })).status,
-    ).toBe(404)
-    expect((await food.request('meals', 'GET', '?limit=101')).status).toBe(400)
+      await food.update('cooking', 'id1', { timesEaten: 3 }),
+    ).toMatchObject({ content: '煮物', timesEaten: 3, costPerMeal: 300 })
+    await expect(food.update('cooking', 'nope', { amount: 1 })).rejects.toThrow(
+      '記録が見つかりません',
+    )
   })
 
   it('keeps photos encrypted, up to six, and opens them', async () => {
     const { food, m } = foodOver()
-    await food.request('meals', 'POST', '', {
+    await food.create('meals', {
       content: 'x',
       amount: 1,
       recordedOn: '2026-12-01',
     })
     const image = new Blob([png], { type: 'image/png' })
-    for (let i = 0; i < 6; i++)
-      expect((await food.addPhoto('meals', 'id1', image)).status).toBe(201)
-    expect((await food.addPhoto('meals', 'id1', image)).status).toBe(409)
-    expect(
-      (await food.addPhoto('meals', 'id1', new Blob(['<svg/>']))).status,
-    ).toBe(415)
-    expect((await food.addPhoto('meals', 'nope', image)).status).toBe(404)
+    for (let i = 0; i < 6; i++) await food.addPhoto('meals', 'id1', image)
+    await expect(food.addPhoto('meals', 'id1', image)).rejects.toThrow('6枚')
+    await expect(
+      food.addPhoto('meals', 'id1', new Blob(['<svg/>'])),
+    ).rejects.toThrow('使えません')
+    await expect(food.addPhoto('meals', 'nope', image)).rejects.toThrow(
+      '記録が見つかりません',
+    )
     expect(m.blobs.size).toBe(6)
     // What is kept is not the image as sent.
     for (const bytes of m.blobs.values())
       expect(Buffer.from(bytes).subarray(0, 8)).not.toEqual(Buffer.from(png))
-    const [record] = views((await food.request('meals', 'GET', '')).json)
+    const [record] = await food.list('meals', page)
     expect(record.photos).toHaveLength(6)
     expect(record.photos[0].url).toBe(`sealed-photo:id1/${record.photos[0].id}`)
     const removed = record.photos[0].id
-    expect((await food.removePhoto('meals', 'id1', removed)).status).toBe(204)
+    await food.removePhoto('meals', 'id1', removed)
     expect(m.blobs.has(removed)).toBe(false)
-    expect((await food.removePhoto('meals', 'id1', removed)).status).toBe(404)
+    // Already gone counts as removed.
+    await food.removePhoto('meals', 'id1', removed)
   })
 
   it('plans again when another tab changed the record first', async () => {
     const { food, m } = foodOver()
-    await food.request('meals', 'POST', '', {
+    await food.create('meals', {
       content: 'x',
       amount: 1,
       recordedOn: '2026-12-01',
@@ -207,9 +206,9 @@ describe('sealed food records', () => {
         updatedAt: record.updatedAt + 1,
       }),
     })
-    const patched = await food.request('meals', 'PATCH', '/id1', {
+    expect(await food.update('meals', 'id1', { content: 'y' })).toMatchObject({
       content: 'y',
+      amount: 5,
     })
-    expect(patched.json).toMatchObject({ content: 'y', amount: 5 })
   })
 })

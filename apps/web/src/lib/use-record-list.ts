@@ -1,31 +1,27 @@
 import { useCallback, useEffect, useState } from 'react'
 import { errorText } from '#/lib/error-text'
+import type { ListPage } from '#/lib/sealed-records/list-page'
 
 /** How many records a page of the list shows (as the APIs take it). */
 export const recordPageSize = 50
 /** The furthest the APIs page into a list. */
 export const lastRecordOffset = 1_000_000
 
-/** Reads one page of records: `path` is the query, limit and offset included. */
-export type RecordPageReader<TRecord> = (
-  path: string,
-  signal: AbortSignal,
-) => Promise<TRecord[]>
+/** Reads one page of records (narrowed as the page shows them). */
+export type RecordPageReader<TRecord> = (page: ListPage) => Promise<TRecord[]>
 
 /**
  * A page of records and what is being done to them (the items, the meals
  * and the sleep pages): the page read, a change in progress, and what the
- * last one said. Read again when the owner, the query or the reader change.
+ * last one said. Read again when the owner or the reader change (a reader
+ * that narrows the list is a new one when the narrowing changes).
  */
 export function useRecordList<TRecord>({
   owner,
-  query = '',
   read,
 }: {
   /** Who the records are of; nothing is read without one. */
   owner: string | undefined
-  /** Narrowing the list (`status=active`), without the page. */
-  query?: string
   /** Kept the same across renders (a module function or a useCallback). */
   read: RecordPageReader<TRecord>
 }) {
@@ -42,10 +38,7 @@ export function useRecordList<TRecord>({
     const controller = new AbortController()
     setLoading(true)
     setError('')
-    const page = new URLSearchParams(query)
-    page.set('limit', String(recordPageSize))
-    page.set('offset', String(offset))
-    read(`?${page}`, controller.signal)
+    read({ limit: recordPageSize, offset })
       .then((data) => {
         if (!controller.signal.aborted) setRecords(data)
       })
@@ -57,7 +50,7 @@ export function useRecordList<TRecord>({
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [owner, query, read, offset, revision])
+  }, [owner, read, offset, revision])
 
   /** Reads the page shown again. */
   const reload = useCallback(() => setRevision((value) => value + 1), [])

@@ -2,13 +2,11 @@
 // `post`, in an audience only its writer reads (docs/monologue.md). Their
 // photos are encrypted blobs, as the meals'.
 
-import { photosPerRecord } from '../photos/photo-rules'
 import { RecordPhotos } from '../photos/record-photos'
 import { photoViews } from '../photos/photo-types'
 import type { PhotoCipher, PhotoView, SealedBlobs } from '../photos/photo-types'
-import type { RecordResponse } from '../sealed-records/record-response'
 import { isoOf, nextUpdated } from '../sealed-records/record-times'
-import { MonologueRefused } from './monologue-errors'
+import { RecordRefused, refusedPlan } from '../sealed-records/record-refused'
 import { MonologueEntries } from './monologue-entries'
 import { maxPostLength } from './monologue-types'
 import type { MonologueStore, Post, StoredPost } from './monologue-types'
@@ -35,26 +33,6 @@ const tooLong = `${maxPostLength.toLocaleString('ja-JP')}文字までで書い�
 const notFound = '投稿が見つかりません。一覧を更新してください。'
 const changed = '別の画面で投稿が変わりました。一覧を更新してください。'
 
-/** A refusal the page shows, from a photo's answer. */
-function photoRefusal(result: RecordResponse) {
-  return new MonologueRefused(
-    result.status === 404
-      ? notFound
-      : result.status === 409
-        ? `写真は1件に${photosPerRecord}枚までです。`
-        : result.status === 413 || result.status === 415
-          ? 'この写真は使えません。'
-          : '写真を保存できませんでした。もう一度お試しください。',
-  )
-}
-
-const refuse = (message: string) => ({
-  changes: [],
-  result: (): never => {
-    throw new MonologueRefused(message)
-  },
-})
-
 export function createSealedMonologue(deps: SealedMonologueDeps) {
   const now = deps.now ?? (() => Date.now())
   const newId = deps.newId ?? (() => crypto.randomUUID())
@@ -64,6 +42,7 @@ export function createSealedMonologue(deps: SealedMonologueDeps) {
     cipher: deps.cipher,
     now,
     newId,
+    notFound,
   })
   const find = (id: string) => entries.get(id)
 
@@ -80,7 +59,7 @@ export function createSealedMonologue(deps: SealedMonologueDeps) {
    */
   async function post(input: { id?: string; text: unknown }): Promise<Post> {
     const text = postTextOf(input.text)
-    if (text === undefined) throw new MonologueRefused(tooLong)
+    if (text === undefined) throw new RecordRefused(tooLong)
     const id = input.id ?? newId()
     await entries.refresh()
     return entries.change(() => {
@@ -111,12 +90,12 @@ export function createSealedMonologue(deps: SealedMonologueDeps) {
     input: { text: unknown },
   ): Promise<Post> {
     const text = postTextOf(input.text)
-    if (text === undefined) throw new MonologueRefused(tooLong)
+    if (text === undefined) throw new RecordRefused(tooLong)
     await entries.refresh()
     return entries.change(() => {
       const entry = find(seen.id)
-      if (!entry) return refuse(notFound)
-      if (entry.value.text !== seen.text) return refuse(changed)
+      if (!entry) return refusedPlan(notFound)
+      if (entry.value.text !== seen.text) return refusedPlan(changed)
       const next: StoredPost = {
         ...entry.value,
         text,
@@ -137,9 +116,9 @@ export function createSealedMonologue(deps: SealedMonologueDeps) {
     await entries.refresh()
     const gone = await entries.change(() => {
       const entry = find(seen.id)
-      if (!entry) return refuse(notFound)
+      if (!entry) return refusedPlan(notFound)
       if (isoOf(entry.value.updatedAt) !== seen.updatedAt)
-        return refuse(changed)
+        return refusedPlan(changed)
       return {
         changes: [entries.write(seen.id, entry.version)],
         result: () => entry.value.photos,
@@ -149,17 +128,13 @@ export function createSealedMonologue(deps: SealedMonologueDeps) {
   }
 
   /** Adds a photo to a post. */
-  async function addPhoto(id: string, image: Blob): Promise<PhotoView> {
-    const result = await photos.add(find, id, image)
-    if (result.status !== 201) throw photoRefusal(result)
-    return result.json as PhotoView
+  function addPhoto(id: string, image: Blob): Promise<PhotoView> {
+    return photos.add(find, id, image)
   }
 
   /** Removes a photo from a post; one already gone counts as removed. */
-  async function removePhoto(id: string, photoId: string): Promise<void> {
-    const result = await photos.remove(find, id, photoId)
-    if (result.status !== 204 && result.status !== 404)
-      throw photoRefusal(result)
+  function removePhoto(id: string, photoId: string): Promise<void> {
+    return photos.remove(find, id, photoId)
   }
 
   return {

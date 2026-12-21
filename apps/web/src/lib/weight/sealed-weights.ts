@@ -3,7 +3,7 @@
 // which only its owner reads.
 
 import { isoOf, nextUpdated } from '../sealed-records/record-times'
-import { WeightRefused } from './weight-errors'
+import { RecordRefused, refusedPlan } from '#/lib/sealed-records/record-refused'
 import { WeightEntries } from './weight-entries'
 import type { StoredWeight, WeightRecord, WeightStore } from './weight-types'
 import { dayOf, kgOf } from './weight-values'
@@ -43,9 +43,9 @@ export function createSealedWeights(deps: SealedWeightsDeps) {
   }): Promise<WeightRecord> {
     const day = dayOf(input.day)
     const kg = kgOf(input.kg)
-    if (day === undefined) throw new WeightRefused('日付を入力してください。')
+    if (day === undefined) throw new RecordRefused('日付を入力してください。')
     if (kg === undefined)
-      throw new WeightRefused('体重は 1〜500 kg の数で入力してください。')
+      throw new RecordRefused('体重は 1〜500 kg の数で入力してください。')
     await entries.refresh()
     return entries.change(() => {
       const at = now()
@@ -83,23 +83,11 @@ export function createSealedWeights(deps: SealedWeightsDeps) {
     return entries.change(() => {
       const entry = entries.get(seen.id)
       if (!entry)
-        return {
-          changes: [],
-          result: () => {
-            throw new WeightRefused(
-              '記録が見つかりません。一覧を更新してください。',
-            )
-          },
-        }
+        return refusedPlan('記録が見つかりません。一覧を更新してください。')
       if (isoOf(entry.value.updatedAt) !== seen.updatedAt)
-        return {
-          changes: [],
-          result: () => {
-            throw new WeightRefused(
-              '別の画面で記録が変わりました。一覧を更新してください。',
-            )
-          },
-        }
+        return refusedPlan(
+          '別の画面で記録が変わりました。一覧を更新してください。',
+        )
       return {
         changes: [entries.write(seen.id, entry.version)],
         result: () => undefined,

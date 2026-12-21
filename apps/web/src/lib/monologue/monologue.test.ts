@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { PhotoCipher, SealedBlobs } from '../photos/photo-types'
 import { memoryStore } from '../sealed-records/memory-store.testing'
-import { MonologueRefused, MonologueTampered } from './monologue-errors'
+import { MonologueTampered } from './monologue-errors'
+import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import type { POST_KIND } from './monologue-types'
 import { postTimeText } from './post-time'
 import { createSealedMonologue } from './sealed-monologue'
@@ -70,9 +71,9 @@ describe('posts', () => {
 
   it('refuses what is not text or longer than 2,000 characters', async () => {
     const { monologue } = monologueOver()
-    await expect(monologue.post({ text: 1 })).rejects.toThrow(MonologueRefused)
+    await expect(monologue.post({ text: 1 })).rejects.toThrow(RecordRefused)
     await expect(monologue.post({ text: 'あ'.repeat(2001) })).rejects.toThrow(
-      MonologueRefused,
+      RecordRefused,
     )
     // An emoji counts as one.
     await monologue.post({ text: '😀'.repeat(2000) })

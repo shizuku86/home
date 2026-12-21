@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { ended, saying, started, stateOf } from './source-states'
 import type { SourceStates } from './source-states'
+import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import type { SpaceRoute } from '#/lib/sealed-space/space-route'
 
 const unreadable = '記録を読み込めませんでした。一覧を更新してください。'
@@ -13,20 +14,19 @@ const unreadable = '記録を読み込めませんでした。一覧を更新し
  * it is dropped at once and read from that one, and a change goes only to
  * the part its records came from.
  *
- * Pass `pick`, `load` and `refusal` defined outside the component, so they
+ * A refusal (`RecordRefused`) is shown in its own words; any other failure
+ * with the message given. Pass `pick` and `load` defined outside the
+ * component, so they
  * do not change between renders.
  */
 export function useSpaceRecords<TEngine, TSource extends object, TData>({
   route,
   pick,
   load,
-  refusal,
 }: {
   route: SpaceRoute<TEngine>
   pick: (engine: TEngine) => TSource
   load: (source: TSource) => Promise<TData>
-  /** The message of a refusal to show as it is; undefined for others. */
-  refusal: (cause: unknown) => string | undefined
 }) {
   // Re-renders when the open engine changes (another account's, too).
   route.useStatus()
@@ -84,7 +84,12 @@ export function useSpaceRecords<TEngine, TSource extends object, TData>({
           await action(from)
         } catch (cause) {
           setStates((now) =>
-            saying(now, from, { error: refusal(cause) ?? messages.failed }),
+            saying(now, from, {
+              error:
+                cause instanceof RecordRefused
+                  ? cause.message
+                  : messages.failed,
+            }),
           )
           throw cause
         }
@@ -94,7 +99,7 @@ export function useSpaceRecords<TEngine, TSource extends object, TData>({
         if (read !== undefined) setLoaded({ from, data: read })
       }).catch(() => false)
     },
-    [run, loaded, source, load, refusal],
+    [run, loaded, source, load],
   )
 
   /** Reads the records of the engine open now again. */

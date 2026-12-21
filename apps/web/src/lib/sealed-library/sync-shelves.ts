@@ -1,7 +1,7 @@
 import type { Store } from '@shizuku86/e2ee'
 
 import type { SealedBooks } from '../sealed-books'
-import { syncFollowers } from '../follows'
+import { syncFollowers } from '../follows/follows-api'
 import { listPersonas } from '../personas/persona-accounts'
 import { personaStore } from '../personas/persona-store'
 import { putPublicShelf } from '../personas/public-shelf-copy'

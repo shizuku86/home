@@ -5,7 +5,8 @@ import { KeyRound } from 'lucide-react'
 import { AuthCard, inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { errorText } from '#/lib/error-text'
-import { signInWithPasskey, signInWithPassword } from '#/lib/login-secrets'
+import { signInWithPasskey } from '#/lib/login/passkey-login'
+import { signInWithPassword } from '#/lib/login/password-login'
 
 export const Route = createFileRoute('/login')({ component: Login })
 

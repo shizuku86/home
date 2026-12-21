@@ -7,7 +7,7 @@ import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { errorText } from '#/lib/error-text'
 import { fetchInvite, redeemInvite } from '#/lib/invites'
-import { deriveLogin, rememberLogin } from '#/lib/login-secrets'
+import { deriveLogin, rememberLogin } from '#/lib/login/password-login'
 import { FormAlert } from '#/components/form-alert'
 
 // Signing up with an invite link: the link is all it takes.

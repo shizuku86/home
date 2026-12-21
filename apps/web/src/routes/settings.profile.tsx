@@ -12,16 +12,16 @@ import { StatusMessage } from '#/components/status-message'
 import type { Notice } from '#/components/status-message'
 import { authClient } from '#/lib/auth-client'
 import { squareIcon } from '#/lib/photo'
+import { rememberProfile } from '#/lib/profile/my-profile'
 import {
   maxBioLength,
   maxNameLength,
   myProfile,
-  rememberProfile,
   removeIcon,
   saveIcon,
   saveProfile,
-} from '#/lib/profile'
-import type { Profile } from '#/lib/profile'
+} from '#/lib/profile/profile-api'
+import type { Profile } from '#/lib/profile/profile-api'
 import { FormAlert } from '#/components/form-alert'
 
 // The display name, self-introduction and icon that every signed-in user

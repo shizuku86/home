@@ -1,6 +1,7 @@
 import type { LoginSecrets } from '@shizuku86/e2ee'
-import { authClient } from './auth-client'
-import { loadCrypto } from './crypto'
+import { authClient } from '../auth-client'
+import { loadCrypto } from '../crypto'
+import { LoginError } from './login-error'
 
 // The login password also opens the keys (docs/e2ee-design.md 2.5). The
 // browser derives two values from it: one is sent as the login password,
@@ -29,20 +30,6 @@ export function forgetLogin() {
 export async function deriveLogin(email: string, password: string) {
   const { e2ee, sodium } = await loadCrypto()
   return e2ee.deriveLoginSecrets(sodium, email, password)
-}
-
-export class LoginError extends Error {
-  constructor(
-    readonly reason: 'passkey-required' | 'invalid' | 'rate-limited',
-  ) {
-    super(
-      reason === 'passkey-required'
-        ? 'Passkey が登録されているため、Passkey でログインしてください。'
-        : reason === 'rate-limited'
-          ? '試行が多すぎます。1分ほど待ってから、もう一度お試しください。'
-          : 'メールアドレスまたはパスワードを確認してください。',
-    )
-  }
 }
 
 function loginError(error: { status: number; message?: string }) {
@@ -87,61 +74,4 @@ export async function confirmLoginPassword(
     throw new Error('ログインのパスワードを確認できませんでした。')
   rememberLogin(user.id, secrets)
   return secrets
-}
-
-// Passkey unlock (docs/e2ee-design.md 2.6): a passkey login also asks the
-// authenticator for its PRF output, which opens the keys wrapped for that
-// passkey. Kept in memory (this tab only) like the password's secrets.
-
-export interface PasskeyProof {
-  credentialId: string
-  prf: Uint8Array
-}
-
-let passkey: { userId: string; proof: PasskeyProof } | undefined
-
-export function passkeyFor(userId: string) {
-  return passkey?.userId === userId ? passkey.proof : undefined
-}
-
-export function forgetPasskey() {
-  passkey = undefined
-}
-
-/**
- * Signs in with a passkey. Where the authenticator supports PRF, the tab
- * also keeps its output to open (or, once open, to wrap) the keys.
- */
-export async function signInWithPasskey() {
-  const { e2ee, sodium } = await loadCrypto()
-  const salt = e2ee.passkeyPrfSalt(sodium)
-  const result = await authClient.signIn.passkey({
-    extensions: { prf: { eval: { first: salt } } },
-    returnWebAuthnResponse: true,
-  } as Parameters<typeof authClient.signIn.passkey>[0])
-  if (result.error) return result
-  const webauthn = (
-    result as {
-      webauthn?: {
-        response: { id: string }
-        clientExtensionResults: {
-          prf?: { results?: { first?: BufferSource } }
-        }
-      }
-    }
-  ).webauthn
-  const first = webauthn?.clientExtensionResults.prf?.results?.first
-  const userId = (result.data as { user?: { id?: string } } | null)?.user?.id
-  if (webauthn && first && userId) {
-    const bytes =
-      first instanceof ArrayBuffer
-        ? new Uint8Array(first)
-        : new Uint8Array(first.buffer, first.byteOffset, first.byteLength)
-    if (bytes.length === 32)
-      passkey = {
-        userId,
-        proof: { credentialId: webauthn.response.id, prf: bytes.slice() },
-      }
-  }
-  return result
 }

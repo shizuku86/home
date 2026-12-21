@@ -81,7 +81,7 @@ jobs:
           echo "CFBundleName: $(name CFBundleName)"
           echo "CFBundleDisplayName: $(name CFBundleDisplayName)"
           test "$(name CFBundleName)" = Shizuku86Home
-          test "$(name CFBundleDisplayName)" = home
+          test "$(name CFBundleDisplayName)" = shizuku86
 
   # Signs and sends the app only from main, in the app-store environment
   # whose secrets are the App Store Connect API key. The key reaches only

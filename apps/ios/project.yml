@@ -12,7 +12,12 @@ settings:
   base:
     SWIFT_VERSION: '5.0'
     MARKETING_VERSION: '0.1.0'
+    # The release job gives each build sent to TestFlight its own number.
     CURRENT_PROJECT_VERSION: '1'
+    # The Apple Developer team that signs the app (also in
+    # ExportOptions.plist). Not secret: it is part of every signed app.
+    DEVELOPMENT_TEAM: TEAM_ID
+    CODE_SIGN_STYLE: Automatic
 targets:
   Home:
     type: application
@@ -23,8 +28,11 @@ targets:
         embed: false
     settings:
       base:
-        # Not final: the app's ID is decided when the app is registered.
+        # Registered with Apple (2026-12-21): never changed.
         PRODUCT_BUNDLE_IDENTIFIER: com.shizuku86.home
+        # The app sends only HTTPS (the site's own encryption runs in the
+        # page), which needs no export compliance papers.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: home
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

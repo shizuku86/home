@@ -12,6 +12,10 @@ import type { Selection } from '#/components/book-list/selection'
 import { useShared } from '#/components/book-list/shared-shelf'
 import { StatusSummary } from '#/components/book-list/status-summary'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /** One card for a whole series, shown by its lowest volume's cover. */
 export function SeriesCard({
   group,
@@ -38,7 +42,10 @@ export function SeriesCard({
     >
       <SelectBox
         ids={ids}
-        label={`${group.seriesName}の${group.books.length}冊を選択`}
+        label={say('book-table.check-cell', {
+          seriesName: group.seriesName,
+          length: group.books.length,
+        })}
         selection={selection}
       />
       {/* A second cover behind the first shows the card holds several books. */}
@@ -59,10 +66,13 @@ export function SeriesCard({
           </button>
         </h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          {group.books.length}冊{range ? `（${range}）` : ''}
+          {say('series-card.p', {
+            length: group.books.length,
+            value: range ? say('series-card.p-2', { range }) : '',
+          })}
         </p>
         <p className="mt-1 truncate text-sm text-muted-foreground">
-          {formatAuthors(first.authors) || '著者未登録'}
+          {formatAuthors(first.authors) || say('book-card.p')}
         </p>
         <RatingSummaryView className="mt-1.5" summary={group.rating} />
         <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -73,7 +83,7 @@ export function SeriesCard({
             aria-hidden="true"
             className="inline-flex min-h-9 items-center rounded-lg border bg-background px-3 text-sm font-medium"
           >
-            {group.books.length}冊を表示
+            {say('series-card.span', { length: group.books.length })}
           </span>
           {!shared && (
             <Link
@@ -81,12 +91,15 @@ export function SeriesCard({
               to="/library/$bookId"
               params={{ bookId: encodeBookId(first.id) }}
             >
-              {first.magazine
-                ? (first.volumeNumber ?? '最初の号')
-                : first.volumeNumber
-                  ? `${first.volumeNumber}巻`
-                  : '最初の巻'}
-              の詳細
+              {say('series-card.link', {
+                value: first.magazine
+                  ? (first.volumeNumber ?? say('series-card.link-2'))
+                  : first.volumeNumber
+                    ? say('series-card.link-3', {
+                        volumeNumber: first.volumeNumber,
+                      })
+                    : say('series-card.link-4'),
+              })}
             </Link>
           )}
         </div>

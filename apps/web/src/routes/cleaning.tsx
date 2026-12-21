@@ -13,6 +13,10 @@ import { recentDays } from '#/lib/day-checks/recent-days'
 import { dateValue } from '#/lib/sleep/moment-input'
 import { sleepRoute } from '#/lib/sleep/sleep-route'
 
+import { textOf } from '#/lib/text/text'
+import cleaningText from '#/text/cleaning.gen'
+
+const say = textOf(cleaningText)
 export const Route = createFileRoute('/cleaning')({
   component: GatedCleaning,
 })
@@ -24,7 +28,11 @@ function GatedCleaning() {
   // The cleaning is kept with the encrypted health records: the page opens
   // them first, asking for the password when the keys are closed.
   return (
-    <SpaceGate route={sleepRoute} title="掃除" opening="掃除を開いています…">
+    <SpaceGate
+      route={sleepRoute}
+      title={say('cleaning.title')}
+      opening={say('cleaning.opening')}
+    >
       <Cleaning />
     </SpaceGate>
   )
@@ -63,9 +71,9 @@ function Cleaning() {
     <main className="mx-auto max-w-3xl px-5 py-8 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold">掃除</h1>
+          <h1 className="text-3xl font-semibold">{say('cleaning.title')}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            済んだ掃除や洗濯に、1日ずつチェックを入れます。
+            {say('cleaning.p')}
           </p>
         </div>
         <Link
@@ -73,7 +81,7 @@ function Cleaning() {
           to="/settings/cleaning"
         >
           <Settings2 aria-hidden="true" className="size-4" />
-          項目を変える
+          {say('cleaning.link')}
         </Link>
       </div>
       <RecordMessages error={cleaning.error} notice={cleaning.notice} />
@@ -87,12 +95,15 @@ function Cleaning() {
                   className="ml-3 text-sm font-normal text-muted-foreground"
                   data-testid="cleaning-progress"
                 >
-                  {count} / {records.chores.length} 済み
+                  {say('cleaning.span', {
+                    count,
+                    length: records.chores.length,
+                  })}
                 </span>
               </h2>
               <div className="grid gap-1.5">
                 <label className="text-sm font-medium" htmlFor={`${ids}-date`}>
-                  日付
+                  {say('cleaning.label')}
                 </label>
                 <input
                   className={inputClassName.replace('w-full', 'w-40')}
@@ -113,13 +124,13 @@ function Cleaning() {
               onCheck={(choreId, checked) =>
                 cleaning.change(
                   (engine) => engine.mark({ day, choreId, done: checked }),
-                  { failed: '記録できませんでした。もう一度お試しください。' },
+                  { failed: say('cleaning.failed') },
                 )
               }
             />
           </section>
           <ChecksTable
-            title="最近の掃除"
+            title={say('cleaning.title-2')}
             columns={records.chores}
             rows={recentDays(today, DAYS_SHOWN).map((d) => {
               const checked = records.days.find((r) => r.day === d)?.done

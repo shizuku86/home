@@ -16,7 +16,7 @@ import { textOf } from '#/lib/text/text'
 
 const say = textOf(monologueText)
 
-const button = say('edit.save')
+const button = () => say('edit.save')
 
 /** Rewriting a post and its photos, in a window over the page. */
 export function PostEditDialog({
@@ -53,7 +53,7 @@ export function PostEditDialog({
           type="submit"
           disabled={busy || photos.preparing || empty || over}
         >
-          {saving ? say('edit.saving') : button}
+          {saving ? say('edit.saving') : button()}
         </Button>
       }
     >
@@ -70,7 +70,7 @@ export function PostEditDialog({
               saved,
               text,
               photos: changes,
-              button,
+              button: button(),
               onPostSaved: setSaved,
             }),
           ).then((done) => {
@@ -90,7 +90,7 @@ export function PostEditDialog({
           busy={busy}
           open={monologuePhotoUrl}
           photos={photos}
-          saveLabel={button}
+          saveLabel={button()}
         />
       </form>
     </Dialog>

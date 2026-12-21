@@ -10,6 +10,10 @@ import type { Selection } from './selection'
 import { SeriesCard } from './series-card'
 import type { useProgressiveReveal } from './use-progressive-reveal'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /** The books (or series) in the chosen layout, a page at a time. */
 export function BookEntries({
   entries,
@@ -70,7 +74,9 @@ export function BookEntries({
       {reveal.hasMore && (
         <div className="mt-6 text-center" ref={reveal.sentinel}>
           <Button variant="outline" onClick={reveal.showMore}>
-            さらに表示（残り{entries.length - reveal.visible}件）
+            {say('book-entries.button', {
+              value: entries.length - reveal.visible,
+            })}
           </Button>
         </div>
       )}

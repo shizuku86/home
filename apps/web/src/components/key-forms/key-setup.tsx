@@ -7,6 +7,10 @@ import { loginFor } from '#/lib/login/password-login'
 import { FormAlert } from '#/components/form-alert'
 import { LoginPasswordField } from './login-password-field'
 
+import { textOf } from '#/lib/text/text'
+import keyFormsText from '#/text/key-forms.gen'
+
+const say = textOf(keyFormsText)
 /**
  * Creates the keys. Right after a password login (or sign-up) in this tab
  * nothing is asked; otherwise the login password, once.
@@ -43,12 +47,12 @@ export function KeySetup() {
   if (known && busy)
     return (
       <p className="mt-8 text-sm text-muted-foreground" role="status">
-        準備しています…
+        {say('key-setup.p')}
       </p>
     )
   return (
     <section className="mt-8 rounded-2xl border p-6">
-      <h2 className="font-semibold">パスワードを入力してください</h2>
+      <h2 className="font-semibold">{say('key-setup.h2')}</h2>
       <form
         className="mt-4 space-y-4"
         onSubmit={(event: FormEvent<HTMLFormElement>) => {
@@ -59,7 +63,7 @@ export function KeySetup() {
         <LoginPasswordField value={password} onChange={setPassword} />
         <FormAlert message={message} />
         <Button type="submit" disabled={busy}>
-          {busy ? '確認しています…' : '続ける'}
+          {busy ? say('key-setup.button') : say('key-setup.button-2')}
         </Button>
       </form>
     </section>

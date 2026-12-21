@@ -1,6 +1,10 @@
 import type { PhotoView } from '#/lib/photos/photo-types'
 import { RecordRefused } from '#/lib/sealed-records/record-refused'
 
+import { textOf } from '#/lib/text/text'
+import photosText from '#/text/photos.gen'
+
+const say = textOf(photosText)
 /** Opens a `sealed-photo:` URL as one an <img> shows. */
 export type OpenPhoto = (url: string) => Promise<string>
 
@@ -16,8 +20,7 @@ export interface PhotoChanges {
 /** The record was saved, but not all of its photo changes. */
 export class PhotosUnsent extends RecordRefused {}
 
-const unsentRecord =
-  '記録は保存しました。写真の一部を反映できませんでした。もう一度「保存」を押すと、残りを反映します。'
+const unsentRecord = () => say('photo-changes.unsent-record')
 
 /** Sends a saved record's photo changes (a photo needs the record's id). */
 export async function savePhotoChanges(
@@ -27,7 +30,7 @@ export async function savePhotoChanges(
     remove: (photoId: string) => Promise<void>
   },
   /** What to say when not all were sent: what to press to send the rest. */
-  unsent = unsentRecord,
+  unsent = unsentRecord(),
 ) {
   for (const item of changes.removed) {
     await send.remove(item.id).catch(() => {

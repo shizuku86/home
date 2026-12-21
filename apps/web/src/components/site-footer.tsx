@@ -1,5 +1,9 @@
 import { deployedCommit, sourceRepositoryUrl } from '#/lib/source'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 // Every page shows where its code comes from. The commit is the one this
 // build was made from, as the build itself reports it: it is a pointer for
 // checking, not proof that the served code matches (docs/oss-release.md).
@@ -12,7 +16,7 @@ export function SiteFooter() {
           href={sourceRepositoryUrl}
           className="underline underline-offset-2 hover:text-foreground"
         >
-          ソースコード
+          {say('site-footer.a')}
         </a>
         <a
           href={`${sourceRepositoryUrl}/blob/main/LICENSE`}
@@ -25,16 +29,16 @@ export function SiteFooter() {
             href={`${sourceRepositoryUrl}/commit/${commit}`}
             className="font-mono underline underline-offset-2 hover:text-foreground"
           >
-            配信中のコミット {commit.slice(0, 7)}
+            {say('site-footer.a-2', { slice: commit.slice(0, 7) })}
           </a>
         ) : (
-          <span>配信中のコミット: 開発版</span>
+          <span>{say('site-footer.span')}</span>
         )}
         <a
           href={`${sourceRepositoryUrl}/blob/main/docs/e2ee-design.md`}
           className="underline underline-offset-2 hover:text-foreground"
         >
-          記録は運営者にも読めないよう暗号化しています
+          {say('site-footer.a-3')}
         </a>
       </p>
     </footer>

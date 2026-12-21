@@ -11,6 +11,10 @@ import type { TableColumn } from '#/lib/book-list/table-columns'
 import type { ListedBook } from '#/lib/library-cache'
 import { StatusSummary } from '#/components/book-list/status-summary'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 const copyCount = (book: ListedBook) =>
   book.copies.reduce((total, copy) => total + copy.quantity, 0)
 
@@ -47,7 +51,9 @@ export const nowrap = 'px-3 py-2 whitespace-nowrap'
 /** Cells for every column; the title cell is drawn by the table itself. */
 export const columnSpecs: Record<Exclude<TableColumn, 'title'>, ColumnSpec> = {
   series: {
-    label: 'シリーズ・巻',
+    get label() {
+      return say('column-specs.label')
+    },
     className: 'max-w-48 truncate px-3 py-2',
     book: (book) =>
       book.seriesName
@@ -56,76 +62,102 @@ export const columnSpecs: Record<Exclude<TableColumn, 'title'>, ColumnSpec> = {
     series: (group) => volumeRange(group.books) ?? '',
   },
   label: {
-    label: 'レーベル',
+    get label() {
+      return say('column-specs.label-2')
+    },
     className: 'max-w-40 truncate px-3 py-2',
     book: (book) => [book.label, book.labelNumber].filter(Boolean).join(' '),
     series: (group) =>
       [...new Set(group.books.map((book) => book.label).filter(Boolean))].join(
-        '、',
+        say('column-specs.join'),
       ),
   },
   authors: {
-    label: '著者',
+    get label() {
+      return say('column-specs.label-3')
+    },
     className: 'max-w-48 truncate px-3 py-2',
     book: (book) => formatAuthors(book.authors),
     series: (group) => formatAuthors(group.books[0].authors),
   },
   publisher: {
-    label: '出版社',
+    get label() {
+      return say('column-specs.label-4')
+    },
     className: 'max-w-40 truncate px-3 py-2',
     book: (book) => book.publisher ?? '',
     series: (group) => group.books[0].publisher ?? '',
   },
   published: {
-    label: '発売日',
+    get label() {
+      return say('column-specs.label-5')
+    },
     className: nowrap,
     book: (book) => book.publishedDate ?? '',
     series: (group) => latest(group.books, (book) => book.publishedDate) ?? '',
   },
   status: {
-    label: '状況',
+    get label() {
+      return say('column-specs.label-6')
+    },
     className: nowrap,
     book: (book) =>
       book.readingStatus && <ReadingStatusBadge status={book.readingStatus} />,
     series: (group) => <StatusSummary books={group.books} />,
   },
   genres: {
-    label: 'ジャンル',
+    get label() {
+      return say('column-specs.label-7')
+    },
     className: nowrap,
     book: (book) => formatGenres(book.genres),
     series: (group) => formatGenres(group.books[0].genres),
   },
   rating: {
-    label: '評価',
+    get label() {
+      return say('column-specs.label-8')
+    },
     className: nowrap,
     book: (book) => <RatingStars rating={book.rating} />,
     series: (group) => <RatingSummaryView summary={group.rating} />,
   },
   location: {
-    label: '置き場所',
+    get label() {
+      return say('column-specs.label-9')
+    },
     className: 'max-w-40 truncate px-3 py-2',
     book: (book) =>
       book.temporaryLocation
-        ? `${book.temporaryLocation}（一時）`
-        : bookLocations(book).join('、'),
+        ? say('column-specs.text', {
+            temporaryLocation: book.temporaryLocation,
+          })
+        : bookLocations(book).join(say('column-specs.join')),
     series: (group) =>
-      [...new Set(group.books.flatMap(bookLocations))].join('、'),
+      [...new Set(group.books.flatMap(bookLocations))].join(
+        say('column-specs.join'),
+      ),
   },
   copies: {
-    label: '冊数',
+    get label() {
+      return say('column-specs.label-10')
+    },
     className: 'px-3 py-2 text-right tabular-nums',
     book: (book) => copyCount(book),
     series: (group) =>
       group.books.reduce((total, book) => total + copyCount(book), 0),
   },
   added: {
-    label: '登録日',
+    get label() {
+      return say('column-specs.label-11')
+    },
     className: `${nowrap} tabular-nums`,
     book: (book) => formatDay(book.createdAt),
     series: (group) => formatDay(latest(group.books, (book) => book.createdAt)),
   },
   updated: {
-    label: '更新日',
+    get label() {
+      return say('column-specs.label-12')
+    },
     className: `${nowrap} tabular-nums`,
     book: (book) => formatDay(book.updatedAt),
     series: (group) => formatDay(latest(group.books, (book) => book.updatedAt)),

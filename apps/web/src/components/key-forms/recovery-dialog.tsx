@@ -8,6 +8,10 @@ import { useKeyring } from '#/lib/keys/keyring-context'
 import { FormAlert } from '#/components/form-alert'
 import { LoginPasswordField } from './login-password-field'
 
+import { textOf } from '#/lib/text/text'
+import keyFormsText from '#/text/key-forms.gen'
+
+const say = textOf(keyFormsText)
 /**
  * For a forgotten password: the key kept for it and the password now set.
  * Its own window, so the password form behind never changes its buttons.
@@ -50,19 +54,19 @@ export function RecoveryDialog({
 
   return (
     <Dialog
-      description="控えておいたキーと、いまのパスワードを入力してください。"
+      description={say('recovery-dialog.description')}
       footer={
         <Button disabled={busy} form={formId} type="submit">
-          {busy ? '確認しています…' : '続ける'}
+          {busy ? say('key-setup.button') : say('key-setup.button-2')}
         </Button>
       }
       open={open}
-      title="パスワードを忘れたとき"
+      title={say('recovery-dialog.title')}
       onClose={close}
     >
       <form className="space-y-4" id={formId} onSubmit={submit}>
         <label className="block space-y-1.5 text-sm font-medium">
-          パスワードを忘れたときのキー
+          {say('recovery-dialog.label')}
           <input
             autoComplete="off"
             className={`${inputClassName} font-mono`}
@@ -72,7 +76,7 @@ export function RecoveryDialog({
           />
         </label>
         <LoginPasswordField
-          label="いまのパスワード"
+          label={say('recovery-dialog.label-2')}
           value={password}
           onChange={setPassword}
         />

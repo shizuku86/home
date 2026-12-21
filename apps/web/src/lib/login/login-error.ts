@@ -1,3 +1,8 @@
+import { textOf } from '../text/text'
+import loginText from '../../text/login.gen'
+
+const say = textOf(loginText)
+
 /** A login refused, with the message the page shows. */
 export class LoginError extends Error {
   constructor(
@@ -5,10 +10,10 @@ export class LoginError extends Error {
   ) {
     super(
       reason === 'passkey-required'
-        ? 'Passkey が登録されているため、Passkey でログインしてください。'
+        ? say('login-error.text')
         : reason === 'rate-limited'
-          ? '試行が多すぎます。1分ほど待ってから、もう一度お試しください。'
-          : 'メールアドレスまたはパスワードを確認してください。',
+          ? say('login-error.text-2')
+          : say('login-error.text-3'),
     )
   }
 }

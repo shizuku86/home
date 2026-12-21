@@ -4,6 +4,10 @@ import type { Book } from './types'
 import { useBookChange } from './use-book-change'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import bookDetailText from '#/text/book-detail.gen'
+
+const say = textOf(bookDetailText)
 /**
  * Whether the cover is a good one: Amazon's are on their own; any other can
  * be judged good by hand, which holds until the cover changes.
@@ -19,20 +23,20 @@ export function CoverQualitySection({
   if (!book.coverImageUrl)
     return (
       <p className="text-xs text-muted-foreground" data-testid="cover-quality">
-        書影がありません。編集から表紙画像URLを設定できます。
+        {say('cover-quality-section.p')}
       </p>
     )
   if (isAmazonCover(book.coverImageUrl))
     return (
       <p className="text-xs text-muted-foreground" data-testid="cover-quality">
-        Amazonの書影です。良い書影として扱います。
+        {say('cover-quality-section.p-2')}
       </p>
     )
 
   const save = (coverApproved: boolean) =>
     run(
       async () => onChanged(await patchBook(book.id, { coverApproved })),
-      () => '書影の判定を保存できませんでした。',
+      () => say('cover-quality-section.text'),
     )
 
   return (
@@ -45,10 +49,10 @@ export function CoverQualitySection({
           type="checkbox"
           onChange={(event) => void save(event.target.checked)}
         />
-        良い書影
+        {say('cover-quality-section.label')}
       </label>
       <p className="text-muted-foreground">
-        確認して問題のない書影なら、チェックを入れてください。書影を変えると外れます。
+        {say('cover-quality-section.p-3')}
       </p>
       <FormAlert className="mt-1 text-xs" message={error} />
     </div>

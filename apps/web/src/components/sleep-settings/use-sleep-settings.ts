@@ -5,6 +5,10 @@ import { loadSleepSettings } from '#/lib/sleep/sleep-settings'
 import { saveSleepSettings } from '#/lib/sleep/sleep-today'
 import type { SleepSettings } from '#/lib/sleep/sleep-types'
 
+import { textOf } from '#/lib/text/text'
+import sleepSettingsText from '#/text/sleep-settings.gen'
+
+const say = textOf(sleepSettingsText)
 /**
  * `user`'s sleep settings, read once, and `save`, which shows the change at
  * once and puts it back if it cannot be saved.
@@ -39,7 +43,7 @@ export function useSleepSettings(user: string) {
     setMessage(undefined)
     try {
       await saveSleepSettings(user, next)
-      setMessage({ text: '保存しました。' })
+      setMessage({ text: say('use-sleep-settings.text') })
     } catch (cause) {
       setSettings(before)
       setMessage({

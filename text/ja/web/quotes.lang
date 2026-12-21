@@ -66,3 +66,6 @@ delete-failed = 削除できませんでした。
 refused.invalid = 入力内容を確認してください（言葉は必ず入れ、URL は http か https で始めます）。
 refused.not-found = 名言が見つかりません。一覧を更新してください。
 refused.changed = 別の画面で名言が変わりました。一覧を更新してください。
+
+# book-picker
+book-picker.join = 、

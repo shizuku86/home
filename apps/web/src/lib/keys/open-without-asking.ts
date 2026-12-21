@@ -13,6 +13,10 @@ import type { VaultContents } from './keyring-types'
 import { api } from './keys-api'
 import { unlockMessage } from './unlock-message'
 
+import { textOf } from '../text/text'
+import keysText from '../../text/keys.gen'
+
+const say = textOf(keysText)
 type Crypto = Awaited<ReturnType<typeof loadCrypto>>
 
 /**
@@ -88,7 +92,7 @@ export async function openWithoutAsking({
           kind: 'refused',
           message: /rolled back/.test(message)
             ? unlockMessage(cause)
-            : 'サーバーにある保管庫が壊れているか、書き換えられています。安全のため開けません。',
+            : say('open-without-asking.message'),
           releasedHeld,
         }
       // The account's keys changed since: forget the stale copy.

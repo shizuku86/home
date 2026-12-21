@@ -7,6 +7,10 @@ import { useListDefaults } from '#/lib/book-list/use-list-defaults'
 import type { ShelfView } from '../../../shared/list-view'
 import type { ListedBook } from '#/lib/library-cache'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 /**
  * A shelf as others see it: books and magazines apart, as in the owner's
  * library. The choice shows only when the shelf has both.
@@ -37,10 +41,18 @@ export function SharedShelfList({
       {both && (
         <SegmentedControl
           className="mt-4"
-          label="種類"
+          label={say('library-kind-nav.span')}
           options={[
-            { value: 'books', label: `本（${others.length}）` },
-            { value: 'magazines', label: `雑誌（${magazines.length}）` },
+            {
+              value: 'books',
+              label: say('shared-shelf-list.label', { length: others.length }),
+            },
+            {
+              value: 'magazines',
+              label: say('shared-shelf-list.label-2', {
+                length: magazines.length,
+              }),
+            },
           ]}
           value={kind}
           onChange={setKind}

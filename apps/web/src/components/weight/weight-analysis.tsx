@@ -7,10 +7,29 @@ import type { WeightRecord } from '#/lib/weight/weight-types'
 import { kgText } from '#/lib/weight/weight-values'
 import { WeightChart } from './weight-chart'
 
+import { textOf } from '#/lib/text/text'
+import weightText from '#/text/weight.gen'
+
+const say = textOf(weightText)
 const periods = [
-  { value: '30', label: '30日' },
-  { value: '90', label: '90日' },
-  { value: '365', label: '1年' },
+  {
+    value: '30',
+    get label() {
+      return say('weight-analysis.label')
+    },
+  },
+  {
+    value: '90',
+    get label() {
+      return say('weight-analysis.label-2')
+    },
+  },
+  {
+    value: '365',
+    get label() {
+      return say('weight-analysis.label-3')
+    },
+  },
 ] as const
 type Period = (typeof periods)[number]['value']
 
@@ -22,28 +41,34 @@ export function WeightAnalysis({ records }: { records: WeightRecord[] }) {
     [records, period],
   )
   const tiles = [
-    { label: '最新', value: shown.latest ? kgText(shown.latest.kg) : '—' },
     {
-      label: 'この期間の変化',
+      label: say('weight-analysis.label-4'),
+      value: shown.latest ? kgText(shown.latest.kg) : '—',
+    },
+    {
+      label: say('weight-analysis.label-5'),
       value:
         shown.change === null
           ? '—'
           : `${shown.change > 0 ? '+' : shown.change < 0 ? '−' : '±'}${kgText(Math.abs(shown.change))}`,
     },
     {
-      label: 'この期間の平均',
+      label: say('weight-analysis.label-6'),
       value: shown.average === null ? '—' : kgText(shown.average),
     },
-    { label: '記録した日', value: `${shown.records.length}日` },
+    {
+      label: say('weight-analysis.label-7'),
+      value: say('weight-analysis.value', { length: shown.records.length }),
+    },
   ]
   return (
     <section aria-labelledby="weight-analysis" className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="weight-analysis" className="text-xl font-semibold">
-          体重の移り変わり
+          {say('weight-analysis.h2')}
         </h2>
         <SegmentedControl
-          label="期間"
+          label={say('weight-analysis.label-8')}
           labelHidden
           options={periods}
           value={period}
@@ -64,7 +89,7 @@ export function WeightAnalysis({ records }: { records: WeightRecord[] }) {
         <WeightChart from={shown.from} records={shown.records} to={shown.to} />
       ) : (
         <p className="mt-4 rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          この期間に記録はありません。
+          {say('weight-analysis.p')}
         </p>
       )}
     </section>

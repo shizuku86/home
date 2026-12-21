@@ -1,0 +1,8 @@
+# books の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# book-language
+book-language.ja = 日本語
+book-language.ko = 韓国語
+book-language.en = 英語
+book-language.other = その他

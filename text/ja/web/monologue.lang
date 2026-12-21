@@ -38,7 +38,6 @@ too-long = {max}文字までで書いてください。
 not-found = 投稿が見つかりません。一覧を更新してください。
 changed = 別の画面で投稿が変わりました。一覧を更新してください。
 
-# 投稿の日時。年は今年でないときだけ付けます。曜日は日曜から順に、空白で区切ります。
+# 投稿の日時。年は今年でないときだけ付けます。曜日の名前は common.lang にあります。
 time.date = {month}月{day}日（{weekday}）{time}
 time.date-with-year = {year}年{month}月{day}日（{weekday}）{time}
-time.weekdays = 日 月 火 水 木 金 土

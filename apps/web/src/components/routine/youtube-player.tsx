@@ -4,6 +4,10 @@ import { Play } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { embedUrl, watchUrl } from '#/lib/routine/youtube'
 
+import { textOf } from '#/lib/text/text'
+import routineText from '#/text/routine.gen'
+
+const say = textOf(routineText)
 /**
  * A YouTube video played in the page. Nothing is asked of YouTube until
  * the button is pressed; the player then takes the button's place.
@@ -32,7 +36,7 @@ export function YoutubePlayer({
           <div className="grid size-full place-items-center">
             <Button onClick={() => setPlaying(true)}>
               <Play aria-hidden="true" />
-              {title}を再生する
+              {say('youtube-player.button', { title })}
             </Button>
           </div>
         )}
@@ -43,7 +47,7 @@ export function YoutubePlayer({
         rel="noreferrer"
         target="_blank"
       >
-        YouTube で開く
+        {say('youtube-player.a')}
       </a>
     </div>
   )

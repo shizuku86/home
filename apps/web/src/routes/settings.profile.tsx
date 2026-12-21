@@ -24,6 +24,10 @@ import {
 import type { Profile } from '#/lib/profile/profile-api'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import settingsText from '#/text/settings.gen'
+
+const say = textOf(settingsText)
 // The display name, self-introduction and icon that every signed-in user
 // sees (docs/e2ee-design.md 4.10).
 
@@ -43,20 +47,23 @@ function ProfileSettings() {
   const session = authClient.useSession()
   const user = session.data?.user.id
   const { account } = Route.useSearch()
-  if (session.isPending) return <PageLoading label="確認中…" />
+  if (session.isPending)
+    return <PageLoading label={say('settings-index.label')} />
   if (!user) return <SignInRequired />
   return (
     <main className="mx-auto max-w-xl px-6 py-12">
       {account ? (
-        <BackLink to="/settings/accounts">アカウントへ戻る</BackLink>
+        <BackLink to="/settings/accounts">
+          {say('settings-profile.back-link')}
+        </BackLink>
       ) : (
-        <BackLink to="/settings">設定へ戻る</BackLink>
+        <BackLink to="/settings">{say('back')}</BackLink>
       )}
       <h1 className="text-3xl font-semibold tracking-tight">
-        {account ? '追加したアカウントのプロフィール' : 'プロフィール'}
+        {account ? say('settings-profile.h1') : say('settings-profile.h1-2')}
       </h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        「みんな」や本棚の画面で、ログインしているほかの人に表示されます。蔵書や睡眠などの記録と違って暗号化はしません。
+        {say('settings-profile.p')}
       </p>
       <Form key={`${user}\n${account ?? ''}`} persona={account} user={user} />
     </main>
@@ -118,7 +125,7 @@ function Form({ user, persona }: { user: string; persona?: string }) {
     return message ? (
       <FormAlert className="mt-6" message={message.text} />
     ) : (
-      <PageLoading label="読み込んでいます…" />
+      <PageLoading label={say('settings-profile.label')} />
     )
 
   const trimmed = name.trim()
@@ -131,7 +138,7 @@ function Form({ user, persona }: { user: string; persona?: string }) {
     <div className="mt-8 grid gap-6">
       <section aria-labelledby="icon-heading">
         <h2 id="icon-heading" className="text-sm font-medium">
-          アイコン
+          {say('settings-profile.h2')}
         </h2>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <Avatar
@@ -142,7 +149,7 @@ function Form({ user, persona }: { user: string; persona?: string }) {
           <input
             ref={file}
             accept="image/jpeg,image/png,image/webp"
-            aria-label="アイコンの画像"
+            aria-label={say('settings-profile.aria-label')}
             className="sr-only"
             type="file"
             onChange={(event) => {
@@ -156,7 +163,7 @@ function Form({ user, persona }: { user: string; persona?: string }) {
                   persona,
                 )
                 remember({ ...profile, iconUrl })
-              }, 'アイコンを変えました。')
+              }, say('settings-profile.run'))
             }}
           />
           <Button
@@ -165,7 +172,9 @@ function Form({ user, persona }: { user: string; persona?: string }) {
             variant="outline"
             onClick={() => file.current?.click()}
           >
-            {profile.iconUrl ? '画像を変える' : '画像を選ぶ'}
+            {profile.iconUrl
+              ? say('settings-profile.button')
+              : say('settings-profile.button-2')}
           </Button>
           {profile.iconUrl && (
             <Button
@@ -176,15 +185,15 @@ function Form({ user, persona }: { user: string; persona?: string }) {
                 void run(async () => {
                   await removeIcon(user, persona)
                   remember({ ...profile, iconUrl: null })
-                }, 'アイコンを外しました。')
+                }, say('settings-profile.run-2'))
               }
             >
-              外す
+              {say('settings-profile.button-3')}
             </Button>
           )}
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
-          真ん中を正方形に切り抜いて使います。
+          {say('settings-profile.p-2')}
         </p>
       </section>
 
@@ -196,11 +205,11 @@ function Form({ user, persona }: { user: string; persona?: string }) {
           void run(async () => {
             await saveProfile(user, { name: trimmed, bio }, persona)
             remember({ ...profile, name: trimmed, bio })
-          }, '保存しました。')
+          }, say('settings-profile.run-3'))
         }}
       >
         <label className="grid gap-1 text-sm font-medium">
-          表示名
+          {say('settings-profile.label-2')}
           <input
             className={inputClassName}
             maxLength={maxNameLength}
@@ -210,22 +219,22 @@ function Form({ user, persona }: { user: string; persona?: string }) {
           />
         </label>
         <label className="grid gap-1 text-sm font-medium">
-          自己紹介
+          {say('settings-profile.label-3')}
           <textarea
             className={`${inputClassName} min-h-28 py-2`}
-            placeholder="好きなジャンルや、最近読んでいる本など"
+            placeholder={say('settings-profile.placeholder')}
             value={bio}
             onChange={(event) => setBio(event.target.value)}
           />
           <span
             className={`text-xs font-normal ${bioLength > maxBioLength ? 'text-destructive' : 'text-muted-foreground'}`}
           >
-            {bioLength}/{maxBioLength}文字
+            {say('settings-profile.span', { bioLength, maxBioLength })}
           </span>
         </label>
         <div>
           <Button disabled={busy || invalid} type="submit">
-            保存する
+            {say('settings-profile.button-4')}
           </Button>
         </div>
       </form>

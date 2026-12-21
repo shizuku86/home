@@ -1,6 +1,10 @@
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import type { useActingAccount } from '#/lib/acting-account'
 
+import { textOf } from '#/lib/text/text'
+import peopleText from '#/text/people.gen'
+
+const say = textOf(peopleText)
 /** Which account follows and accepts: shown once an account is added. */
 export function AccountSwitcher({
   account,
@@ -11,9 +15,9 @@ export function AccountSwitcher({
   const main = account.personas?.find((p) => p.first)
   if (!main || added.length === 0) return null
   return (
-    <section className="mt-6" aria-label="使うアカウント">
+    <section className="mt-6" aria-label={say('account-switcher.label')}>
       <SegmentedControl
-        label="使うアカウント"
+        label={say('account-switcher.label')}
         options={[main, ...added].map((p) => ({
           value: p.id,
           label: p.name,
@@ -22,7 +26,7 @@ export function AccountSwitcher({
         onChange={(id) => account.choose(id === main.id ? undefined : id)}
       />
       <p className="mt-2 text-xs text-muted-foreground">
-        フォローや許可は、選んだアカウントで行います。ほかの人には、選んだアカウントだけが見えます。
+        {say('account-switcher.p')}
       </p>
     </section>
   )

@@ -14,6 +14,10 @@ import type { Field, TextField } from './bulk-fields'
 import { LanguageSelect } from '#/components/book-fields/language-select'
 import { SuggestedInput } from '#/components/book-fields/suggested-input'
 
+import { textOf } from '#/lib/text/text'
+import bookBulkEditText from '#/text/book-bulk-edit.gen'
+
+const say = textOf(bookBulkEditText)
 /** The input of one chosen setting: what it is to become. */
 export function BulkFieldControl({
   field,
@@ -30,7 +34,7 @@ export function BulkFieldControl({
     case 'readingStatus':
       return (
         <select
-          aria-label="新しい読書状態"
+          aria-label={say('bulk-field-control.aria-label')}
           className={inputClassName}
           value={draft.status}
           onChange={(event) =>
@@ -50,33 +54,33 @@ export function BulkFieldControl({
     case 'visibility':
       return (
         <select
-          aria-label="新しい公開設定"
+          aria-label={say('bulk-field-control.aria-label-2')}
           className={inputClassName}
           value={draft.visible ? 'public' : 'private'}
           onChange={(event) =>
             onChange({ ...draft, visible: event.target.value === 'public' })
           }
         >
-          <option value="public">公開（フォロワーの本棚に表示）</option>
-          <option value="private">非公開（自分だけ）</option>
+          <option value="public">{say('bulk-field-control.option')}</option>
+          <option value="private">{say('bulk-field-control.option-2')}</option>
         </select>
       )
     case 'coverApproved':
       return (
         <>
           <select
-            aria-label="新しい書影の判定"
+            aria-label={say('bulk-field-control.aria-label-3')}
             className={inputClassName}
             value={draft.approve ? 'good' : 'check'}
             onChange={(event) =>
               onChange({ ...draft, approve: event.target.value === 'good' })
             }
           >
-            <option value="good">良い書影</option>
-            <option value="check">要確認</option>
+            <option value="good">{say('bulk-draft.message-2')}</option>
+            <option value="check">{say('bulk-draft.message-3')}</option>
           </select>
           <span className="mt-1 block text-xs text-muted-foreground">
-            今の書影を判定します。あとで書影を変えると、判定は要確認に戻ります。Amazonの書影は、判定によらず良い書影として扱います。
+            {say('bulk-field-control.span')}
           </span>
         </>
       )
@@ -84,19 +88,19 @@ export function BulkFieldControl({
       return (
         <>
           <PriceInput
-            label="新しい購入価格"
+            label={say('bulk-field-control.label')}
             value={draft.price}
             onChange={(price) => onChange({ ...draft, price })}
           />
           <span className="mt-1 block text-xs text-muted-foreground">
-            選んだ本の所持情報すべてに設定します。「金額」で空欄なら未入力に戻します。
+            {say('bulk-field-control.span-2')}
           </span>
         </>
       )
     case 'genres':
       return (
         <div
-          aria-label="新しいジャンル"
+          aria-label={say('bulk-field-control.aria-label-4')}
           className="flex flex-wrap gap-x-4 gap-y-2"
           role="group"
         >
@@ -133,14 +137,14 @@ export function BulkFieldControl({
             onChange={(authors) => onChange({ ...draft, authors })}
           />
           <span className="mt-1 block text-xs text-muted-foreground">
-            選んだ本の著者を、ここに並べた著者に置き換えます。
+            {say('bulk-field-control.span-3')}
           </span>
         </>
       )
     case 'language':
       return (
         <LanguageSelect
-          aria-label="新しい言語"
+          aria-label={say('bulk-field-control.aria-label-5')}
           value={draft.language}
           onChange={(language) => onChange({ ...draft, language })}
         />
@@ -155,16 +159,18 @@ export function BulkFieldControl({
             aria-label={
               tags
                 ? textField === 'addTags'
-                  ? '追加するタグ'
-                  : '外すタグ'
-                : `新しい${fields[field]}`
+                  ? say('bulk-field-control.aria-label-6')
+                  : say('bulk-field-control.aria-label-7')
+                : say('bulk-field-control.aria-label-8', {
+                    value: fields[field],
+                  })
             }
             placeholder={
               tags
-                ? 'タグ名（「、」で区切ると複数）'
+                ? say('bulk-field-control.placeholder')
                 : field === 'temporaryLocation'
-                  ? '空なら元の場所に戻す'
-                  : '空なら空にする'
+                  ? say('bulk-field-control.placeholder-2')
+                  : say('bulk-field-control.placeholder-3')
             }
             value={draft.text[textField]}
             onChange={(event) =>

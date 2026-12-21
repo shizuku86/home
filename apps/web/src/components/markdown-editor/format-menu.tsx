@@ -11,6 +11,10 @@ import {
 
 import { Button } from '#/components/ui/button'
 
+import { textOf } from '#/lib/text/text'
+import markdownEditorText from '#/text/markdown-editor.gen'
+
+const say = textOf(markdownEditorText)
 /**
  * Shown over selected text: bold, italic and the like, a link, and one
  * button that takes every format off.
@@ -32,26 +36,26 @@ export function FormatMenu({
       {(
         [
           [
-            '太字',
+            say('format-menu.map'),
             <Bold key="b" />,
             () => editor.chain().focus().setBold().run(),
           ],
           [
-            '斜体',
+            say('format-menu.map-2'),
             <Italic key="i" />,
             () => editor.chain().focus().setItalic().run(),
           ],
           [
-            '打ち消し線',
+            say('format-menu.map-3'),
             <Strikethrough key="s" />,
             () => editor.chain().focus().setStrike().run(),
           ],
           [
-            'コード',
+            say('block-commands.label-9'),
             <Code key="c" />,
             () => editor.chain().focus().setCode().run(),
           ],
-          ['リンク', <LinkIcon key="l" />, onLink],
+          [say('format-menu.map-4'), <LinkIcon key="l" />, onLink],
         ] as const
       ).map(([name, icon, apply]) => (
         <Button
@@ -71,7 +75,7 @@ export function FormatMenu({
         variant="ghost"
         onClick={() => editor.chain().focus().unsetAllMarks().unsetLink().run()}
       >
-        <Eraser /> 書式を外す
+        <Eraser /> {say('format-menu.button')}
       </Button>
     </BubbleMenu>
   )

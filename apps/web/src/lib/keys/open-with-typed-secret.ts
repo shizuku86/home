@@ -5,6 +5,10 @@ import { deriveLogin } from '../login/password-login'
 import { KeyringError } from './keyring-error'
 import { unlockMessage } from './unlock-message'
 
+import { textOf } from '../text/text'
+import keysText from '../../text/keys.gen'
+
+const say = textOf(keysText)
 // Opening the keys with what the user typed. A wrong value, or a server
 // serving older or altered state, is said for the user (unlockMessage).
 
@@ -43,6 +47,8 @@ export async function openWithRecoveryKey(
   try {
     return e2ee.unlockAccount(sodium, user, wire, { recoveryKey }, checkpoint())
   } catch (cause) {
-    throw new KeyringError(unlockMessage(cause, 'キー'))
+    throw new KeyringError(
+      unlockMessage(cause, say('open-with-typed-secret.unlock-message')),
+    )
   }
 }

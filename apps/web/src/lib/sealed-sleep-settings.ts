@@ -2,6 +2,10 @@ import { RecordRefused } from './sealed-records/record-refused'
 import { createSealedSingleItem } from './sealed-records/sealed-single-item'
 import type { SealedStore } from './sealed-records/sealed-store'
 
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
 // The sleep settings in encrypted storage (docs/e2ee-design.md 5.1.6): one
 // item, of kind `sleepSettings`, in the sleep records' audience; the
 // defaults until the user changes them.
@@ -72,7 +76,8 @@ export function createSealedSleepSettings(deps: SealedSleepSettingsDeps) {
   /** Writes the settings; refused when they are not valid. */
   async function put(input: unknown): Promise<SleepSettingsValue> {
     const value = settingsValueOf(input)
-    if (!value) throw new RecordRefused('入力内容を確認してください。')
+    if (!value)
+      throw new RecordRefused(say('sealed-sleep-settings.record-refused'))
     await item.put(value)
     return value
   }

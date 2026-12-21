@@ -8,6 +8,10 @@ import { HandleField } from './handle-field'
 import { useAccountAction } from './use-account-action'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import accountsText from '#/text/accounts.gen'
+
+const say = textOf(accountsText)
 /** A new ID for an account. */
 export function HandleDialog({
   persona,
@@ -35,7 +39,7 @@ export function HandleDialog({
   return (
     <Dialog
       open={persona !== undefined}
-      title={`${persona?.name ?? ''} のIDを変える`}
+      title={say('handle-dialog.title', { value: persona?.name ?? '' })}
       onClose={() => {
         if (!action.busy) close()
       }}
@@ -45,7 +49,9 @@ export function HandleDialog({
           form="change-handle"
           type="submit"
         >
-          {action.busy ? '保存中…' : '保存する'}
+          {action.busy
+            ? say('handle-dialog.button')
+            : say('handle-dialog.button-2')}
         </Button>
       }
     >

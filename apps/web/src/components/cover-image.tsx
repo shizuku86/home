@@ -4,6 +4,10 @@ import { BookOpen, X } from 'lucide-react'
 import { useCoverSource } from '#/components/book-cover'
 import { Button } from '#/components/ui/button'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 interface CoverImageProps {
   /** Images to try, best first; the first that loads is shown. */
   sources: string[]
@@ -26,7 +30,7 @@ export function CoverImage({ sources, alt, className }: CoverImageProps) {
     <>
       <button
         type="button"
-        aria-label={`${alt}を拡大`}
+        aria-label={say('cover-image.aria-label', { alt })}
         className="block h-full w-full cursor-zoom-in"
         onClick={() => dialogRef.current?.showModal()}
       >
@@ -56,7 +60,7 @@ export function CoverImage({ sources, alt, className }: CoverImageProps) {
           referrerPolicy="no-referrer"
         />
         <Button
-          aria-label="閉じる"
+          aria-label={say('account-menu.aria-label-2')}
           className="absolute -top-3 -right-3 rounded-full"
           size="icon"
           type="button"

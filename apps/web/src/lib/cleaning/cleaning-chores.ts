@@ -2,23 +2,87 @@ import { checkIdOf, labelOf } from '../day-checks/check-labels'
 import { checkListOf } from '../day-checks/check-list'
 import type { Chore } from './cleaning-types'
 
+import { textOf } from '../text/text'
+import cleaningText from '../../text/cleaning.gen'
+
+const say = textOf(cleaningText)
 /** The most chores the list has. */
 export const MOST_CHORES = 30
 
 /** The chores until the user changes them. */
 export const defaultChores: readonly Chore[] = [
-  { id: 'vacuum', label: '掃除機をかける' },
-  { id: 'air', label: '窓を開けて換気する' },
-  { id: 'wash', label: '洗濯機を回す' },
-  { id: 'hang', label: '洗濯物を干す' },
-  { id: 'fold', label: '洗濯物を畳む' },
-  { id: 'toilet', label: 'トイレを掃除する' },
-  { id: 'bath', label: '風呂を掃除する' },
-  { id: 'kitchen', label: 'キッチンを掃除する' },
-  { id: 'sink', label: '洗面台を掃除する' },
-  { id: 'desk', label: '机を拭く' },
-  { id: 'bed', label: '布団を整える' },
-  { id: 'trash', label: 'ゴミを出す' },
+  {
+    id: 'vacuum',
+    get label() {
+      return say('cleaning-chores.label')
+    },
+  },
+  {
+    id: 'air',
+    get label() {
+      return say('cleaning-chores.label-2')
+    },
+  },
+  {
+    id: 'wash',
+    get label() {
+      return say('cleaning-chores.label-3')
+    },
+  },
+  {
+    id: 'hang',
+    get label() {
+      return say('cleaning-chores.label-4')
+    },
+  },
+  {
+    id: 'fold',
+    get label() {
+      return say('cleaning-chores.label-5')
+    },
+  },
+  {
+    id: 'toilet',
+    get label() {
+      return say('cleaning-chores.label-6')
+    },
+  },
+  {
+    id: 'bath',
+    get label() {
+      return say('cleaning-chores.label-7')
+    },
+  },
+  {
+    id: 'kitchen',
+    get label() {
+      return say('cleaning-chores.label-8')
+    },
+  },
+  {
+    id: 'sink',
+    get label() {
+      return say('cleaning-chores.label-9')
+    },
+  },
+  {
+    id: 'desk',
+    get label() {
+      return say('cleaning-chores.label-10')
+    },
+  },
+  {
+    id: 'bed',
+    get label() {
+      return say('cleaning-chores.label-11')
+    },
+  },
+  {
+    id: 'trash',
+    get label() {
+      return say('cleaning-chores.label-12')
+    },
+  },
 ]
 
 function choreOf(value: unknown): Chore | undefined {

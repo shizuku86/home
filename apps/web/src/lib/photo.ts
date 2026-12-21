@@ -1,3 +1,8 @@
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
+
 // Images made small in the browser before they are sent: as WebP, or JPEG
 // where the browser cannot write WebP.
 
@@ -26,9 +31,7 @@ async function redraw(
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   } catch {
-    throw new Error(
-      'この画像は読み込めませんでした。JPEG・PNG・WebPの画像を選んでください。',
-    )
+    throw new Error(say('photo.error'))
   }
   const { source, width, height } = place(bitmap.width, bitmap.height)
   const canvas = document.createElement('canvas')
@@ -37,7 +40,7 @@ async function redraw(
   const context = canvas.getContext('2d')
   if (!context) {
     bitmap.close()
-    throw new Error('画像を縮小できませんでした。')
+    throw new Error(say('photo.error-2'))
   }
   context.drawImage(
     bitmap,
@@ -56,7 +59,7 @@ async function redraw(
   const webp = await encode('image/webp')
   if (webp?.type === 'image/webp') return webp
   const jpeg = await encode('image/jpeg')
-  if (!jpeg) throw new Error('画像を縮小できませんでした。')
+  if (!jpeg) throw new Error(say('photo.error-2'))
   return jpeg
 }
 

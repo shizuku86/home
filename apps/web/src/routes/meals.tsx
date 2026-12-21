@@ -17,14 +17,18 @@ import { spaceCall } from '#/lib/sealed-space/space-call'
 import type { ListPage } from '#/lib/sealed-records/list-page'
 import { useRecordList } from '#/lib/use-record-list'
 
+import { textOf } from '#/lib/text/text'
+import mealsText from '#/text/meals.gen'
+
+const say = textOf(mealsText)
 export const Route = createFileRoute('/meals')({ component: GatedMeals })
 
 function GatedMeals() {
   return (
     <SpaceGate
       route={foodRoute}
-      title="食事・自炊記録"
-      opening="記録を開いています…"
+      title={say('meals.title')}
+      opening={say('meals.opening')}
     >
       <Meals />
     </SpaceGate>
@@ -50,10 +54,8 @@ function Meals() {
   const cooking = kind === 'cooking'
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12">
-      <h1 className="text-3xl font-semibold">食事・自炊記録</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        食べた内容や金額、自炊のレシピと一食あたりの材料費を記録します。
-      </p>
+      <h1 className="text-3xl font-semibold">{say('meals.title')}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{say('meals.p')}</p>
       <FoodKindChoice
         kind={kind}
         disabled={list.busy}
@@ -73,14 +75,14 @@ function Meals() {
             list.clearMessages()
           }}
         >
-          {cooking ? '自炊を登録' : '食事を登録'}
+          {cooking ? say('meals.button') : say('meals.button-2')}
         </Button>
         <Button
           variant="outline"
           disabled={list.loading || list.busy}
           onClick={list.reload}
         >
-          一覧を更新
+          {say('meals.button-3')}
         </Button>
       </div>
       {editor && (
@@ -105,7 +107,7 @@ function Meals() {
                         (current) => current && { ...current, record: saved },
                       ),
                   }),
-                { done: '保存しました。', failed: '保存に失敗しました。' },
+                { done: say('meals.done'), failed: say('meals.failed') },
               )
               .then((saved) => {
                 if (!saved) return
@@ -117,18 +119,24 @@ function Meals() {
       )}
       <section
         className="mt-8"
-        aria-label={cooking ? '登録済み自炊' : '登録済み食事'}
+        aria-label={
+          cooking ? say('meals.aria-label') : say('meals.aria-label-2')
+        }
       >
         <h2 className="text-xl font-semibold">
-          {cooking ? '自炊記録' : '食事記録'}一覧
+          {say('meals.h2', {
+            value: cooking
+              ? say('food-kind-choice.button-2')
+              : say('food-kind-choice.button'),
+          })}
         </h2>
         {list.loading ? (
           <Loading className="mt-4" />
         ) : list.error ? (
-          <p className="mt-4">一覧を更新して再試行できます。</p>
+          <p className="mt-4">{say('meals.p-2')}</p>
         ) : !list.records.length ? (
           <p className="mt-4 rounded-2xl border border-dashed p-8 text-center text-muted-foreground">
-            記録はありません。
+            {say('meals.p-3')}
           </p>
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">

@@ -1,5 +1,9 @@
 import { Check } from 'lucide-react'
 
+import { textOf } from '#/lib/text/text'
+import dayChecksText from '#/text/day-checks.gen'
+
+const say = textOf(dayChecksText)
 const dayText = (day: string) => {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(y, m - 1, d).toLocaleDateString('ja-JP', {
@@ -37,10 +41,10 @@ export function ChecksTable({
           <thead className="bg-muted/40 text-left">
             <tr>
               <th scope="col" className="px-3 py-2 font-medium">
-                日
+                {say('checks-table.th')}
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
-                済んだ数
+                {say('checks-table.th-2')}
               </th>
               {columns.map((column) => (
                 <th
@@ -78,7 +82,9 @@ export function ChecksTable({
                     ) : (
                       <span className="text-muted-foreground">
                         <span aria-hidden="true">—</span>
-                        <span className="sr-only">まだ</span>
+                        <span className="sr-only">
+                          {say('checks-table.span')}
+                        </span>
                       </span>
                     )}
                   </td>

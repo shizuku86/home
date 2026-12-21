@@ -1,5 +1,9 @@
 import type { BookView } from './books/book-view'
 
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
 type ListedCopy = Pick<
   BookView['copies'][number],
   'quantity' | 'acquisitionCondition'
@@ -90,7 +94,7 @@ export function createLibraryCache<T>(
           publish({
             ...snapshot,
             loading: false,
-            error: '蔵書一覧を取得できませんでした。再読み込みしてください。',
+            error: say('library-cache.error'),
           })
       } finally {
         if (version === generation) pending = undefined

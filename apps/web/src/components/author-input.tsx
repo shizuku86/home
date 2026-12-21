@@ -7,6 +7,10 @@ import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 interface AuthorInputProps {
   id: string
   authors: Contributor[]
@@ -38,22 +42,22 @@ export function AuthorInput({
       {authors.map((author, index) => (
         <div className="flex gap-2" key={index}>
           <input
-            aria-label={`著者名 ${index + 1}`}
+            aria-label={say('author-input.aria-label', { value: index + 1 })}
             className={cn(inputClassName, 'min-w-0 flex-1')}
             list={`${id}-names`}
-            placeholder="候補から選択、または入力"
+            placeholder={say('author-input.placeholder')}
             value={author.name}
             onChange={(event) => update(index, { name: event.target.value })}
           />
           <select
-            aria-label={`著者 ${index + 1} の役割`}
+            aria-label={say('author-input.aria-label-2', { value: index + 1 })}
             className={cn(inputClassName, 'w-28 shrink-0 px-2')}
             value={author.role ?? ''}
             onChange={(event) =>
               update(index, { role: event.target.value || null })
             }
           >
-            <option value="">役割なし</option>
+            <option value="">{say('author-input.option')}</option>
             {contributorRoles.map((role) => (
               <option key={role} value={role}>
                 {role}
@@ -65,7 +69,7 @@ export function AuthorInput({
               ) && <option value={author.role}>{author.role}</option>}
           </select>
           <Button
-            aria-label={`著者 ${index + 1} を削除`}
+            aria-label={say('author-input.aria-label-3', { value: index + 1 })}
             className="shrink-0"
             size="icon"
             type="button"
@@ -83,9 +87,11 @@ export function AuthorInput({
         size="sm"
         type="button"
         variant="outline"
-        onClick={() => onChange([...authors, { name: '', role: '著者' }])}
+        onClick={() =>
+          onChange([...authors, { name: '', role: say('author-input.role') }])
+        }
       >
-        <Plus /> 著者を追加
+        <Plus /> {say('author-input.button')}
       </Button>
       <datalist id={`${id}-names`}>
         {suggestions
@@ -105,10 +111,10 @@ export function formatAuthors(
   return authors
     .map((author) =>
       author.role && author.role !== '著者'
-        ? `${author.name}（${author.role}）`
+        ? say('author-input.text', { name: author.name, role: author.role })
         : author.name,
     )
-    .join('、')
+    .join(say('author-input.join'))
 }
 
 /** Drop blank rows before sending; the API normalizes the rest. */

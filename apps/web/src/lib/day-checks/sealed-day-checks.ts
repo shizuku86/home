@@ -7,6 +7,10 @@ import { dayOf } from '../weight/weight-values'
 import { DayChecksEntries } from './day-checks-entries'
 import type { DayChecks, StoredDayChecks } from './day-checks-types'
 
+import { textOf } from '../text/text'
+import dayChecksText from '../../text/day-checks.gen'
+
+const say = textOf(dayChecksText)
 export interface SealedDayChecksDeps<TKind extends number> {
   store: SealedStore<TKind>
   audienceId: string
@@ -52,7 +56,7 @@ export function createSealedDayChecks<TKind extends number>(
     done: boolean
   }): Promise<void> {
     const day = dayOf(input.day)
-    if (day === undefined) throw deps.refused('日付が読めません。')
+    if (day === undefined) throw deps.refused(say('sealed-day-checks.refused'))
     await entries.refresh()
     return entries.change(() => {
       const at = now()

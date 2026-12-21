@@ -17,6 +17,10 @@ import { MinutesField } from './minutes-field'
 import { NightDayRow } from './night-day-row'
 import { useNightSettings } from './use-night-settings'
 
+import { textOf } from '#/lib/text/text'
+import nightSettingsText from '#/text/night-settings.gen'
+
+const say = textOf(nightSettingsText)
 /**
  * The night restriction of the Windows app (docs/windows-app-design.md 9):
  * each day's times and the emergency unlock, saved with the sleep records
@@ -28,11 +32,10 @@ export function NightSettingsForm() {
   return (
     <section className="mt-12 grid gap-4" aria-labelledby="night-settings">
       <h2 id="night-settings" className="text-xl font-semibold">
-        PCの夜の制限
+        {say('night-settings-form.h2')}
       </h2>
       <p className="text-sm text-muted-foreground">
-        Windows
-        のアプリを入れたPCは、寝る時刻（と猶予）を過ぎると画面を覆い、起きる時刻まで「おはよう」を押せなくなります。制限する曜日を選ぶまでは、どの夜も制限しません。
+        {say('night-settings-form.p')}
       </p>
       {settings ? (
         <Fields
@@ -45,7 +48,7 @@ export function NightSettingsForm() {
       ) : message ? (
         <StatusMessage message={message} />
       ) : (
-        <PageLoading label="読み込んでいます…" />
+        <PageLoading label={say('night-settings-form.label')} />
       )}
     </section>
   )
@@ -84,8 +87,10 @@ function Fields({
   return (
     <form className="grid gap-6" noValidate onSubmit={submit}>
       <fieldset className="grid gap-3">
-        <legend className="mb-2 text-sm font-medium">制限する曜日と時刻</legend>
-        {dayNames.map((name, index) => (
+        <legend className="mb-2 text-sm font-medium">
+          {say('night-settings-form.legend')}
+        </legend>
+        {dayNames().map((name, index) => (
           <NightDayRow
             key={name}
             day={draft.days[index]}
@@ -99,38 +104,38 @@ function Fields({
           />
         ))}
         <p className="text-xs text-muted-foreground">
-          夜はその晩の曜日の時刻を使います。寝る時刻が12時より前なら、日付をまたいだ深夜とみなします（金曜日の1:00は土曜日の1:00）。
+          {say('night-settings-form.p-2')}
         </p>
       </fieldset>
       <MinutesField
-        description="寝る時刻からこの分数がたつと、制限が始まります。"
+        description={say('night-settings-form.description')}
         disabled={busy}
-        label="猶予"
+        label={say('night-settings-form.label-2')}
         max={nightLimits.grace.max}
         min={nightLimits.grace.min}
         value={draft.graceMinutes}
         onChange={(graceMinutes) => change({ graceMinutes })}
       />
       <MinutesField
-        description="緊急解除を申し込んでから、使えるようになるまでの時間です。"
+        description={say('night-settings-form.description-2')}
         disabled={busy}
-        label="緊急解除の待ち時間"
+        label={say('night-settings-form.label-3')}
         max={nightLimits.wait.max}
         min={nightLimits.wait.min}
         value={draft.waitMinutes}
         onChange={(waitMinutes) => change({ waitMinutes })}
       />
       <MinutesField
-        description="緊急解除のあと、この時間がたつと制限に戻ります。"
+        description={say('night-settings-form.description-3')}
         disabled={busy}
-        label="緊急解除で使える時間"
+        label={say('night-settings-form.label-4')}
         max={nightLimits.unlock.max}
         min={nightLimits.unlock.min}
         value={draft.unlockMinutes}
         onChange={(unlockMinutes) => change({ unlockMinutes })}
       />
       <label className="grid gap-1 text-sm font-medium">
-        緊急解除の文
+        {say('night-settings-form.label-5')}
         <textarea
           className={`${inputClassName} h-auto min-h-20 py-2`}
           disabled={busy}
@@ -139,16 +144,20 @@ function Fields({
           onChange={(event) => change({ phrase: event.target.value })}
         />
         <span className="text-xs font-normal text-muted-foreground">
-          緊急解除では、この文をそのまま入力します（{nightLimits.phrase.min}〜
-          {nightLimits.phrase.max} 文字）。
+          {say('night-settings-form.span', {
+            min: nightLimits.phrase.min,
+            max: nightLimits.phrase.max,
+          })}
         </span>
       </label>
       <p className="text-xs text-muted-foreground">
-        制限を緩める変更（寝る時刻を遅くする、起きる時刻を早くする、制限する曜日を減らす、待ち時間を短くする、使える時間を長くする、文を短くする）は、PCが受け取ってから24時間後に効きます。寝る直前に時刻をずらして逃げられないようにするためです。強める変更はすぐ効きます。
+        {say('night-settings-form.p-3')}
       </p>
       <div>
         <Button disabled={busy} type="submit">
-          {busy ? '保存中…' : '保存する'}
+          {busy
+            ? say('night-settings-form.button')
+            : say('night-settings-form.button-2')}
         </Button>
       </div>
       <StatusMessage

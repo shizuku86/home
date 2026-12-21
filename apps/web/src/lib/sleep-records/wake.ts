@@ -20,7 +20,7 @@ export async function recordWake(
   newId: () => string,
 ): Promise<{ kind: 'completed' | 'created'; record: SleepView }> {
   const wokeAt = timeOf(time)
-  if (!wokeAt) throw new RecordRefused(invalidTimes)
+  if (!wokeAt) throw new RecordRefused(invalidTimes())
   const wokeMs = Date.parse(wokeAt)
   const id = newId()
   await entries.refresh()

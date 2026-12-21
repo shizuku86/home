@@ -16,6 +16,10 @@ import type { ServerInvite } from '#/lib/invites'
 import { errorText } from '#/lib/error-text'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import settingsText from '#/text/settings.gen'
+
+const say = textOf(settingsText)
 export const Route = createFileRoute('/settings/invites')({
   component: Invites,
 })
@@ -40,7 +44,8 @@ function Invites() {
     if (user) void load()
   }, [user, load])
 
-  if (session.isPending) return <PageLoading label="確認中…" />
+  if (session.isPending)
+    return <PageLoading label={say('settings-index.label')} />
   if (!user) return <SignInRequired />
 
   async function create() {
@@ -76,16 +81,18 @@ function Invites() {
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
-      <BackLink to="/settings">設定へ戻る</BackLink>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">招待</h1>
+      <BackLink to="/settings">{say('back')}</BackLink>
+      <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+        {say('settings-invites.h1')}
+      </h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        リンクを送ると、相手はそこからアカウントを作れます。1つのリンクで1人、7日間有効です。
+        {say('settings-invites.p')}
       </p>
 
       <section className="mt-8 rounded-2xl border p-6">
         <Button onClick={() => void create()} disabled={busy}>
           <UserPlus />
-          招待リンクを作る
+          {say('settings-invites.button')}
         </Button>
         {created && (
           <div className="mt-4 flex items-center gap-2">
@@ -104,7 +111,9 @@ function Invites() {
               }}
             >
               {copied ? <Check /> : <Copy />}
-              {copied ? 'コピーしました' : 'コピー'}
+              {copied
+                ? say('settings-invites.button-2')
+                : say('settings-invites.button-3')}
             </Button>
           </div>
         )}
@@ -113,7 +122,7 @@ function Invites() {
 
       {open.length > 0 && (
         <section className="mt-6">
-          <h2 className="font-semibold">未使用のリンク</h2>
+          <h2 className="font-semibold">{say('settings-invites.h2')}</h2>
           <ul className="mt-3 divide-y rounded-2xl border">
             {open.map((invite) => (
               <li
@@ -129,7 +138,7 @@ function Invites() {
                   disabled={busy}
                   onClick={() => void cancel(invite.id)}
                 >
-                  取り消す
+                  {say('settings-invites.button-4')}
                 </Button>
               </li>
             ))}
@@ -139,11 +148,11 @@ function Invites() {
 
       {used.length > 0 && (
         <section className="mt-6">
-          <h2 className="font-semibold">招待した人</h2>
+          <h2 className="font-semibold">{say('settings-invites.h2-2')}</h2>
           <ul className="mt-3 divide-y rounded-2xl border">
             {used.map((invite) => (
               <li key={invite.id} className="px-4 py-3 text-sm">
-                {invite.invitee?.name ?? '（削除されたアカウント）'}
+                {invite.invitee?.name ?? say('settings-invites.li')}
                 <span className="ml-2 text-muted-foreground">
                   {new Date(invite.usedAt ?? 0).toLocaleDateString('ja-JP')}
                 </span>

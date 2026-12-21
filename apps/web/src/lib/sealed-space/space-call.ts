@@ -1,7 +1,11 @@
 import { RecordRefused } from '../sealed-records/record-refused'
 import type { SpaceRoute } from './space-route'
 
-const unreachable = '通信に失敗しました。もう一度お試しください。'
+import { textOf } from '../text/text'
+import sealedSpaceText from '../../text/sealed-space.gen'
+
+const say = textOf(sealedSpaceText)
+const unreachable = () => say('space-call.unreachable')
 
 /**
  * Runs `work` on the records open now. A refusal keeps its message; any
@@ -18,6 +22,6 @@ export async function spaceCall<TEngine, T>(
   } catch (cause) {
     if (cause instanceof RecordRefused) throw cause
     console.error(cause)
-    throw new Error(unreachable)
+    throw new Error(unreachable())
   }
 }

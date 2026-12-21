@@ -13,6 +13,10 @@ import { pickRandom, pickSeveral } from '#/lib/book-list/reading-draw'
 import { cn } from '#/lib/utils'
 import type { ListedBook } from '#/lib/library-cache'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 const counts = [1, 3, 5] as const
 
 interface Slot {
@@ -108,37 +112,34 @@ export function BookDraw({ candidates }: { candidates: ListedBook[] }) {
 
   if (candidates.length === 0)
     return (
-      <p className="mt-2 text-sm text-muted-foreground">
-        条件に合う積読・読書中の本がありません。
-      </p>
+      <p className="mt-2 text-sm text-muted-foreground">{say('book-draw.p')}</p>
     )
 
   return (
     <div className="mt-2">
       <p className="text-xs text-muted-foreground">
-        積読・読書中の{candidates.length}
-        件から引きます（シリーズの続き巻はいちばん小さい巻にまとめています）。
+        {say('book-draw.p-2', { length: candidates.length })}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <SegmentedControl
           disabled={spinning}
-          label="引く冊数"
+          label={say('book-draw.label')}
           options={counts.map((value) => ({
             value: String(value),
-            label: `${value}冊`,
+            label: say('book-draw.label-2', { value }),
           }))}
           value={String(count)}
           onChange={(value) => setCount(Number(value) as typeof count)}
         />
         <Button disabled={spinning} onClick={drawAll}>
           <Dices className={cn(spinning && 'animate-spin')} />
-          {slots.length ? 'もう一度引く' : '抽選する'}
+          {slots.length ? say('book-draw.button') : say('book-draw.button-2')}
         </Button>
       </div>
       {slots.length > 0 && (
         <ol
           aria-busy={spinning}
-          aria-label="抽選結果"
+          aria-label={say('book-draw.aria-label')}
           className={cn(
             'mt-4 grid gap-3',
             slots.length === 1
@@ -158,7 +159,11 @@ export function BookDraw({ candidates }: { candidates: ListedBook[] }) {
       )}
       <p aria-live="polite" className="sr-only">
         {slots.length > 0 && !spinning
-          ? `${slots.map((slot) => slot.book.title).join('、')}が出ました。`
+          ? say('book-draw.p-3', {
+              join: slots
+                .map((slot) => slot.book.title)
+                .join(say('author-input.join')),
+            })
           : ''}
       </p>
     </div>
@@ -218,7 +223,9 @@ function DrawSlot({
             )}
             {canRedraw && (
               <Button
-                aria-label={`${book.title}の代わりを引く`}
+                aria-label={say('book-draw.aria-label-2', {
+                  title: book.title,
+                })}
                 className="size-7"
                 size="icon"
                 variant="ghost"

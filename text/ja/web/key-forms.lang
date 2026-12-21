@@ -1,0 +1,41 @@
+# key-forms の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# login-password-field
+login-password-field.text = パスワード
+
+# key-setup
+key-setup.p = 準備しています…
+key-setup.h2 = パスワードを入力してください
+key-setup.button = 確認しています…
+key-setup.button-2 = 続ける
+
+# recovery-dialog
+recovery-dialog.label = パスワードを忘れたときのキー
+recovery-dialog.label-2 = いまのパスワード
+recovery-dialog.description = 控えておいたキーと、いまのパスワードを入力してください。
+recovery-dialog.title = パスワードを忘れたとき
+
+# key-unlock
+key-unlock.p = この端末で初めて使うときだけ必要です。
+key-unlock.button = パスワードを忘れた
+
+# device-section
+device-section.h2 = この端末
+device-section.p = 共用の端末では「毎回聞く」にしてください。ログアウトすると、この端末からは消えます。
+device-section.p-2 = 次からはパスワードを聞きません。
+device-section.p-3 = 開くたびにパスワードを聞きます。
+device-section.button = 聞かない
+device-section.button-2 = 毎回聞く
+
+# recovery-key-section
+recovery-key-section.p = パスワードを忘れても、このキーがあれば記録を取り戻せます。どちらもなくすと、運営者にも戻せません。
+recovery-key-section.button = コピーしました
+recovery-key-section.button-2 = コピー
+recovery-key-section.set-message = 保存しました。前に作ったキーは使えなくなりました。
+recovery-key-section.button-3 = 保存中…
+recovery-key-section.button-4 = 控えました
+recovery-key-section.button-5 = キーを作る
+
+# encryption-settings
+encryption-settings.button = もう一度確認する

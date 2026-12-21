@@ -8,6 +8,10 @@ import type { Persona } from '#/lib/personas/persona'
 import { useAccountAction } from './use-account-action'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import accountsText from '#/text/accounts.gen'
+
+const say = textOf(accountsText)
 type Audience = 'followers' | 'anyone'
 
 /**
@@ -40,7 +44,7 @@ export function PublicDialog({
   return (
     <Dialog
       open={persona !== undefined}
-      title={`${persona?.name ?? ''} の公開の設定`}
+      title={say('public-dialog.title', { value: persona?.name ?? '' })}
       onClose={() => {
         if (!action.busy) close()
       }}
@@ -52,38 +56,38 @@ export function PublicDialog({
               void action.run(() => onSave(persona, audience === 'anyone'))
           }}
         >
-          {action.busy ? '保存中…' : '保存する'}
+          {action.busy
+            ? say('handle-dialog.button')
+            : say('handle-dialog.button-2')}
         </Button>
       }
     >
       <SegmentedControl
         disabled={action.busy}
-        label="見せる相手"
+        label={say('public-dialog.label')}
         options={[
-          { value: 'followers', label: '承認したフォロワーだけ' },
-          { value: 'anyone', label: '誰でも' },
+          { value: 'followers', label: say('public-dialog.label-2') },
+          { value: 'anyone', label: say('public-dialog.label-3') },
         ]}
         value={audience}
         onChange={setAudience}
       />
       <div className="mt-3 grid gap-2 text-sm leading-6">
         <p>
-          「誰でも」にすると、ログインしていない人も{' '}
+          {say('public-dialog.p')}{' '}
           <span className="break-all">
             {portfolioOrigin}/@{persona?.handle}
           </span>{' '}
-          で見られます。
+          {say('public-dialog.p-2')}
         </p>
         <p>
-          見えるのは、プロフィール（表示名・自己紹介・アイコン）と、
-          {persona?.first
-            ? '「公開」にした本'
-            : '本の詳細でこのアカウントを選んだ本'}
-          （タイトル・著者・評価など、フォロワーに見せるのと同じ項目）だけです。睡眠の記録は見えません。検索エンジンには載せないよう指定します。
+          {say('public-dialog.p-3', {
+            value: persona?.first
+              ? say('public-dialog.p-4')
+              : say('public-dialog.p-5'),
+          })}
         </p>
-        <p className="text-muted-foreground">
-          公開しているあいだ、この本棚は運営者を含め誰でも読めます。公開をやめると、すぐにサーバーから消します。ただし、それまでにほかの人が保存したものは消せません。
-        </p>
+        <p className="text-muted-foreground">{say('public-dialog.p-6')}</p>
       </div>
       <FormAlert className="mt-3" message={action.error} />
     </Dialog>

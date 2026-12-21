@@ -17,7 +17,12 @@ import type { ClockData } from '#/lib/clock/clock-data'
 import { useClockData } from '#/lib/clock/use-clock-data'
 import { useNow } from '#/lib/clock/use-now'
 
-const dayNames = ['日', '月', '火', '水', '木', '金', '土']
+import { textOf } from '#/lib/text/text'
+import { weekdayNames } from '#/lib/text/weekday-names'
+import clockText from '#/text/clock.gen'
+
+const say = textOf(clockText)
+const dayNames = weekdayNames
 const when = new Intl.DateTimeFormat('ja-JP', {
   month: 'numeric',
   day: 'numeric',
@@ -28,9 +33,12 @@ const when = new Intl.DateTimeFormat('ja-JP', {
 })
 
 function repeatText(alarm: Alarm) {
-  if (alarm.days.length === 7) return '毎日'
-  if (alarm.days.length === 0) return alarm.date ? `${alarm.date}のみ` : '1回'
-  return alarm.days.map((day) => dayNames[day]).join('・')
+  if (alarm.days.length === 7) return say('alarm-panel.message')
+  if (alarm.days.length === 0)
+    return alarm.date
+      ? say('alarm-panel.message-2', { date: alarm.date })
+      : say('alarm-panel.message-3')
+  return alarm.days.map((day) => dayNames()[day]).join(say('alarm-panel.join'))
 }
 
 /**
@@ -66,7 +74,7 @@ export function AlarmPanel() {
       done()
       setMessage({ text })
     } catch {
-      setError('保存できませんでした。通信を確かめてください。')
+      setError(say('alarm-panel.set-error'))
     } finally {
       setSaving(false)
     }
@@ -78,7 +86,7 @@ export function AlarmPanel() {
     change(step).catch(() =>
       setMessage({
         error: true,
-        text: '変えられませんでした。通信を確かめてください。',
+        text: say('alarm-panel.text'),
       }),
     )
   }
@@ -110,11 +118,14 @@ export function AlarmPanel() {
     })
 
   return (
-    <section aria-label="アラーム" className="grid gap-4 py-6">
+    <section
+      aria-label={say('ringing-dialog.title')}
+      className="grid gap-4 py-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">アラーム</h2>
+        <h2 className="text-sm font-medium">{say('ringing-dialog.title')}</h2>
         <Button onClick={() => setEditing({})}>
-          <Plus /> アラームを追加
+          <Plus /> {say('alarm-dialog.title-2')}
         </Button>
       </div>
       <StatusMessage message={message} />
@@ -124,7 +135,7 @@ export function AlarmPanel() {
         onTurn={turnWake}
       />
       {clock.alarms.length === 0 ? (
-        <p className="text-sm text-muted-foreground">アラームはありません。</p>
+        <p className="text-sm text-muted-foreground">{say('alarm-panel.p')}</p>
       ) : (
         <ul className="grid gap-2">
           {[...clock.alarms]
@@ -145,7 +156,11 @@ export function AlarmPanel() {
                       type="checkbox"
                       onChange={(event) => turn(alarm, event.target.checked)}
                     />
-                    <span className="sr-only">{label}を</span>鳴らす
+                    <span className="sr-only">
+                      {label}
+                      {say('alarm-panel.span')}
+                    </span>
+                    {say('wake-alarm-row.label')}
                   </label>
                   <span className="text-2xl tabular-nums">{alarm.time}</span>
                   <span className="min-w-0 flex-1 text-sm">
@@ -153,12 +168,16 @@ export function AlarmPanel() {
                     <span className="block text-xs text-muted-foreground">
                       {repeatText(alarm)}
                       {next !== undefined && (
-                        <span className="ml-3">次は {when.format(next)}</span>
+                        <span className="ml-3">
+                          {say('alarm-panel.span-2', {
+                            format: when.format(next),
+                          })}
+                        </span>
                       )}
                     </span>
                   </span>
                   <Button
-                    aria-label={`${label}を変える`}
+                    aria-label={say('alarm-panel.aria-label', { label })}
                     size="icon"
                     variant="outline"
                     onClick={() => setEditing({ alarm })}
@@ -166,7 +185,7 @@ export function AlarmPanel() {
                     <Pencil />
                   </Button>
                   <Button
-                    aria-label={`${label}を削除`}
+                    aria-label={say('alarm-panel.aria-label-2', { label })}
                     size="icon"
                     variant="outline"
                     onClick={() => setDeleting(alarm)}
@@ -190,17 +209,14 @@ export function AlarmPanel() {
               )
             }
           >
-            通知も出す
+            {say('alarm-panel.button')}
           </Button>
           <span className="ml-2 text-xs text-muted-foreground">
-            鳴るときに、ブラウザの通知も出します。
+            {say('alarm-panel.span-3')}
           </span>
         </p>
       )}
-      <p className="text-xs text-muted-foreground">
-        アラームはどの端末でも同じで、このページ（または home
-        のどこか）を開いている端末で鳴ります。ブラウザは裏のタブの処理を遅らせることがあるので、時刻どおりに鳴るとは限りません。
-      </p>
+      <p className="text-xs text-muted-foreground">{say('alarm-panel.p-2')}</p>
       {editing && (
         <AlarmDialog
           alarm={editing.alarm}
@@ -224,7 +240,7 @@ export function AlarmPanel() {
                     })()
                   : { ...data, alarms: [...data.alarms, alarm] },
               () => setEditing(null),
-              `${alarm.time}のアラームを保存しました。`,
+              say('alarm-panel.save', { time: alarm.time }),
             )
           }
         />
@@ -242,18 +258,18 @@ export function AlarmPanel() {
             void save(
               (data) => ({ ...data, wakeAlarm }),
               () => setEditingWake(false),
-              '起床アラームを保存しました。',
+              say('alarm-panel.save-2'),
             )
           }
         />
       )}
       <ConfirmDialog
-        confirmLabel="削除"
+        confirmLabel={say('alarm-panel.confirm-label')}
         error={error}
         open={!!deleting}
-        title="アラームを削除しますか？"
+        title={say('alarm-panel.title')}
         working={saving}
-        workingLabel="削除中…"
+        workingLabel={say('alarm-panel.working-label')}
         onClose={() => {
           setDeleting(undefined)
           setError(undefined)
@@ -267,14 +283,14 @@ export function AlarmPanel() {
               return alarms && { ...data, alarms }
             },
             () => setDeleting(undefined),
-            `${target.time}のアラームを削除しました。`,
+            say('alarm-panel.save-3', { time: target.time }),
           )
         }}
       >
         <p>
           {deleting?.time}
-          {deleting?.name && `（${deleting.name}）`}
-          のアラームを削除します。どの端末でも鳴らなくなります。
+          {deleting?.name && say('alarm-panel.p-3', { name: deleting.name })}
+          {say('alarm-panel.p-4')}
         </p>
       </ConfirmDialog>
     </section>

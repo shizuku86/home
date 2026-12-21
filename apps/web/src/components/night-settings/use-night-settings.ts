@@ -8,11 +8,13 @@ import { handNightSettings } from '#/lib/night-settings/night-settings-to-app'
 import { takenText } from '#/lib/night-settings/taken-text'
 import { sleepRoute } from '#/lib/sleep/sleep-route'
 
+import { textOf } from '#/lib/text/text'
+import nightSettingsText from '#/text/night-settings.gen'
+
+const say = textOf(nightSettingsText)
 /** The app's words when it refused, or a general one. */
 function appText(cause: unknown) {
-  return typeof cause === 'string'
-    ? cause
-    : 'このPCのアプリに伝えられませんでした。'
+  return typeof cause === 'string' ? cause : say('use-night-settings.message')
 }
 
 /** In the Windows app: hands the settings over and says when they apply. */
@@ -54,7 +56,7 @@ export function useNightSettings() {
         if (current)
           setMessage({
             error: true,
-            text: '夜の設定を読み込めませんでした。ページを再読み込みしてください。',
+            text: say('use-night-settings.text'),
           })
       })
     return () => {
@@ -69,11 +71,11 @@ export function useNightSettings() {
       const engine = await sleepRoute.open()
       await engine.nightSettings.put(next)
       setSettings(next)
-      setMessage({ text: '保存しました。' })
+      setMessage({ text: say('use-night-settings.text-2') })
     } catch {
       setMessage({
         error: true,
-        text: '保存に失敗しました。もう一度お試しください。',
+        text: say('use-night-settings.text-3'),
       })
       return
     } finally {

@@ -1,0 +1,39 @@
+# magazines の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# issue-form
+issue-form.span = 前に登録した同じ雑誌の号から、誌名・出版社・置き場所を引き継ぎました。
+issue-form.label = 誌名
+issue-form.label-2 = 雑誌コード（5桁）
+issue-form.label-3 = 年
+issue-form.label-4 = 月（号数）
+issue-form.label-5 = 号の表示
+issue-form.label-6 = 出版社（任意）
+issue-form.label-7 = 本体価格（任意）
+issue-form.label-8 = 購入時の状態
+issue-form.label-9 = 購入価格（任意）
+issue-form.p = 2025年までの雑誌のバーコードは年の下1桁しか持たないため、年を推測しています。違っていれば直してください。
+issue-form.button = キャンセル
+issue-form.button-2 = 登録中…
+issue-form.button-3 = 雑誌を登録
+issue-form.aria-label = 登録する号
+
+# save-issue
+save-issue.message = この号はすでに登録されています。
+save-issue.message-2 = 入力内容を確認してください。
+save-issue.message-3 = 登録に失敗しました。もう一度お試しください。
+
+# use-issue-registration
+use-issue-registration.set-error = 本のバーコードです。本は「本」のページで登録してください。
+use-issue-registration.set-error-2 = 雑誌のバーコード（491から始まる13桁）として読み取れませんでした。
+use-issue-registration.set-error-3 = この号（{printedMagazineCode}）はすでに登録されています。
+use-issue-registration.set-notice = 価格を読み取りました。
+use-issue-registration.set-error-4 = 雑誌コード（5桁）と年・月を確認してください。
+use-issue-registration.set-notice-2 = {trim} {trim2}を登録しました。
+
+# scan-section
+scan-section.label = 雑誌のバーコードを読み取る
+scan-section.button = 読み取る
+scan-section.button-2 = カメラで読む
+scan-section.p = 裏表紙の「491」から始まるバーコードです。右側の短いバーコードからは本体価格を読み取ります。
+scan-section.button-3 = バーコードなしで登録

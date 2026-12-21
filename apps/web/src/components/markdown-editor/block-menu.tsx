@@ -1,6 +1,10 @@
 import { cn } from '#/lib/utils'
 import type { BlockCommand } from './block-commands'
 
+import { textOf } from '#/lib/text/text'
+import markdownEditorText from '#/text/markdown-editor.gen'
+
+const say = textOf(markdownEditorText)
 /** The blocks to insert, as found, with the one the keys point at. */
 export function BlockMenu({
   found,
@@ -23,7 +27,7 @@ export function BlockMenu({
 }) {
   return (
     <div
-      aria-label="挿入するもの"
+      aria-label={say('block-menu.aria-label')}
       className="absolute z-30 max-h-72 w-64 overflow-y-auto rounded-lg border bg-background p-1 shadow-lg"
       ref={menuRef}
       role="menu"
@@ -55,7 +59,7 @@ export function BlockMenu({
         ))
       ) : (
         <p className="px-2 py-1.5 text-sm text-muted-foreground">
-          見つかりません
+          {say('block-menu.p')}
         </p>
       )}
     </div>

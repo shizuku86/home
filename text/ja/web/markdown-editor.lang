@@ -1,0 +1,35 @@
+# markdown-editor の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# block-commands
+block-commands.label = 本文
+block-commands.hint = ふつうの文章
+block-commands.label-2 = 見出し1
+block-commands.hint-2 = 大きな見出し
+block-commands.label-3 = 見出し2
+block-commands.hint-3 = 中くらいの見出し
+block-commands.label-4 = 見出し3
+block-commands.hint-4 = 小さな見出し
+block-commands.label-5 = 箇条書き
+block-commands.hint-5 = ・で始まる行
+block-commands.label-6 = 番号付きリスト
+block-commands.hint-6 = 1. 2. 3. と続く行
+block-commands.label-7 = チェックリスト
+block-commands.hint-7 = チェックを付けられる行
+block-commands.label-8 = 引用
+block-commands.hint-8 = 人の言葉や本の一節
+block-commands.label-9 = コード
+block-commands.hint-9 = 等幅の文字で書くかたまり
+block-commands.label-10 = 区切り線
+block-commands.hint-10 = 横線で区切る
+
+# block-menu
+block-menu.p = 見つかりません
+block-menu.aria-label = 挿入するもの
+
+# format-menu
+format-menu.map = 太字
+format-menu.map-2 = 斜体
+format-menu.map-3 = 打ち消し線
+format-menu.map-4 = リンク
+format-menu.button = 書式を外す

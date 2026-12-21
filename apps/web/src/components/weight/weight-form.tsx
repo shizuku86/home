@@ -6,6 +6,10 @@ import { dateValue } from '#/lib/sleep/moment-input'
 import type { WeightRecord } from '#/lib/weight/weight-types'
 import { kgOf, kgText } from '#/lib/weight/weight-values'
 
+import { textOf } from '#/lib/text/text'
+import weightText from '#/text/weight.gen'
+
+const say = textOf(weightText)
 const field = inputClassName.replace('w-full', '')
 
 /**
@@ -43,15 +47,15 @@ export function WeightForm({
         event.preventDefault()
         const value = kgOf(kg)
         if (!day) {
-          setError('日付を入力してください。')
+          setError(say('sealed-weights.record-refused'))
           return
         }
         if (day > dateValue(new Date())) {
-          setError('まだ来ていない日は記録できません。')
+          setError(say('weight-form.set-error'))
           return
         }
         if (value === undefined) {
-          setError('体重は 1〜500 kg の数で入力してください。')
+          setError(say('sealed-weights.record-refused-2'))
           return
         }
         setError('')
@@ -64,7 +68,7 @@ export function WeightForm({
         {fixedDay === undefined && (
           <div className="grid gap-1.5">
             <label className="text-sm font-medium" htmlFor={`${ids}-day`}>
-              日付
+              {say('weight-form.label')}
             </label>
             <input
               className={`${field} w-40`}
@@ -78,7 +82,7 @@ export function WeightForm({
         )}
         <div className="grid gap-1.5">
           <label className="text-sm font-medium" htmlFor={`${ids}-kg`}>
-            体重（kg）
+            {say('weight-form.label-2')}
           </label>
           <input
             className={`${field} w-32`}
@@ -92,12 +96,13 @@ export function WeightForm({
             onChange={(event) => setKg(event.target.value)}
           />
         </div>
-        <Button type="submit">{busy ? '保存中…' : '記録する'}</Button>
+        <Button type="submit">
+          {busy ? say('weight-form.button') : say('weight-form.button-2')}
+        </Button>
       </fieldset>
       {/* Kept in place, so the button does not move. */}
       <p className="min-h-5 text-xs text-muted-foreground">
-        {recorded &&
-          `この日は ${kgText(recorded.kg)} と記録しています。記録すると書き換わります。`}
+        {recorded && say('weight-form.p', { kgText: kgText(recorded.kg) })}
       </p>
       {error && (
         <p role="alert" className="text-sm text-red-800">

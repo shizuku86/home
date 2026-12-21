@@ -4,6 +4,10 @@ import { bookRequest } from './book-request'
 import type { Book } from './types'
 import { useBookChange } from './use-book-change'
 
+import { textOf } from '#/lib/text/text'
+import bookDetailText from '#/text/book-detail.gen'
+
+const say = textOf(bookDetailText)
 /**
  * Tags can be added here without opening the editor. Removing one stays in
  * the editor, so a stray tap cannot drop a tag.
@@ -32,9 +36,13 @@ export function TagSection({
             tags: additions,
           }),
         )
-        setMessage(`「${additions.join('」「')}」を追加しました。`)
+        setMessage(
+          say('tag-section.set-message', {
+            join: additions.join(say('tag-section.join')),
+          }),
+        )
       },
-      () => 'タグを追加できませんでした。',
+      () => say('tag-section.text'),
     )
   }
 
@@ -45,13 +53,13 @@ export function TagSection({
         className="text-sm font-medium text-muted-foreground"
         id="tags-heading"
       >
-        タグ
+        {say('tag-section.h2')}
       </h2>
       <div className="mt-1 max-w-md">
         <TagInput
           disabled={saving}
           id="quick-book-tags"
-          label="追加するタグ"
+          label={say('tag-section.label')}
           removable={false}
           suggestions={suggestions}
           tags={book.tags}

@@ -3,6 +3,10 @@ import { Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '#/components/confirm-dialog'
 import { Button } from '#/components/ui/button'
 
+import { textOf } from '#/lib/text/text'
+import bookDetailText from '#/text/book-detail.gen'
+
+const say = textOf(bookDetailText)
 /** Deleting the book, confirmed in a window that covers the page. */
 export function DeleteBook({
   title,
@@ -28,23 +32,20 @@ export function DeleteBook({
           setOpen(true)
         }}
       >
-        <Trash2 /> この本を削除
+        <Trash2 /> {say('delete-book.button')}
       </Button>
       <ConfirmDialog
         open={open}
-        title="この本を削除しますか？"
-        confirmLabel="削除する"
-        workingLabel="削除中…"
+        title={say('delete-book.title')}
+        confirmLabel={say('delete-book.confirm-label')}
+        workingLabel={say('delete-book.working-label')}
         working={deleting}
         error={error}
         icon={<Trash2 />}
         onConfirm={onConfirm}
         onClose={() => setOpen(false)}
       >
-        <p>
-          「{title}
-          」の書誌情報と所持情報が削除されます。この操作は元に戻せません。
-        </p>
+        <p>{say('delete-book.p', { title })}</p>
       </ConfirmDialog>
     </section>
   )

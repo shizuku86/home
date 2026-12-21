@@ -9,6 +9,10 @@ import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
 import { signOut } from '#/lib/sign-out'
 
+import { textOf } from '#/lib/text/text'
+import settingsText from '#/text/settings.gen'
+
+const say = textOf(settingsText)
 export const Route = createFileRoute('/settings/security')({
   component: Security,
 })
@@ -22,25 +26,28 @@ function Security() {
     await navigate({ to: '/login' })
   }
 
-  if (session.isPending) return <PageLoading label="確認中…" />
+  if (session.isPending)
+    return <PageLoading label={say('settings-index.label')} />
   if (!session.data) return <SignInRequired />
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
-      <BackLink to="/settings">設定へ戻る</BackLink>
+      <BackLink to="/settings">{say('back')}</BackLink>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-muted-foreground">設定</p>
+          <p className="text-sm text-muted-foreground">
+            {say('settings-index.h1')}
+          </p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-            セキュリティ
+            {say('settings-security.h1')}
           </h1>
         </div>
         <Button variant="outline" onClick={() => void leave()}>
           <LogOut />
-          ログアウト
+          {say('settings-security.button')}
         </Button>
       </div>
       <section className="mt-8 rounded-2xl border p-6">
-        <h2 className="font-semibold">アカウント</h2>
+        <h2 className="font-semibold">{say('settings-accounts.h1')}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {session.data.user.email}
         </p>
@@ -49,13 +56,13 @@ function Security() {
       <section className="mt-4 rounded-2xl border p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="font-semibold">招待</h2>
+            <h2 className="font-semibold">{say('settings-invites.h1')}</h2>
             <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              リンクを送って、新しい人にアカウントを作ってもらいます。
+              {say('settings-security.p')}
             </p>
           </div>
           <Button className="shrink-0" variant="outline" asChild>
-            <Link to="/settings/invites">開く</Link>
+            <Link to="/settings/invites">{say('settings-security.link')}</Link>
           </Button>
         </div>
       </section>

@@ -25,6 +25,10 @@ import { CheckGroup } from '#/components/book-list/check-group'
 import { RatingFilter } from '#/components/book-list/rating-filter'
 import { SearchableCheckGroup } from '#/components/book-list/searchable-check-group'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 const noLocation = '\u0000none'
 
 /** How many times each name appears, in Japanese order. */
@@ -80,7 +84,7 @@ export function FilterFields({
     <>
       <div className="grid gap-5 sm:grid-cols-2">
         <CheckGroup
-          legend="読書状況"
+          legend={say('describe-conditions.add')}
           options={readingStatuses.map((value) => ({
             value,
             label: readingStatusLabels[value],
@@ -93,7 +97,7 @@ export function FilterFields({
           }
         />
         <CheckGroup
-          legend="ジャンル"
+          legend={say('column-specs.label-7')}
           options={bookGenres.map((value) => ({
             value,
             label: bookGenreLabels[value],
@@ -105,10 +109,10 @@ export function FilterFields({
         />
         {!shared && (
           <CheckGroup
-            legend="置き場所"
+            legend={say('column-specs.label-9')}
             options={[
               ...locations.map((value) => ({ value, label: value })),
-              { value: noLocation, label: '場所が未設定' },
+              { value: noLocation, label: say('filter-fields.label') },
             ]}
             selected={[
               ...(view.location ?? []),
@@ -123,25 +127,25 @@ export function FilterFields({
           />
         )}
         <SearchableCheckGroup
-          legend="シリーズ"
+          legend={say('describe-conditions.add-3')}
           counts={series}
           selected={view.series ?? []}
           onChange={(values) => onChange({ series: empty(values) })}
         />
         <SearchableCheckGroup
-          legend="レーベル"
+          legend={say('column-specs.label-2')}
           counts={labels}
           selected={view.label ?? []}
           onChange={(values) => onChange({ label: empty(values) })}
         />
         <SearchableCheckGroup
-          legend="出版社"
+          legend={say('column-specs.label-4')}
           counts={publishers}
           selected={view.publisher ?? []}
           onChange={(values) => onChange({ publisher: empty(values) })}
         />
         <SearchableCheckGroup
-          legend="著者"
+          legend={say('column-specs.label-3')}
           counts={authors}
           selected={view.author ?? []}
           onChange={(values) => onChange({ author: empty(values) })}
@@ -150,7 +154,7 @@ export function FilterFields({
         {!shared && (
           <>
             <CheckGroup
-              legend="購入時の状態"
+              legend={say('describe-conditions.add-4')}
               options={acquisitionConditions.map((value) => ({
                 value,
                 label: acquisitionConditionLabels[value],
@@ -161,7 +165,7 @@ export function FilterFields({
               }
             />
             <CheckGroup
-              legend="購入価格"
+              legend={say('describe-conditions.add-5')}
               options={Object.entries(priceStates).map(([value, label]) => ({
                 value,
                 label,
@@ -172,7 +176,7 @@ export function FilterFields({
               }
             />
             <CheckGroup
-              legend="Amazon販売ページ"
+              legend={say('describe-conditions.add-7')}
               options={Object.entries(amazonLinkStates).map(
                 ([value, label]) => ({
                   value,
@@ -185,7 +189,7 @@ export function FilterFields({
               }
             />
             <CheckGroup
-              legend="書影"
+              legend={say('describe-conditions.add-6')}
               options={Object.entries(coverStates).map(([value, label]) => ({
                 value,
                 label,
@@ -200,8 +204,7 @@ export function FilterFields({
       </div>
       {!shared && (
         <p className="mt-4 text-xs text-muted-foreground">
-          「購入時の状態」と「購入価格」は1冊ずつ見ます。「新品」と「未入力」を選ぶと、新品で価格が未入力の本が出ます。
-          「書影」で「要確認」と「なし」を選ぶと、表紙画像を見直したい本が出ます。「Amazon販売ページ」の「別の商品」は、ISBNとは別の商品（Kindle版など）のページにつながっている本です。Amazonの書影と、本の詳細で「良い書影」にしたものが「良い書影」です。
+          {say('filter-fields.p')}
         </p>
       )}
     </>

@@ -1,6 +1,10 @@
 import { inputClassName } from '#/components/auth-card'
 import type { NightDayDraft } from '#/lib/night-settings/night-draft'
 
+import { textOf } from '#/lib/text/text'
+import nightSettingsText from '#/text/night-settings.gen'
+
+const say = textOf(nightSettingsText)
 /** One day of the week: whether it has a night, and its times. */
 export function NightDayRow({
   name,
@@ -24,10 +28,10 @@ export function NightDayRow({
           type="checkbox"
           onChange={(event) => onChange({ ...day, on: event.target.checked })}
         />
-        {name}曜日
+        {say('night-day-row.label', { name })}
       </label>
       <label className="grid gap-1 text-xs text-muted-foreground">
-        寝る時刻
+        {say('night-day-row.label-2')}
         <input
           className={inputClassName}
           disabled={timesDisabled}
@@ -37,7 +41,7 @@ export function NightDayRow({
         />
       </label>
       <label className="grid gap-1 text-xs text-muted-foreground">
-        起きる時刻
+        {say('night-day-row.label-3')}
         <input
           className={inputClassName}
           disabled={timesDisabled}

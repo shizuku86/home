@@ -2,6 +2,10 @@ import { dateValue } from './moment-input'
 import { sleepDayStart } from './sleep-day'
 import type { SleepInput } from './sleep-types'
 
+import { textOf } from '../text/text'
+import sleepText from '../../text/sleep.gen'
+
+const say = textOf(sleepText)
 export interface Night {
   /** The sleep day the night ends in, as `2026-12-03`. */
   day: string
@@ -58,5 +62,8 @@ export function clockText(minutes: number) {
 /** `7時間05分`. */
 export function hoursText(hours: number) {
   const total = Math.round(hours * 60)
-  return `${Math.floor(total / 60)}時間${String(total % 60).padStart(2, '0')}分`
+  return say('nights.message', {
+    floor: Math.floor(total / 60),
+    padStart: String(total % 60).padStart(2, '0'),
+  })
 }

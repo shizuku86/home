@@ -6,6 +6,10 @@ import { Button } from '#/components/ui/button'
 import type { WeightRecord } from '#/lib/weight/weight-types'
 import { kgText, roundKg } from '#/lib/weight/weight-values'
 
+import { textOf } from '#/lib/text/text'
+import weightText from '#/text/weight.gen'
+
+const say = textOf(weightText)
 const shownAtOnce = 30
 
 /** `+0.30 kg` / `−0.55 kg` / `±0.00 kg`: from the record before. */
@@ -29,7 +33,7 @@ export function WeightList({
   if (!records.length)
     return (
       <p className="mt-4 rounded-2xl border border-dashed p-8 text-center text-muted-foreground">
-        記録はありません。
+        {say('weight-list.p')}
       </p>
     )
   return (
@@ -54,7 +58,9 @@ export function WeightList({
               </span>
               <DeleteRecord
                 busy={busy}
-                name={`${dayLabel(record.day)}の体重`}
+                name={say('weight-list.name', {
+                  dayLabel: dayLabel(record.day),
+                })}
                 onDelete={() => onDelete(record)}
               />
             </li>
@@ -67,7 +73,7 @@ export function WeightList({
           variant="outline"
           onClick={() => setShown((n) => n + shownAtOnce)}
         >
-          さらに{shownAtOnce}件を表示
+          {say('weight-list.button', { shownAtOnce })}
         </Button>
       )}
     </>

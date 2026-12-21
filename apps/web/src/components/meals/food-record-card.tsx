@@ -4,6 +4,10 @@ import type { FoodRecord } from './food-record'
 import { foodPhotoUrl } from '#/lib/food'
 import { PhotoStrip } from '../photos/photo-strip'
 
+import { textOf } from '#/lib/text/text'
+import mealsText from '#/text/meals.gen'
+
+const say = textOf(mealsText)
 /** One meal or cooking record in the list. */
 export function FoodRecordCard({
   record,
@@ -30,19 +34,31 @@ export function FoodRecordCard({
         {record.content}
       </h3>
       <p className="mt-3">
-        {cooking ? '材料費' : '金額'}：{yen(record.amount)}
+        {say('food-record-card.p', {
+          value: cooking
+            ? say('food-record-card.p-2')
+            : say('food-record-card.p-3'),
+          yen: yen(record.amount),
+        })}
       </p>
       {cooking && (
         <>
           <p className="mt-2 whitespace-pre-wrap break-words text-sm">
-            レシピ：{record.recipe}
+            {say('food-record-card.p-4')}
+            {record.recipe}
           </p>
-          <p className="mt-3">食べた回数：{record.timesEaten}回</p>
+          <p className="mt-3">
+            {say('food-record-card.p-5')}
+            {record.timesEaten}
+            {say('food-record-card.p-6')}
+          </p>
           <p>
-            一食あたり：
-            {record.costPerMeal == null
-              ? '未計算（0回）'
-              : yen(record.costPerMeal)}
+            {say('food-record-card.p-7', {
+              value:
+                record.costPerMeal == null
+                  ? say('food-record-card.p-8')
+                  : yen(record.costPerMeal),
+            })}
           </p>
         </>
       )}
@@ -51,9 +67,11 @@ export function FoodRecordCard({
         className="mt-4"
         disabled={busy}
         onClick={onEdit}
-        aria-label={`${record.content}を編集`}
+        aria-label={say('food-record-card.aria-label', {
+          content: record.content,
+        })}
       >
-        編集
+        {say('food-record-card.button')}
       </Button>
     </article>
   )

@@ -1,6 +1,10 @@
 import { Button } from '#/components/ui/button'
 import { updateClock, useClock } from '#/lib/clock/clock-store'
 
+import { textOf } from '#/lib/text/text'
+import clockText from '#/text/clock.gen'
+
+const say = textOf(clockText)
 const when = new Intl.DateTimeFormat('ja-JP', {
   hour: '2-digit',
   minute: '2-digit',
@@ -13,10 +17,10 @@ export function MissedNotice() {
   if (!missed.length) return null
   return (
     <section
-      aria-label="鳴らせなかったアラーム"
+      aria-label={say('missed-notice.aria-label')}
       className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm"
     >
-      <p className="font-medium">鳴らせなかったアラーム・タイマー</p>
+      <p className="font-medium">{say('missed-notice.p')}</p>
       <ul className="mt-1 grid gap-0.5">
         {missed.map((item) => (
           <li key={item.key}>
@@ -26,7 +30,7 @@ export function MissedNotice() {
         ))}
       </ul>
       <p className="mt-1 text-xs text-muted-foreground">
-        ブラウザがこのページの処理を止めていたため、時刻から10分以上たってから気づきました。
+        {say('missed-notice.p-2')}
       </p>
       <Button
         className="mt-2"
@@ -34,7 +38,7 @@ export function MissedNotice() {
         variant="outline"
         onClick={() => updateClock((state) => ({ ...state, missed: [] }))}
       >
-        確認した
+        {say('missed-notice.button')}
       </Button>
     </section>
   )

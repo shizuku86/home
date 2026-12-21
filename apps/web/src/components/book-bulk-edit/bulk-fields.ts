@@ -1,22 +1,55 @@
+import { textOf } from '#/lib/text/text'
+import bookBulkEditText from '#/text/book-bulk-edit.gen'
+
+const say = textOf(bookBulkEditText)
+
 /**
  * The settings that can be changed for many books at once, in the order
  * shown. Several can be changed together.
  */
 export const fields = {
-  readingStatus: '読書状態',
-  visibility: '公開',
-  locationName: 'しまっている場所',
-  temporaryLocation: '一時的な場所',
-  seriesName: 'シリーズ',
-  authors: '著者',
-  publisher: '出版社',
-  label: 'レーベル',
-  genres: 'ジャンル',
-  language: '言語',
-  addTags: 'タグを追加',
-  removeTags: 'タグを外す',
-  purchasePrice: '購入価格',
-  coverApproved: '書影の判定',
+  get readingStatus() {
+    return say('bulk-fields.reading-status')
+  },
+  get visibility() {
+    return say('bulk-fields.visibility')
+  },
+  get locationName() {
+    return say('bulk-fields.location-name')
+  },
+  get temporaryLocation() {
+    return say('bulk-fields.temporary-location')
+  },
+  get seriesName() {
+    return say('bulk-fields.series-name')
+  },
+  get authors() {
+    return say('bulk-fields.authors')
+  },
+  get publisher() {
+    return say('bulk-fields.publisher')
+  },
+  get label() {
+    return say('bulk-fields.label')
+  },
+  get genres() {
+    return say('bulk-fields.genres')
+  },
+  get language() {
+    return say('bulk-fields.language')
+  },
+  get addTags() {
+    return say('bulk-fields.add-tags')
+  },
+  get removeTags() {
+    return say('bulk-fields.remove-tags')
+  },
+  get purchasePrice() {
+    return say('bulk-fields.purchase-price')
+  },
+  get coverApproved() {
+    return say('bulk-fields.cover-approved')
+  },
 } as const
 export type Field = keyof typeof fields
 

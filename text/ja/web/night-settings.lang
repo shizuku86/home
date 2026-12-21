@@ -1,0 +1,50 @@
+# night-settings の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# night-settings
+night-settings.phrase = 私は眠る時間を削って、いまこのコンピュータを使います
+night-settings.message = 猶予は {min}〜{max} 分にしてください。
+night-settings.message-2 = 緊急解除の待ち時間は {min}〜{max} 分にしてください。
+night-settings.message-3 = 緊急解除で使える時間は {min}〜{max} 分にしてください。
+night-settings.message-4 = 緊急解除の文は {min}〜{max} 文字にしてください。
+night-settings.message-5 = {value}曜日は、寝る時刻に猶予を足すと起きる時刻を過ぎます。
+
+# night-draft
+night-draft.problem = 制限する曜日には、寝る時刻と起きる時刻を入れてください。
+
+# minutes-field
+minutes-field.label = {label}（分）
+
+# night-day-row
+night-day-row.label = {name}曜日
+night-day-row.label-2 = 寝る時刻
+night-day-row.label-3 = 起きる時刻
+
+# taken-text
+taken-text.message = {month}月{day}日 {slice}
+taken-text.message-2 = このPCでは、いまの設定が効いています。
+taken-text.message-3 = このPCでは、制限を緩める変更が {localText} から効きます。それまでは前の設定のままです。
+
+# use-night-settings
+use-night-settings.message = このPCのアプリに伝えられませんでした。
+use-night-settings.text = 夜の設定を読み込めませんでした。ページを再読み込みしてください。
+use-night-settings.text-2 = 保存しました。
+use-night-settings.text-3 = 保存に失敗しました。もう一度お試しください。
+
+# night-settings-form
+night-settings-form.h2 = PCの夜の制限
+night-settings-form.p = Windows のアプリを入れたPCは、寝る時刻（と猶予）を過ぎると画面を覆い、起きる時刻まで「おはよう」を押せなくなります。制限する曜日を選ぶまでは、どの夜も制限しません。
+night-settings-form.label = 読み込んでいます…
+night-settings-form.legend = 制限する曜日と時刻
+night-settings-form.p-2 = 夜はその晩の曜日の時刻を使います。寝る時刻が12時より前なら、日付をまたいだ深夜とみなします（金曜日の1:00は土曜日の1:00）。
+night-settings-form.description = 寝る時刻からこの分数がたつと、制限が始まります。
+night-settings-form.label-2 = 猶予
+night-settings-form.description-2 = 緊急解除を申し込んでから、使えるようになるまでの時間です。
+night-settings-form.label-3 = 緊急解除の待ち時間
+night-settings-form.description-3 = 緊急解除のあと、この時間がたつと制限に戻ります。
+night-settings-form.label-4 = 緊急解除で使える時間
+night-settings-form.label-5 = 緊急解除の文
+night-settings-form.span = 緊急解除では、この文をそのまま入力します（{min}〜{max} 文字）。
+night-settings-form.p-3 = 制限を緩める変更（寝る時刻を遅くする、起きる時刻を早くする、制限する曜日を減らす、待ち時間を短くする、使える時間を長くする、文を短くする）は、PCが受け取ってから24時間後に効きます。寝る直前に時刻をずらして逃げられないようにするためです。強める変更はすぐ効きます。
+night-settings-form.button = 保存中…
+night-settings-form.button-2 = 保存する

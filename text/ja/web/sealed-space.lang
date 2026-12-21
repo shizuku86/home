@@ -1,0 +1,5 @@
+# sealed-space の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# space-call
+space-call.unreachable = 通信に失敗しました。もう一度お試しください。

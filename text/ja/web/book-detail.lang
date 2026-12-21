@@ -1,0 +1,137 @@
+# book-detail の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# labels
+labels.paper = 紙の本
+labels.ebook = 電子書籍
+labels.audiobook = オーディオブック
+labels.owned = 所持中
+labels.loaned = 貸出中
+labels.removed = 手放した
+
+# book-copies
+book-copies.h2 = 所持情報
+book-copies.p = {formatLabel} · {quantity}冊
+book-copies.p-2 = 入手日：{acquiredDate}
+book-copies.span = 中古
+book-copies.span-2 = 新品
+book-copies.span-3 = 購入価格
+
+# book-edit-form
+book-edit-form.h1 = 書誌情報を編集
+book-edit-form.label = 価格コード
+book-edit-form.span = {length}件の所持情報すべてに設定します。
+book-edit-form.span-2 = 今は所持情報ごとに価格が違うため空欄です。触らなければそのまま残り、入力して空にすると未入力に戻します。
+book-edit-form.label-2 = タイトル
+book-edit-form.label-3 = サブタイトル
+book-edit-form.label-4 = 言語
+book-edit-form.label-5 = 著者
+book-edit-form.label-6 = 出版社
+book-edit-form.label-7 = 出版日
+book-edit-form.label-8 = 表紙画像URL
+book-edit-form.label-9 = Amazon検索URL
+book-edit-form.label-10 = Amazon販売ページURL（任意）
+book-edit-form.label-11 = あらすじ
+book-edit-form.button = キャンセル
+book-edit-form.button-2 = 保存中…
+book-edit-form.button-3 = 変更を保存
+
+# amazon-link-note
+amazon-link-note.text = 販売ページを変更できませんでした。
+amazon-link-note.p = Amazon販売ページが、このISBNの商品ではありません。Kindle版や別の版のページかもしれません。
+amazon-link-note.a = ISBNの販売ページを開く
+amazon-link-note.button = 変更中…
+amazon-link-note.button-2 = ISBNの販売ページに変える
+amazon-link-note.p-2 = ISBNが978で始まらないため、ISBNの販売ページは作れません。
+
+# cover-quality-section
+cover-quality-section.p = 書影がありません。編集から表紙画像URLを設定できます。
+cover-quality-section.p-2 = Amazonの書影です。良い書影として扱います。
+cover-quality-section.text = 書影の判定を保存できませんでした。
+cover-quality-section.label = 良い書影
+cover-quality-section.p-3 = 確認して問題のない書影なら、チェックを入れてください。書影を変えると外れます。
+
+# rating-section
+rating-section.set-message = 評価を保存しました。
+rating-section.set-message-2 = 評価を消しました。
+rating-section.set-message-3 = シリーズの{updatedCount}冊に評価を付けました（積読の巻は除きます）。
+rating-section.set-message-4 = シリーズの{updatedCount}冊の評価を消しました。
+rating-section.text = 評価を保存できませんでした。
+rating-section.h2 = 私の評価
+rating-section.p = 積読の本は評価できません。読書状態を「読書中」「読了」「挫折」にすると評価できます。
+rating-section.legend = 評価を付ける範囲
+rating-section.label = シリーズ全体（
+rating-section.label-2 = ）
+rating-section.label-3 = この本だけ
+
+# reading-status-section
+reading-status-section.set-message = 「{value}」にしました。
+reading-status-section.text = 読書状態を変更できませんでした。
+reading-status-section.h2 = 読書状態
+
+# shown-to-section
+shown-to-section.text = このアカウントの本棚から外せませんでした。通信を確かめて、もう一度お試しください。
+shown-to-section.text-2 = 設定を保存できませんでした。
+shown-to-section.legend = ほかのアカウントのフォロワーにも見せる
+
+# tag-section
+tag-section.set-message = 「{join}」を追加しました。
+tag-section.text = タグを追加できませんでした。
+tag-section.h2 = タグ
+tag-section.label = 追加するタグ
+
+# temporary-place-section
+temporary-place-section.text = 一時的な場所を保存できませんでした。
+temporary-place-section.h2 = 一時的な場所
+temporary-place-section.p = いまは
+temporary-place-section.p-2 = （{format}から）
+temporary-place-section.button = {locationName}に戻した
+temporary-place-section.button-2 = いつもの場所に戻した
+temporary-place-section.aria-label = 別の一時的な場所
+temporary-place-section.aria-label-2 = 一時的に置いている場所
+temporary-place-section.placeholder = 移した先
+temporary-place-section.placeholder-2 = 鞄の中・車の中など
+temporary-place-section.button-3 = 移した
+temporary-place-section.button-4 = 記録
+
+# visibility-section
+visibility-section.text = フォロワーの本棚から外せなかったので、非公開にしていません。通信を確かめて、もう一度お試しください。
+visibility-section.text-2 = 公開の設定を保存できませんでした。
+visibility-section.h2 = 公開
+visibility-section.p = 保存しています…
+visibility-section.p-2 = 公開中（フォロワーの本棚に表示されます）
+visibility-section.p-3 = 非公開（自分だけ）
+visibility-section.button = 非公開にする
+visibility-section.button-2 = 公開する
+
+# book-overview
+book-overview.alt = {title}の表紙
+book-overview.p = ISBN未登録
+book-overview.p-2 = 著者未登録
+book-overview.dt = ジャンル
+book-overview.dd = 未設定
+book-overview.dt-2 = しまっている場所
+book-overview.dd-2 = 未登録
+book-overview.dt-3 = 版数
+book-overview.dt-4 = Cコード
+book-overview.dt-5 = 本体価格
+book-overview.dd-3 = {toLocaleString}円（税抜）
+book-overview.button = 編集
+book-overview.a = Amazon販売ページ
+book-overview.a-2 = Amazonで検索
+
+# delete-book
+delete-book.button = この本を削除
+delete-book.p = 「{title}」の書誌情報と所持情報が削除されます。この操作は元に戻せません。
+delete-book.title = この本を削除しますか？
+delete-book.confirm-label = 削除する
+delete-book.working-label = 削除中…
+
+# use-shown-book
+use-shown-book.set-notice = 編集途中の内容を戻しました。不要なら「キャンセル」で消せます。
+use-shown-book.error = 本が見つかりません。
+use-shown-book.error-2 = 蔵書情報を取得できませんでした。
+use-shown-book.set-notice-2 = 変更を保存しました。
+
+# tag-section
+tag-section.join = 」「

@@ -12,6 +12,10 @@ import { notePress } from '#/lib/sleep/sleep-today'
 import type { Pressed } from '#/lib/sleep/sleep-types'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 const clock = (value: string) =>
   new Date(value).toLocaleTimeString('ja-JP', {
     hour: '2-digit',
@@ -48,9 +52,7 @@ export function SleepButtons({
   async function press(kind: 'morning' | 'night') {
     const at = typedMoment(typed)
     if (!at) {
-      setError(
-        'まだ来ていない時刻は記録できません。日付と時刻を確かめてください。',
-      )
+      setError(say('sleep-buttons.set-error'))
       return
     }
     setBusy(true)
@@ -68,18 +70,21 @@ export function SleepButtons({
         text:
           kind === 'morning'
             ? pressed.kind === 'completed' && pressed.record.sleptAt
-              ? `おはようございます。${time}に起きたと記録しました。睡眠時間は${hoursText(
-                  (Date.parse(pressed.record.wokeAt ?? '') -
-                    Date.parse(pressed.record.sleptAt)) /
-                    3_600_000,
-                )}です。`
-              : `おはようございます。${time}に起きたと記録しました。`
-            : `おやすみなさい。${time}に寝たと記録しました。`,
+              ? say('sleep-buttons.text', {
+                  time,
+                  hoursText: hoursText(
+                    (Date.parse(pressed.record.wokeAt ?? '') -
+                      Date.parse(pressed.record.sleptAt)) /
+                      3_600_000,
+                  ),
+                })
+              : say('sleep-buttons.text-2', { time })
+            : say('sleep-buttons.text-3', { time }),
       })
       notePress(user, pressed)
       onChange?.()
     } catch (cause) {
-      setError(errorText(cause, '記録できませんでした。'))
+      setError(errorText(cause, say('sleep-buttons.error-text')))
     } finally {
       setBusy(false)
     }
@@ -95,7 +100,7 @@ export function SleepButtons({
       setDone(undefined)
       onChange?.()
     } catch (cause) {
-      setError(errorText(cause, '取り消せませんでした。'))
+      setError(errorText(cause, say('sleep-buttons.error-text-2')))
     } finally {
       setBusy(false)
     }
@@ -110,7 +115,7 @@ export function SleepButtons({
       onClick={() => void press('morning')}
     >
       <Sun aria-hidden="true" />
-      おはよう
+      {say('sleep-buttons.button')}
     </Button>,
     <Button
       key="night"
@@ -120,7 +125,7 @@ export function SleepButtons({
       onClick={() => void press('night')}
     >
       <Moon aria-hidden="true" />
-      おやすみ
+      {say('sleep-buttons.button-2')}
     </Button>,
   ]
 
@@ -131,7 +136,7 @@ export function SleepButtons({
       </div>
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <label className="grid gap-1 text-sm" htmlFor={`${ids}-time`}>
-          <span className="font-medium">時刻</span>
+          <span className="font-medium">{say('sleep-buttons.span')}</span>
           <input
             className={`${inputClassName} w-32`}
             disabled={busy}
@@ -144,7 +149,7 @@ export function SleepButtons({
           />
         </label>
         <label className="grid gap-1 text-sm" htmlFor={`${ids}-date`}>
-          <span className="font-medium">日付</span>
+          <span className="font-medium">{say('sleep-buttons.span-2')}</span>
           <input
             className={`${inputClassName} w-40`}
             disabled={busy}
@@ -162,9 +167,7 @@ export function SleepButtons({
           />
         </label>
         <p className="pb-2 text-xs text-muted-foreground">
-          {typed.time
-            ? 'ボタンを押すと、この時刻で記録します。'
-            : '時刻が空なら、今の時刻で記録します。'}
+          {typed.time ? say('sleep-buttons.p') : say('sleep-buttons.p-2')}
         </p>
       </div>
       {done && (
@@ -179,7 +182,7 @@ export function SleepButtons({
             variant="ghost"
             onClick={() => void undo()}
           >
-            取り消す
+            {say('sleep-buttons.button-3')}
           </Button>
         </p>
       )}

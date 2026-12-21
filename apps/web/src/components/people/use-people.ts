@@ -5,6 +5,10 @@ import type { Person } from '#/lib/shelf/person'
 import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import type { Store } from '@shizuku86/e2ee'
 
+import { textOf } from '#/lib/text/text'
+import peopleText from '#/text/people.gen'
+
+const say = textOf(peopleText)
 /**
  * Everyone as `viewer` sees them, and `run`, which does one follow action
  * at a time and reads the list again after it (and the shelf, if asked).
@@ -49,7 +53,7 @@ export function usePeople(
     } catch (cause) {
       setMessage(
         cause instanceof Error && /keys changed/.test(cause.message)
-          ? 'この人の登録情報が変わっています。安全のため、いまは続けられません。'
+          ? say('use-people.set-message')
           : errorText(cause),
       )
     }

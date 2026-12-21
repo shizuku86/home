@@ -5,6 +5,10 @@ import { errorText } from '#/lib/error-text'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import type { PendingSecret } from '#/lib/keys/keyring-types'
 
+import { textOf } from '#/lib/text/text'
+import keyFormsText from '#/text/key-forms.gen'
+
+const say = textOf(keyFormsText)
 /**
  * Makes a new key for a forgotten password, shows it once with a copy
  * button, and saves it when the user says it is kept.
@@ -27,9 +31,9 @@ export function RecoveryKeySection() {
   }
   return (
     <section className="mt-4 rounded-2xl border p-6">
-      <h2 className="font-semibold">パスワードを忘れたときのキー</h2>
+      <h2 className="font-semibold">{say('recovery-dialog.label')}</h2>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        パスワードを忘れても、このキーがあれば記録を取り戻せます。どちらもなくすと、運営者にも戻せません。
+        {say('recovery-key-section.p')}
       </p>
       {pending ? (
         <>
@@ -51,7 +55,9 @@ export function RecoveryKeySection() {
               }}
             >
               {copied ? <Check /> : <Copy />}
-              {copied ? 'コピーしました' : 'コピー'}
+              {copied
+                ? say('recovery-key-section.button')
+                : say('recovery-key-section.button-2')}
             </Button>
           </div>
           <Button
@@ -61,11 +67,13 @@ export function RecoveryKeySection() {
               void run(async () => {
                 await pending.commit()
                 setPending(undefined)
-                setMessage('保存しました。前に作ったキーは使えなくなりました。')
+                setMessage(say('recovery-key-section.set-message'))
               })
             }
           >
-            {busy ? '保存中…' : '控えました'}
+            {busy
+              ? say('recovery-key-section.button-3')
+              : say('recovery-key-section.button-4')}
           </Button>
         </>
       ) : (
@@ -80,7 +88,7 @@ export function RecoveryKeySection() {
             })
           }
         >
-          キーを作る
+          {say('recovery-key-section.button-5')}
         </Button>
       )}
       {message && (

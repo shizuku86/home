@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 
 import type { OpenPhoto } from './photo-changes'
 
+import { textOf } from '#/lib/text/text'
+import photosText from '#/text/photos.gen'
+
+const say = textOf(photosText)
 /**
  * A photo: an encrypted one is read and opened in this tab first (a blank
  * square of the same size meanwhile, so nothing moves).
@@ -40,7 +44,7 @@ export function PhotoImage({
     return (
       <span
         role="img"
-        aria-label={failed ? `${alt}（表示できませんでした）` : alt}
+        aria-label={failed ? say('photo-image.aria-label', { alt }) : alt}
         className={`${className} block bg-muted`}
       />
     )

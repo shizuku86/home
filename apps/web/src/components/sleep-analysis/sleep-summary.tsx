@@ -4,6 +4,10 @@ import { SleepChart } from './sleep-chart'
 import type { Column } from './sleep-columns'
 import { SleepTable } from './sleep-table'
 
+import { textOf } from '#/lib/text/text'
+import sleepAnalysisText from '#/text/sleep-analysis.gen'
+
+const say = textOf(sleepAnalysisText)
 /** The period's averages, its chart and its table. */
 export function SleepSummary({
   columns,
@@ -17,25 +21,24 @@ export function SleepSummary({
   // Shown with or without sleeps to count.
   const markLine = marked && (
     <p className="mt-3 text-sm" data-testid="sleep-marks">
-      この期間の夜の制限: {marked}
+      {say('sleep-summary.p', { marked })}
     </p>
   )
   const slept = columns.filter((column) => column.hours !== null)
   const naps = columns.flatMap((column) => column.naps)
   const napLine = naps.length > 0 && (
     <p className="mt-3 text-sm" data-testid="sleep-naps">
-      この期間の昼寝: {naps.length}回・合わせて
-      {hoursText(naps.reduce((sum, n) => sum + n.hours, 0))}
-      （睡眠時間と平均には入れていません）
+      {say('sleep-summary.p-2', {
+        length: naps.length,
+        hoursText: hoursText(naps.reduce((sum, n) => sum + n.hours, 0)),
+      })}
     </p>
   )
   if (!nights.length)
     return (
       <>
         <p className="mt-4 rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          {shared
-            ? 'この期間に、睡眠時間がわかる記録はありません。'
-            : 'この期間に、睡眠時間がわかる記録はありません。「おやすみ」から「おはよう」までが睡眠時間になり、ここに出ます。'}
+          {shared ? say('sleep-summary.p-3') : say('sleep-summary.p-4')}
         </p>
         {napLine}
         {markLine}
@@ -53,12 +56,15 @@ export function SleepSummary({
   const bedtime = averageClock(nights.map((night) => night.sleptAt))!
   const waking = averageClock(nights.map((night) => night.wokeAt))!
   const tiles = [
-    { label: '平均睡眠時間', value: hoursText(average) },
-    { label: '平均の就寝', value: clockText(bedtime) },
-    { label: '平均の起床', value: clockText(waking) },
+    { label: say('sleep-summary.label'), value: hoursText(average) },
+    { label: say('sleep-summary.label-2'), value: clockText(bedtime) },
+    { label: say('sleep-summary.label-3'), value: clockText(waking) },
     {
-      label: '記録した日',
-      value: `${slept.length}/${columns.length}日`,
+      label: say('sleep-summary.label-4'),
+      value: say('sleep-summary.value', {
+        length: slept.length,
+        length2: columns.length,
+      }),
     },
   ]
   return (

@@ -1,0 +1,42 @@
+# health の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# health-index
+health-index.label = 確認中…
+health-index.h1 = 健康
+
+# health-sleep
+health-sleep.title = 睡眠
+health-sleep.opening = 睡眠の記録を開いています…
+health-sleep.p = 一日は{dayStartHour}時に切り替わります。
+health-sleep.link = 設定
+health-sleep.p-2 = 今日はまだ記録していません。
+health-sleep.p-3 = 寝るときに「おやすみ」、起きたら「おはよう」を押すと、そのあいだが睡眠時間になります。
+health-sleep.aria-label = 記録する
+health-sleep.button = 一覧を更新
+health-sleep.h2 = 記録を編集
+health-sleep.submit-label = 保存
+health-sleep.done = 保存しました。
+health-sleep.failed = 保存に失敗しました。
+health-sleep.h2-2 = 睡眠の記録
+health-sleep.h3 = 睡眠を記録
+health-sleep.done-2 = 記録しました。
+health-sleep.failed-2 = 記録できませんでした。
+health-sleep.button-2 = 睡眠時間で記録する
+health-sleep.p-4 = 一覧を更新して再試行してください。
+health-sleep.p-5 = 記録はありません。
+health-sleep.done-3 = 昼寝にしました。
+health-sleep.done-4 = 昼寝から外しました。
+health-sleep.done-5 = 削除しました。
+health-sleep.failed-3 = 削除できませんでした。
+health-sleep.done-6 = ひとつの記録にまとめました。
+health-sleep.failed-4 = まとめられませんでした。
+health-sleep.aria-label-2 = 睡眠記録
+
+# health-weight
+health-weight.title = 体重
+health-weight.opening = 体重の記録を開いています…
+health-weight.p = 一日にひとつ記録します。同じ日をもう一度記録すると書き換わります。
+health-weight.done = {kgText} を記録しました。
+health-weight.failed = 記録できませんでした。もう一度お試しください。
+health-weight.h2 = 体重の記録

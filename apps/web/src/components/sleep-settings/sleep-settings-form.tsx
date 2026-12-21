@@ -7,6 +7,10 @@ import { SleepSharing } from './sleep-sharing'
 import { useSleepSettings } from './use-sleep-settings'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import sleepSettingsText from '#/text/sleep-settings.gen'
+
+const say = textOf(sleepSettingsText)
 /** `user`'s sleep settings, each saved as soon as it changes. */
 export function SleepSettingsForm({ user }: { user: string }) {
   const { settings, busy, message, save } = useSleepSettings(user)
@@ -15,7 +19,7 @@ export function SleepSettingsForm({ user }: { user: string }) {
     return message ? (
       <FormAlert className="mt-6" message={message.text} />
     ) : (
-      <PageLoading label="読み込んでいます…" />
+      <PageLoading label={say('sleep-sharing.p')} />
     )
 
   return (
@@ -27,22 +31,22 @@ export function SleepSettingsForm({ user }: { user: string }) {
       />
       <SettingCheckbox
         checked={settings.prompt}
-        description="その日に一度も記録していないと、どのページを開いても上に「おはよう」「おやすみ」を出し、ほかは薄くなって押せなくなります。"
+        description={say('sleep-settings-form.description')}
         disabled={busy}
-        title="記録するまで、ほかの機能を使えなくする"
+        title={say('sleep-settings-form.title')}
         onChange={(prompt) => void save({ ...settings, prompt })}
       />
       <SettingCheckbox
         checked={settings.bedtimeLock}
-        description="「おやすみ」を押すと、「おはよう」を押すまでほかの機能を使えなくなります。寝る前についスマートフォンを見てしまうのを防ぎます。"
+        description={say('sleep-settings-form.description-2')}
         disabled={busy}
-        title="おやすみのあとは、おはようまで使えなくする"
+        title={say('sleep-settings-form.title-2')}
         onChange={(bedtimeLock) => void save({ ...settings, bedtimeLock })}
       />
       <SleepSharing />
       <AccountSleepSharing />
       <p className="text-xs text-muted-foreground">
-        これらの設定はあなたのアカウントだけに効き、ほかの人には影響しません。設定のページは、記録の前でもいつでも開けます。
+        {say('sleep-settings-form.p')}
       </p>
       <StatusMessage message={message} />
     </div>

@@ -5,6 +5,10 @@ import { Button } from '#/components/ui/button'
 import { Dialog } from '#/components/ui/dialog'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 /** Asks for a link's address: http:// or https:// only. */
 export function LinkDialog({
   open,
@@ -26,11 +30,11 @@ export function LinkDialog({
   return (
     <Dialog
       open={open}
-      title="リンクを入れる"
+      title={say('link-dialog.title')}
       onClose={close}
       footer={
         <Button type="submit" form={formId}>
-          リンクにする
+          {say('link-dialog.button')}
         </Button>
       }
     >
@@ -42,7 +46,7 @@ export function LinkDialog({
           event.stopPropagation()
           const address = url.trim()
           if (!/^https?:\/\/\S+$/i.test(address)) {
-            setError('http:// か https:// で始まるURLを入れてください。')
+            setError(say('link-dialog.set-error'))
             return
           }
           setUrl('')
@@ -51,7 +55,7 @@ export function LinkDialog({
         }}
       >
         <label className="block text-sm font-medium" htmlFor={`${formId}-url`}>
-          リンク先のURL
+          {say('link-dialog.label')}
         </label>
         <input
           autoFocus

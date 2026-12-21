@@ -1,6 +1,10 @@
 import { inputClassName } from '#/components/auth-card'
 import { Field } from '#/components/form-field'
 
+import { textOf } from '#/lib/text/text'
+import bookFieldsText from '#/text/book-fields.gen'
+
+const say = textOf(bookFieldsText)
 /** A book's label (レーベル) and its number within it. */
 export function LabelFields({
   label,
@@ -13,18 +17,18 @@ export function LabelFields({
 }) {
   return (
     <>
-      <Field label="レーベル（任意）">
+      <Field label={say('label-fields.label')}>
         <input
           className={inputClassName}
-          placeholder="角川文庫、ジャンプコミックス など"
+          placeholder={say('label-fields.placeholder')}
           value={label}
           onChange={(event) => onChange({ label: event.target.value })}
         />
       </Field>
-      <Field label="レーベル番号（任意）">
+      <Field label={say('label-fields.label-2')}>
         <input
           className={inputClassName}
-          placeholder="す-12-01、KCA437-1 など"
+          placeholder={say('label-fields.placeholder-2')}
           value={labelNumber}
           onChange={(event) => onChange({ labelNumber: event.target.value })}
         />

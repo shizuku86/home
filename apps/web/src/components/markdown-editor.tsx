@@ -17,6 +17,10 @@ import { FormatMenu } from '#/components/markdown-editor/format-menu'
 import { Button } from '#/components/ui/button'
 import { cn } from '#/lib/utils'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 /** Where the menu is open: after a typed `/`, or from the 挿入 button. */
 interface MenuState {
   /** The `/` and what follows it, removed when a command runs. */
@@ -44,7 +48,7 @@ export default function MarkdownEditor({
   value,
   onChange,
   label,
-  placeholder = '書き始める…（「/」でメニュー）',
+  placeholder = say('markdown-editor.text'),
   className,
 }: {
   /** The Markdown to start from; later changes come from the editor. */
@@ -237,10 +241,10 @@ export default function MarkdownEditor({
           variant="ghost"
           onClick={(event) => openFromButton(event.currentTarget)}
         >
-          <Plus /> 挿入
+          <Plus /> {say('markdown-editor.button')}
         </Button>
         <span className="hidden text-xs text-muted-foreground sm:inline">
-          「/」を打っても開けます。文字を選ぶと太字などにできます。
+          {say('markdown-editor.span')}
         </span>
       </div>
       <div className="px-4 py-3">

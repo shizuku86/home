@@ -1,18 +1,22 @@
 import { apiJson } from './api/api-request'
 import type { ApiInit } from './api/api-fetch'
 
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
 // Invites: one short link lets one new account sign up (only the operator
 // invites). See apps/api/src/invites.ts.
 
 function api<T>(path: string, init: ApiInit = {}): Promise<T> {
   return apiJson<T>(`/invites${path}`, init, {
     messages: {
-      403: '招待できるのは管理者だけです。',
-      409: 'アカウントを作れませんでした。このメールアドレスはすでに使われている可能性があります。',
-      410: 'この招待は使えません（使用済み、期限切れ、または取り消し済みです）。',
-      429: '試行が多すぎます。しばらく待ってからお試しください。',
+      403: say('invites.text'),
+      409: say('invites.text-2'),
+      410: say('invites.text-3'),
+      429: say('invites.text-4'),
     },
-    fallback: '処理できませんでした。',
+    fallback: say('invites.fallback'),
   })
 }
 

@@ -2,6 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { errorText } from '#/lib/error-text'
 import type { ListPage } from '#/lib/sealed-records/list-page'
 
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
 /** How many records a page of the list shows (as the APIs take it). */
 export const recordPageSize = 50
 /** The furthest the APIs page into a list. */
@@ -44,7 +48,7 @@ export function useRecordList<TRecord>({
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted)
-          setError(errorText(cause, '取得に失敗しました。'))
+          setError(errorText(cause, say('use-record-list.error-text')))
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false)

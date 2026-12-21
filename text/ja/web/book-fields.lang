@@ -1,0 +1,35 @@
+# book-fields の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# acquisition-condition-select
+acquisition-condition-select.option = 未設定
+acquisition-condition-select.option-2 = 新品
+acquisition-condition-select.option-3 = 中古
+
+# genres-field
+genres-field.label = ジャンル（複数可）
+
+# label-fields
+label-fields.placeholder = 角川文庫、ジャンプコミックス など
+label-fields.label = レーベル（任意）
+label-fields.placeholder-2 = す-12-01、KCA437-1 など
+label-fields.label-2 = レーベル番号（任意）
+
+# location-field
+location-field.placeholder = リビングの本棚 など
+location-field.label = しまっている場所（任意）
+
+# reading-status-field
+reading-status-field.label = 読書状態
+
+# series-fields
+series-fields.placeholder = 既存から選択、または新規入力
+series-fields.label = 誌名
+series-fields.label-2 = シリーズ（任意）
+series-fields.placeholder-2 = 2026年1月号 など
+series-fields.placeholder-3 = 1、上、下 など
+series-fields.label-3 = 号
+series-fields.label-4 = 巻数・巻名（任意）
+
+# tags-field
+tags-field.label = タグ（任意・複数可）

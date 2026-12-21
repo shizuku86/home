@@ -1,0 +1,14 @@
+# shelf-settings の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# shelf-view-choice
+shelf-view-choice.description = 決めないときは、見る人それぞれの「蔵書の表示」の設定で開きます。
+shelf-view-choice.title = {label}を開いたときの並び順・まとめ方・表示を決める
+shelf-view-choice.aria-label = {label}の見え方
+
+# shelf-settings-section
+shelf-settings-section.text = 保存しました。
+shelf-settings-section.description = 評価をつけていない本と雑誌は、フォロワーにも公開ページにも見えなくなります。
+shelf-settings-section.title = 評価した本だけ見せる
+shelf-settings-section.label = 本
+shelf-settings-section.label-2 = 雑誌

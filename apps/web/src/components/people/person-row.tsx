@@ -6,6 +6,10 @@ import { unfollow } from '#/lib/follows/unfollow'
 import type { Person } from '#/lib/shelf/person'
 import type { PeopleActions } from './people-actions'
 
+import { textOf } from '#/lib/text/text'
+import peopleText from '#/text/people.gen'
+
+const say = textOf(peopleText)
 /** One person: who they are, and the follow actions open to the viewer. */
 export function PersonRow({
   person,
@@ -33,7 +37,7 @@ export function PersonRow({
           )}
           {person.follower === 'accepted' && (
             <span className="block text-xs text-muted-foreground">
-              あなたをフォローしています
+              {say('person-row.span')}
             </span>
           )}
         </span>
@@ -45,7 +49,7 @@ export function PersonRow({
             disabled={busy}
             onClick={() => void run(() => follow(store, user, person, persona))}
           >
-            フォローする
+            {say('person-row.button')}
           </Button>
         )}
         {person.following === 'asked' && (
@@ -55,14 +59,14 @@ export function PersonRow({
             disabled={busy}
             onClick={() => void run(() => unfollow(user, person.id, persona))}
           >
-            申請中（取り消す）
+            {say('person-row.button-2')}
           </Button>
         )}
         {person.following === 'accepted' && (
           <>
             <Button size="sm" asChild>
               <Link to="/people/$id" params={{ id: person.id }}>
-                本棚を見る
+                {say('person-row.link')}
               </Link>
             </Button>
             <Button
@@ -71,7 +75,7 @@ export function PersonRow({
               disabled={busy}
               onClick={() => void run(() => unfollow(user, person.id, persona))}
             >
-              フォローをやめる
+              {say('person-row.button-3')}
             </Button>
           </>
         )}
@@ -84,7 +88,7 @@ export function PersonRow({
               void run(() => removeFollower(user, person.id, persona), true)
             }
           >
-            フォロワーから外す
+            {say('person-row.button-4')}
           </Button>
         )}
       </span>

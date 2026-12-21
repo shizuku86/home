@@ -3,6 +3,10 @@ import { SettingCheckbox } from '#/components/setting-checkbox'
 import { fallbackListDefaults } from '../../../../shared/list-view'
 import type { ListDefaults } from '../../../../shared/list-view'
 
+import { textOf } from '#/lib/text/text'
+import shelfSettingsText from '#/text/shelf-settings.gen'
+
+const say = textOf(shelfSettingsText)
 /**
  * How one list of a shelf opens for others: as each viewer's own
  * defaults, or as the owner chose.
@@ -24,9 +28,9 @@ export function ShelfViewChoice({
     <div className="grid gap-3">
       <SettingCheckbox
         checked={value !== undefined}
-        description="決めないときは、見る人それぞれの「蔵書の表示」の設定で開きます。"
+        description={say('shelf-view-choice.description')}
         disabled={disabled}
-        title={`${label}を開いたときの並び順・まとめ方・表示を決める`}
+        title={say('shelf-view-choice.title', { label })}
         onChange={(checked) =>
           onChange(checked ? { ...fallbackListDefaults } : undefined)
         }
@@ -34,7 +38,7 @@ export function ShelfViewChoice({
       {/* The room stays while unchosen, so nothing below moves. */}
       <div
         aria-hidden={value === undefined}
-        aria-label={`${label}の見え方`}
+        aria-label={say('shelf-view-choice.aria-label', { label })}
         className={`ml-7 grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-3 gap-y-3 ${value === undefined ? 'invisible' : ''}`}
         role="group"
       >

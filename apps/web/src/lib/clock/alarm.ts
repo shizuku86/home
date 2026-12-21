@@ -1,3 +1,8 @@
+import { textOf } from '../text/text'
+import clockText from '../../text/clock.gen'
+
+const say = textOf(clockText)
+
 /**
  * An alarm as plain values, and when it rings. Its time is read on each
  * device's own wall clock: a phone abroad rings at that place's 7:00.
@@ -22,9 +27,15 @@ export interface Alarm {
 export const chimeSounds = ['bell', 'beep', 'soft'] as const
 export type ChimeSound = (typeof chimeSounds)[number]
 export const chimeSoundLabels: Record<ChimeSound, string> = {
-  bell: 'ベル',
-  beep: '電子音',
-  soft: 'やわらかい音',
+  get bell() {
+    return say('alarm.bell')
+  },
+  get beep() {
+    return say('alarm.beep')
+  },
+  get soft() {
+    return say('alarm.soft')
+  },
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')

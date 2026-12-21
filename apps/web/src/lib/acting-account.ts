@@ -7,6 +7,10 @@ import { personaStore } from './personas/persona-store'
 import type { Persona } from './personas/persona'
 import { readStored, writeStored } from './stored'
 
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
 // Which account the people pages act as (docs/accounts-design.md A2-4,
 // 案A): chosen on the みんな page and kept for this tab. Records are the
 // same on every account, so nothing else changes with it.
@@ -17,8 +21,7 @@ const key = (user: string) => `acting-account:${user}`
 let known: { user: string; personas: Persona[] } | undefined
 
 /** Shown when the account chosen could not be confirmed (`failed`). */
-export const accountUnchecked =
-  '選んでいたアカウントを確かめられませんでした。通信を確かめて、ページを開き直してください。'
+export const accountUnchecked = () => say('acting-account.account-unchecked')
 
 export function useActingAccount() {
   const keyring = useKeyring()

@@ -1,0 +1,14 @@
+# control の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# control-api
+control-api.fallback = 制御の状態を読めませんでした。
+control-api.fallback-2 = 通知の登録に失敗しました。
+
+# control
+control.error-text = 変えられませんでした。
+control.h1 = 制御
+control.p = いまは制御しています。
+control.p-2 = いまは制御していません。
+control.button = 制御する
+control.button-2 = 解除する

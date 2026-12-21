@@ -12,72 +12,120 @@ import {
   UsersRound,
 } from 'lucide-react'
 
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
 /** Every page under 設定, in the order shown. */
 export const settingsPages = [
   {
     to: '/settings/profile',
-    label: 'プロフィール',
-    description: '表示名・自己紹介・アイコン',
+    get label() {
+      return say('settings-pages.label')
+    },
+    get description() {
+      return say('settings-pages.description')
+    },
     icon: UserRound,
   },
   {
     to: '/settings/accounts',
-    label: 'アカウント',
-    description: 'アカウントの追加・ID',
+    get label() {
+      return say('account-menu.aria-label')
+    },
+    get description() {
+      return say('settings-pages.description-2')
+    },
     icon: UsersRound,
   },
   {
     to: '/settings/library',
-    label: '蔵書の表示',
-    description: '一覧を開いたときの並び順・まとめ方・表示',
+    get label() {
+      return say('settings-pages.label-2')
+    },
+    get description() {
+      return say('settings-pages.description-3')
+    },
     icon: BookOpen,
   },
   {
     to: '/settings/shelf',
-    label: '本棚の見せ方',
-    description: '評価した本だけ見せる・ほかの人が開いたときの表示',
+    get label() {
+      return say('settings-pages.label-3')
+    },
+    get description() {
+      return say('settings-pages.description-4')
+    },
     icon: LibraryBig,
   },
   {
     to: '/settings/sleep',
-    label: '睡眠',
-    description: '一日の区切り・記録の確認',
+    get label() {
+      return say('health-pages.label')
+    },
+    get description() {
+      return say('settings-pages.description-5')
+    },
     icon: Moon,
   },
   {
     to: '/settings/routine',
-    label: '朝の習慣',
-    description: '毎朝の手順と順番・ラジオ体操などの動画',
+    get label() {
+      return say('settings-pages.label-4')
+    },
+    get description() {
+      return say('settings-pages.description-6')
+    },
     icon: Sunrise,
   },
   {
     to: '/settings/cleaning',
-    label: '掃除',
-    description: '毎日チェックする掃除・洗濯の項目と順番',
+    get label() {
+      return say('settings-pages.label-5')
+    },
+    get description() {
+      return say('settings-pages.description-7')
+    },
     icon: Sparkles,
   },
   {
     to: '/people/me',
-    label: 'ほかの人からの見え方',
-    description: 'ほかの人に見えるプロフィールと本棚',
+    get label() {
+      return say('settings-pages.label-6')
+    },
+    get description() {
+      return say('settings-pages.description-8')
+    },
     icon: Eye,
   },
   {
     to: '/settings/language',
-    label: '言語',
-    description: '画面に出す言語',
+    get label() {
+      return say('settings-pages.label-7')
+    },
+    get description() {
+      return say('settings-pages.description-9')
+    },
     icon: Languages,
   },
   {
     to: '/settings/security',
-    label: 'セキュリティ',
-    description: 'Passkey・この端末のデータ・ログアウト',
+    get label() {
+      return say('settings-pages.label-8')
+    },
+    get description() {
+      return say('settings-pages.description-10')
+    },
     icon: ShieldCheck,
   },
   {
     to: '/settings/invites',
-    label: '招待',
-    description: 'アカウントを作るためのリンク',
+    get label() {
+      return say('settings-pages.label-9')
+    },
+    get description() {
+      return say('settings-pages.description-11')
+    },
     icon: UserPlus,
   },
 ] as const

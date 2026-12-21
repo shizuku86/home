@@ -3,3 +3,6 @@
 
 list.reload = 一覧を更新
 list.more = さらに{count}件を表示
+
+# 曜日の名前。日曜から、空白で区切って7つ書きます。
+weekdays = 日 月 火 水 木 金 土

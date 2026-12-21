@@ -10,6 +10,10 @@ import { fetchInvite, redeemInvite } from '#/lib/invites'
 import { deriveLogin, rememberLogin } from '#/lib/login/password-login'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import invitesText from '#/text/invites.gen'
+
+const say = textOf(invitesText)
 // Signing up with an invite link: the link is all it takes.
 
 export const Route = createFileRoute('/i/$id')({ component: Invite })
@@ -41,8 +45,7 @@ function Invite() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (password.length < 12)
-      return setMessage('パスワードは12文字以上にしてください。')
+    if (password.length < 12) return setMessage(say('i-id.set-message'))
     setBusy(true)
     setMessage(undefined)
     try {
@@ -57,23 +60,18 @@ function Invite() {
       await session.refetch()
       await navigate({ to: '/library' })
     } catch (cause) {
-      setMessage(
-        errorText(
-          cause,
-          '登録できませんでした。通信を確かめて、もう一度お試しください。',
-        ),
-      )
+      setMessage(errorText(cause, say('i-id.error-text')))
       setBusy(false)
     }
   }
 
-  if (inviter === undefined) return <PageLoading label="確認中…" />
+  if (inviter === undefined) return <PageLoading label={say('i-id.label')} />
   if (inviter === null)
     return (
       <AuthCard
         eyebrow="shizuku86 home"
-        title="この招待は使えません"
-        description="使用済み、期限切れ、または取り消された招待です。招待した人に、新しいリンクを頼んでください。"
+        title={say('i-id.title')}
+        description={say('i-id.description')}
       >
         <span />
       </AuthCard>
@@ -81,12 +79,12 @@ function Invite() {
   return (
     <AuthCard
       eyebrow="shizuku86 home"
-      title="アカウントを作る"
-      description={`${inviter}さんからの招待です。`}
+      title={say('i-id.button-2')}
+      description={say('i-id.description-2', { inviter })}
     >
       <form className="space-y-4" onSubmit={submit}>
         <label className="block space-y-1.5 text-sm font-medium">
-          表示名
+          {say('i-id.label-2')}
           <input
             className={inputClassName}
             value={name}
@@ -97,7 +95,7 @@ function Invite() {
           />
         </label>
         <label className="block space-y-1.5 text-sm font-medium">
-          メールアドレス
+          {say('i-id.label-3')}
           <input
             className={inputClassName}
             type="email"
@@ -108,7 +106,7 @@ function Invite() {
           />
         </label>
         <label className="block space-y-1.5 text-sm font-medium">
-          パスワード（12文字以上）
+          {say('i-id.label-4')}
           <input
             className={inputClassName}
             type="password"
@@ -122,7 +120,7 @@ function Invite() {
         </label>
         <FormAlert message={message} />
         <Button className="w-full" type="submit" disabled={busy}>
-          {busy ? '作成中…' : 'アカウントを作る'}
+          {busy ? say('i-id.button') : say('i-id.button-2')}
         </Button>
       </form>
     </AuthCard>

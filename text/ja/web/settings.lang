@@ -7,3 +7,84 @@ back = 設定へ戻る
 language.title = 言語
 language.description = 画面に出す言語
 language.lead = この端末で、画面に出す言語を選びます。選ぶと、ページを読み直します。
+
+# settings-index
+settings-index.label = 確認中…
+settings-index.h1 = 設定
+
+# settings-accounts
+settings-accounts.h1 = アカウント
+settings-accounts.p = 1人で5つまでアカウントを持てます。記録（蔵書や睡眠など）はすべてのアカウントで共通です。ほかの人には、同じ人のアカウントだとは表示しません。ただし、投稿の時刻やアイコン・文体などから推測される可能性はあります。運営者には、どのアカウントが同じ人のものかがわかります。
+settings-accounts.label = 読み込み中…
+settings-accounts.p-2 = アカウントを追加・削除するには、パスワードを入力してください。
+settings-accounts.button = アカウントを追加
+
+# settings-cleaning
+settings-cleaning.title = 掃除
+settings-cleaning.opening = 掃除を開いています…
+settings-cleaning.back-link = 掃除へ戻る
+settings-cleaning.h1 = 掃除の項目
+settings-cleaning.p = 毎日チェックする掃除や洗濯の項目と、その順番です。外した項目のこれまでのチェックは、表に出なくなります。
+settings-cleaning.done = 項目を保存しました。
+settings-cleaning.failed = 保存できませんでした。もう一度お試しください。
+
+# settings-invites
+settings-invites.h1 = 招待
+settings-invites.p = リンクを送ると、相手はそこからアカウントを作れます。1つのリンクで1人、7日間有効です。
+settings-invites.button = 招待リンクを作る
+settings-invites.button-2 = コピーしました
+settings-invites.button-3 = コピー
+settings-invites.h2 = 未使用のリンク
+settings-invites.button-4 = 取り消す
+settings-invites.h2-2 = 招待した人
+settings-invites.li = （削除されたアカウント）
+
+# settings-library
+settings-library.h1 = 蔵書の表示
+settings-library.p = 一覧を開いたときの並び順・まとめ方・表示です。一覧の「今の表示を既定にする」でも変えられます。
+settings-library.note = ほかの人の本棚も、この表示で開きます。
+settings-library.title = 本
+settings-library.title-2 = 雑誌
+
+# settings-profile
+settings-profile.back-link = アカウントへ戻る
+settings-profile.h1 = 追加したアカウントのプロフィール
+settings-profile.h1-2 = プロフィール
+settings-profile.p = 「みんな」や本棚の画面で、ログインしているほかの人に表示されます。蔵書や睡眠などの記録と違って暗号化はしません。
+settings-profile.label = 読み込んでいます…
+settings-profile.h2 = アイコン
+settings-profile.aria-label = アイコンの画像
+settings-profile.run = アイコンを変えました。
+settings-profile.button = 画像を変える
+settings-profile.button-2 = 画像を選ぶ
+settings-profile.button-3 = 外す
+settings-profile.run-2 = アイコンを外しました。
+settings-profile.p-2 = 真ん中を正方形に切り抜いて使います。
+settings-profile.label-2 = 表示名
+settings-profile.label-3 = 自己紹介
+settings-profile.placeholder = 好きなジャンルや、最近読んでいる本など
+settings-profile.span = {bioLength}/{maxBioLength}文字
+settings-profile.button-4 = 保存する
+settings-profile.run-3 = 保存しました。
+
+# settings-routine
+settings-routine.title = 朝の習慣
+settings-routine.opening = 朝の習慣を開いています…
+settings-routine.back-link = 朝の習慣へ戻る
+settings-routine.h1 = 朝の習慣の手順
+settings-routine.p = 毎朝の手順と、その順番です。おはようと体重は、記録すると済みます。
+settings-routine.done = 手順を保存しました。
+
+# settings-security
+settings-security.h1 = セキュリティ
+settings-security.button = ログアウト
+settings-security.p = リンクを送って、新しい人にアカウントを作ってもらいます。
+settings-security.link = 開く
+
+# settings-shelf
+settings-shelf.h1 = 本棚の見せ方
+settings-shelf.p = フォロワーと公開ページに見せる本棚の設定です。アカウントごとに決められます。
+
+# settings-sleep
+settings-sleep.title = 睡眠
+settings-sleep.opening = 睡眠の記録を開いています…

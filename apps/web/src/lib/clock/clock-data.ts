@@ -4,6 +4,10 @@ import type { ClockTimer } from './clock-timer'
 import { defaultWakeAlarm, wakeAlarmOf } from './wake-alarm'
 import type { WakeAlarm } from './wake-alarm'
 
+import { textOf } from '../text/text'
+import clockText from '../../text/clock.gen'
+
+const say = textOf(clockText)
 /** A length kept to start a timer with one press. */
 export interface TimerPreset {
   id: string
@@ -30,7 +34,7 @@ export interface ClockVault {
 const minute = 60_000
 export const startingPresets: TimerPreset[] = [3, 5, 10, 25].map((m) => ({
   id: `start-${m}`,
-  name: `${m}分`,
+  name: say('clock-data.name', { m }),
   length: m * minute,
 }))
 

@@ -1,0 +1,77 @@
+# book-bulk-edit の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# bulk-edit-bar
+bulk-edit-bar.p = {count}冊を選択中
+bulk-edit-bar.button = まとめて設定
+bulk-edit-bar.aria-label = 選択した本
+
+# bulk-fields
+bulk-fields.reading-status = 読書状態
+bulk-fields.visibility = 公開
+bulk-fields.location-name = しまっている場所
+bulk-fields.temporary-location = 一時的な場所
+bulk-fields.series-name = シリーズ
+bulk-fields.authors = 著者
+bulk-fields.publisher = 出版社
+bulk-fields.label = レーベル
+bulk-fields.genres = ジャンル
+bulk-fields.language = 言語
+bulk-fields.add-tags = タグを追加
+bulk-fields.remove-tags = タグを外す
+bulk-fields.purchase-price = 購入価格
+bulk-fields.cover-approved = 書影の判定
+
+# bulk-draft
+bulk-draft.message = 非公開
+bulk-draft.message-2 = 良い書影
+bulk-draft.message-3 = 要確認
+bulk-draft.message-4 = 未入力
+bulk-draft.join = ・
+bulk-draft.message-5 = なし
+bulk-draft.message-6 = {join}を追加
+bulk-draft.message-7 = {join}を外す
+bulk-draft.message-8 = 「{text}」
+bulk-draft.message-9 = 元の場所に戻す
+bulk-draft.message-10 = 空
+
+# bulk-field-control
+bulk-field-control.aria-label = 新しい読書状態
+bulk-field-control.option = 公開（フォロワーの本棚に表示）
+bulk-field-control.option-2 = 非公開（自分だけ）
+bulk-field-control.aria-label-2 = 新しい公開設定
+bulk-field-control.aria-label-3 = 新しい書影の判定
+bulk-field-control.span = 今の書影を判定します。あとで書影を変えると、判定は要確認に戻ります。Amazonの書影は、判定によらず良い書影として扱います。
+bulk-field-control.label = 新しい購入価格
+bulk-field-control.span-2 = 選んだ本の所持情報すべてに設定します。「金額」で空欄なら未入力に戻します。
+bulk-field-control.aria-label-4 = 新しいジャンル
+bulk-field-control.span-3 = 選んだ本の著者を、ここに並べた著者に置き換えます。
+bulk-field-control.aria-label-5 = 新しい言語
+bulk-field-control.aria-label-6 = 追加するタグ
+bulk-field-control.aria-label-7 = 外すタグ
+bulk-field-control.aria-label-8 = 新しい{value}
+bulk-field-control.placeholder = タグ名（「、」で区切ると複数）
+bulk-field-control.placeholder-2 = 空なら元の場所に戻す
+bulk-field-control.placeholder-3 = 空なら空にする
+
+# bulk-edit-form
+bulk-edit-form.done = {updated}冊を更新しました（{join}）。
+bulk-edit-form.text = フォロワーの本棚から外せなかったので、変更していません。通信を確かめて、もう一度お試しください。
+bulk-edit-form.text-2 = まとめて設定できませんでした。
+bulk-edit-form.p = 変える項目にチェックを入れてください。チェックした項目を、まとめて一度に変えます。
+bulk-edit-form.button = 設定中…
+bulk-edit-form.button-2 = {count}冊に{length}項目を適用
+bulk-edit-form.button-3 = 項目を選んでください
+bulk-edit-form.p-2 = {count}冊の{join}を空にします。
+bulk-edit-form.title = 空にしますか？
+bulk-edit-form.confirm-label = 空にして適用
+
+# bulk-edit-dialog
+bulk-edit-dialog.description = 選択中の{size}冊に、同じ設定をまとめて適用します。
+
+# bulk-draft
+bulk-draft.text = 「{tag}」
+
+# bulk-edit-form
+bulk-edit-form.text-3 = {value}：{summary}
+bulk-edit-form.join = 、

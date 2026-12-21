@@ -5,6 +5,10 @@ import { Button } from '#/components/ui/button'
 import { dateValue, joinDateTime, timeValue } from '#/lib/sleep/moment-input'
 import type { SleepInput, SleepRecord } from '#/lib/sleep/sleep-types'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 const hour = 3_600_000
 const minute = 60_000
 // The shared input style is full width; these sit side by side.
@@ -123,19 +127,19 @@ export function SleepSessionForm({
       onSubmit={(event) => {
         event.preventDefault()
         if (startAt === undefined || endAt === undefined) {
-          setError('日付を入力してください。')
+          setError(say('sleep-session-form.set-error'))
           return
         }
         if (!startAt && !endAt) {
-          setError('おやすみかおはようの時刻を入力してください。')
+          setError(say('sleep-session-form.set-error-2'))
           return
         }
         if (startAt && endAt && endAt <= startAt) {
-          setError('おはようは、おやすみより後にしてください。')
+          setError(say('sleep-session-form.set-error-3'))
           return
         }
         if ((startAt && startAt > now) || (endAt && endAt > now)) {
-          setError('まだ来ていない時刻は記録できません。')
+          setError(say('sleep-session-form.set-error-4'))
           return
         }
         setError('')
@@ -148,10 +152,12 @@ export function SleepSessionForm({
     >
       <fieldset disabled={busy} className="grid gap-4">
         <fieldset className="grid gap-1">
-          <legend className="mb-1.5 text-sm font-medium">おやすみ</legend>
+          <legend className="mb-1.5 text-sm font-medium">
+            {say('sleep-buttons.button-2')}
+          </legend>
           <div className="flex flex-wrap gap-2">
             <input
-              aria-label="おやすみの時刻"
+              aria-label={say('sleep-session-form.aria-label')}
               className={`${field} w-32`}
               type="time"
               value={shownStart.time}
@@ -161,7 +167,7 @@ export function SleepSessionForm({
               }}
             />
             <input
-              aria-label="おやすみの日付"
+              aria-label={say('sleep-session-form.aria-label-2')}
               className={`${field} w-40`}
               type="date"
               value={shownStart.date}
@@ -177,10 +183,12 @@ export function SleepSessionForm({
           </div>
         </fieldset>
         <fieldset className="grid gap-1">
-          <legend className="mb-1.5 text-sm font-medium">睡眠時間</legend>
+          <legend className="mb-1.5 text-sm font-medium">
+            {say('sleep-session-form.legend')}
+          </legend>
           <div className="flex items-center gap-2">
             <input
-              aria-label="睡眠時間（時間）"
+              aria-label={say('sleep-session-form.aria-label-3')}
               className={`${field} w-20`}
               id={`${ids}-hours`}
               inputMode="numeric"
@@ -193,10 +201,10 @@ export function SleepSessionForm({
               }}
             />
             <label className="shrink-0 text-sm" htmlFor={`${ids}-hours`}>
-              時間
+              {say('sleep-session-form.label')}
             </label>
             <input
-              aria-label="睡眠時間（分）"
+              aria-label={say('sleep-session-form.aria-label-4')}
               className={`${field} w-20`}
               id={`${ids}-minutes`}
               inputMode="numeric"
@@ -210,15 +218,17 @@ export function SleepSessionForm({
               }}
             />
             <label className="shrink-0 text-sm" htmlFor={`${ids}-minutes`}>
-              分
+              {say('sleep-session-form.label-2')}
             </label>
           </div>
         </fieldset>
         <fieldset className="grid gap-1">
-          <legend className="mb-1.5 text-sm font-medium">おはよう</legend>
+          <legend className="mb-1.5 text-sm font-medium">
+            {say('sleep-buttons.button')}
+          </legend>
           <div className="flex flex-wrap gap-2">
             <input
-              aria-label="おはようの時刻"
+              aria-label={say('sleep-session-form.aria-label-5')}
               className={`${field} w-32`}
               type="time"
               value={shownEnd.time}
@@ -228,7 +238,7 @@ export function SleepSessionForm({
               }}
             />
             <input
-              aria-label="おはようの日付"
+              aria-label={say('sleep-session-form.aria-label-6')}
               className={`${field} w-40`}
               type="date"
               value={shownEnd.date}
@@ -250,11 +260,11 @@ export function SleepSessionForm({
             type="checkbox"
             onChange={(event) => setNap(event.target.checked)}
           />
-          昼寝（睡眠時間と平均には入れず、分けて表示します）
+          {say('sleep-session-form.label-3')}
         </label>
       </fieldset>
       <p className="text-xs text-muted-foreground">
-        おやすみと睡眠時間を入れると、おはようは自動で入ります。どちらかの時刻だけでも保存できます。
+        {say('sleep-session-form.p')}
       </p>
       {error && (
         <p role="alert" className="text-sm text-red-800">
@@ -269,11 +279,11 @@ export function SleepSessionForm({
             disabled={busy}
             onClick={onCancel}
           >
-            キャンセル
+            {say('sleep-session-form.button')}
           </Button>
         )}
         <Button type="submit" disabled={busy}>
-          {busy ? '保存中…' : submitLabel}
+          {busy ? say('sleep-session-form.button-2') : submitLabel}
         </Button>
       </div>
     </form>

@@ -4,6 +4,10 @@ import type { RefObject } from 'react'
 import { startBarcodeCamera } from './start-barcode-camera'
 import type { ReadBarcode } from './start-barcode-camera'
 
+import { textOf } from '#/lib/text/text'
+import barcodeScannerText from '#/text/barcode-scanner.gen'
+
+const say = textOf(barcodeScannerText)
 export type { ReadBarcode } from './start-barcode-camera'
 
 /**
@@ -25,10 +29,7 @@ export function useBarcodeCamera(
     return startBarcodeCamera(
       video.current,
       (barcode) => read.current(barcode),
-      () =>
-        setError(
-          'カメラを開始できませんでした。カメラの許可を確認するか、コードを手入力してください。',
-        ),
+      () => setError(say('use-barcode-camera.set-error')),
     )
   }, [video])
 

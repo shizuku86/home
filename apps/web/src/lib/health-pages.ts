@@ -1,17 +1,29 @@
 import { Moon, Weight } from 'lucide-react'
 
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
 /** Every page under 健康, in the order shown. */
 export const healthPages = [
   {
     to: '/health/sleep',
-    label: '睡眠',
-    description: 'おやすみ・おはようの記録と睡眠の分析',
+    get label() {
+      return say('health-pages.label')
+    },
+    get description() {
+      return say('health-pages.description')
+    },
     icon: Moon,
   },
   {
     to: '/health/weight',
-    label: '体重',
-    description: '毎日の体重と、その移り変わり',
+    get label() {
+      return say('health-pages.label-2')
+    },
+    get description() {
+      return say('health-pages.description-2')
+    },
     icon: Weight,
   },
 ] as const

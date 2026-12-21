@@ -2,6 +2,10 @@ import { useId } from 'react'
 import type { BookListView } from '#/lib/book-list/book-list-view'
 import { RatingBound } from '#/components/book-list/rating-bound'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /** A score range (each end optional) and whether to keep unrated books. */
 export function RatingFilter({
   view,
@@ -14,20 +18,20 @@ export function RatingFilter({
   return (
     <fieldset className="min-w-0">
       <legend className="text-xs font-medium text-muted-foreground">
-        評価
+        {say('column-specs.label-8')}
       </legend>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         <RatingBound
           id={`${id}-min`}
-          label="最低"
+          label={say('rating-filter.label')}
           placeholder="1.0"
           value={view.ratingMin}
           onChange={(ratingMin) => onChange({ ratingMin })}
         />
-        <span aria-hidden="true">〜</span>
+        <span aria-hidden="true">{say('rating-filter.span')}</span>
         <RatingBound
           id={`${id}-max`}
-          label="最高"
+          label={say('rating-filter.label-2')}
           placeholder="5.0"
           value={view.ratingMax}
           onChange={(ratingMax) => onChange({ ratingMax })}
@@ -42,7 +46,7 @@ export function RatingFilter({
             onChange({ unrated: event.target.checked || undefined })
           }
         />
-        未評価の本
+        {say('rating-filter.label-3')}
       </label>
     </fieldset>
   )

@@ -14,20 +14,20 @@ export async function mergeWake(
   wakeId: string,
   now: () => number,
 ): Promise<SleepView> {
-  if (!nightId || !wakeId) throw new RecordRefused(notFound)
+  if (!nightId || !wakeId) throw new RecordRefused(notFound())
   let seen: { night: number; wake: number } | undefined
   await entries.refresh()
   return entries.change(() => {
     const night = entries.get(nightId)
     const awake = entries.get(wakeId)
-    if (!night || !awake || nightId === wakeId) return refusedPlan(notFound)
+    if (!night || !awake || nightId === wakeId) return refusedPlan(notFound())
     // A retry after a conflict: only the records as first read.
     if (
       seen &&
       (seen.night !== night.value.updatedAt ||
         seen.wake !== awake.value.updatedAt)
     )
-      return refusedPlan(changed)
+      return refusedPlan(changed())
     seen = { night: night.value.updatedAt, wake: awake.value.updatedAt }
     const n = night.value,
       w = awake.value
@@ -39,7 +39,7 @@ export async function mergeWake(
       !(Date.parse(w.wokeAt) > Date.parse(n.sleptAt)) ||
       Date.parse(w.wokeAt) - Date.parse(n.sleptAt) >= day
     )
-      return refusedPlan(notOneNight)
+      return refusedPlan(notOneNight())
     const from = Date.parse(n.sleptAt),
       to = Date.parse(w.wokeAt)
     const between = (time: string | null) =>
@@ -53,7 +53,7 @@ export async function mergeWake(
           id !== wakeId &&
           (between(r.sleptAt) || between(r.wokeAt)),
       )
-    if (crowded) return refusedPlan(changed)
+    if (crowded) return refusedPlan(changed())
     const record: StoredSleep = {
       ...n,
       wokeAt: w.wokeAt,

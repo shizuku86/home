@@ -9,6 +9,10 @@ import type { Book } from './types'
 import { useBookChange } from './use-book-change'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import bookDetailText from '#/text/book-detail.gen'
+
+const say = textOf(bookDetailText)
 /**
  * When the Amazon page is not the ISBN's own (a `B0…` product, most often
  * the Kindle edition), says so and offers the ISBN's page instead.
@@ -29,7 +33,7 @@ export function AmazonLinkNote({
     run(
       async () =>
         onChanged(await patchBook(book.id, { amazonProductUrl: isbnPage })),
-      () => '販売ページを変更できませんでした。',
+      () => say('amazon-link-note.text'),
     )
 
   return (
@@ -37,9 +41,7 @@ export function AmazonLinkNote({
       className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"
       data-testid="amazon-link-note"
     >
-      <p>
-        Amazon販売ページが、このISBNの商品ではありません。Kindle版や別の版のページかもしれません。
-      </p>
+      <p>{say('amazon-link-note.p')}</p>
       {isbnPage ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <a
@@ -48,7 +50,7 @@ export function AmazonLinkNote({
             rel="noreferrer"
             target="_blank"
           >
-            ISBNの販売ページを開く <ExternalLink className="size-3.5" />
+            {say('amazon-link-note.a')} <ExternalLink className="size-3.5" />
           </a>
           <Button
             disabled={saving}
@@ -56,13 +58,13 @@ export function AmazonLinkNote({
             variant="outline"
             onClick={() => void useIsbnPage()}
           >
-            {saving ? '変更中…' : 'ISBNの販売ページに変える'}
+            {saving
+              ? say('amazon-link-note.button')
+              : say('amazon-link-note.button-2')}
           </Button>
         </div>
       ) : (
-        <p className="mt-2 text-xs">
-          ISBNが978で始まらないため、ISBNの販売ページは作れません。
-        </p>
+        <p className="mt-2 text-xs">{say('amazon-link-note.p-2')}</p>
       )}
       <FormAlert className="mt-2" message={error} />
     </div>

@@ -8,6 +8,10 @@ import { WeightEntries } from './weight-entries'
 import type { StoredWeight, WeightRecord, WeightStore } from './weight-types'
 import { dayOf, kgOf } from './weight-values'
 
+import { textOf } from '../text/text'
+import weightText from '../../text/weight.gen'
+
+const say = textOf(weightText)
 export interface SealedWeightsDeps {
   store: WeightStore
   audienceId: string
@@ -43,9 +47,10 @@ export function createSealedWeights(deps: SealedWeightsDeps) {
   }): Promise<WeightRecord> {
     const day = dayOf(input.day)
     const kg = kgOf(input.kg)
-    if (day === undefined) throw new RecordRefused('日付を入力してください。')
+    if (day === undefined)
+      throw new RecordRefused(say('sealed-weights.record-refused'))
     if (kg === undefined)
-      throw new RecordRefused('体重は 1〜500 kg の数で入力してください。')
+      throw new RecordRefused(say('sealed-weights.record-refused-2'))
     await entries.refresh()
     return entries.change(() => {
       const at = now()
@@ -82,12 +87,9 @@ export function createSealedWeights(deps: SealedWeightsDeps) {
     await entries.refresh()
     return entries.change(() => {
       const entry = entries.get(seen.id)
-      if (!entry)
-        return refusedPlan('記録が見つかりません。一覧を更新してください。')
+      if (!entry) return refusedPlan(say('sealed-weights.refused-plan'))
       if (isoOf(entry.value.updatedAt) !== seen.updatedAt)
-        return refusedPlan(
-          '別の画面で記録が変わりました。一覧を更新してください。',
-        )
+        return refusedPlan(say('sealed-weights.refused-plan-2'))
       return {
         changes: [entries.write(seen.id, entry.version)],
         result: () => undefined,

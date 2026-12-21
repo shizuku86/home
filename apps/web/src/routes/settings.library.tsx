@@ -8,6 +8,10 @@ import { SignInRequired } from '#/components/sign-in-required'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import settingsText from '#/text/settings.gen'
+
+const say = textOf(settingsText)
 // How the lists of the library open, chosen by each user and kept
 // encrypted with their keys, so every device shows them the same way.
 
@@ -17,14 +21,17 @@ export const Route = createFileRoute('/settings/library')({
 
 function LibraryViewSettings() {
   const keyring = useKeyring()
-  if (keyring.status === 'loading') return <PageLoading label="確認中…" />
+  if (keyring.status === 'loading')
+    return <PageLoading label={say('settings-index.label')} />
   if (keyring.status === 'signed-out') return <SignInRequired />
   return (
     <main className="mx-auto max-w-xl px-6 py-12">
-      <BackLink to="/settings">設定へ戻る</BackLink>
-      <h1 className="text-3xl font-semibold tracking-tight">蔵書の表示</h1>
+      <BackLink to="/settings">{say('back')}</BackLink>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        {say('settings-library.h1')}
+      </h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        一覧を開いたときの並び順・まとめ方・表示です。一覧の「今の表示を既定にする」でも変えられます。
+        {say('settings-library.p')}
       </p>
       {keyring.status === 'error' && (
         <FormAlert className="mt-6" message={keyring.error} />
@@ -34,10 +41,13 @@ function LibraryViewSettings() {
         <div className="mt-8 grid gap-6">
           <ListDefaultsSection
             kind="books"
-            note="ほかの人の本棚も、この表示で開きます。"
-            title="本"
+            note={say('settings-library.note')}
+            title={say('settings-library.title')}
           />
-          <ListDefaultsSection kind="magazines" title="雑誌" />
+          <ListDefaultsSection
+            kind="magazines"
+            title={say('settings-library.title-2')}
+          />
         </div>
       )}
     </main>

@@ -13,6 +13,10 @@ import type {
 
 import { cn } from '#/lib/utils'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 /** 積読 / 読書中 / 読了 / 挫折 switch as a radio group. */
 export function ReadingStatusPicker({
   value,
@@ -26,7 +30,7 @@ export function ReadingStatusPicker({
   return (
     <div
       role="radiogroup"
-      aria-label="読書状態"
+      aria-label={say('book-classification-inputs.aria-label')}
       className="inline-flex max-w-full flex-wrap rounded-md border p-0.5"
     >
       {readingStatuses.map((status) => (
@@ -69,7 +73,11 @@ export function GenrePicker({
       ),
     )
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label="ジャンル">
+    <div
+      className="flex flex-wrap gap-1.5"
+      role="group"
+      aria-label={say('book-classification-inputs.aria-label-2')}
+    >
       {bookGenres.map((genre) => {
         const selected = value.includes(genre)
         return (
@@ -99,7 +107,9 @@ export function GenrePicker({
 
 /** `小説・ライトノベル`, or an empty string without genres. */
 export function formatGenres(genres: readonly BookGenre[] | undefined) {
-  return (genres ?? []).map((genre) => bookGenreLabels[genre]).join('・')
+  return (genres ?? [])
+    .map((genre) => bookGenreLabels[genre])
+    .join(say('book-classification-inputs.join'))
 }
 
 const statusStyles: Record<ReadingStatus, string> = {

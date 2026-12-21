@@ -1,0 +1,7 @@
+# profile の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# profile-api
+profile-api.unusable-image = この画像は使えません。JPEG・PNG・WebPの画像を選んでください。
+profile-api.text = このアカウントは見つかりませんでした。削除されたかもしれません。
+profile-api.fallback = 保存できませんでした。通信を確かめて、もう一度お試しください。

@@ -9,9 +9,23 @@ import { columnsOf } from './sleep-columns'
 import { SleepSummary } from './sleep-summary'
 import { useOwnSleeps } from './use-own-sleeps'
 
+import { textOf } from '#/lib/text/text'
+import sleepAnalysisText from '#/text/sleep-analysis.gen'
+
+const say = textOf(sleepAnalysisText)
 const periods = [
-  { value: '7', label: '7日' },
-  { value: '30', label: '30日' },
+  {
+    value: '7',
+    get label() {
+      return say('sleep-analysis.label')
+    },
+  },
+  {
+    value: '30',
+    get label() {
+      return say('sleep-analysis.label-2')
+    },
+  },
 ] as const
 type Period = (typeof periods)[number]['value']
 
@@ -21,7 +35,7 @@ export function SleepAnalysis({
   revision = 0,
   shared,
   sharedMarks,
-  title = '睡眠の分析',
+  title = say('sleep-analysis.text'),
 }: {
   dayStartHour: number
   revision?: number
@@ -56,7 +70,7 @@ export function SleepAnalysis({
           {title}
         </h2>
         <SegmentedControl
-          label="期間"
+          label={say('sleep-analysis.label-3')}
           labelHidden
           options={periods}
           value={period}
@@ -65,7 +79,7 @@ export function SleepAnalysis({
       </div>
       {failed ? (
         <p className="mt-4 text-sm text-muted-foreground">
-          記録を読み込めませんでした。一覧を更新して再試行してください。
+          {say('sleep-analysis.p')}
         </p>
       ) : !columns ? (
         <Loading className="mt-4" />

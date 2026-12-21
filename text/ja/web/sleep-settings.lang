@@ -1,0 +1,33 @@
+# sleep-settings の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# account-sleep-sharing
+account-sleep-sharing.text = このアカウントのフォロワーにも見せます。
+account-sleep-sharing.text-2 = このアカウントのフォロワーからは見えなくなりました。
+account-sleep-sharing.text-3 = 設定を保存できませんでした。
+account-sleep-sharing.text-4 = このアカウントのフォロワーの画面から消せませんでした。設定は変えていません。通信を確かめて、もう一度お試しください。
+account-sleep-sharing.legend = ほかのアカウントのフォロワーにも見せる
+
+# day-start-select
+day-start-select.label = 一日の区切り
+day-start-select.option = {hour}時
+day-start-select.span = この時刻から次の日として数えます。夜ふかしして0時を過ぎても、この時刻までは前の日です。
+
+# sleep-sharing
+sleep-sharing.text = 非公開にしました。フォロワーからは見えなくなりました。
+sleep-sharing.text-2 = 公開しました。
+sleep-sharing.text-3 = 非公開にしましたが、フォロワーの画面から消せませんでした。少しあとで自動でやり直します。
+sleep-sharing.description = フォローを許可した人だけが、あなたの睡眠時間と、おやすみ・おはようの時刻（直近100回分）を見られます。運営者を含め、ほかの人には見えません。
+sleep-sharing.title = 睡眠記録をフォロワーに公開する
+sleep-sharing.p = 読み込んでいます…
+sleep-sharing.link = フォロワーからの見え方を確認
+
+# use-sleep-settings
+use-sleep-settings.text = 保存しました。
+
+# sleep-settings-form
+sleep-settings-form.description = その日に一度も記録していないと、どのページを開いても上に「おはよう」「おやすみ」を出し、ほかは薄くなって押せなくなります。
+sleep-settings-form.title = 記録するまで、ほかの機能を使えなくする
+sleep-settings-form.description-2 = 「おやすみ」を押すと、「おはよう」を押すまでほかの機能を使えなくなります。寝る前についスマートフォンを見てしまうのを防ぎます。
+sleep-settings-form.title-2 = おやすみのあとは、おはようまで使えなくする
+sleep-settings-form.p = これらの設定はあなたのアカウントだけに効き、ほかの人には影響しません。設定のページは、記録の前でもいつでも開けます。

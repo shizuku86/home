@@ -19,14 +19,18 @@ import type { SleepInput, SleepRecord } from '#/lib/sleep/sleep-types'
 import type { ListPage } from '#/lib/sealed-records/list-page'
 import { useRecordList } from '#/lib/use-record-list'
 
+import { textOf } from '#/lib/text/text'
+import healthText from '#/text/health.gen'
+
+const say = textOf(healthText)
 export const Route = createFileRoute('/health/sleep')({ component: GatedSleep })
 
 function GatedSleep() {
   return (
     <SpaceGate
       route={sleepRoute}
-      title="睡眠"
-      opening="睡眠の記録を開いています…"
+      title={say('health-sleep.title')}
+      opening={say('health-sleep.opening')}
     >
       <Sleep />
     </SpaceGate>
@@ -76,18 +80,24 @@ function Sleep() {
 
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12">
-      <h1 className="text-3xl font-semibold">睡眠</h1>
-      <section aria-label="記録する" className="mt-6 rounded-2xl border p-5">
+      <h1 className="text-3xl font-semibold">{say('health-sleep.title')}</h1>
+      <section
+        aria-label={say('health-sleep.aria-label')}
+        className="mt-6 rounded-2xl border p-5"
+      >
         <p className="text-sm text-muted-foreground">
           {today && !recordedToday(today)
-            ? '今日はまだ記録していません。'
-            : '寝るときに「おやすみ」、起きたら「おはよう」を押すと、そのあいだが睡眠時間になります。'}
-          {today && `一日は${today.settings.dayStartHour}時に切り替わります。`}
+            ? say('health-sleep.p-2')
+            : say('health-sleep.p-3')}
+          {today &&
+            say('health-sleep.p', {
+              dayStartHour: today.settings.dayStartHour,
+            })}
           <Link
             className="ml-1 underline underline-offset-4"
             to="/settings/sleep"
           >
-            設定
+            {say('health-sleep.link')}
           </Link>
         </p>
         <div className="mt-4">
@@ -115,20 +125,22 @@ function Sleep() {
           disabled={list.loading || busy}
           onClick={list.reload}
         >
-          一覧を更新
+          {say('health-sleep.button')}
         </Button>
       </div>
       {editor && (
         <section
-          aria-label="記録を編集"
+          aria-label={say('health-sleep.h2')}
           className="mt-6 rounded-2xl border p-5"
         >
-          <h2 className="mb-4 text-lg font-semibold">記録を編集</h2>
+          <h2 className="mb-4 text-lg font-semibold">
+            {say('health-sleep.h2')}
+          </h2>
           <SleepSessionForm
             key={editor.record.id}
             busy={busy}
             record={editor.record}
-            submitLabel="保存"
+            submitLabel={say('health-sleep.submit-label')}
             onCancel={() => setEditor(null)}
             onSave={(input: SleepInput) =>
               void change(
@@ -141,7 +153,10 @@ function Sleep() {
                       expectedUpdatedAt: editor.record.updatedAt,
                     }),
                   ),
-                { done: '保存しました。', failed: '保存に失敗しました。' },
+                {
+                  done: say('health-sleep.done'),
+                  failed: say('health-sleep.failed'),
+                },
               ).then((saved) => {
                 if (saved) setEditor(null)
               })
@@ -149,23 +164,28 @@ function Sleep() {
           />
         </section>
       )}
-      <section className="mt-8" aria-label="睡眠記録">
-        <h2 className="text-xl font-semibold">睡眠の記録</h2>
+      <section className="mt-8" aria-label={say('health-sleep.aria-label-2')}>
+        <h2 className="text-xl font-semibold">{say('health-sleep.h2-2')}</h2>
         {adding ? (
           <section
-            aria-label="睡眠を記録"
+            aria-label={say('health-sleep.h3')}
             className="mt-4 rounded-2xl border p-5"
           >
-            <h3 className="mb-4 text-lg font-semibold">睡眠を記録</h3>
+            <h3 className="mb-4 text-lg font-semibold">
+              {say('health-sleep.h3')}
+            </h3>
             <SleepSessionForm
               key={addedCount}
               busy={busy}
-              submitLabel="記録する"
+              submitLabel={say('health-sleep.aria-label')}
               onCancel={() => setAdding(false)}
               onSave={(input: SleepInput) =>
                 void change(
                   () => sleepCall((engine) => engine.sleeps.create(input)),
-                  { done: '記録しました。', failed: '記録できませんでした。' },
+                  {
+                    done: say('health-sleep.done-2'),
+                    failed: say('health-sleep.failed-2'),
+                  },
                 ).then((added) => {
                   if (!added) return
                   setAddedCount((value) => value + 1)
@@ -181,16 +201,14 @@ function Sleep() {
             disabled={busy}
             onClick={() => setAdding(true)}
           >
-            睡眠時間で記録する
+            {say('health-sleep.button-2')}
           </Button>
         )}
         {list.loading ? (
           <Loading className="mt-4" />
         ) : !records.length ? (
           <p className="mt-4 rounded-2xl border border-dashed p-8 text-center text-muted-foreground">
-            {list.error
-              ? '一覧を更新して再試行してください。'
-              : '記録はありません。'}
+            {list.error ? say('health-sleep.p-4') : say('health-sleep.p-5')}
           </p>
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -216,8 +234,10 @@ function Sleep() {
                         }),
                       ),
                     {
-                      done: nap ? '昼寝にしました。' : '昼寝から外しました。',
-                      failed: '保存に失敗しました。',
+                      done: nap
+                        ? say('health-sleep.done-3')
+                        : say('health-sleep.done-4'),
+                      failed: say('health-sleep.failed'),
                     },
                     false,
                   )
@@ -231,8 +251,8 @@ function Sleep() {
                         engine.sleeps.remove(record.id, record.updatedAt),
                       ),
                     {
-                      done: '削除しました。',
-                      failed: '削除できませんでした。',
+                      done: say('health-sleep.done-5'),
+                      failed: say('health-sleep.failed-3'),
                     },
                     false,
                   ).then((deleted) => {
@@ -249,8 +269,8 @@ function Sleep() {
                         void change(
                           () => mergeNight(records[index + 1], record),
                           {
-                            done: 'ひとつの記録にまとめました。',
-                            failed: 'まとめられませんでした。',
+                            done: say('health-sleep.done-6'),
+                            failed: say('health-sleep.failed-4'),
                           },
                           false,
                         )

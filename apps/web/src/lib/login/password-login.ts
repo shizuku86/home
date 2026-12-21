@@ -3,6 +3,10 @@ import { authClient } from '../auth-client'
 import { loadCrypto } from '../crypto'
 import { LoginError } from './login-error'
 
+import { textOf } from '../text/text'
+import loginText from '../../text/login.gen'
+
+const say = textOf(loginText)
 // The login password also opens the keys (docs/e2ee-design.md 2.5). The
 // browser derives two values from it: one is sent as the login password,
 // the other opens the keys and never leaves the browser. The server sees
@@ -69,9 +73,8 @@ export async function confirmLoginPassword(
   })
   if (result.error?.status === 429) throw new LoginError('rate-limited')
   if (result.error?.code === 'INVALID_PASSWORD')
-    throw new Error('ログインのパスワードが違います。')
-  if (result.error)
-    throw new Error('ログインのパスワードを確認できませんでした。')
+    throw new Error(say('password-login.error'))
+  if (result.error) throw new Error(say('password-login.error-2'))
   rememberLogin(user.id, secrets)
   return secrets
 }

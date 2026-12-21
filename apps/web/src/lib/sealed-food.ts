@@ -18,6 +18,10 @@ import type { ListPage } from './sealed-records/list-page'
 import { RecordRefused, refusedPlan } from './sealed-records/record-refused'
 import { nextUpdated } from './sealed-records/record-times'
 
+import { textOf } from './text/text'
+import appText from '../text/app.gen'
+
+const say = textOf(appText)
 export interface SealedFoodDeps {
   store: FoodStore
   audienceId: string
@@ -27,8 +31,8 @@ export interface SealedFoodDeps {
   newId?: () => string
 }
 
-const invalid = '入力内容を確認してください。'
-const notFound = '記録が見つかりません。一覧を更新してください。'
+const invalid = () => say('sealed-sleep-settings.record-refused')
+const notFound = () => say('sealed-food.not-found')
 
 export function createSealedFood(deps: SealedFoodDeps) {
   const now = deps.now ?? (() => Date.now())
@@ -39,7 +43,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
     cipher: deps.cipher,
     now,
     newId,
-    notFound,
+    notFound: notFound(),
   })
 
   /** A page of the records of a kind: the newest day first. */
@@ -54,7 +58,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
   async function create(kind: FoodKind, input: object): Promise<FoodView> {
     const cooking = kind === 'cooking'
     const fields = fieldsOf(cooking, input as Record<string, unknown>, false)
-    if (!fields) throw new RecordRefused(invalid)
+    if (!fields) throw new RecordRefused(invalid())
     const id = newId()
     await entries.refresh()
     return entries.change(() => {
@@ -83,11 +87,12 @@ export function createSealedFood(deps: SealedFoodDeps) {
   ): Promise<FoodView> {
     const cooking = kind === 'cooking'
     const fields = fieldsOf(cooking, input as Record<string, unknown>, true)
-    if (!fields || !Object.keys(fields).length) throw new RecordRefused(invalid)
+    if (!fields || !Object.keys(fields).length)
+      throw new RecordRefused(invalid())
     await entries.refresh()
     return entries.change(() => {
       const entry = entries.ofKind(kind, id)
-      if (!entry) return refusedPlan(notFound)
+      if (!entry) return refusedPlan(notFound())
       const record: StoredFood = {
         ...entry.value,
         ...fields,

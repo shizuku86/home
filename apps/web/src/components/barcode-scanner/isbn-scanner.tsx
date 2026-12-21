@@ -7,6 +7,10 @@ import { Button } from '#/components/ui/button'
 import { BarcodeScannerDialog } from './barcode-scanner-dialog'
 import type { ReadBarcode } from './use-barcode-camera'
 
+import { textOf } from '#/lib/text/text'
+import barcodeScannerText from '#/text/barcode-scanner.gen'
+
+const say = textOf(barcodeScannerText)
 export interface ScannedBookCodes {
   isbn: string
   priceCode?: string
@@ -49,19 +53,21 @@ export function IsbnScanner({
 
   return (
     <BarcodeScannerDialog
-      description="ISBNと、その下にある価格コードを順番に読み取ります。"
-      title="書籍バーコードを読み取る"
+      description={say('isbn-scanner.description')}
+      title={say('isbn-scanner.title')}
       onClose={onClose}
       onRead={read}
     >
       <div className="grid grid-cols-2 gap-2 text-sm">
         <p className={isbn ? 'text-green-700' : 'text-muted-foreground'}>
           {isbn && <Check className="mr-1 inline size-4" />}
-          ISBN：{isbn ?? '未読取'}
+          {say('isbn-scanner.p', { value: isbn ?? say('isbn-scanner.p-2') })}
         </p>
         <p className={priceCode ? 'text-green-700' : 'text-muted-foreground'}>
           {priceCode && <Check className="mr-1 inline size-4" />}
-          価格コード：{priceCode ?? '未読取'}
+          {say('isbn-scanner.p-3', {
+            value: priceCode ?? say('isbn-scanner.p-2'),
+          })}
         </p>
       </div>
       {/* Kept in place while hidden, so nothing moves under the finger. */}
@@ -71,10 +77,10 @@ export function IsbnScanner({
         variant="outline"
         onClick={finishWithoutPriceCode}
       >
-        価格コードなしで進む
+        {say('isbn-scanner.button')}
       </Button>
       <p className="text-center text-xs text-muted-foreground">
-        価格コードがない本は、ISBNを読み取った後に上のボタンで進めます。
+        {say('isbn-scanner.p-4')}
       </p>
     </BarcodeScannerDialog>
   )

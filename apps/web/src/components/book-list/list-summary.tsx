@@ -1,6 +1,10 @@
 import { cn } from '#/lib/utils'
 import type { newPurchaseTotal } from '#/lib/book-list/totals'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 const yen = new Intl.NumberFormat('ja-JP')
 
 type Total = ReturnType<typeof newPurchaseTotal>
@@ -33,17 +37,17 @@ export function ListSummary({
   const filtered = conditions.length > 0
   return (
     <section
-      aria-label="一覧の概要"
+      aria-label={say('list-summary.aria-label')}
       className="mt-4 rounded-xl bg-muted/50 px-4 py-3"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="text-sm font-medium" role="status">
           {filtered
-            ? `${bookCount}冊中 ${shownCount}冊が該当`
-            : `全${bookCount}冊`}
+            ? say('list-summary.p', { bookCount, shownCount })
+            : say('list-summary.p-2', { bookCount })}
           {grouped && entryCount < shownCount && (
             <span className="font-normal text-muted-foreground">
-              （シリーズをまとめて{entryCount}件）
+              {say('list-summary.span', { entryCount })}
             </span>
           )}
         </p>
@@ -56,7 +60,7 @@ export function ListSummary({
           type="button"
           onClick={onClear}
         >
-          条件をすべて解除
+          {say('list-summary.button')}
         </button>
       </div>
       {filtered && (
@@ -64,7 +68,7 @@ export function ListSummary({
           className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]"
           data-testid="filter-conditions"
         >
-          絞り込み中：{conditions.join('　')}
+          {say('list-summary.p-3', { join: conditions.join('　') })}
         </p>
       )}
       {!shared && (
@@ -72,28 +76,31 @@ export function ListSummary({
           className="mt-1 text-xs text-muted-foreground"
           data-testid="purchase-total"
         >
-          新品で買った本の合計{' '}
+          {say('list-summary.p-4')}{' '}
           <span className="font-semibold text-foreground tabular-nums">
-            {yen.format(total.total)}円
+            {say('list-summary.span-2', { format: yen.format(total.total) })}
           </span>
-          （{total.copies}冊）
+          {say('list-summary.p-5', { copies: total.copies })}
           {shownTotal && (
             <>
-              ・該当分{' '}
+              {say('list-summary.p-6')}{' '}
               <span className="font-semibold text-foreground tabular-nums">
-                {yen.format(shownTotal.total)}円
+                {say('list-summary.span-2', {
+                  format: yen.format(shownTotal.total),
+                })}
               </span>
-              （{shownTotal.copies}冊）
+              {say('list-summary.p-5', { copies: shownTotal.copies })}
             </>
           )}
-          {total.unknown > 0 && `・価格不明の${total.unknown}冊は含みません`}
+          {total.unknown > 0 &&
+            say('list-summary.p-7', { unknown: total.unknown })}
           {total.unpriced > 0 && (
             <button
               className="ml-2 underline underline-offset-4"
               type="button"
               onClick={onShowUnpriced}
             >
-              価格が未入力の新品{total.unpriced}冊を表示
+              {say('list-summary.button-2', { unpriced: total.unpriced })}
             </button>
           )}
         </p>

@@ -2,6 +2,10 @@ import type { ListDefaults } from '../../../../shared/list-view'
 import { SaveListDefaults } from './save-list-defaults'
 import { ViewControls } from './view-controls'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /**
  * 並び順, まとめ方 and 表示: how the list is shown now (`current`, from the
  * address or the user's `defaults`), and on the user's own list the way
@@ -23,7 +27,7 @@ export function ViewSettings({
 }) {
   return (
     <div
-      aria-label="表示の設定"
+      aria-label={say('view-settings.aria-label')}
       // On phones the names line up in one column; wider screens use a row.
       className="mt-3 grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:flex sm:flex-wrap sm:gap-x-5"
       role="group"

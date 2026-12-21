@@ -8,11 +8,35 @@ import { TimePanel } from '#/components/clock/time-panel'
 import { TimerPanel } from '#/components/clock/timer-panel'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 
+import { textOf } from '#/lib/text/text'
+import clockText from '#/text/clock.gen'
+
+const say = textOf(clockText)
 const tabs = [
-  { value: 'time', label: '時刻' },
-  { value: 'alarm', label: 'アラーム' },
-  { value: 'stopwatch', label: 'ストップウォッチ' },
-  { value: 'timer', label: 'タイマー' },
+  {
+    value: 'time',
+    get label() {
+      return say('alarm-dialog.label')
+    },
+  },
+  {
+    value: 'alarm',
+    get label() {
+      return say('ringing-dialog.title')
+    },
+  },
+  {
+    value: 'stopwatch',
+    get label() {
+      return say('stopwatch-panel.aria-label')
+    },
+  },
+  {
+    value: 'timer',
+    get label() {
+      return say('ringing-dialog.title-2')
+    },
+  },
 ] as const
 type Tab = (typeof tabs)[number]['value']
 
@@ -29,10 +53,10 @@ function Clock() {
   const navigate = Route.useNavigate()
   return (
     <main className="mx-auto max-w-3xl px-5 py-8 sm:px-6 sm:py-12">
-      <h1 className="text-3xl font-semibold">時計</h1>
+      <h1 className="text-3xl font-semibold">{say('clock.h1')}</h1>
       <SegmentedControl
         className="mt-4"
-        label="表示"
+        label={say('clock.label')}
         options={tabs}
         value={tab}
         onChange={(value) =>

@@ -16,6 +16,10 @@ import {
 import type { BookFieldsDraft } from '#/components/book-fields/book-fields-draft'
 import type { PriceDraft } from '#/components/price-input'
 
+import { textOf } from '#/lib/text/text'
+import bookRegistrationText from '#/text/book-registration.gen'
+
+const say = textOf(bookRegistrationText)
 // The form for registering a book, and what it sends.
 
 export interface RegistrationDraft extends BookFieldsDraft {
@@ -66,9 +70,9 @@ export interface LookupResult {
 }
 
 export function messageFromResponse(status: number) {
-  if (status === 409) return 'このISBNの本はすでに登録されています。'
-  if (status === 400) return 'ISBNを確認してください。'
-  return '処理に失敗しました。少し待ってからもう一度お試しください。'
+  if (status === 409) return say('registration-draft.message')
+  if (status === 400) return say('registration-draft.message-2')
+  return say('registration-draft.message-3')
 }
 
 /** The price printed in a price code, as the purchase price to start from. */
@@ -86,10 +90,10 @@ export function missingFields(
   >,
 ) {
   return [
-    draft.authors.length === 0 && '著者',
-    !draft.publisher && '出版社',
-    !draft.publishedDate && '出版日',
-    !draft.coverImageUrl && '表紙',
+    draft.authors.length === 0 && say('registration-draft.filter'),
+    !draft.publisher && say('registration-draft.filter-2'),
+    !draft.publishedDate && say('registration-draft.filter-3'),
+    !draft.coverImageUrl && say('registration-draft.filter-4'),
   ].filter((field): field is string => !!field)
 }
 

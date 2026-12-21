@@ -8,6 +8,10 @@ import { KeyringError } from './keyring-error'
 import type { Keyring, VaultContents } from './keyring-types'
 import { storeTransport } from './store-transport'
 
+import { textOf } from '../text/text'
+import keysText from '../../text/keys.gen'
+
+const say = textOf(keysText)
 /** One store per unlock; dropped with the keys. */
 export function useKeyringStore({
   unlocked,
@@ -44,7 +48,7 @@ export function useKeyringStore({
           signingPublicKey: account.signingPublicKey,
           readVault: () => {
             if (secrets.current !== held || !latestVault.current)
-              throw new KeyringError('先にパスワードを入力してください。')
+              throw new KeyringError(say('keyring-guards.keyring-error'))
             return latestVault.current
           },
           updateVault,

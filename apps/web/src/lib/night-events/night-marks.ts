@@ -1,5 +1,9 @@
 import type { NightEvent } from './night-event'
 
+import { textOf } from '../text/text'
+import nightEventsText from '../../text/night-events.gen'
+
+const say = textOf(nightEventsText)
 // What followers and the owner see of the night's events
 // (docs/windows-app-design.md 12): a mark on the day, not the events
 // themselves (no reasons, no exact clock settings).
@@ -80,10 +84,11 @@ export function marksText(marks: NightMark[]): string | undefined {
   const parts: string[] = []
   if (unlocks.length) {
     const minutes = unlocks.reduce((sum, m) => sum + m.minutes, 0)
-    parts.push(`緊急解除 ${unlocks.length} 回（${minutes} 分）`)
+    parts.push(say('night-marks.push', { length: unlocks.length, minutes }))
   }
   if (marks.some((m) => m.kind === 'cutOff'))
-    parts.push('記録が途絶えた区間あり')
-  if (marks.some((m) => m.kind === 'clockSet')) parts.push('時計の変更あり')
-  return parts.length ? parts.join('・') : undefined
+    parts.push(say('night-marks.push-2'))
+  if (marks.some((m) => m.kind === 'clockSet'))
+    parts.push(say('night-marks.push-3'))
+  return parts.length ? parts.join(say('night-marks.join')) : undefined
 }

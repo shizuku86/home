@@ -1,6 +1,10 @@
 import type { FoodKind } from '#/lib/food/food-kinds'
 import type { PhotoView } from '#/lib/photos/photo-types'
 
+import { textOf } from '#/lib/text/text'
+import mealsText from '#/text/meals.gen'
+
+const say = textOf(mealsText)
 export type { FoodKind }
 
 /** What the form sends for a meal or cooking record. */
@@ -20,4 +24,6 @@ export type FoodRecord = FoodRecordInput & {
 }
 
 export const yen = (value: number) =>
-  `${value.toLocaleString('ja-JP', { maximumFractionDigits: 2 })}円`
+  say('food-record.text', {
+    toLocaleString: value.toLocaleString('ja-JP', { maximumFractionDigits: 2 }),
+  })

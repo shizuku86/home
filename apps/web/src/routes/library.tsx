@@ -30,6 +30,10 @@ import type { BookListView } from '#/lib/book-list/book-list-view'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 import { useRememberedListView } from '#/lib/use-remembered-list-view'
 
+import { textOf } from '#/lib/text/text'
+import libraryText from '#/text/library.gen'
+
+const say = textOf(libraryText)
 export const Route = createFileRoute('/library')({
   component: GatedLibrary,
   validateSearch: (search: Record<string, unknown>): BookListView =>
@@ -90,25 +94,27 @@ function Library() {
     if (session.data)
       void cache
         .load()
-        .catch(() => registration.setError('入力候補を取得できませんでした。'))
+        .catch(() => registration.setError(say('library.set-error')))
   }, [cache, session.data])
 
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12">
-      <BackLink to="/">ホームへ戻る</BackLink>
+      <BackLink to="/">{say('library.back-link')}</BackLink>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <LibraryBig className="size-4" /> Library
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">蔵書</h1>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+            {say('library.h1')}
+          </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {books.length}冊のタイトルを登録中
+            {say('library.p', { length: books.length })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => document.getElementById('isbn')?.focus()}>
-            <Plus /> 本を登録
+            <Plus /> {say('library.button')}
           </Button>
         </div>
       </header>
@@ -151,21 +157,21 @@ function Library() {
         className="mt-10 scroll-mt-6"
       >
         <h2 id="registered-books-heading" className="text-lg font-semibold">
-          登録済み
+          {say('library.h2')}
         </h2>
         {list.error && (
           <p role="alert" className="mt-4 text-sm">
             {list.error}{' '}
             <Button variant="outline" onClick={() => void cache.load()}>
-              再試行
+              {say('library.button-2')}
             </Button>
           </p>
         )}
         {!list.data && list.loading ? (
-          <Loading className="mt-4" label="蔵書を読み込み中…" />
+          <Loading className="mt-4" label={say('library.label')} />
         ) : !list.data ? null : books.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-            まだ本がありません。ISBNを入力して最初の一冊を登録しましょう。
+            {say('library.div')}
           </div>
         ) : (
           <BookList

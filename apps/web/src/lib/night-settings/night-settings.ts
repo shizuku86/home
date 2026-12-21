@@ -1,3 +1,9 @@
+import { textOf } from '../text/text'
+import { weekdayNamesFromMonday } from '../text/weekday-names'
+import nightSettingsText from '../../text/night-settings.gen'
+
+const say = textOf(nightSettingsText)
+
 // The night restriction's settings (docs/windows-app-design.md 9), as the
 // site saves them and hands them to the Windows app: each day's bedtime
 // and wake time (Monday first; a day without times has no night), the
@@ -27,7 +33,7 @@ export const nightLimits = {
 } as const
 
 /** The day names, Monday first. */
-export const dayNames = ['月', '火', '水', '木', '金', '土', '日'] as const
+export const dayNames = weekdayNamesFromMonday
 
 /** The days of the week, with one day's replaced. */
 export function withDay<T>(days: readonly T[], index: number, day: T): T[] {
@@ -36,11 +42,13 @@ export function withDay<T>(days: readonly T[], index: number, day: T): T[] {
 
 /** Until saved: no night on any day, the rules' defaults otherwise. */
 export const defaultNightSettings: NightSettings = {
-  days: dayNames.map(() => null),
+  days: Array<null>(7).fill(null),
   graceMinutes: 15,
   waitMinutes: 5,
   unlockMinutes: 15,
-  phrase: '私は眠る時間を削って、いまこのコンピュータを使います',
+  get phrase() {
+    return say('night-settings.phrase')
+  },
 }
 
 const day = 24 * 60
@@ -70,19 +78,31 @@ function inRange(value: number, range: { min: number; max: number }) {
 /** What is wrong with `settings`, in words; undefined when they can be used. */
 export function nightSettingsProblem(settings: NightSettings) {
   if (!inRange(settings.graceMinutes, nightLimits.grace))
-    return `猶予は ${nightLimits.grace.min}〜${nightLimits.grace.max} 分にしてください。`
+    return say('night-settings.message', {
+      min: nightLimits.grace.min,
+      max: nightLimits.grace.max,
+    })
   if (!inRange(settings.waitMinutes, nightLimits.wait))
-    return `緊急解除の待ち時間は ${nightLimits.wait.min}〜${nightLimits.wait.max} 分にしてください。`
+    return say('night-settings.message-2', {
+      min: nightLimits.wait.min,
+      max: nightLimits.wait.max,
+    })
   if (!inRange(settings.unlockMinutes, nightLimits.unlock))
-    return `緊急解除で使える時間は ${nightLimits.unlock.min}〜${nightLimits.unlock.max} 分にしてください。`
+    return say('night-settings.message-3', {
+      min: nightLimits.unlock.min,
+      max: nightLimits.unlock.max,
+    })
   const length = phraseLength(settings.phrase)
   if (length < nightLimits.phrase.min || length > nightLimits.phrase.max)
-    return `緊急解除の文は ${nightLimits.phrase.min}〜${nightLimits.phrase.max} 文字にしてください。`
+    return say('night-settings.message-4', {
+      min: nightLimits.phrase.min,
+      max: nightLimits.phrase.max,
+    })
   for (const [index, times] of settings.days.entries()) {
     if (!times) continue
     const { bed, wake } = offsets(times)
     if (bed + settings.graceMinutes >= wake)
-      return `${dayNames[index]}曜日は、寝る時刻に猶予を足すと起きる時刻を過ぎます。`
+      return say('night-settings.message-5', { value: dayNames()[index] })
   }
   return undefined
 }

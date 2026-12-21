@@ -16,6 +16,10 @@ import { TemporaryPlaceSection } from './temporary-place-section'
 import type { Book } from './types'
 import { VisibilitySection } from './visibility-section'
 
+import { textOf } from '#/lib/text/text'
+import bookDetailText from '#/text/book-detail.gen'
+
+const say = textOf(bookDetailText)
 /** The book as read: its cover, its data, and the changes made in place. */
 export function BookOverview({
   book,
@@ -38,7 +42,7 @@ export function BookOverview({
           <CoverImage
             className="h-full w-full object-cover"
             sources={coverSources(book)}
-            alt={`${book.title}の表紙`}
+            alt={say('book-overview.alt', { title: book.title })}
           />
         </div>
         <CoverQualitySection book={book} onChanged={onChanged} />
@@ -49,7 +53,7 @@ export function BookOverview({
             ? printedMagazineCode(book.magazine)
             : book.isbn13
               ? `ISBN ${book.isbn13}`
-              : 'ISBN未登録'}
+              : say('book-overview.p')}
         </p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">
           {book.title}
@@ -71,7 +75,9 @@ export function BookOverview({
             {[book.label, book.labelNumber].filter(Boolean).join(' ')}
           </p>
         )}
-        <p className="mt-5">{formatAuthors(book.authors) || '著者未登録'}</p>
+        <p className="mt-5">
+          {formatAuthors(book.authors) || say('book-overview.p-2')}
+        </p>
         <ReadingStatusSection book={book} onChanged={onChanged} />
         <RatingSection book={book} onRated={onChanged} />
         <TagSection
@@ -83,29 +89,39 @@ export function BookOverview({
         <VisibilitySection book={book} onChanged={onChanged} />
         <ShownToSection book={book} onChanged={onChanged} />
         <dl className="mt-6 grid grid-cols-[6rem_1fr] gap-y-2 text-sm">
-          <dt className="text-muted-foreground">ジャンル</dt>
-          <dd>{formatGenres(book.genres) || '未設定'}</dd>
-          <dt className="text-muted-foreground">しまっている場所</dt>
-          <dd>{book.locationName ?? '未登録'}</dd>
-          <dt className="text-muted-foreground">出版社</dt>
-          <dd>{book.publisher ?? '未登録'}</dd>
-          <dt className="text-muted-foreground">出版日</dt>
-          <dd>{book.publishedDate ?? '未登録'}</dd>
-          <dt className="text-muted-foreground">言語</dt>
+          <dt className="text-muted-foreground">{say('book-overview.dt')}</dt>
+          <dd>{formatGenres(book.genres) || say('book-overview.dd')}</dd>
+          <dt className="text-muted-foreground">{say('book-overview.dt-2')}</dt>
+          <dd>{book.locationName ?? say('book-overview.dd-2')}</dd>
+          <dt className="text-muted-foreground">
+            {say('book-edit-form.label-6')}
+          </dt>
+          <dd>{book.publisher ?? say('book-overview.dd-2')}</dd>
+          <dt className="text-muted-foreground">
+            {say('book-edit-form.label-7')}
+          </dt>
+          <dd>{book.publishedDate ?? say('book-overview.dd-2')}</dd>
+          <dt className="text-muted-foreground">
+            {say('book-edit-form.label-4')}
+          </dt>
           <dd>{languageLabel(book.language)}</dd>
           {book.edition && (
             <>
-              <dt className="text-muted-foreground">版数</dt>
+              <dt className="text-muted-foreground">
+                {say('book-overview.dt-3')}
+              </dt>
               <dd>{book.edition}</dd>
             </>
           )}
-          <dt className="text-muted-foreground">Cコード</dt>
-          <dd>{book.cCode ?? '未登録'}</dd>
-          <dt className="text-muted-foreground">本体価格</dt>
+          <dt className="text-muted-foreground">{say('book-overview.dt-4')}</dt>
+          <dd>{book.cCode ?? say('book-overview.dd-2')}</dd>
+          <dt className="text-muted-foreground">{say('book-overview.dt-5')}</dt>
           <dd>
             {book.listPriceExTax == null
-              ? '未登録'
-              : `${book.listPriceExTax.toLocaleString('ja-JP')}円（税抜）`}
+              ? say('book-overview.dd-2')
+              : say('book-overview.dd-3', {
+                  toLocaleString: book.listPriceExTax.toLocaleString('ja-JP'),
+                })}
           </dd>
         </dl>
         {book.description && (
@@ -114,7 +130,7 @@ export function BookOverview({
               className="text-sm font-medium text-muted-foreground"
               id="summary-heading"
             >
-              あらすじ
+              {say('book-edit-form.label-11')}
             </h2>
             <p className="mt-1 whitespace-pre-wrap leading-7 text-muted-foreground">
               {book.description}
@@ -123,7 +139,7 @@ export function BookOverview({
         )}
         <div className="mt-7 flex flex-wrap gap-2">
           <Button onClick={onEdit}>
-            <Pencil /> 編集
+            <Pencil /> {say('book-overview.button')}
           </Button>
           {(book.amazonProductUrl || book.amazonUrl) && (
             <Button variant="outline" asChild>
@@ -132,7 +148,9 @@ export function BookOverview({
                 target="_blank"
                 rel="noreferrer"
               >
-                {book.amazonProductUrl ? 'Amazon販売ページ' : 'Amazonで検索'}{' '}
+                {book.amazonProductUrl
+                  ? say('book-overview.a')
+                  : say('book-overview.a-2')}{' '}
                 <ExternalLink />
               </a>
             </Button>

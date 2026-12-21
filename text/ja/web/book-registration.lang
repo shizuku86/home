@@ -1,0 +1,70 @@
+# book-registration の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# barcode-entry
+barcode-entry.label = ISBN・価格コードを読み取る
+barcode-entry.button = 検索中…
+barcode-entry.button-2 = 検索
+barcode-entry.button-3 = カメラで読む
+barcode-entry.p = ISBNと価格コードは、この欄で続けて読み取れます（順番は自由）。検索中に読み取った価格コードもそのまま反映します。
+barcode-entry.aria-label = 本を登録
+
+# registration-draft
+registration-draft.message = このISBNの本はすでに登録されています。
+registration-draft.message-2 = ISBNを確認してください。
+registration-draft.message-3 = 処理に失敗しました。少し待ってからもう一度お試しください。
+registration-draft.filter = 著者
+registration-draft.filter-2 = 出版社
+registration-draft.filter-3 = 出版日
+registration-draft.filter-4 = 表紙
+
+# registration-details
+registration-details.h3 = 詳細（サブタイトル・出版社・表紙・Amazonなど）
+registration-details.label = 入力欄
+registration-details.label-2 = 隠す
+registration-details.label-3 = 表示する
+registration-details.label-4 = サブタイトル
+registration-details.label-5 = 言語
+registration-details.label-6 = 表紙画像URL
+registration-details.span = ISBNから販売ページURLを自動で入れています。違う場合は
+registration-details.a = Amazonで検索
+registration-details.span-2 = して貼り替えてください。
+registration-details.label-7 = Amazon販売ページURL（任意）
+registration-details.label-8 = あらすじ
+registration-details.aria-label = 詳細
+
+# use-book-registration
+use-book-registration.set-notice = 登録途中の内容を戻しました。不要なら「キャンセル」で消せます。
+use-book-registration.set-notice-2 = このシリーズには著者が登録された巻がありません。
+use-book-registration.set-error = 前の巻の著者を取得できませんでした。
+use-book-registration.set-notice-3 = 価格コードを読み取りました。
+use-book-registration.set-notice-4 = 価格コードを読み取りました。続けてISBNを読み取ってください。
+use-book-registration.set-notice-5 = 検索中です。終わるまでISBNは受け付けません（価格コードは読み取れます）。
+use-book-registration.set-notice-6 = 書誌情報が見つかりませんでした。内容を手入力できます。
+use-book-registration.set-notice-7 = 書誌情報を取得しました。見つからなかった項目：{join}。必要なら「詳細」から入力してください。
+use-book-registration.set-notice-8 = 書誌情報を取得しました。内容を確認して登録してください。
+use-book-registration.error-text = 検索に失敗しました。
+use-book-registration.set-notice-9 = 蔵書に登録しました。
+use-book-registration.error-text-2 = 登録に失敗しました。
+
+# registration-form
+registration-form.alt = 表紙プレビュー
+registration-form.label = タイトル
+registration-form.p = 同じシリーズの前の巻から、著者と役割を引き継ぎました。
+registration-form.button = 前の巻の著者を使う
+registration-form.p-2 = シリーズと巻数は書誌データから自動で入力しました。 違っていたら直してください。
+registration-form.placeholder = 191か192から始まる13桁
+registration-form.span = Cコード：{slice} ·
+registration-form.span-2 = {value}：{toLocaleString}円
+registration-form.span-3 = 定価（1997年以前のため税込の場合あり）
+registration-form.span-4 = 本体価格
+registration-form.label-2 = 価格コード（任意）
+registration-form.label-3 = 購入時の状態
+registration-form.label-4 = 購入価格（任意）
+registration-form.span-5 = 価格コードの価格を初期値にしています。中古の場合は実際の購入額へ変更してください。
+registration-form.button-2 = キャンセル
+registration-form.button-3 = 登録中…
+registration-form.button-4 = 蔵書に登録
+
+# use-book-registration
+use-book-registration.join = 、

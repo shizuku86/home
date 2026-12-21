@@ -6,6 +6,10 @@ import { ReadingStatusBadge } from '#/components/book-classification-inputs'
 import { statusCounts } from '#/lib/book-list/totals'
 import type { ListedBook } from '#/lib/library-cache'
 
+import { textOf } from '#/lib/text/text'
+import bookListText from '#/text/book-list.gen'
+
+const say = textOf(bookListText)
 /** `読了 70・積読 2` for the books of a series, or one badge if all agree. */
 export function StatusSummary({ books }: { books: ListedBook[] }) {
   const counts = statusCounts(books)
@@ -15,7 +19,7 @@ export function StatusSummary({ books }: { books: ListedBook[] }) {
     <span className="text-xs text-muted-foreground tabular-nums">
       {present
         .map((status) => `${readingStatusLabels[status]} ${counts.get(status)}`)
-        .join('・')}
+        .join(say('status-summary.join'))}
     </span>
   )
 }

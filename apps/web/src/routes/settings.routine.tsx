@@ -8,6 +8,10 @@ import { useRoutine } from '#/components/routine/use-routine'
 import { SpaceGate } from '#/components/space-gate'
 import { sleepRoute } from '#/lib/sleep/sleep-route'
 
+import { textOf } from '#/lib/text/text'
+import settingsText from '#/text/settings.gen'
+
+const say = textOf(settingsText)
 export const Route = createFileRoute('/settings/routine')({
   component: GatedRoutineSettings,
 })
@@ -16,8 +20,8 @@ function GatedRoutineSettings() {
   return (
     <SpaceGate
       route={sleepRoute}
-      title="朝の習慣"
-      opening="朝の習慣を開いています…"
+      title={say('settings-routine.title')}
+      opening={say('settings-routine.opening')}
     >
       <RoutineSettings />
     </SpaceGate>
@@ -29,10 +33,12 @@ function RoutineSettings() {
   const { records, busy } = routine
   return (
     <main className="mx-auto max-w-xl px-6 py-12">
-      <BackLink to="/routine">朝の習慣へ戻る</BackLink>
-      <h1 className="text-3xl font-semibold tracking-tight">朝の習慣の手順</h1>
+      <BackLink to="/routine">{say('settings-routine.back-link')}</BackLink>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        {say('settings-routine.h1')}
+      </h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        毎朝の手順と、その順番です。おはようと体重は、記録すると済みます。
+        {say('settings-routine.p')}
       </p>
       <RecordMessages error={routine.error} notice={routine.notice} />
       {records ? (
@@ -43,8 +49,8 @@ function RoutineSettings() {
           steps={records.steps}
           onSave={(steps) =>
             routine.change((engine) => engine.routine.saveSteps(steps), {
-              done: '手順を保存しました。',
-              failed: '保存できませんでした。もう一度お試しください。',
+              done: say('settings-routine.done'),
+              failed: say('settings-cleaning.failed'),
             })
           }
         />

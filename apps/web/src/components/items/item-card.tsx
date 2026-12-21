@@ -2,8 +2,12 @@ import { Button } from '#/components/ui/button'
 import type { ItemView } from '#/lib/items/item-types'
 import { statuses } from './item-statuses'
 
+import { textOf } from '#/lib/text/text'
+import itemsText from '#/text/items.gen'
+
+const say = textOf(itemsText)
 const dateLabel = (value: string | null) =>
-  value ? new Date(value).toLocaleString('ja-JP') : '未設定'
+  value ? new Date(value).toLocaleString('ja-JP') : say('item-card.text')
 
 /** One item in the list, with what can be done to it. */
 export function ItemCard({
@@ -34,19 +38,24 @@ export function ItemCard({
         {item.category ? ` · ${item.category}` : ''}
       </p>
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
-        <dt>使用開始</dt>
+        <dt>{say('item-card.dt')}</dt>
         <dd>{dateLabel(item.startedAt)}</dd>
-        <dt>使用日数</dt>
+        <dt>{say('item-card.dt-2')}</dt>
         <dd>
-          {item.lifetimeDays === null ? '未設定' : `${item.lifetimeDays}日`}
+          {item.lifetimeDays === null
+            ? say('item-card.text')
+            : say('item-card.dd', { lifetimeDays: item.lifetimeDays })}
         </dd>
-        <dt>期限</dt>
+        <dt>{say('item-card.dt-3')}</dt>
         <dd>{dateLabel(item.expiresAt)}</dd>
-        <dt>事前通知</dt>
-        <dd>{item.reminderLeadDays}日前</dd>
-        <dt>通知時刻</dt>
+        <dt>{say('item-card.dt-4')}</dt>
+        <dd>
+          {item.reminderLeadDays}
+          {say('item-card.dd-2')}
+        </dd>
+        <dt>{say('item-card.dt-5')}</dt>
         <dd>{dateLabel(item.remindAt)}</dd>
-        <dt>確認済み</dt>
+        <dt>{say('item-card.dt-6')}</dt>
         <dd>{dateLabel(item.notifiedAt)}</dd>
       </dl>
       {item.notes && (
@@ -56,7 +65,7 @@ export function ItemCard({
       )}
       <div className="mt-5 flex flex-wrap gap-2">
         <Button variant="outline" disabled={busy} onClick={onEdit}>
-          編集
+          {say('item-card.button')}
         </Button>
         {item.status === 'active' &&
           (['consumed', 'discarded'] as const).map((status) => (
@@ -71,11 +80,11 @@ export function ItemCard({
           ))}
         {due && (
           <Button disabled={busy} onClick={onAcknowledge}>
-            通知を確認済みにする
+            {say('item-card.button-2')}
           </Button>
         )}
         <Button variant="outline" disabled={busy} onClick={onDelete}>
-          削除
+          {say('item-card.button-3')}
         </Button>
       </div>
     </article>

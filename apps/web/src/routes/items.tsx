@@ -22,14 +22,18 @@ import { spaceCall } from '#/lib/sealed-space/space-call'
 import type { ListPage } from '#/lib/sealed-records/list-page'
 import { useRecordList } from '#/lib/use-record-list'
 
+import { textOf } from '#/lib/text/text'
+import itemsText from '#/text/items.gen'
+
+const say = textOf(itemsText)
 export const Route = createFileRoute('/items')({ component: GatedItems })
 
 function GatedItems() {
   return (
     <SpaceGate
       route={itemsRoute}
-      title="日用品・食品"
-      opening="品目を開いています…"
+      title={say('items.title')}
+      opening={say('items.opening')}
     >
       <Items />
     </SpaceGate>
@@ -69,7 +73,7 @@ function Items() {
   async function mutate(action: () => Promise<unknown>, done: string) {
     const changed = await list.run(action, {
       done,
-      failed: '操作に失敗しました。',
+      failed: say('items.failed'),
     })
     if (changed) {
       setEditor(null)
@@ -80,16 +84,14 @@ function Items() {
 
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-12">
-      <BackLink to="/">ホームへ戻る</BackLink>
+      <BackLink to="/">{say('items.back-link')}</BackLink>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Package className="size-4" /> Items
           </p>
-          <h1 className="mt-1 text-3xl font-semibold">日用品・食品</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            使用開始日や期限、交換・確認の目安を記録します。
-          </p>
+          <h1 className="mt-1 text-3xl font-semibold">{say('items.title')}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{say('items.p')}</p>
         </div>
         <Button
           disabled={list.busy}
@@ -98,12 +100,10 @@ function Items() {
             list.clearMessages()
           }}
         >
-          <Plus /> 品目を登録
+          <Plus /> {say('item-form.h2-2')}
         </Button>
       </header>
-      <p className="mt-5 text-sm text-muted-foreground">
-        日数は24時間単位です。使用日数と期限の両方を設定すると早い方が目安になります。食品の安全性を判定するものではありません。
-      </p>
+      <p className="mt-5 text-sm text-muted-foreground">{say('items.p-2')}</p>
       <RecordMessages error={list.error} notice={list.notice} />
       {editor && (
         <ItemForm
@@ -123,15 +123,15 @@ function Items() {
                 original
                   ? change((items) => items.update(original.id, patch))
                   : change((items) => items.create(patch)),
-              original ? '更新しました。' : '登録しました。',
+              original ? say('items.mutate') : say('items.mutate-2'),
             )
           }}
         />
       )}
-      <section className="mt-8" aria-label="登録済み品目">
+      <section className="mt-8" aria-label={say('items.aria-label')}>
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-sm">
-            表示
+            {say('items.label')}
             <select
               className={`${inputClassName} ml-2 w-auto`}
               value={filter}
@@ -141,11 +141,13 @@ function Items() {
                 list.setOffset(0)
               }}
             >
-              <option value="active">使用中</option>
-              <option value="due">通知対象</option>
-              <option value="consumed">使い切り</option>
-              <option value="discarded">廃棄</option>
-              <option value="all">すべて</option>
+              <option value="active">{say('item-statuses.active')}</option>
+              <option value="due">{say('items.option')}</option>
+              <option value="consumed">{say('item-statuses.consumed')}</option>
+              <option value="discarded">
+                {say('item-statuses.discarded')}
+              </option>
+              <option value="all">{say('items.option-2')}</option>
             </select>
           </label>
           <Button
@@ -153,16 +155,16 @@ function Items() {
             disabled={list.loading || list.busy}
             onClick={list.reload}
           >
-            一覧を更新
+            {say('items.button')}
           </Button>
         </div>
         {list.loading ? (
           <Loading className="mt-6" />
         ) : list.error ? (
-          <p className="mt-6 text-sm">一覧を更新して再試行できます。</p>
+          <p className="mt-6 text-sm">{say('items.p-3')}</p>
         ) : list.records.length === 0 ? (
           <p className="mt-6 rounded-2xl border border-dashed p-8 text-center text-muted-foreground">
-            該当する品目はありません。
+            {say('items.p-4')}
           </p>
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -178,13 +180,13 @@ function Items() {
                 onStatus={(status) =>
                   void mutate(
                     () => change((items) => items.update(item.id, { status })),
-                    `${statuses[status]}に変更しました。`,
+                    say('items.mutate-3', { value: statuses[status] }),
                   )
                 }
                 onAcknowledge={() =>
                   void mutate(
                     () => change((items) => items.acknowledge(item.id)),
-                    '通知を確認済みにしました。',
+                    say('items.mutate-4'),
                   )
                 }
                 onDelete={() => {
@@ -199,23 +201,27 @@ function Items() {
       </section>
       <ConfirmDialog
         open={!!deleting}
-        title="この品目を削除しますか？"
-        confirmLabel="削除する"
-        workingLabel="削除中…"
+        title={say('items.title-2')}
+        confirmLabel={say('items.confirm-label')}
+        workingLabel={say('items.working-label')}
         working={list.busy}
         error={list.error}
         onConfirm={() => {
           if (!deleting) return
           void mutate(
             () => change((items) => items.remove(deleting.id)),
-            '削除しました。',
+            say('items.mutate-5'),
           ).then((deleted) => {
             if (deleted) setDeleting(null)
           })
         }}
         onClose={() => setDeleting(null)}
       >
-        <p>「{deleting?.name}」を削除します。この操作は元に戻せません。</p>
+        <p>
+          {say('items.p-5')}
+          {deleting?.name}
+          {say('items.p-6')}
+        </p>
       </ConfirmDialog>
     </main>
   )

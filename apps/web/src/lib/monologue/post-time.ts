@@ -1,5 +1,6 @@
 import monologueText from '../../text/monologue.gen'
 import { textOf } from '../text/text'
+import { weekdayNames } from '../text/weekday-names'
 
 const say = textOf(monologueText)
 
@@ -13,7 +14,7 @@ export function postTimeText(iso: string, now = new Date()) {
     year: at.getFullYear(),
     month: at.getMonth() + 1,
     day: at.getDate(),
-    weekday: say('time.weekdays').split(' ')[at.getDay()],
+    weekday: weekdayNames()[at.getDay()],
     time: `${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`,
   }
   return at.getFullYear() === now.getFullYear()

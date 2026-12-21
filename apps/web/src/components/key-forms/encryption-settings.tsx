@@ -7,6 +7,10 @@ import { KeyUnlock } from './key-unlock'
 import { RecoveryKeySection } from './recovery-key-section'
 import { FormAlert } from '#/components/form-alert'
 
+import { textOf } from '#/lib/text/text'
+import keyFormsText from '#/text/key-forms.gen'
+
+const say = textOf(keyFormsText)
 /** The settings behind the encryption, in plain words. */
 export function EncryptionSettings() {
   const keyring = useKeyring()
@@ -21,7 +25,7 @@ export function EncryptionSettings() {
       <section className="mt-4 rounded-2xl border p-6">
         <FormAlert message={keyring.error} />
         <Button className="mt-4" onClick={() => void keyring.refresh()}>
-          もう一度確認する
+          {say('encryption-settings.button')}
         </Button>
       </section>
     )

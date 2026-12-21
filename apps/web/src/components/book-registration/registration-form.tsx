@@ -18,6 +18,10 @@ import { RegistrationDetails } from './registration-details'
 import { priceFromCode } from './registration-draft'
 import type { useBookRegistration } from './use-book-registration'
 
+import { textOf } from '#/lib/text/text'
+import bookRegistrationText from '#/text/book-registration.gen'
+
+const say = textOf(bookRegistrationText)
 /** The form for a new book, filled from the catalog or by hand. */
 export function RegistrationForm({
   registration,
@@ -41,7 +45,7 @@ export function RegistrationForm({
             <CoverImage
               className="h-full w-full object-cover"
               sources={[draft.coverImageUrl]}
-              alt="表紙プレビュー"
+              alt={say('registration-form.alt')}
             />
           ) : (
             <div className="flex h-full items-center justify-center text-muted-foreground">
@@ -50,7 +54,7 @@ export function RegistrationForm({
           )}
         </div>
         <div className="grid content-start gap-4 sm:grid-cols-2">
-          <Field label="タイトル" required wide>
+          <Field label={say('registration-form.label')} required wide>
             <input
               className={inputClassName}
               required
@@ -58,7 +62,7 @@ export function RegistrationForm({
               onChange={(event) => update('title', event.target.value)}
             />
           </Field>
-          <Field as="div" label="著者" wide>
+          <Field as="div" label={say('registration-draft.filter')} wide>
             <AuthorInput
               id="book-authors"
               authors={draft.authors}
@@ -70,7 +74,7 @@ export function RegistrationForm({
                 className="mt-1.5 text-xs text-muted-foreground"
                 data-testid="authors-from-series"
               >
-                同じシリーズの前の巻から、著者と役割を引き継ぎました。
+                {say('registration-form.p')}
               </p>
             ) : (
               suggestions.series.includes(draft.seriesName.trim()) && (
@@ -81,7 +85,7 @@ export function RegistrationForm({
                   variant="outline"
                   onClick={() => void registration.applySeriesAuthors()}
                 >
-                  前の巻の著者を使う
+                  {say('registration-form.button')}
                 </Button>
               )
             )}
@@ -106,8 +110,7 @@ export function RegistrationForm({
                 className="-mt-2 flex items-center gap-1 text-xs text-muted-foreground sm:col-span-2"
                 data-testid="series-source-note"
               >
-                シリーズと巻数は書誌データから自動で入力しました。
-                違っていたら直してください。
+                {say('registration-form.p-2')}
               </p>
             )}
           <ReadingStatusField
@@ -123,13 +126,13 @@ export function RegistrationForm({
             suggestions={suggestions.locations}
             onChange={(name) => update('locationName', name)}
           />
-          <Field label="価格コード（任意）" wide>
+          <Field label={say('registration-form.label-2')} wide>
             <input
               id="price-code"
               className={inputClassName}
               inputMode="numeric"
               maxLength={13}
-              placeholder="191か192から始まる13桁"
+              placeholder={say('registration-form.placeholder')}
               value={draft.priceCode}
               onChange={(event) =>
                 registration.updatePriceCode(event.target.value)
@@ -140,16 +143,21 @@ export function RegistrationForm({
             />
             {looksLikePriceCode(draft.priceCode) && (
               <span className="mt-1.5 block text-xs text-muted-foreground">
-                Cコード：{draft.priceCode.slice(3, 7)} ·{' '}
-                {draft.priceCode.startsWith('191')
-                  ? '定価（1997年以前のため税込の場合あり）'
-                  : '本体価格'}
-                ：{Number(draft.priceCode.slice(7, 12)).toLocaleString('ja-JP')}
-                円
+                {say('registration-form.span', {
+                  slice: draft.priceCode.slice(3, 7),
+                })}{' '}
+                {say('registration-form.span-2', {
+                  value: draft.priceCode.startsWith('191')
+                    ? say('registration-form.span-3')
+                    : say('registration-form.span-4'),
+                  toLocaleString: Number(
+                    draft.priceCode.slice(7, 12),
+                  ).toLocaleString('ja-JP'),
+                })}
               </span>
             )}
           </Field>
-          <Field label="購入時の状態">
+          <Field label={say('registration-form.label-3')}>
             <AcquisitionConditionSelect
               value={draft.acquisitionCondition}
               onChange={(condition) =>
@@ -157,9 +165,9 @@ export function RegistrationForm({
               }
             />
           </Field>
-          <Field as="div" label="購入価格（任意）">
+          <Field as="div" label={say('registration-form.label-4')}>
             <PriceInput
-              label="購入価格（任意）"
+              label={say('registration-form.label-4')}
               value={{ kind: draft.priceKind, text: draft.purchasePrice }}
               onChange={(price) =>
                 registration.setDraft((current) => ({
@@ -171,7 +179,7 @@ export function RegistrationForm({
             />
             {priceFromCode(draft.priceCode) && (
               <span className="mt-1.5 block text-xs text-muted-foreground">
-                価格コードの価格を初期値にしています。中古の場合は実際の購入額へ変更してください。
+                {say('registration-form.span-5')}
               </span>
             )}
           </Field>
@@ -190,7 +198,7 @@ export function RegistrationForm({
       />
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" onClick={registration.cancel}>
-          キャンセル
+          {say('registration-form.button-2')}
         </Button>
         <Button
           type="submit"
@@ -198,7 +206,9 @@ export function RegistrationForm({
             registration.saving || !draft.isbn.trim() || !draft.title.trim()
           }
         >
-          {registration.saving ? '登録中…' : '蔵書に登録'}
+          {registration.saving
+            ? say('registration-form.button-3')
+            : say('registration-form.button-4')}
         </Button>
       </div>
     </form>

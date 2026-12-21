@@ -20,6 +20,10 @@ import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import { ShownToError, narrowFirst } from '#/lib/shown-to'
 import { decodeBookId } from '../../../shared/book-url-id'
 
+import { textOf } from '#/lib/text/text'
+import libraryText from '#/text/library.gen'
+
+const say = textOf(libraryText)
 // The trailing underscore keeps this page outside the library list layout.
 export const Route = createFileRoute('/library_/$bookId')({
   component: GatedBookDetail,
@@ -52,10 +56,10 @@ function BookDetail() {
       const status = cause instanceof BookRequestError ? cause.status : 0
       page.setError(
         status === 409
-          ? 'このISBNの本はすでに登録されています。'
+          ? say('library-book-id.set-error')
           : status === 400
-            ? 'ISBNを確認してください。'
-            : '更新できませんでした。',
+            ? say('library-book-id.set-error-2')
+            : say('library-book-id.set-error-3'),
       )
     } finally {
       setSaving(false)
@@ -70,7 +74,7 @@ function BookDetail() {
         method: 'DELETE',
         credentials: 'include',
       })
-      if (!response.ok) throw new Error('削除できませんでした。')
+      if (!response.ok) throw new Error(say('library-book-id.error'))
     }
     try {
       // A book someone sees goes off every shelf (the public copies too)
@@ -82,16 +86,14 @@ function BookDetail() {
           save: erase,
         }).catch((cause: unknown) => {
           throw cause instanceof ShownToError && cause.step === 'shelf'
-            ? new Error(
-                'フォロワーの本棚から外せなかったので、削除していません。通信を確かめて、もう一度お試しください。',
-              )
-            : new Error('削除できませんでした。')
+            ? new Error(say('library-book-id.error-2'))
+            : new Error(say('library-book-id.error'))
         })
       else await erase()
       page.deleted()
       await navigate({ to: '/library' })
     } catch (cause) {
-      page.setError(errorText(cause, '削除できませんでした。'))
+      page.setError(errorText(cause, say('library-book-id.error')))
       setSaving(false)
     }
   }
@@ -101,17 +103,17 @@ function BookDetail() {
     return (
       <main className="mx-auto max-w-3xl px-6 py-12">
         <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          {error ?? '本が見つかりません。'}
+          {error ?? say('library-book-id.p')}
         </p>
         <Button className="mt-6" variant="outline" asChild>
-          <Link to="/library">蔵書へ戻る</Link>
+          <Link to="/library">{say('library-book-id.link')}</Link>
         </Button>
       </main>
     )
 
   return (
     <main className="mx-auto max-w-4xl px-5 py-8 sm:px-6 sm:py-12">
-      <BackLink to="/library">蔵書へ戻る</BackLink>
+      <BackLink to="/library">{say('library-book-id.link')}</BackLink>
 
       {error && (
         <p className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">

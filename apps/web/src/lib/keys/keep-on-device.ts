@@ -7,6 +7,10 @@ import { KeyringError } from './keyring-error'
 import { requireOpen } from './keyring-guards'
 import type { Operation, UserGeneration } from './user-generation'
 
+import { textOf } from '../text/text'
+import keysText from '../../text/keys.gen'
+
+const say = textOf(keysText)
 /**
  * Keeps the open keys on this device, unless the user declined (4.7).
  * `show` gets whether they are kept now, while `op` is still current.
@@ -48,9 +52,7 @@ export async function changeHolding(
     try {
       await releaseHeldKeys(op.user)
     } catch {
-      throw new KeyringError(
-        'この端末のデータを消せませんでした。ブラウザのサイトデータを削除してください。',
-      )
+      throw new KeyringError(say('keep-on-device.keyring-error'))
     }
     return false
   }
@@ -61,9 +63,6 @@ export async function changeHolding(
     generation.isCurrent(op),
   )
   generation.ensureCurrent(op)
-  if (!kept)
-    throw new KeyringError(
-      '別の画面で設定が変わったため、記憶しませんでした。もう一度お試しください。',
-    )
+  if (!kept) throw new KeyringError(say('keep-on-device.keyring-error-2'))
   return true
 }

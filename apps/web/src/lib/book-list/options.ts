@@ -1,12 +1,22 @@
 import type { ListedBook } from '../library-cache'
 
+import { textOf } from '../text/text'
+import bookListText from '../../text/book-list.gen'
+
+const say = textOf(bookListText)
 export type AcquisitionCondition =
   ListedBook['copies'][number]['acquisitionCondition']
 export const acquisitionConditionLabels: Record<AcquisitionCondition, string> =
   {
-    new: '新品',
-    used: '中古',
-    unknown: '不明',
+    get new() {
+      return say('options.new')
+    },
+    get used() {
+      return say('options.used')
+    },
+    get unknown() {
+      return say('options.unknown')
+    },
   }
 export const acquisitionConditions = Object.keys(
   acquisitionConditionLabels,
@@ -17,10 +27,18 @@ export const acquisitionConditions = Object.keys(
  * 未入力 is a price still to be filled in.
  */
 export const priceStates = {
-  priced: '入力済み',
-  none: '価格なし',
-  unknown: '価格不明',
-  unpriced: '未入力',
+  get priced() {
+    return say('options.priced')
+  },
+  get none() {
+    return say('options.none')
+  },
+  get unknown() {
+    return say('options.unknown-2')
+  },
+  get unpriced() {
+    return say('options.unpriced')
+  },
 } as const
 export type PriceState = keyof typeof priceStates
 
@@ -30,18 +48,30 @@ export type PriceState = keyof typeof priceStates
  * checked by hand, like a missing one.
  */
 export const coverStates = {
-  good: '良い書影',
-  check: '要確認',
-  none: 'なし',
+  get good() {
+    return say('options.good')
+  },
+  get check() {
+    return say('options.check')
+  },
+  get none() {
+    return say('options.none-2')
+  },
 } as const
 export type CoverState = keyof typeof coverStates
 
 /** Whether the Amazon page is the ISBN's own (see `amazonLinkState`). */
 export const amazonLinkStates = {
-  isbn: 'ISBNの商品',
-  other: '別の商品',
-  none: 'なし',
+  get isbn() {
+    return say('options.isbn')
+  },
+  get other() {
+    return say('options.other')
+  },
+  get none() {
+    return say('options.none-2')
+  },
 } as const
 
 /** Places offered for a book that is out of its usual place for now. */
-export const temporaryPlaces = ['鞄の中', '車の中', 'トイレ', '寝室', '職場']
+export const temporaryPlaces = () => say('options.temporary-places').split(',')

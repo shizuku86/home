@@ -1,0 +1,43 @@
+# accounts の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# account-row
+account-row.span = メイン
+account-row.span-2 = 公開中
+account-row.link = プロフィール
+account-row.button = IDを変える
+account-row.button-2 = 公開の設定
+account-row.button-3 = 削除
+
+# handle-field
+handle-field.handle-rule = 半角の英小文字・数字・「_」で3〜20文字
+handle-field.span = {handleRule}。あとから変えられますが、変えると前のIDのページは開けなくなります。
+
+# add-account-dialog
+add-account-dialog.label = 表示名
+add-account-dialog.title = アカウントを追加
+add-account-dialog.button = 追加中…
+add-account-dialog.button-2 = 追加する
+
+# delete-account-dialog
+delete-account-dialog.p = このアカウントのフォローとフォロワー、このアカウントで見せていた本棚などが消えます。記録（蔵書や睡眠など）は消えません。元に戻せません。
+delete-account-dialog.confirm-label = 削除する
+delete-account-dialog.title = {value} を削除
+delete-account-dialog.working-label = 削除中…
+
+# handle-dialog
+handle-dialog.title = {value} のIDを変える
+handle-dialog.button = 保存中…
+handle-dialog.button-2 = 保存する
+
+# public-dialog
+public-dialog.label = 見せる相手
+public-dialog.label-2 = 承認したフォロワーだけ
+public-dialog.label-3 = 誰でも
+public-dialog.p = 「誰でも」にすると、ログインしていない人も
+public-dialog.p-2 = で見られます。
+public-dialog.p-3 = 見えるのは、プロフィール（表示名・自己紹介・アイコン）と、{value}（タイトル・著者・評価など、フォロワーに見せるのと同じ項目）だけです。睡眠の記録は見えません。検索エンジンには載せないよう指定します。
+public-dialog.p-4 = 「公開」にした本
+public-dialog.p-5 = 本の詳細でこのアカウントを選んだ本
+public-dialog.p-6 = 公開しているあいだ、この本棚は運営者を含め誰でも読めます。公開をやめると、すぐにサーバーから消します。ただし、それまでにほかの人が保存したものは消せません。
+public-dialog.title = {value} の公開の設定

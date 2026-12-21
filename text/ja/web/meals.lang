@@ -1,0 +1,51 @@
+# meals の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# food-record
+food-record.text = {toLocaleString}円
+
+# food-kind-choice
+food-kind-choice.button = 食事記録
+food-kind-choice.button-2 = 自炊記録
+food-kind-choice.aria-label = 記録の種類
+
+# food-record-card
+food-record-card.p = {value}：{yen}
+food-record-card.p-2 = 材料費
+food-record-card.p-3 = 金額
+food-record-card.p-4 = レシピ：
+food-record-card.p-5 = 食べた回数：
+food-record-card.p-6 = 回
+food-record-card.p-7 = 一食あたり：{value}
+food-record-card.p-8 = 未計算（0回）
+food-record-card.button = 編集
+food-record-card.aria-label = {content}を編集
+
+# food-record-form
+food-record-form.h2 = 記録を編集
+food-record-form.h2-2 = 記録を登録
+food-record-form.span = 食べた内容・料理名
+food-record-form.span-2 = 日付
+food-record-form.span-3 = 材料費（円）
+food-record-form.span-4 = 金額（円）
+food-record-form.span-5 = 食べた回数
+food-record-form.span-6 = レシピ
+food-record-form.p = 一食あたり＝材料費÷食べた回数。0回の場合は未計算です。表示は小数第2位までです。
+food-record-form.button = キャンセル
+food-record-form.button-2 = 保存中…
+food-record-form.button-3 = 保存
+
+# meals
+meals.title = 食事・自炊記録
+meals.opening = 記録を開いています…
+meals.p = 食べた内容や金額、自炊のレシピと一食あたりの材料費を記録します。
+meals.button = 自炊を登録
+meals.button-2 = 食事を登録
+meals.button-3 = 一覧を更新
+meals.done = 保存しました。
+meals.failed = 保存に失敗しました。
+meals.h2 = {value}一覧
+meals.p-2 = 一覧を更新して再試行できます。
+meals.p-3 = 記録はありません。
+meals.aria-label = 登録済み自炊
+meals.aria-label-2 = 登録済み食事

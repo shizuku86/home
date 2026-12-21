@@ -4,6 +4,10 @@ import { Button } from '#/components/ui/button'
 import { portfolioOrigin } from '#/lib/personas/persona'
 import type { Persona } from '#/lib/personas/persona'
 
+import { textOf } from '#/lib/text/text'
+import accountsText from '#/text/accounts.gen'
+
+const say = textOf(accountsText)
 /** Which window is open, and for which account. */
 export type AccountWindow =
   | { kind: 'add' }
@@ -32,12 +36,12 @@ export function AccountRow({
           {persona.name}
           {persona.first && (
             <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-              メイン
+              {say('account-row.span')}
             </span>
           )}
           {persona.public && (
             <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-              公開中
+              {say('account-row.span-2')}
             </span>
           )}
         </p>
@@ -59,7 +63,7 @@ export function AccountRow({
             search={persona.first ? {} : { account: persona.id }}
             to="/settings/profile"
           >
-            プロフィール
+            {say('account-row.link')}
           </Link>
         </Button>
         <Button
@@ -67,14 +71,14 @@ export function AccountRow({
           variant="outline"
           onClick={() => onOpen({ kind: 'handle', persona })}
         >
-          IDを変える
+          {say('account-row.button')}
         </Button>
         <Button
           size="sm"
           variant="outline"
           onClick={() => onOpen({ kind: 'public', persona })}
         >
-          公開の設定
+          {say('account-row.button-2')}
         </Button>
         {!persona.first && (
           <Button
@@ -83,7 +87,7 @@ export function AccountRow({
             disabled={!canDelete}
             onClick={() => onOpen({ kind: 'delete', persona })}
           >
-            削除
+            {say('account-row.button-3')}
           </Button>
         )}
       </div>

@@ -4,6 +4,10 @@ import { Plus, X } from 'lucide-react'
 import { inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 
+import { textOf } from '#/lib/text/text'
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 interface TagInputProps {
   id: string
   suggestions: string[]
@@ -47,7 +51,7 @@ export function TagInput({
           disabled={disabled}
           id={id}
           list={`${id}-options`}
-          placeholder="候補から選択、または新規入力"
+          placeholder={say('tag-input.placeholder')}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={(event) => {
@@ -63,7 +67,7 @@ export function TagInput({
           onClick={add}
           disabled={disabled || !value.trim()}
         >
-          <Plus /> 追加
+          <Plus /> {say('tag-input.button')}
         </Button>
       </div>
       <datalist id={`${id}-options`}>
@@ -86,7 +90,7 @@ export function TagInput({
                   type="button"
                   className="rounded-full p-0.5 hover:bg-background"
                   onClick={() => onChange(tags.filter((item) => item !== tag))}
-                  aria-label={`${tag}を削除`}
+                  aria-label={say('tag-input.aria-label', { tag })}
                 >
                   <X className="size-3" />
                 </button>

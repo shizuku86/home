@@ -1,0 +1,62 @@
+# routine の文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+# routine-steps
+routine-steps.label = おはようを記録する
+routine-steps.label-2 = ラジオ体操第一
+routine-steps.label-3 = ラジオ体操第二
+routine-steps.label-4 = 体重を測る
+routine-steps.label-5 = 着替える
+
+# sealed-routine
+sealed-routine.record-refused = 手順を保存できませんでした。名前と動画の URL を確かめてください。
+
+# routine-history
+routine-history.title = 最近の朝
+
+# youtube-player
+youtube-player.button = {title}を再生する
+youtube-player.a = YouTube で開く
+
+# routine-step-card
+routine-step-card.label = 済んだ
+routine-step-card.p = {clock} 済み
+routine-step-card.p-2 = まだです
+routine-step-card.p-3 = {clock} に起きたと記録しています。直すときは
+routine-step-card.link = 睡眠
+routine-step-card.p-4 = のページで。
+routine-step-card.p-5 = 今朝は {kgText} と記録しています。直すときは
+routine-step-card.link-2 = 体重
+
+# routine
+routine.title = 朝の習慣
+routine.opening = 朝の習慣を開いています…
+routine.p = {morningText}の朝 ・
+routine.span = {done} / {length} 済み
+routine.link = 手順を変える
+routine.p-2 = 今朝の手順はすべて済みました。いってらっしゃい。
+routine.failed = 記録できませんでした。もう一度お試しください。
+routine.done = {kgText} を記録しました。
+routine.aria-label = 今朝の手順
+
+# routine-steps-editor
+routine-steps-editor.wake = おはよう
+routine-steps-editor.video = 動画
+routine-steps-editor.check = チェック
+routine-steps-editor.wake-2 = おはようを記録すると済みます。
+routine-steps-editor.video-2 = 動画を流し、終えたらチェックを入れます。
+routine-steps-editor.weight = 体重を記録すると済みます。
+routine-steps-editor.check-2 = チェックを入れると済みます。
+routine-steps-editor.error = 手順を1つ以上にしてください。
+routine-steps-editor.error-2 = {value}番目の手順の名前を入力してください（{LONGESTLABEL}文字まで）。
+routine-steps-editor.error-3 = {value}番目の動画の URL が読めません。YouTube の動画の URL を貼ってください。
+routine-steps-editor.remove-label = この手順を外す
+routine-steps-editor.span = 名前
+routine-steps-editor.span-2 = YouTube の URL
+routine-steps-editor.aria-label = {value}番目の手順
+routine-steps-editor.h2 = 手順を足す
+routine-steps-editor.label = 種類
+routine-steps-editor.button = 足す
+routine-steps-editor.p = 手順は {MOSTSTEPS} までです。
+routine-steps-editor.reset-label = 初めの手順に戻す
+routine-steps-editor.reset-note = 「初めの手順に戻す」は下書きだけを戻します。保存するまで記録の手順は変わりません。

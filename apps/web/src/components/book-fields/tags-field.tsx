@@ -3,6 +3,10 @@ import { useId } from 'react'
 import { Field } from '#/components/form-field'
 import { TagInput } from '#/components/tag-input'
 
+import { textOf } from '#/lib/text/text'
+import bookFieldsText from '#/text/book-fields.gen'
+
+const say = textOf(bookFieldsText)
 export function TagsField({
   value,
   suggestions,
@@ -15,7 +19,7 @@ export function TagsField({
 }) {
   const id = useId()
   return (
-    <Field label="タグ（任意・複数可）" wide>
+    <Field label={say('tags-field.label')} wide>
       <TagInput
         id={id}
         suggestions={suggestions}

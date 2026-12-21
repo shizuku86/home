@@ -37,19 +37,88 @@ import { cn } from '#/lib/utils'
 import { textOf } from '#/lib/text/text'
 import quotesText from '#/text/quotes.gen'
 
+import appText from '#/text/app.gen'
+
+const say = textOf(appText)
 const destinations = [
-  { to: '/', label: 'ホーム', icon: Home },
-  { to: '/routine', label: '朝の習慣', icon: Sunrise },
-  { to: '/monologue', label: 'ひとりごと', icon: MessageCircle },
+  {
+    to: '/',
+    get label() {
+      return say('app-navigation.label')
+    },
+    icon: Home,
+  },
+  {
+    to: '/routine',
+    get label() {
+      return say('settings-pages.label-4')
+    },
+    icon: Sunrise,
+  },
+  {
+    to: '/monologue',
+    get label() {
+      return say('app-navigation.label-2')
+    },
+    icon: MessageCircle,
+  },
   { to: '/quotes', label: textOf(quotesText)('title'), icon: Quote },
-  { to: '/cleaning', label: '掃除', icon: Sparkles },
-  { to: '/library', label: '蔵書', icon: BookOpen },
-  { to: '/people', label: 'みんな', icon: Users },
-  { to: '/health', label: '健康', icon: HeartPulse },
-  { to: '/meals', label: '食事・自炊', icon: Utensils },
-  { to: '/items', label: '日用品・食品', icon: Package },
-  { to: '/clock', label: '時計', icon: Clock },
-  { to: '/control', label: '制御', icon: ShieldBan },
+  {
+    to: '/cleaning',
+    get label() {
+      return say('settings-pages.label-5')
+    },
+    icon: Sparkles,
+  },
+  {
+    to: '/library',
+    get label() {
+      return say('app-navigation.label-3')
+    },
+    icon: BookOpen,
+  },
+  {
+    to: '/people',
+    get label() {
+      return say('app-navigation.label-4')
+    },
+    icon: Users,
+  },
+  {
+    to: '/health',
+    get label() {
+      return say('app-navigation.label-5')
+    },
+    icon: HeartPulse,
+  },
+  {
+    to: '/meals',
+    get label() {
+      return say('app-navigation.label-6')
+    },
+    icon: Utensils,
+  },
+  {
+    to: '/items',
+    get label() {
+      return say('app-navigation.label-7')
+    },
+    icon: Package,
+  },
+  {
+    to: '/clock',
+    get label() {
+      return say('app-navigation.label-8')
+    },
+    icon: Clock,
+  },
+  {
+    to: '/control',
+    get label() {
+      return say('app-navigation.label-9')
+    },
+    icon: ShieldBan,
+  },
 ] as const
 
 export function AppNavigation({ children }: { children: React.ReactNode }) {
@@ -109,7 +178,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
         href="#page-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-background focus:p-3 focus:ring-2"
       >
-        本文へ移動
+        {say('app-navigation.a')}
       </a>
       <header className="flex h-14 items-center justify-between gap-4 border-b px-5">
         <Link
@@ -134,7 +203,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
           >
             <aside className="border-b bg-muted/30 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-r lg:border-b-0">
               <nav
-                aria-label="メインナビゲーション"
+                aria-label={say('app-navigation.aria-label')}
                 className="flex flex-wrap gap-1 px-3 py-4 lg:flex-col"
               >
                 {destinations.map(({ to, label, icon: Icon }) => (
@@ -159,11 +228,11 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
               </nav>
               {inLibrary && (
                 <nav
-                  aria-label="蔵書ナビゲーション"
+                  aria-label={say('app-navigation.aria-label-2')}
                   className="border-t px-3 py-4"
                 >
                   <p className="mb-2 px-3 text-xs font-medium text-muted-foreground">
-                    蔵書メニュー
+                    {say('app-navigation.p')}
                   </p>
                   <div className="flex flex-wrap gap-1 lg:flex-col">
                     <Link
@@ -174,7 +243,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
                       className={subLinkClassName}
                     >
                       <BookOpen aria-hidden="true" className="size-4" />
-                      蔵書一覧
+                      {say('app-navigation.link')}
                     </Link>
                     <Link
                       to="/library"
@@ -184,21 +253,21 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
                       className={subLinkClassName}
                     >
                       <Plus aria-hidden="true" className="size-4" />
-                      本を登録
+                      {say('app-navigation.link-2')}
                     </Link>
                     <Link to="/library/magazines" className={subLinkClassName}>
                       <Newspaper aria-hidden="true" className="size-4" />
-                      雑誌
+                      {say('app-navigation.link-3')}
                     </Link>
                   </div>
                 </nav>
               )}
               {inHealth && (
                 <SubNavigation
-                  label="健康"
+                  label={say('app-navigation.label-5')}
                   top={{
                     to: '/health',
-                    label: '健康のトップ',
+                    label: say('app-navigation.label-10'),
                     icon: HeartPulse,
                   }}
                   pages={healthPages}
@@ -206,10 +275,10 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
               )}
               {inSettings && (
                 <SubNavigation
-                  label="設定"
+                  label={say('account-menu.link-2')}
                   top={{
                     to: '/settings',
-                    label: '設定のトップ',
+                    label: say('app-navigation.label-11'),
                     icon: Settings,
                   }}
                   pages={settingsPages}

@@ -16,7 +16,7 @@ settings:
     CURRENT_PROJECT_VERSION: '1'
     # The Apple Developer team that signs the app (also in
     # ExportOptions.plist). Not secret: it is part of every signed app.
-    DEVELOPMENT_TEAM: TEAM_ID
+    DEVELOPMENT_TEAM: 54V522KY3M
     CODE_SIGN_STYLE: Automatic
 targets:
   Home:

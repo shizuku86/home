@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
 <!-- How scripts/release.sh exports the archive: signed for App Store
-     Connect and sent there (TestFlight), with the build number the
-     workflow gave. -->
+     Connect into a folder, checked, then sent there (TestFlight), with the
+     build number the workflow gave. -->
 <plist version="1.0">
 <dict>
 	<key>method</key>
 	<string>app-store-connect</string>
 	<key>destination</key>
-	<string>upload</string>
+	<string>export</string>
 	<key>signingStyle</key>
 	<string>automatic</string>
 	<key>teamID</key>

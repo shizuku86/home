@@ -1,5 +1,5 @@
-import { bookSorts, defaultSort, ownerSorts } from './book-order'
-import type { BookSort } from './book-order'
+import { bookSorts, defaultSort, ownerSorts } from './book-sorts'
+import type { BookSort } from './book-sorts'
 
 // How a list of books is shown: its sort, grouping and layout. Each user
 // keeps their own defaults (encrypted in their vault), for books and for

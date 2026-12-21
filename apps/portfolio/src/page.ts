@@ -17,7 +17,7 @@ import type { ShelfEntryBook } from './shelf-entries'
 const say = textIn(pageText)
 
 /** Between the facts under a book: ` ・ `. */
-const metaJoin = () => ` ${say('meta.separator')} `
+const metaJoin = () => ` ${escapeHtml(say('meta.separator'))} `
 
 export function escapeHtml(text: string) {
   return text.replace(

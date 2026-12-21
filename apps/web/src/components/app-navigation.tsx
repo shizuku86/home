@@ -6,9 +6,10 @@ import {
   HeartPulse,
   Home,
   MessageCircle,
+  Newspaper,
   Package,
   Plus,
-  Newspaper,
+  Quote,
   Settings,
   ShieldBan,
   Sparkles,
@@ -33,11 +34,14 @@ import { healthPages } from '#/lib/health-pages'
 import { forgetListView } from '#/lib/library-view-memory'
 import { settingsPages } from '#/lib/settings-pages'
 import { cn } from '#/lib/utils'
+import { textOf } from '#/lib/text/text'
+import quotesText from '#/text/quotes.gen'
 
 const destinations = [
   { to: '/', label: 'ホーム', icon: Home },
   { to: '/routine', label: '朝の習慣', icon: Sunrise },
   { to: '/monologue', label: 'ひとりごと', icon: MessageCircle },
+  { to: '/quotes', label: textOf(quotesText)('title'), icon: Quote },
   { to: '/cleaning', label: '掃除', icon: Sparkles },
   { to: '/library', label: '蔵書', icon: BookOpen },
   { to: '/people', label: 'みんな', icon: Users },

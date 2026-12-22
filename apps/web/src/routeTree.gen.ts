@@ -29,6 +29,7 @@ import { Route as HealthWeightRouteImport } from './routes/health.weight'
 import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
 import { Route as LibraryMagazinesRouteImport } from './routes/library_.magazines'
+import { Route as NewProfileRouteImport } from './routes/new_.profile'
 import { Route as PeopleIdRouteImport } from './routes/people_.$id'
 import { Route as PeopleMeRouteImport } from './routes/people_.me'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
@@ -143,6 +144,11 @@ const LibraryMagazinesRoute = LibraryMagazinesRouteImport.update({
   path: '/library/magazines',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewProfileRoute = NewProfileRouteImport.update({
+  id: '/new_/profile',
+  path: '/new/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PeopleIdRoute = PeopleIdRouteImport.update({
   id: '/people_/$id',
   path: '/people/$id',
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/library/magazines': typeof LibraryMagazinesRoute
+  '/new/profile': typeof NewProfileRoute
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -264,6 +271,7 @@ export interface FileRoutesByTo {
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/library/magazines': typeof LibraryMagazinesRoute
+  '/new/profile': typeof NewProfileRoute
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -300,6 +308,7 @@ export interface FileRoutesById {
   '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
   '/library_/magazines': typeof LibraryMagazinesRoute
+  '/new_/profile': typeof NewProfileRoute
   '/people_/$id': typeof PeopleIdRoute
   '/people_/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -337,6 +346,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library/$bookId'
     | '/library/magazines'
+    | '/new/profile'
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
@@ -372,6 +382,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library/$bookId'
     | '/library/magazines'
+    | '/new/profile'
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
@@ -407,6 +418,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library_/$bookId'
     | '/library_/magazines'
+    | '/new_/profile'
     | '/people_/$id'
     | '/people_/me'
     | '/settings/accounts'
@@ -443,6 +455,7 @@ export interface RootRouteChildren {
   IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
   LibraryMagazinesRoute: typeof LibraryMagazinesRoute
+  NewProfileRoute: typeof NewProfileRoute
   PeopleIdRoute: typeof PeopleIdRoute
   PeopleMeRoute: typeof PeopleMeRoute
   SettingsAccountsRoute: typeof SettingsAccountsRoute
@@ -601,6 +614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryMagazinesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/profile': {
+      id: '/new_/profile'
+      path: '/new/profile'
+      fullPath: '/new/profile'
+      preLoaderRoute: typeof NewProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/people_/$id': {
       id: '/people_/$id'
       path: '/people/$id'
@@ -715,6 +735,7 @@ const rootRouteChildren: RootRouteChildren = {
   IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
   LibraryMagazinesRoute: LibraryMagazinesRoute,
+  NewProfileRoute: NewProfileRoute,
   PeopleIdRoute: PeopleIdRoute,
   PeopleMeRoute: PeopleMeRoute,
   SettingsAccountsRoute: SettingsAccountsRoute,

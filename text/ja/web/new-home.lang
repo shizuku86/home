@@ -3,6 +3,7 @@
 title = 新しいホーム（試作）
 brand = home
 back = いまの画面へ
+back-home = ホームに戻る
 account.label = {name} のプロフィール
 account.more = アカウントを切り替える
 account.list = アカウント

@@ -11,7 +11,8 @@ import type { BookListView } from '#/lib/book-list/book-list-view'
 import { libraryRoute } from '#/lib/library-route'
 import { NewSpaceGate } from '#/new-ui/keys/new-space-gate'
 import { LibraryCovers, useLibraryBooks } from '#/new-ui/library/library-covers'
-import { LibraryRegister, LibrarySearch } from '#/new-ui/library/library-tools'
+import { LibraryAside } from '#/new-ui/library/book-aside'
+import { LibrarySearch } from '#/new-ui/library/library-tools'
 import { RegisterDialog } from '#/new-ui/library/register/register-dialog'
 import { NewFrame } from '#/new-ui/new-frame'
 
@@ -46,13 +47,26 @@ function NewLibrary() {
   const open = libraryRoute.useStatus() === 'open'
   const [registering, setRegistering] = useState(false)
   const register = () => setRegistering(true)
+  // The book whose details the right column shows (wide screens only).
+  const [picked, setPicked] = useState<string>()
   return (
     <NewFrame
       wide
       title={say('title')}
       subtitle={<Count />}
       headerEnd={open ? <LibrarySearch input={search.input} /> : undefined}
-      side={open ? <LibraryRegister onOpen={register} /> : undefined}
+      noCurrent
+      aside={
+        open ? (
+          <LibraryAside
+            picked={picked}
+            onRegister={register}
+            onUnpick={() => setPicked(undefined)}
+          />
+        ) : (
+          <div />
+        )
+      }
     >
       <NewSpaceGate
         route={libraryRoute}
@@ -66,6 +80,8 @@ function NewLibrary() {
           onViewChange={change}
           onClearSearch={search.clear}
           onRegister={register}
+          picked={picked}
+          onPick={setPicked}
         />
         {registering && (
           <RegisterDialog onClose={() => setRegistering(false)} />

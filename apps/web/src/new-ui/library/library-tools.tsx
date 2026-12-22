@@ -99,9 +99,11 @@ export function LibraryToolbar({
   filterCount,
   sort,
   group,
+  layout,
   conditions,
   onRegister,
   onGroup,
+  onLayout,
   onFilters,
   onSort,
   onClear,
@@ -111,29 +113,43 @@ export function LibraryToolbar({
   filterCount: number
   sort: BookSort
   group: BookGrouping
+  layout: 'cover' | 'table'
   conditions: string[]
   onRegister: () => void
   onGroup: (group: BookGrouping) => void
+  onLayout: (layout: 'cover' | 'table') => void
   onFilters: () => void
   onSort: () => void
   onClear: () => void
 }) {
   return (
     <div className="border-b border-n-line px-4 py-2">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <LibraryRegister
-          className="mr-auto h-9 px-4 text-n-sm lg:hidden"
+          className="h-9 px-4 text-n-sm lg:hidden"
           onOpen={onRegister}
         />
+        {/* Each series once, or every book: at the left of the line. */}
         <NewChoice
           legend={say('group')}
-          legendClassName="hidden sm:inline"
+          legendHidden
           options={[
             { value: 'series', label: say('group.series') },
             { value: 'book', label: say('group.book') },
           ]}
           value={group}
           onChange={onGroup}
+        />
+        <NewChoice
+          legend={say('layout')}
+          legendHidden
+          className="ml-auto"
+          options={[
+            { value: 'cover', label: say('layout.cover') },
+            { value: 'table', label: say('layout.table') },
+          ]}
+          value={layout}
+          onChange={onLayout}
         />
         <button
           type="button"

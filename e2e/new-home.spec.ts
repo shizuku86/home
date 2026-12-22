@@ -493,8 +493,10 @@ test('the library is wide in the middle, narrow on the right', async ({
   const right = page.getByTestId('new-right')
   expect(middle?.width).toBeGreaterThan(700)
   expect((await right.boundingBox())?.width).toBe(300)
-  // No search there yet: the usual right column, with the way back.
-  await expect(right.getByRole('link', { name: 'いまの画面へ' })).toBeVisible()
+  // The library's own right column: no way back, no footer.
+  await expect(right.getByRole('link', { name: 'いまの画面へ' })).toHaveCount(0)
+  await expect(right.getByRole('link', { name: 'ソースコード' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'いまの画面へ' })).toHaveCount(0)
 })
 
 test('the columns are as wide as on Twitter', async ({ page, owner }) => {

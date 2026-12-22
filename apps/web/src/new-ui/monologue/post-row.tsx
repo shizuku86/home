@@ -192,14 +192,14 @@ function PostActions({
   const [open, setOpen] = useState<'reply' | 'edit' | 'delete'>()
   const replies = threads.repliesOf(post.id).length
   const button =
-    'group inline-flex h-9 items-center gap-1.5 rounded-full pr-3 pl-2 text-n-sm text-n-muted focus-visible:outline-2 focus-visible:outline-n-accent disabled:opacity-50'
+    'group inline-flex h-9 min-w-20 items-center gap-1.5 rounded-full pr-3 pl-2 text-n-sm text-n-muted focus-visible:outline-2 focus-visible:outline-n-accent disabled:opacity-50'
   return (
     <div
       className={cn(
         'flex',
         spread
           ? 'justify-around border-b border-n-line py-1'
-          : '-ml-2 gap-6 py-1',
+          : '-ml-2 gap-4 py-1',
       )}
     >
       <button

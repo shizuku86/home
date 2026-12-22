@@ -22,12 +22,15 @@ export async function savePost(
     id,
     saved,
     text,
+    replyTo,
     photos,
     button,
     onPostSaved,
   }: {
     /** The new post's id, the same on each try. */
     id: string
+    /** The post a new one answers, if it is an answer. */
+    replyTo?: string
     saved: Post | undefined
     text: string
     photos: PhotoChanges
@@ -35,7 +38,7 @@ export async function savePost(
     onPostSaved: (post: Post) => void
   },
 ) {
-  let post = saved ?? (await monologue.post({ id, text }))
+  let post = saved ?? (await monologue.post({ id, text, replyTo }))
   // Written before with other text (or edited here since).
   if (post.text !== text) post = await monologue.edit(post, { text })
   onPostSaved(post)

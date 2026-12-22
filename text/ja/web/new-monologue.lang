@@ -1,0 +1,82 @@
+# 新しいプロフィール（試作）の「ひとりごと」タブの文言です。Twitter の投稿の並びを手本にしています。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+# 投稿の日時、断るときの文言は monologue.lang のものを使います。
+
+section = ひとりごと
+lead = 自分だけが見られる投稿です。ほかの人には見えません。
+opening = 投稿を開いています…
+
+# パスワードを聞くとき
+unlock.title = パスワードを入力すると、ひとりごとを表示できます
+unlock.note = この端末で初めて使うときだけ必要です。
+unlock.field = パスワード
+unlock.send = 続ける
+unlock.sending = 確認しています…
+unlock.elsewhere = パスワードを忘れたときや、初めて使うときは、いまの画面で開いてください。
+unlock.elsewhere-link = いまの画面のひとりごとへ
+
+# 書く欄
+compose.section = 投稿する
+compose.field = 投稿する内容
+compose.placeholder = いま思っていること
+compose.send = 投稿する
+compose.sending = 投稿中…
+compose.failed = 投稿できませんでした。もう一度お試しください。
+
+# 文字数。残りが少なくなったら出します。
+count.left = あと{count}文字
+count.over = {count}文字多すぎます
+
+# 写真
+photos.add = 写真を追加（あと{room}枚）
+photos.full = 写真は{max}枚までです
+photos.preparing = 写真を準備中…
+photos.chosen = 選んだ写真
+photos.kept-alt = 保存済みの写真{value}
+photos.added-alt = 追加する写真{value}
+photos.remove = 写真{value}を外す
+photos.of = {label}の写真
+photos.alt = {label}の写真{value}
+
+# 投稿の並び
+list.title = これまでの投稿
+list.empty = まだ投稿はありません。思ったことを、ここに書いてみてください。
+list.more = さらに{count}件を表示
+post.label = {when}の投稿
+post.edit = 編集
+post.edit-label = {when}の投稿を編集
+post.delete = 削除
+post.delete-label = {when}の投稿を削除
+saved = 保存しました。
+save-failed = 保存できませんでした。もう一度お試しください。
+deleted = 削除しました。
+delete-failed = 削除できませんでした。もう一度お試しください。
+
+# 返信
+reply = 返信
+reply-label = {when}の投稿に返信
+reply-label-count = {when}の投稿に返信（返信{count}件）
+reply.title = 返信する
+reply.field = 返信する内容
+reply.placeholder = 返信を書く
+reply.send = 返信する
+reply.failed = 返信できませんでした。もう一度お試しください。
+reply.to = 返信先の投稿
+replied = 返信しました。
+answers-gone = 削除された投稿への返信
+thread = スレッド
+thread.missing = この投稿は見つかりません。削除された可能性があります。
+thread.back = プロフィールのひとりごとへ
+thread.replies = 返信
+
+# 編集のダイアログ
+edit.title = 投稿を編集
+edit.field = 投稿の内容
+edit.save = 保存
+edit.saving = 保存中…
+
+# 削除の確認のダイアログ
+delete.title = 投稿を削除しますか？
+delete.body = {when}の投稿を、写真も含めて削除します。元には戻せません。
+delete.confirm = 削除する
+delete.working = 削除中…

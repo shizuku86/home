@@ -21,6 +21,7 @@ const say = textOf(newHomeText)
 const backLabels = {
   '/new': 'back-home',
   '/new/settings': 'back-settings',
+  '/new/profile': 'back-profile',
 } as const
 
 /**

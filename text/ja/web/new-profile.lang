@@ -13,6 +13,5 @@ tabs = プロフィールの中身
 tab.monologue = ひとりごと
 tab.shelf = 本棚
 tab.sleep = 睡眠
-coming.monologue = ひとりごとは、ここに新しい順に並べます。これから作ります。
 coming.shelf = 本棚は、ここに並べます。これから作ります。
 coming.sleep = 睡眠の記録は、ここに並べます。これから作ります。

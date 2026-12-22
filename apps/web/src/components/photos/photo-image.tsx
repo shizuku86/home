@@ -15,11 +15,14 @@ export function PhotoImage({
   alt,
   className,
   open,
+  blank = 'bg-muted',
 }: {
   url: string
   open: OpenPhoto
   alt: string
   className: string
+  /** The look of the square shown until the photo opens. */
+  blank?: string
 }) {
   const sealed = url.startsWith('sealed-photo:')
   const [opened, setOpened] = useState<{ url: string; src: string }>()
@@ -45,7 +48,7 @@ export function PhotoImage({
       <span
         role="img"
         aria-label={failed ? say('photo-image.aria-label', { alt }) : alt}
-        className={`${className} block bg-muted`}
+        className={`${className} block ${blank}`}
       />
     )
   return <img alt={alt} className={className} loading="lazy" src={src} />

@@ -1,7 +1,14 @@
 # 新しい設定（試作）。いまの設定のうち、新しい UI でできるものから並べます。
 
+title = 設定
+list = 設定の項目
+choose = 一覧から項目を選ぶと、ここに中身が出ます。
+
 accessibility = アクセシビリティ
 accessibility.about = 文字の大きさ
+about = このサイトについて
+about.about = ソースコード・ライセンス
+about.lead = このサイトのコードは公開しています。いま配信しているコミットと、記録を暗号化する仕組みの説明もここから読めます。
 
 text-size = 文字の大きさ
 text-size.small = 小さい

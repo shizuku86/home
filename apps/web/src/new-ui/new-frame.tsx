@@ -3,12 +3,13 @@ import { ArrowLeft } from 'lucide-react'
 
 import { Loading } from '#/components/loading'
 import { SignInRequired } from '#/components/sign-in-required'
-import { SourceLinks } from '#/components/source-links'
+import { cn } from '#/lib/utils'
 import { useActingAccount } from '#/lib/acting-account'
 import { authClient } from '#/lib/auth-client'
 import { NewAccountButton } from './new-account-button'
 import { NewAccountContext } from './new-account-context'
 import { NewMenu } from './menu/new-menu'
+import { NewStandardAside } from './new-standard-aside'
 import { textScale } from './accessibility/text-size'
 import { useTextSize } from './accessibility/use-text-size'
 
@@ -29,7 +30,7 @@ const backLabels = {
  * in the middle and the right column, cut apart by lines. Only the middle
  * moves when the page scrolls; the two columns stay. Narrower, the right
  * column goes, then the left one shrinks to icons; on a phone the page
- * alone, under a bar with the person's icon and over one with the menu.
+ * alone, under a bar with the person's icon (or ←) and over the menu.
  * For signed-in users only.
  */
 export function NewFrame({
@@ -37,6 +38,8 @@ export function NewFrame({
   subtitle,
   back,
   side,
+  aside,
+  split = false,
   children,
 }: {
   /** The page's name, at the top of the middle column. */
@@ -47,6 +50,18 @@ export function NewFrame({
   back?: keyof typeof backLabels
   /** What the top of the right column shows, such as the clock. */
   side?: React.ReactNode
+  /**
+   * The page's own right column, in place of the usual one (the way back
+   * and where the code comes from), such as the library's search.
+   */
+  aside?: React.ReactNode
+  /**
+   * The middle narrow and the right column wide, as Twitter's settings: a
+   * list in the middle, what is chosen on the right. Narrower, the right
+   * column goes, so the page shows one or the other in the middle and ←
+   * is only there.
+   */
+  split?: boolean
   children: React.ReactNode
 }) {
   const session = authClient.useSession()
@@ -62,7 +77,7 @@ export function NewFrame({
       >
         <div
           data-testid="new-left"
-          className="sticky top-0 hidden h-dvh w-[88px] shrink-0 flex-col justify-between border-r border-n-line px-2 py-3 sm:flex xl:w-[275px]"
+          className="sticky top-0 hidden h-dvh w-[88px] shrink-0 flex-col justify-between border-r border-n-line px-2 py-3 sm:flex xl:w-[260px]"
         >
           <div className="flex flex-col gap-2">
             <Link
@@ -80,18 +95,29 @@ export function NewFrame({
             <NewAccountButton layout="wide" />
           </div>
         </div>
-        <div className="flex w-full max-w-[600px] min-w-0 flex-col border-n-line sm:border-r">
+        <div
+          className={cn(
+            'flex w-full max-w-[600px] min-w-0 flex-col border-n-line sm:border-r',
+            split && 'lg:max-w-[390px]',
+          )}
+        >
           <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b border-n-line bg-n-bg/90 px-4 backdrop-blur">
             <div className="flex min-w-0 items-center gap-2">
-              {/* On a phone, the person is at the top left. */}
-              <div className="-ml-1 sm:hidden">
-                <NewAccountButton layout="bar" />
-              </div>
+              {/* On a phone, the person is at the top left, as on Twitter;
+                  a page with a way back has ← there instead. */}
+              {!back && (
+                <div className="-ml-1 sm:hidden">
+                  <NewAccountButton layout="bar" />
+                </div>
+              )}
               {back && (
                 <Link
                   to={back}
                   aria-label={say(backLabels[back])}
-                  className="-ml-2 hidden size-9 shrink-0 items-center justify-center rounded-full hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent sm:flex"
+                  className={cn(
+                    '-ml-2 flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent',
+                    split && 'lg:hidden',
+                  )}
                 >
                   <ArrowLeft aria-hidden="true" className="size-5" />
                 </Link>
@@ -103,9 +129,13 @@ export function NewFrame({
                 )}
               </div>
             </div>
+            {/* The usual right column has the way back; a page's own has not. */}
             <Link
               to="/"
-              className="shrink-0 text-n-sm text-n-muted hover:text-n-ink hover:underline lg:hidden"
+              className={cn(
+                'shrink-0 text-n-sm text-n-muted hover:text-n-ink hover:underline',
+                aside === undefined && 'lg:hidden',
+              )}
             >
               {say('back')}
             </Link>
@@ -120,19 +150,14 @@ export function NewFrame({
         </div>
         <aside
           data-testid="new-right"
-          className="sticky top-0 hidden h-dvh w-[350px] shrink-0 flex-col justify-between px-6 py-3 lg:flex"
+          className={cn(
+            'sticky top-0 hidden h-dvh shrink-0 flex-col lg:flex',
+            split
+              ? 'w-[600px] shrink overflow-y-auto border-r border-n-line'
+              : 'w-[390px] pr-4 pl-8',
+          )}
         >
-          <div className="flex flex-col gap-4">
-            {side}
-            <Link
-              to="/"
-              className="self-start text-n-sm text-n-muted hover:text-n-ink hover:underline"
-            >
-              {say('back')}
-            </Link>
-          </div>
-          {/* What the footer shows on the current pages. */}
-          <SourceLinks className="text-n-xs text-n-muted [&_a:hover]:text-n-ink" />
+          {aside ?? <NewStandardAside>{side}</NewStandardAside>}
         </aside>
       </div>
     </NewAccountContext>

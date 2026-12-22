@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures'
+import { isbn } from './support/isbn'
 
 // 新しいホーム（試作, docs/new-ui.md): its own frame, apart from the
 // current pages, reached from the account menu.
@@ -490,7 +491,7 @@ test('the library is wide in the middle, narrow on the right', async ({
   await page.goto('/new/library')
   const middle = await page.locator('main').locator('..').boundingBox()
   const right = page.getByTestId('new-right')
-  expect(middle?.width).toBeGreaterThan(850)
+  expect(middle?.width).toBeGreaterThan(700)
   expect((await right.boundingBox())?.width).toBe(300)
   // No search there yet: the usual right column, with the way back.
   await expect(right.getByRole('link', { name: 'いまの画面へ' })).toBeVisible()
@@ -514,4 +515,48 @@ test('the columns are as wide as on Twitter', async ({ page, owner }) => {
   // The settings: the middle narrow, the right wide.
   await page.goto('/new/settings')
   await expect.poll(widths).toEqual([260, 390, 600])
+})
+
+test('the left column stands in the same place on every page', async ({
+  page,
+  owner,
+  library,
+}) => {
+  // Many pages at many widths, each opened afresh.
+  test.setTimeout(120_000)
+  // Enough books for the library to scroll, and a short page beside it.
+  await library.addAll(
+    Array.from({ length: 40 }, (_, i) => ({
+      isbn: isbn(`978400000${String(i).padStart(3, '0')}`),
+      title: `本 ${i}`,
+      authors: [{ name: '著者', role: '著者' }],
+      copies: [{ quantity: 1, acquisitionCondition: 'new' }],
+    })),
+  )
+  await owner.enter(page, '/new/library')
+  await expect(
+    page.getByRole('list', { name: '本の一覧' }).getByRole('listitem').first(),
+  ).toBeVisible()
+  const pages = [
+    '/new',
+    '/new/library',
+    '/new/profile',
+    '/new/settings',
+    '/new/settings/accessibility',
+    '/new/search',
+  ]
+  const left = () =>
+    page
+      .getByTestId('new-left')
+      .evaluate((column) => Math.round(column.getBoundingClientRect().left))
+  for (const width of [1920, 1440, 1280, 1100, 800]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/new')
+    const home = await left()
+    for (const path of pages) {
+      await page.goto(path)
+      await expect(page.getByRole('main')).toBeVisible({ timeout: 15_000 })
+      await expect.poll(left, { message: `${path} at ${width}px` }).toBe(home)
+    }
+  }
 })

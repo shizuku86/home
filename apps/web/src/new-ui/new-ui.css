@@ -34,3 +34,10 @@
   font-size: calc(15px * var(--n-text-scale, 1));
   -webkit-font-smoothing: antialiased;
 }
+
+/* The left column never moves (docs/new-ui.md): the scrollbar's room is
+   kept whether a page is long enough to scroll or not, and while a window
+   stops the page. */
+html:has(.new-ui) {
+  scrollbar-gutter: stable;
+}

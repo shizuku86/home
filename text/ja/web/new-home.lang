@@ -3,7 +3,10 @@
 title = 新しいホーム（試作）
 brand = home
 back = いまの画面へ
-heading = 新しいホーム
+account.label = {name} のプロフィール
+account.more = アカウントを切り替える
+account.list = アカウント
+heading = ホーム
 lead = ここに少しずつ作っていきます。いまは、色・文字・部品の見本だけです。
 
 samples = 見本

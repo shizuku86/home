@@ -21,13 +21,10 @@ export const Route = createFileRoute('/new')({
  */
 function NewHome() {
   return (
-    <NewFrame>
-      <section className="border-b border-n-line py-8">
-        <h1 className="text-[28px] leading-tight font-bold">
-          {say('heading')}
-        </h1>
-        <p className="mt-3 leading-[1.8] text-n-muted">{say('lead')}</p>
-      </section>
+    <NewFrame title={say('heading')}>
+      <p className="border-b border-n-line py-4 leading-[1.8] text-n-muted">
+        {say('lead')}
+      </p>
       <h2 className="pt-8 text-sm font-bold text-n-muted">{say('samples')}</h2>
       <NewSection heading={say('type.heading')}>
         <p className="text-[22px] leading-snug font-bold">

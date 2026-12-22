@@ -3,11 +3,10 @@ import { Ellipsis } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 
 import { Avatar } from '#/components/avatar'
-import type { useActingAccount } from '#/lib/acting-account'
-import { authClient } from '#/lib/auth-client'
-import { useMyProfile } from '#/lib/profile/my-profile'
 import { cn } from '#/lib/utils'
+import { useNewAccount } from './new-account-context'
 import { NewAccountSwitcher } from './new-account-switcher'
+import { useShownAccount } from './use-shown-account'
 
 import { textOf } from '#/lib/text/text'
 import newHomeText from '#/text/new-home.gen'
@@ -23,15 +22,12 @@ const say = textOf(newHomeText)
  * - `bar`: the bar at the top of a phone; the icon beside ⋯.
  */
 export function NewAccountButton({
-  account,
   layout,
 }: {
-  /** The frame's one choice, shared by every capsule it shows. */
-  account: ReturnType<typeof useActingAccount>
   layout: 'wide' | 'column' | 'bar'
 }) {
-  const user = authClient.useSession().data?.user
-  const profile = useMyProfile(user?.id)
+  const account = useNewAccount()
+  const shown = useShownAccount()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const more = useRef<HTMLButtonElement>(null)
@@ -39,11 +35,8 @@ export function NewAccountButton({
     setOpen(false)
     if (refocus) more.current?.focus()
   }, [])
-  if (!user) return null
-  const main = account.personas?.find((p) => p.first)
-  const acting = account.personas?.find((p) => p.id === account.acting) ?? main
-  const name = acting?.name ?? profile?.name ?? user.name
-  const icon = acting ? acting.iconUrl : profile?.iconUrl
+  if (!shown) return null
+  const { persona: acting, name, icon } = shown
   const wide = layout === 'wide'
   return (
     <div
@@ -55,7 +48,7 @@ export function NewAccountButton({
       )}
     >
       <Link
-        to="/people/me"
+        to="/new/profile"
         aria-label={say('account.label', { name })}
         className={cn(
           'flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-n-accent',

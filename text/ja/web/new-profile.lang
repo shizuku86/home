@@ -1,0 +1,18 @@
+# 新しいプロフィール（試作）。Twitter のプロフィールを手本にしています。
+
+title = プロフィール（試作）
+handle = @{handle}
+edit = プロフィールを編集
+banner = 見出しの画像
+public-page = 公開ページ
+joined = {month}から使っています
+following = フォロー中
+followers = フォロワー
+bio-empty = 自己紹介はまだありません。
+tabs = プロフィールの中身
+tab.monologue = ひとりごと
+tab.shelf = 本棚
+tab.sleep = 睡眠
+coming.monologue = ひとりごとは、ここに新しい順に並べます。これから作ります。
+coming.shelf = 本棚は、ここに並べます。これから作ります。
+coming.sleep = 睡眠の記録は、ここに並べます。これから作ります。

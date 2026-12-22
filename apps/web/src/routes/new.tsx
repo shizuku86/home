@@ -22,64 +22,68 @@ export const Route = createFileRoute('/new')({
 function NewHome() {
   return (
     <NewFrame title={say('heading')}>
-      <p className="border-b border-n-line py-4 leading-[1.8] text-n-muted">
-        {say('lead')}
-      </p>
-      <h2 className="pt-8 text-sm font-bold text-n-muted">{say('samples')}</h2>
-      <NewSection heading={say('type.heading')}>
-        <p className="text-[22px] leading-snug font-bold">
-          {say('type.large')}
+      <div className="px-4">
+        <p className="border-b border-n-line py-4 leading-[1.8] text-n-muted">
+          {say('lead')}
         </p>
-        <p className="mt-3 text-[17px] font-bold">{say('type.medium')}</p>
-        <p className="mt-3 leading-[1.8]">{say('type.body')}</p>
-        <p className="mt-2 text-[13px] text-n-muted">{say('type.note')}</p>
-      </NewSection>
-      <NewSection heading={say('colors.heading')}>
-        <ul className="flex flex-wrap gap-4">
-          {(
-            [
-              ['bg-n-ink', 'colors.ink'],
-              ['bg-n-muted', 'colors.muted'],
-              ['bg-n-line', 'colors.line'],
-              ['bg-n-surface', 'colors.surface'],
-              ['bg-n-accent', 'colors.accent'],
-            ] as const
-          ).map(([color, name]) => (
-            <li key={name} className="flex flex-col items-center gap-1.5">
-              <span
-                className={`size-12 rounded-full border border-n-line ${color}`}
-              />
-              <span className="text-[13px] text-n-muted">{say(name)}</span>
-            </li>
-          ))}
-        </ul>
-      </NewSection>
-      <NewSection heading={say('buttons.heading')}>
-        <div className="flex flex-wrap gap-3">
-          <NewButton>{say('buttons.primary')}</NewButton>
-          <NewButton look="secondary">{say('buttons.secondary')}</NewButton>
-        </div>
-      </NewSection>
-      <NewSection heading={say('list.heading')}>
-        <ul className="-mx-4 border-y border-n-line">
-          {(
-            [
-              ['list.sleep', 'list.sleep-value'],
-              ['list.weight', 'list.weight-value'],
-              ['list.books', 'list.books-value'],
-            ] as const
-          ).map(([name, value]) => (
-            <li
-              key={name}
-              className="flex items-center justify-between border-b border-n-line px-4 py-3.5 last:border-b-0 hover:bg-n-surface"
-            >
-              <span>{say(name)}</span>
-              <span className="font-bold">{say(value)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-[13px] text-n-muted">{say('list.note')}</p>
-      </NewSection>
+        <h2 className="pt-8 text-sm font-bold text-n-muted">
+          {say('samples')}
+        </h2>
+        <NewSection heading={say('type.heading')}>
+          <p className="text-[22px] leading-snug font-bold">
+            {say('type.large')}
+          </p>
+          <p className="mt-3 text-[17px] font-bold">{say('type.medium')}</p>
+          <p className="mt-3 leading-[1.8]">{say('type.body')}</p>
+          <p className="mt-2 text-[13px] text-n-muted">{say('type.note')}</p>
+        </NewSection>
+        <NewSection heading={say('colors.heading')}>
+          <ul className="flex flex-wrap gap-4">
+            {(
+              [
+                ['bg-n-ink', 'colors.ink'],
+                ['bg-n-muted', 'colors.muted'],
+                ['bg-n-line', 'colors.line'],
+                ['bg-n-surface', 'colors.surface'],
+                ['bg-n-accent', 'colors.accent'],
+              ] as const
+            ).map(([color, name]) => (
+              <li key={name} className="flex flex-col items-center gap-1.5">
+                <span
+                  className={`size-12 rounded-full border border-n-line ${color}`}
+                />
+                <span className="text-[13px] text-n-muted">{say(name)}</span>
+              </li>
+            ))}
+          </ul>
+        </NewSection>
+        <NewSection heading={say('buttons.heading')}>
+          <div className="flex flex-wrap gap-3">
+            <NewButton>{say('buttons.primary')}</NewButton>
+            <NewButton look="secondary">{say('buttons.secondary')}</NewButton>
+          </div>
+        </NewSection>
+        <NewSection heading={say('list.heading')}>
+          <ul className="-mx-4 border-y border-n-line">
+            {(
+              [
+                ['list.sleep', 'list.sleep-value'],
+                ['list.weight', 'list.weight-value'],
+                ['list.books', 'list.books-value'],
+              ] as const
+            ).map(([name, value]) => (
+              <li
+                key={name}
+                className="flex items-center justify-between border-b border-n-line px-4 py-3.5 last:border-b-0 hover:bg-n-surface"
+              >
+                <span>{say(name)}</span>
+                <span className="font-bold">{say(value)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[13px] text-n-muted">{say('list.note')}</p>
+        </NewSection>
+      </div>
     </NewFrame>
   )
 }

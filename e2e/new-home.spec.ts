@@ -45,7 +45,7 @@ test('the person at the foot of the left column opens their profile', async ({
   // The page and the two columns are cut apart by lines.
   await expect(page.getByTestId('new-right')).toBeVisible()
   await me.click()
-  await expect(page).toHaveURL(/\/people\/me$/)
+  await expect(page).toHaveURL(/\/new\/profile$/)
 })
 
 test('the accounts are switched from ⋯ on the capsule', async ({
@@ -148,4 +148,138 @@ test('choosing an account in the list acts as it', async ({ page, owner }) => {
   await expect(
     list.getByRole('menuitemradio', { name: /仕事/ }),
   ).toHaveAttribute('aria-checked', 'true')
+})
+
+test('the new home has no footer, and only its middle scrolls', async ({
+  page,
+  owner,
+}) => {
+  owner.signInBrowser()
+  // Low enough for the page to scroll.
+  await page.setViewportSize({ width: 1440, height: 400 })
+  await page.goto('/new')
+  await expect(page.getByRole('contentinfo')).toHaveCount(0)
+  // Where the code comes from is in the right column instead.
+  const right = page.getByTestId('new-right')
+  await expect(right.getByRole('link', { name: 'ソースコード' })).toBeVisible()
+  const left = page.getByTestId('new-left')
+  // Rounded: a scroll can leave them a fraction of a pixel off.
+  const tops = async () =>
+    [await left.boundingBox(), await right.boundingBox()].map(
+      (box) => Math.round(box?.y ?? Number.NaN) + 0,
+    )
+  expect(await tops()).toEqual([0, 0])
+  await page.mouse.wheel(0, 5000)
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(0)
+  await expect.poll(tops).toEqual([0, 0])
+  await expect(
+    page.getByRole('heading', { name: 'ホーム', exact: true }),
+  ).toBeInViewport()
+  // The current pages keep theirs.
+  await page.goto('/settings')
+  await expect(page.getByRole('contentinfo')).toBeVisible()
+})
+
+test('the new profile shows the account, its follows and its parts', async ({
+  page,
+  owner,
+}) => {
+  owner.signInBrowser()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/new/profile')
+  const profile = page.getByRole('main')
+  await expect(profile.getByText(/^@[a-z0-9_]{3,20}$/)).toBeVisible()
+  await expect(profile.getByText(/から使っています$/)).toBeVisible()
+  await expect(profile.getByRole('link', { name: /フォロー中$/ })).toBeVisible()
+  await expect(profile.getByRole('link', { name: /フォロワー$/ })).toBeVisible()
+  const tabs = page.getByRole('navigation', { name: 'プロフィールの中身' })
+  await expect(tabs.getByRole('link', { name: 'ひとりごと' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await tabs.getByRole('link', { name: '本棚' }).click()
+  await expect(page).toHaveURL(/\/new\/profile\?tab=shelf$/)
+  await expect(tabs.getByRole('link', { name: '本棚' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(profile.getByText(/^本棚は、ここに並べます/)).toBeVisible()
+  await profile.getByRole('link', { name: 'プロフィールを編集' }).click()
+  await expect(page).toHaveURL(/\/settings\/profile$/)
+  await page.goBack()
+  await page.getByRole('link', { name: 'ホームに戻る' }).click()
+  await expect(page).toHaveURL(/\/new$/)
+})
+
+test('the new profile follows the account chosen on ⋯', async ({
+  page,
+  owner,
+}) => {
+  owner.signInBrowser()
+  const persona = (
+    id: string,
+    name: string,
+    handle: string,
+    first: boolean,
+    bio: string,
+  ) => ({ id, name, handle, first, bio, iconUrl: null, public: !first })
+  await page.route(/\/api\/v1\/personas$/, (route) =>
+    route.fulfill({
+      json: {
+        personas: [
+          persona(owner.id, 'しずく', 'shizuku', true, ''),
+          persona('work', '仕事', 'work_desk', false, '仕事用です'),
+        ],
+      },
+    }),
+  )
+  // The follows of each account, told apart by the header asked with.
+  await page.route(/\/api\/v1\/follows\/people$/, (route) => {
+    const work = route.request().headers()['x-persona'] === 'work'
+    const person = (id: string) => ({
+      id,
+      name: id,
+      following: 'accepted',
+      follower: work ? 'accepted' : 'none',
+    })
+    return route.fulfill({
+      json: { people: work ? [person('a')] : [person('a'), person('b')] },
+    })
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/new/profile')
+  const profile = page.getByRole('main')
+  await expect(profile.getByText('@shizuku', { exact: true })).toBeVisible()
+  await expect(profile.getByText('自己紹介はまだありません。')).toBeVisible()
+  await expect(
+    profile.getByRole('link', { name: '2 フォロー中' }),
+  ).toBeVisible()
+  await expect(
+    profile.getByRole('link', { name: '0 フォロワー' }),
+  ).toBeVisible()
+  const left = page.getByTestId('new-left')
+  await left.getByRole('button', { name: 'アカウントを切り替える' }).click()
+  await page.waitForTimeout(450)
+  await page
+    .getByRole('menu', { name: 'アカウント' })
+    .getByRole('menuitemradio', { name: /仕事/ })
+    .click()
+  await expect(profile.getByText('@work_desk', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: '仕事', exact: true }),
+  ).toBeVisible()
+  await expect(profile.getByText('仕事用です')).toBeVisible()
+  await expect(
+    profile.getByRole('link', { name: '1 フォロー中' }),
+  ).toBeVisible()
+  await expect(
+    profile.getByRole('link', { name: '1 フォロワー' }),
+  ).toBeVisible()
+  // An added account has no start date; its public page is shown.
+  await expect(profile.getByText(/から使っています$/)).toHaveCount(0)
+  await expect(
+    profile.getByRole('link', { name: '公開ページ' }),
+  ).toHaveAttribute('href', 'https://portfolio.shizuku86.com/@work_desk')
 })

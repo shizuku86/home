@@ -1,15 +1,14 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 
-import { authClient } from '#/lib/auth-client'
 import { readStored, writeStored } from '#/lib/stored'
 import { parseTextSize, standardTextSize } from './text-size'
 import type { TextSize } from './text-size'
 
-// The text size is kept on this device, for each person: a phone and a
-// computer may want different sizes. Every frame on the page follows a
-// change at once.
+// The text size is how this device is set up, not anyone's data: a phone
+// and a computer may want different sizes, and signing out keeps it
+// (`device`). Every frame on the page follows a change at once.
 
-const key = (user: string) => `new-ui:text-size:${user}`
+const key = 'new-ui:text-size'
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void) {
@@ -22,23 +21,18 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** The text size chosen on this device, and choosing another. */
+/** Chooses the text size for this device. */
+export function chooseTextSize(size: TextSize) {
+  writeStored('device', key, size)
+  for (const listener of listeners) listener()
+}
+
+/** The text size chosen on this device. */
 export function useTextSize() {
-  const user = authClient.useSession().data?.user.id
-  const size = useSyncExternalStore(
+  return useSyncExternalStore(
     subscribe,
-    () =>
-      user ? parseTextSize(readStored('local', key(user))) : standardTextSize,
+    () => parseTextSize(readStored('device', key)),
     // The server draws the standard size; the device's follows at once.
     () => standardTextSize,
   )
-  const choose = useCallback(
-    (next: TextSize) => {
-      if (!user) return
-      writeStored('local', key(user), next)
-      for (const listener of listeners) listener()
-    },
-    [user],
-  )
-  return { size, choose }
 }

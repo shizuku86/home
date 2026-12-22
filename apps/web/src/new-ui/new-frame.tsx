@@ -51,7 +51,7 @@ export function NewFrame({
 }) {
   const session = authClient.useSession()
   const account = useActingAccount()
-  const { size } = useTextSize()
+  const size = useTextSize()
   if (session.isPending) return <Loading />
   if (!session.data) return <SignInRequired />
   return (

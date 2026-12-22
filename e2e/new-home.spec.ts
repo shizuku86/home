@@ -414,4 +414,13 @@ test('the text size is chosen in the accessibility settings', async ({
   expect(
     await page.locator('body').evaluate((b) => getComputedStyle(b).fontSize),
   ).toBe('16px')
+  // How the device is set up outlasts signing out and in again.
+  await page.goto('/settings/security')
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await page.waitForURL('**/login')
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem('shizuku86-device:new-ui:text-size'),
+    ),
+  ).toBe('"larger"')
 })

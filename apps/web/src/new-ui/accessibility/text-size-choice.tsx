@@ -1,7 +1,7 @@
 import { cn } from '#/lib/utils'
 import { textSizes } from './text-size'
 import type { TextSize } from './text-size'
-import { useTextSize } from './use-text-size'
+import { chooseTextSize, useTextSize } from './use-text-size'
 
 import { textOf } from '#/lib/text/text'
 import newSettingsText from '#/text/new-settings.gen'
@@ -13,7 +13,7 @@ const say = textOf(newSettingsText)
  * chosen filled), with a post written in it to see it by.
  */
 export function TextSizeChoice() {
-  const { size, choose } = useTextSize()
+  const size = useTextSize()
   return (
     <div className="px-4 py-4">
       <fieldset>
@@ -34,7 +34,7 @@ export function TextSizeChoice() {
                 name="text-size"
                 value={option}
                 checked={option === size}
-                onChange={() => choose(option)}
+                onChange={() => chooseTextSize(option)}
                 className="sr-only"
               />
               {say(`text-size.${option}`)}

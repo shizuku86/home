@@ -1,18 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { NewFrame } from '#/new-ui/new-frame'
-import { NewSettingsList } from '#/new-ui/settings/new-settings-list'
+import { NewSettingsPage } from '#/new-ui/settings/new-settings-page'
 
 import { textOf } from '#/lib/text/text'
-import newHomeText from '#/text/new-home.gen'
+import newSettingsText from '#/text/new-settings.gen'
 
-const say = textOf(newHomeText)
+const say = textOf(newSettingsText)
 
 export const Route = createFileRoute('/new_/settings')({
-  head: () => ({ meta: [{ title: say('menu.settings') }] }),
-  component: () => (
-    <NewFrame title={say('menu.settings')}>
-      <NewSettingsList />
-    </NewFrame>
-  ),
+  head: () => ({ meta: [{ title: say('title') }] }),
+  component: () => <NewSettingsPage />,
 })

@@ -47,6 +47,7 @@ import { Route as SettingsRoutineRouteImport } from './routes/settings.routine'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
 import { Route as SettingsShelfRouteImport } from './routes/settings.shelf'
 import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
+import { Route as NewSettingsAboutRouteImport } from './routes/new_.settings_.about'
 import { Route as NewSettingsAccessibilityRouteImport } from './routes/new_.settings_.accessibility'
 import { Route as NewProfileMonologuePostIdRouteImport } from './routes/new_.profile_.monologue.$postId'
 
@@ -240,6 +241,11 @@ const SettingsSleepRoute = SettingsSleepRouteImport.update({
   path: '/settings/sleep',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewSettingsAboutRoute = NewSettingsAboutRouteImport.update({
+  id: '/new_/settings_/about',
+  path: '/new/settings/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewSettingsAccessibilityRoute =
   NewSettingsAccessibilityRouteImport.update({
     id: '/new_/settings_/accessibility',
@@ -292,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/new/settings/about': typeof NewSettingsAboutRoute
   '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
   '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
 }
@@ -334,6 +341,7 @@ export interface FileRoutesByTo {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health': typeof HealthIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/new/settings/about': typeof NewSettingsAboutRoute
   '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
   '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
 }
@@ -377,6 +385,7 @@ export interface FileRoutesById {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/new_/settings_/about': typeof NewSettingsAboutRoute
   '/new_/settings_/accessibility': typeof NewSettingsAccessibilityRoute
   '/new_/profile_/monologue/$postId': typeof NewProfileMonologuePostIdRoute
 }
@@ -421,6 +430,7 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health/'
     | '/settings/'
+    | '/new/settings/about'
     | '/new/settings/accessibility'
     | '/new/profile/monologue/$postId'
   fileRoutesByTo: FileRoutesByTo
@@ -463,6 +473,7 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health'
     | '/settings'
+    | '/new/settings/about'
     | '/new/settings/accessibility'
     | '/new/profile/monologue/$postId'
   id:
@@ -505,6 +516,7 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health/'
     | '/settings/'
+    | '/new_/settings_/about'
     | '/new_/settings_/accessibility'
     | '/new_/profile_/monologue/$postId'
   fileRoutesById: FileRoutesById
@@ -548,6 +560,7 @@ export interface RootRouteChildren {
   SettingsSleepRoute: typeof SettingsSleepRoute
   HealthIndexRoute: typeof HealthIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
+  NewSettingsAboutRoute: typeof NewSettingsAboutRoute
   NewSettingsAccessibilityRoute: typeof NewSettingsAccessibilityRoute
   NewProfileMonologuePostIdRoute: typeof NewProfileMonologuePostIdRoute
 }
@@ -820,6 +833,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsSleepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/settings_/about': {
+      id: '/new_/settings_/about'
+      path: '/new/settings/about'
+      fullPath: '/new/settings/about'
+      preLoaderRoute: typeof NewSettingsAboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/new_/settings_/accessibility': {
       id: '/new_/settings_/accessibility'
       path: '/new/settings/accessibility'
@@ -876,6 +896,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsSleepRoute: SettingsSleepRoute,
   HealthIndexRoute: HealthIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
+  NewSettingsAboutRoute: NewSettingsAboutRoute,
   NewSettingsAccessibilityRoute: NewSettingsAccessibilityRoute,
   NewProfileMonologuePostIdRoute: NewProfileMonologuePostIdRoute,
 }

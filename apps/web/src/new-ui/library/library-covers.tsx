@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { Link } from '@tanstack/react-router'
 
 import { BookCover } from '#/components/book-cover'
 import { describeConditions } from '#/components/book-list/describe-conditions'
@@ -9,9 +8,9 @@ import type { BookListView } from '#/lib/book-list/book-list-view'
 import { filterAndSortBooks } from '#/lib/book-list/filter-books'
 import { useListDefaults } from '#/lib/book-list/use-list-defaults'
 import { authClient } from '#/lib/auth-client'
+import { cn } from '#/lib/utils'
 import type { ListedBook } from '#/lib/library-cache'
 import { useLibraryCache } from '#/lib/library-cache-provider'
-import { encodeBookId } from '../../../../shared/book-url-id'
 import { fallbackListDefaults } from '../../../../shared/list-view'
 import type { ListDefaults } from '../../../../shared/list-view'
 import { groupBySeries, volumeRange } from '../../../../shared/series-groups'
@@ -22,12 +21,16 @@ import {
   LibraryToolbar,
   SortDialog,
 } from './library-tools'
+import { BookLink, LibraryTable } from './library-table'
 import { NewRatingStars, NewRatingSummary } from './new-rating'
 
 import { textOf } from '#/lib/text/text'
 import newLibraryText from '#/text/new-library.gen'
 
 const say = textOf(newLibraryText)
+
+/** How the new library shows its books: covers, or a table (no cards). */
+type NewLayout = 'cover' | 'table'
 
 /** Where the user has kept no defaults: each series once, as the current page shows it. */
 const newDefaults: ListDefaults = { ...fallbackListDefaults, group: 'series' }
@@ -64,6 +67,8 @@ export function LibraryCovers({
   onViewChange,
   onClearSearch,
   onRegister,
+  picked,
+  onPick,
 }: {
   view: BookListView
   query: string
@@ -71,11 +76,17 @@ export function LibraryCovers({
   onClearSearch: () => void
   /** Opens the window to add a book. */
   onRegister: () => void
+  /** The book whose details the right column shows. */
+  picked: string | undefined
+  onPick: (id: string) => void
 }) {
   const { books, error } = useLibraryBooks()
   const { defaults } = useListDefaults('books', newDefaults)
   const sort = view.sort ?? defaults.sort
   const group = view.group ?? defaults.group
+  // The cards are gone from here: a default of cards shows the covers.
+  const layout: NewLayout =
+    (view.layout ?? defaults.layout) === 'table' ? 'table' : 'cover'
   const effective = useMemo(
     () => ({ ...view, q: query || undefined, sort }),
     [view, query, sort],
@@ -128,6 +139,9 @@ export function LibraryCovers({
     )
   const set = (patch: Partial<BookListView>) =>
     onViewChange({ ...view, ...patch })
+  // Opens a series into its volumes (the series filter).
+  const expand = (seriesName: string) =>
+    set({ series: [...new Set([...(view.series ?? []), seriesName])] })
   // Clears the search and every filter; the order stays.
   const clear = () => {
     onClearSearch()
@@ -141,8 +155,10 @@ export function LibraryCovers({
         filterCount={activeFilterCount(view)}
         sort={sort}
         group={group}
+        layout={layout}
         onRegister={onRegister}
         onGroup={(next) => set({ group: next })}
+        onLayout={(next) => set({ layout: next })}
         conditions={describeConditions(view, query)}
         onFilters={() => setDialog('filters')}
         onSort={() => setDialog('sort')}
@@ -150,6 +166,13 @@ export function LibraryCovers({
       />
       {shown.length === 0 ? (
         <p className="px-4 py-12 text-center text-n-muted">{say('no-match')}</p>
+      ) : layout === 'table' ? (
+        <LibraryTable
+          entries={entries.slice(0, reveal.visible)}
+          picked={picked}
+          onPick={onPick}
+          onExpand={expand}
+        />
       ) : (
         <ul
           aria-label={say('covers')}
@@ -160,18 +183,16 @@ export function LibraryCovers({
               <li key={`series:${entry.seriesName}`} className="min-w-0">
                 <SeriesCover
                   group={entry}
-                  onOpen={() =>
-                    set({
-                      series: [
-                        ...new Set([...(view.series ?? []), entry.seriesName]),
-                      ],
-                    })
-                  }
+                  onOpen={() => expand(entry.seriesName)}
                 />
               </li>
             ) : (
               <li key={entry.book.id} className="min-w-0">
-                <CoverLink book={entry.book} />
+                <CoverLink
+                  book={entry.book}
+                  picked={entry.book.id === picked}
+                  onPick={onPick}
+                />
                 <NewRatingStars rating={entry.book.rating} className="mt-1" />
               </li>
             ),
@@ -203,20 +224,34 @@ export function LibraryCovers({
 const coverBox =
   'flex aspect-[2/3] overflow-hidden rounded-sm border border-n-line bg-n-surface group-hover:opacity-85 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-n-accent'
 
-function CoverLink({ book }: { book: ListedBook }) {
+function CoverLink({
+  book,
+  picked,
+  onPick,
+}: {
+  book: ListedBook
+  picked: boolean
+  onPick: (id: string) => void
+}) {
   return (
-    <Link
-      to="/library/$bookId"
-      params={{ bookId: encodeBookId(book.id) }}
+    <BookLink
+      book={book}
+      onPick={onPick}
       className="group block focus-visible:outline-none"
     >
-      <div className={coverBox}>
+      <div
+        aria-current={picked ? 'true' : undefined}
+        className={cn(
+          coverBox,
+          picked && 'outline-2 outline-offset-2 outline-n-accent',
+        )}
+      >
         <BookCover book={book} iconClassName="text-n-muted" />
       </div>
       <span className="mt-1.5 line-clamp-2 text-n-xs leading-snug group-hover:underline">
         {book.title}
       </span>
-    </Link>
+    </BookLink>
   )
 }
 

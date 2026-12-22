@@ -40,7 +40,15 @@ for (const width of [390, 1280]) {
       ),
     ).toBe(true)
     await covers.getByRole('link', { name: '本 1' }).click()
-    await expect(page).toHaveURL(`/library/${encodeBookId(first)}`)
+    if (width < 1024)
+      // Narrow, there is no right column: the book's page opens.
+      await expect(page).toHaveURL(`/library/${encodeBookId(first)}`)
+    else
+      await expect(
+        page
+          .getByTestId('new-right')
+          .getByRole('heading', { name: '本 1', level: 2 }),
+      ).toBeVisible()
   })
 }
 
@@ -274,7 +282,7 @@ test('並び替え opens a window of orders; choosing one sorts and closes', asy
   await expect(page).toHaveURL(/sort=title/)
 })
 
-test('まとめ方 beside 絞り込み shows each book on its own, or each series once', async ({
+test('the line over the books: まとめ方 at its left, 書影/表 then 絞り込み and 並び替え at its right', async ({
   page,
   owner,
   library,
@@ -289,14 +297,22 @@ test('まとめ方 beside 絞り込み shows each book on its own, or each serie
   const covers = page.getByRole('list', { name: '本の一覧' })
   await expect(covers.getByRole('listitem')).toHaveCount(2)
   const grouping = page.getByRole('radiogroup', { name: 'まとめ方' })
+  const layout = page.getByRole('radiogroup', { name: '表示' })
   await expect(grouping.getByRole('radio', { name: 'シリーズ' })).toBeChecked()
-  // At the left of 絞り込み, on the same line.
-  const [choice, filter] = await Promise.all([
+  await expect(layout.getByRole('radio', { name: '書影' })).toBeChecked()
+  // No written name: the choices say it.
+  await expect(page.getByText('まとめ方', { exact: true })).toHaveCount(0)
+  const [main, group, shown, filter] = await Promise.all([
+    page.getByRole('main').boundingBox(),
     grouping.boundingBox(),
+    layout.boundingBox(),
     page.getByRole('button', { name: '絞り込み' }).boundingBox(),
   ])
-  expect(choice!.x + choice!.width).toBeLessThanOrEqual(filter!.x)
-  expect(Math.abs(choice!.y - filter!.y)).toBeLessThan(10)
+  expect(group!.x - main!.x).toBeLessThan(24)
+  expect(shown!.x).toBeGreaterThan(group!.x + group!.width + 100)
+  expect(shown!.x + shown!.width).toBeLessThanOrEqual(filter!.x)
+  for (const box of [shown!, filter!])
+    expect(Math.abs(box.y - group!.y)).toBeLessThan(10)
   await grouping.getByText('1冊ずつ').click()
   await expect(grouping.getByRole('radio', { name: '1冊ずつ' })).toBeChecked()
   await expect(covers.getByRole('listitem')).toHaveCount(3)
@@ -306,6 +322,111 @@ test('まとめ方 beside 絞り込み shows each book on its own, or each serie
   await expect(covers.getByRole('listitem')).toHaveCount(3)
   await grouping.getByText('シリーズ').click()
   await expect(covers.getByRole('listitem')).toHaveCount(2)
+})
+
+test('表 shows the books as a table, a series as one row', async ({
+  page,
+  owner,
+  library,
+}) => {
+  await library.addAll([
+    { ...book(1), title: '物語 1', seriesName: '物語', volumeNumber: '1' },
+    { ...book(2), title: '物語 2', seriesName: '物語', volumeNumber: '2' },
+    {
+      ...book(3),
+      title: '単発の本',
+      publisher: '甲書房',
+      readingStatus: 'finished',
+      rating: 4,
+    },
+  ])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/library')
+  await page
+    .getByRole('radiogroup', { name: '表示' })
+    .getByText('表', { exact: true })
+    .click()
+  await expect(page).toHaveURL(/layout=table/)
+  const table = page.getByRole('table', { name: '本の表' })
+  await expect(table.getByRole('row')).toHaveCount(3)
+  const row = table.getByRole('row', { name: /単発の本/ })
+  await expect(row.getByRole('cell', { name: '甲書房' })).toBeVisible()
+  await expect(row.getByRole('cell', { name: '読了' })).toBeVisible()
+  await expect(
+    row.getByRole('img', { name: '評価 4.0（5点満点）' }),
+  ).toBeVisible()
+  await expect(table.getByText('2冊（1〜2巻）')).toBeVisible()
+  // A press anywhere on a row shows the book on the right.
+  await row.getByRole('cell', { name: '甲書房' }).click()
+  const right = page.getByTestId('new-right')
+  await expect(
+    right.getByRole('heading', { name: '単発の本', level: 2 }),
+  ).toBeVisible()
+  await expect(row).toHaveAttribute('aria-current', 'true')
+  // A series row opens into its volumes.
+  await table
+    .getByRole('button', { name: '物語（2冊）の巻をすべて表示' })
+    .click()
+  await expect(table.getByRole('row')).toHaveCount(3)
+  await expect(table.getByRole('link', { name: '物語 2' })).toBeVisible()
+})
+
+test('a book pressed shows on the right under 本を登録, its cover large and its details', async ({
+  page,
+  owner,
+  library,
+}) => {
+  const [id] = await library.addAll([
+    {
+      ...book(1),
+      title: '吾輩は猫である',
+      subtitle: '上巻',
+      description: '猫が人間を見る話。',
+      publisher: '新潮社',
+      seriesName: '猫',
+      volumeNumber: '1',
+      readingStatus: 'finished',
+      rating: 4.5,
+      genres: ['novel'],
+      tags: ['名作'],
+    },
+  ])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/library')
+  const right = page.getByTestId('new-right')
+  await page
+    .getByRole('list', { name: '本の一覧' })
+    .getByRole('link', { name: '吾輩は猫である' })
+    .click()
+  // The page stays: the book shows on the right.
+  await expect(page).toHaveURL(/\/new\/library/)
+  const detail = right.getByRole('region', { name: '本の詳細' })
+  await expect(
+    detail.getByRole('heading', { name: '吾輩は猫である', level: 2 }),
+  ).toBeVisible()
+  await expect(detail.getByText('上巻')).toBeVisible()
+  await expect(detail.getByText('著者', { exact: true })).toBeVisible()
+  await expect(detail.getByText('猫 1')).toBeVisible()
+  await expect(detail.getByText('新潮社')).toBeVisible()
+  await expect(detail.getByText('名作')).toBeVisible()
+  await expect(detail.getByText('猫が人間を見る話。')).toBeVisible()
+  await expect(
+    detail.getByRole('img', { name: '評価 4.5（5点満点）' }),
+  ).toBeVisible()
+  // Under 本を登録, the cover as wide as the column allows.
+  const [register, cover, column] = await Promise.all([
+    right.getByRole('button', { name: '本を登録' }).boundingBox(),
+    detail.locator('.aspect-\\[2\\/3\\]').boundingBox(),
+    right.boundingBox(),
+  ])
+  expect(cover!.y).toBeGreaterThan(register!.y + register!.height)
+  expect(cover!.width).toBeGreaterThan(column!.width * 0.7)
+  // Its page (to change it) is one link away.
+  await expect(
+    detail.getByRole('link', { name: '編集する（いまの画面で開きます）' }),
+  ).toHaveAttribute('href', `/library/${encodeBookId(id)}`)
+  await detail.getByRole('button', { name: '閉じる' }).click()
+  await expect(detail).toHaveCount(0)
 })
 
 test('絞り込み narrows the covers by score', async ({

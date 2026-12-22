@@ -26,6 +26,9 @@ filter = 絞り込み
 filter-count = 絞り込み（{count}件の条件）
 sort = 並び替え
 group = まとめ方
+layout = 表示
+layout.cover = 書影
+layout.table = 表
 group.series = シリーズ
 group.book = 1冊ずつ
 sort-current = 並び替え：{sort}
@@ -62,3 +65,35 @@ rating-filter.note = 1.0〜5.0 を小数第1位まで。「未評価の本」だ
 
 # 並び替えのダイアログ
 sort-title = 並び替え
+
+# 表
+table = 本の表
+table.cover = 書影
+table.title = タイトル
+table.authors = 著者
+table.publisher = 出版社
+table.status = 読書状態
+table.rating = 評価
+table.series = {count}冊{range}
+table.range = （{range}）
+table.volume = {volume}
+
+# 右の列の本の詳細（大きい画面で、書影や行を押したとき）
+detail = 本の詳細
+detail.close = 閉じる
+detail.series = シリーズ
+detail.series-volume = {series} {volume}
+detail.label = レーベル
+detail.label-number = {label} {number}
+detail.publisher = 出版社
+detail.published = 発売日
+detail.status = 読書状態
+detail.genres = ジャンル
+detail.location = 置き場所
+detail.tags = タグ
+detail.language = 言語
+detail.isbn = ISBN
+detail.added = 登録日
+detail.join = 、
+detail.description = あらすじ
+detail.edit = 編集する（いまの画面で開きます）

@@ -464,6 +464,11 @@ test('narrower, a setting opens alone with ← back to the list', async ({
   ).toBeVisible()
   await expect(page.getByRole('group', { name: '文字の大きさ' })).toBeVisible()
   await expect(page.getByRole('list', { name: '設定の項目' })).toBeHidden()
+  // Chosen here too, though the page draws it twice.
+  const sizes = page.getByRole('group', { name: '文字の大きさ' })
+  await sizes.getByText('小さい').click()
+  await expect(sizes.getByRole('radio', { name: '小さい' })).toBeChecked()
+  await expect(sizes.getByRole('radio', { name: '標準' })).not.toBeChecked()
   await page.getByRole('link', { name: '設定に戻る' }).click()
   await expect(page).toHaveURL(/\/new\/settings$/)
   await expect(page.getByRole('list', { name: '設定の項目' })).toBeVisible()
@@ -482,4 +487,24 @@ test('the library has its own right column', async ({ page, owner }) => {
   await expect(
     page.getByRole('banner').getByRole('link', { name: 'いまの画面へ' }),
   ).toBeVisible()
+})
+
+test('the columns are as wide as on Twitter', async ({ page, owner }) => {
+  owner.signInBrowser()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const widths = async () =>
+    Promise.all(
+      [
+        page.getByTestId('new-left'),
+        page.locator('main').locator('..'),
+        page.getByTestId('new-right'),
+      ].map(async (column) =>
+        Math.round((await column.boundingBox())?.width ?? 0),
+      ),
+    )
+  await page.goto('/new')
+  await expect.poll(widths).toEqual([260, 600, 390])
+  // The settings: the middle narrow, the right wide.
+  await page.goto('/new/settings')
+  await expect.poll(widths).toEqual([260, 390, 600])
 })

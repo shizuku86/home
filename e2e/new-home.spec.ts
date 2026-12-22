@@ -225,27 +225,29 @@ test('the new profile follows the account chosen on ⋯', async ({
     first: boolean,
     bio: string,
   ) => ({ id, name, handle, first, bio, iconUrl: null, public: !first })
+  // An added account's ID, as the settings page takes it.
+  const work = '6f1c2d3e-4a5b-4c6d-8e7f-00000000a001'
   await page.route(/\/api\/v1\/personas$/, (route) =>
     route.fulfill({
       json: {
         personas: [
           persona(owner.id, 'しずく', 'shizuku', true, ''),
-          persona('work', '仕事', 'work_desk', false, '仕事用です'),
+          persona(work, '仕事', 'work_desk', false, '仕事用です'),
         ],
       },
     }),
   )
   // The follows of each account, told apart by the header asked with.
   await page.route(/\/api\/v1\/follows\/people$/, (route) => {
-    const work = route.request().headers()['x-persona'] === 'work'
+    const asWork = route.request().headers()['x-persona'] === work
     const person = (id: string) => ({
       id,
       name: id,
       following: 'accepted',
-      follower: work ? 'accepted' : 'none',
+      follower: asWork ? 'accepted' : 'none',
     })
     return route.fulfill({
-      json: { people: work ? [person('a')] : [person('a'), person('b')] },
+      json: { people: asWork ? [person('a')] : [person('a'), person('b')] },
     })
   })
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -282,4 +284,7 @@ test('the new profile follows the account chosen on ⋯', async ({
   await expect(
     profile.getByRole('link', { name: '公開ページ' }),
   ).toHaveAttribute('href', 'https://portfolio.shizuku86.com/@work_desk')
+  // Editing opens the added account's own profile, not the main one's.
+  await profile.getByRole('link', { name: 'プロフィールを編集' }).click()
+  await expect(page).toHaveURL(`/settings/profile?account=${work}`)
 })

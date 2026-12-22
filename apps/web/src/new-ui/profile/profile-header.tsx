@@ -49,9 +49,15 @@ export function ProfileHeader() {
             url={icon}
             className="-mt-[min(12.5vw,67px)] size-[min(25vw,134px)] border-4 border-n-bg bg-n-surface text-3xl text-n-muted"
           />
+          {/* An added account's own profile is edited (`account`); kept
+              out of reach until it is known whose profile this is. */}
           <Link
             to="/settings/profile"
-            className={newButtonLook('secondary', 'mt-3 h-9 px-4')}
+            search={persona && !persona.first ? { account: persona.id } : {}}
+            className={newButtonLook(
+              'secondary',
+              cn('mt-3 h-9 px-4', !persona && 'invisible'),
+            )}
           >
             {say('edit')}
           </Link>

@@ -47,6 +47,8 @@ import { Route as SettingsRoutineRouteImport } from './routes/settings.routine'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
 import { Route as SettingsShelfRouteImport } from './routes/settings.shelf'
 import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
+import { Route as NewProfileFollowersRouteImport } from './routes/new_.profile_.followers'
+import { Route as NewProfileFollowingRouteImport } from './routes/new_.profile_.following'
 import { Route as NewSettingsAboutRouteImport } from './routes/new_.settings_.about'
 import { Route as NewSettingsAccessibilityRouteImport } from './routes/new_.settings_.accessibility'
 import { Route as NewProfileMonologuePostIdRouteImport } from './routes/new_.profile_.monologue.$postId'
@@ -241,6 +243,16 @@ const SettingsSleepRoute = SettingsSleepRouteImport.update({
   path: '/settings/sleep',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewProfileFollowersRoute = NewProfileFollowersRouteImport.update({
+  id: '/new_/profile_/followers',
+  path: '/new/profile/followers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewProfileFollowingRoute = NewProfileFollowingRouteImport.update({
+  id: '/new_/profile_/following',
+  path: '/new/profile/following',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewSettingsAboutRoute = NewSettingsAboutRouteImport.update({
   id: '/new_/settings_/about',
   path: '/new/settings/about',
@@ -298,6 +310,8 @@ export interface FileRoutesByFullPath {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/new/profile/followers': typeof NewProfileFollowersRoute
+  '/new/profile/following': typeof NewProfileFollowingRoute
   '/new/settings/about': typeof NewSettingsAboutRoute
   '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
   '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
@@ -341,6 +355,8 @@ export interface FileRoutesByTo {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health': typeof HealthIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/new/profile/followers': typeof NewProfileFollowersRoute
+  '/new/profile/following': typeof NewProfileFollowingRoute
   '/new/settings/about': typeof NewSettingsAboutRoute
   '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
   '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
@@ -385,6 +401,8 @@ export interface FileRoutesById {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/new_/profile_/followers': typeof NewProfileFollowersRoute
+  '/new_/profile_/following': typeof NewProfileFollowingRoute
   '/new_/settings_/about': typeof NewSettingsAboutRoute
   '/new_/settings_/accessibility': typeof NewSettingsAccessibilityRoute
   '/new_/profile_/monologue/$postId': typeof NewProfileMonologuePostIdRoute
@@ -430,6 +448,8 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health/'
     | '/settings/'
+    | '/new/profile/followers'
+    | '/new/profile/following'
     | '/new/settings/about'
     | '/new/settings/accessibility'
     | '/new/profile/monologue/$postId'
@@ -473,6 +493,8 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health'
     | '/settings'
+    | '/new/profile/followers'
+    | '/new/profile/following'
     | '/new/settings/about'
     | '/new/settings/accessibility'
     | '/new/profile/monologue/$postId'
@@ -516,6 +538,8 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health/'
     | '/settings/'
+    | '/new_/profile_/followers'
+    | '/new_/profile_/following'
     | '/new_/settings_/about'
     | '/new_/settings_/accessibility'
     | '/new_/profile_/monologue/$postId'
@@ -560,6 +584,8 @@ export interface RootRouteChildren {
   SettingsSleepRoute: typeof SettingsSleepRoute
   HealthIndexRoute: typeof HealthIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
+  NewProfileFollowersRoute: typeof NewProfileFollowersRoute
+  NewProfileFollowingRoute: typeof NewProfileFollowingRoute
   NewSettingsAboutRoute: typeof NewSettingsAboutRoute
   NewSettingsAccessibilityRoute: typeof NewSettingsAccessibilityRoute
   NewProfileMonologuePostIdRoute: typeof NewProfileMonologuePostIdRoute
@@ -833,6 +859,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsSleepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/profile_/followers': {
+      id: '/new_/profile_/followers'
+      path: '/new/profile/followers'
+      fullPath: '/new/profile/followers'
+      preLoaderRoute: typeof NewProfileFollowersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new_/profile_/following': {
+      id: '/new_/profile_/following'
+      path: '/new/profile/following'
+      fullPath: '/new/profile/following'
+      preLoaderRoute: typeof NewProfileFollowingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/new_/settings_/about': {
       id: '/new_/settings_/about'
       path: '/new/settings/about'
@@ -896,6 +936,8 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsSleepRoute: SettingsSleepRoute,
   HealthIndexRoute: HealthIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
+  NewProfileFollowersRoute: NewProfileFollowersRoute,
+  NewProfileFollowingRoute: NewProfileFollowingRoute,
   NewSettingsAboutRoute: NewSettingsAboutRoute,
   NewSettingsAccessibilityRoute: NewSettingsAccessibilityRoute,
   NewProfileMonologuePostIdRoute: NewProfileMonologuePostIdRoute,
@@ -903,12 +945,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

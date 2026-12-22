@@ -84,6 +84,17 @@ describe('following', () => {
     expect((await call('/people')).status).toBe(401)
   })
 
+  it('gives the ID each is shown by', async () => {
+    sqlite.db
+      .prepare(`UPDATE persona SET handle = 'friend_1' WHERE id = 'friend'`)
+      .run()
+    const response = await call('/people', { user: 'owner' })
+    const { people: list } = await response.json<{
+      people: { id: string; handle: string }[]
+    }>()
+    expect(list.find((p) => p.id === 'friend')?.handle).toBe('friend_1')
+  })
+
   it('asks, is accepted, and can stop', async () => {
     expect(
       (await call('/following/owner', { method: 'PUT', user: 'friend' }))

@@ -18,6 +18,14 @@ import newHomeText from '#/text/new-home.gen'
 
 const say = textOf(newHomeText)
 
+/**
+ * How far the left column stands from the left: as if the usual columns
+ * (left, a 600px middle and, from lg, the 390px right) were centred,
+ * whatever the page's own widths are.
+ */
+const frameStart =
+  'sm:pl-[max(0px,calc((100%_-_688px)/2))] lg:pl-[max(0px,calc((100%_-_1078px)/2))] xl:pl-[max(0px,calc((100%_-_1250px)/2))]'
+
 /** The pages ← goes back to, and how it is read. */
 const backLabels = {
   '/new': 'back-home',
@@ -79,7 +87,13 @@ export function NewFrame({
   return (
     <NewAccountContext value={account}>
       <div
-        className="new-ui flex flex-1 justify-center bg-n-bg text-n-ink"
+        // The left column stands where it would on a page of the usual
+        // widths, centred: the same on every page (docs/new-ui.md). A wide
+        // page grows to the right of it; nothing moves the left column.
+        className={cn(
+          'new-ui flex flex-1 justify-center bg-n-bg text-n-ink sm:justify-start',
+          frameStart,
+        )}
         style={{ '--n-text-scale': textScale(size) } as React.CSSProperties}
       >
         <div

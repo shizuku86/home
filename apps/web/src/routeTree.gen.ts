@@ -29,7 +29,11 @@ import { Route as HealthWeightRouteImport } from './routes/health.weight'
 import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
 import { Route as LibraryMagazinesRouteImport } from './routes/library_.magazines'
+import { Route as NewLibraryRouteImport } from './routes/new_.library'
+import { Route as NewNotificationsRouteImport } from './routes/new_.notifications'
 import { Route as NewProfileRouteImport } from './routes/new_.profile'
+import { Route as NewSearchRouteImport } from './routes/new_.search'
+import { Route as NewSettingsRouteImport } from './routes/new_.settings'
 import { Route as PeopleIdRouteImport } from './routes/people_.$id'
 import { Route as PeopleMeRouteImport } from './routes/people_.me'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
@@ -144,9 +148,29 @@ const LibraryMagazinesRoute = LibraryMagazinesRouteImport.update({
   path: '/library/magazines',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewLibraryRoute = NewLibraryRouteImport.update({
+  id: '/new_/library',
+  path: '/new/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewNotificationsRoute = NewNotificationsRouteImport.update({
+  id: '/new_/notifications',
+  path: '/new/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewProfileRoute = NewProfileRouteImport.update({
   id: '/new_/profile',
   path: '/new/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewSearchRoute = NewSearchRouteImport.update({
+  id: '/new_/search',
+  path: '/new/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewSettingsRoute = NewSettingsRouteImport.update({
+  id: '/new_/settings',
+  path: '/new/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PeopleIdRoute = PeopleIdRouteImport.update({
@@ -235,7 +259,11 @@ export interface FileRoutesByFullPath {
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/library/magazines': typeof LibraryMagazinesRoute
+  '/new/library': typeof NewLibraryRoute
+  '/new/notifications': typeof NewNotificationsRoute
   '/new/profile': typeof NewProfileRoute
+  '/new/search': typeof NewSearchRoute
+  '/new/settings': typeof NewSettingsRoute
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -271,7 +299,11 @@ export interface FileRoutesByTo {
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/library/magazines': typeof LibraryMagazinesRoute
+  '/new/library': typeof NewLibraryRoute
+  '/new/notifications': typeof NewNotificationsRoute
   '/new/profile': typeof NewProfileRoute
+  '/new/search': typeof NewSearchRoute
+  '/new/settings': typeof NewSettingsRoute
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -308,7 +340,11 @@ export interface FileRoutesById {
   '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
   '/library_/magazines': typeof LibraryMagazinesRoute
+  '/new_/library': typeof NewLibraryRoute
+  '/new_/notifications': typeof NewNotificationsRoute
   '/new_/profile': typeof NewProfileRoute
+  '/new_/search': typeof NewSearchRoute
+  '/new_/settings': typeof NewSettingsRoute
   '/people_/$id': typeof PeopleIdRoute
   '/people_/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -346,7 +382,11 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library/$bookId'
     | '/library/magazines'
+    | '/new/library'
+    | '/new/notifications'
     | '/new/profile'
+    | '/new/search'
+    | '/new/settings'
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
@@ -382,7 +422,11 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library/$bookId'
     | '/library/magazines'
+    | '/new/library'
+    | '/new/notifications'
     | '/new/profile'
+    | '/new/search'
+    | '/new/settings'
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
@@ -418,7 +462,11 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library_/$bookId'
     | '/library_/magazines'
+    | '/new_/library'
+    | '/new_/notifications'
     | '/new_/profile'
+    | '/new_/search'
+    | '/new_/settings'
     | '/people_/$id'
     | '/people_/me'
     | '/settings/accounts'
@@ -455,7 +503,11 @@ export interface RootRouteChildren {
   IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
   LibraryMagazinesRoute: typeof LibraryMagazinesRoute
+  NewLibraryRoute: typeof NewLibraryRoute
+  NewNotificationsRoute: typeof NewNotificationsRoute
   NewProfileRoute: typeof NewProfileRoute
+  NewSearchRoute: typeof NewSearchRoute
+  NewSettingsRoute: typeof NewSettingsRoute
   PeopleIdRoute: typeof PeopleIdRoute
   PeopleMeRoute: typeof PeopleMeRoute
   SettingsAccountsRoute: typeof SettingsAccountsRoute
@@ -614,11 +666,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryMagazinesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/library': {
+      id: '/new_/library'
+      path: '/new/library'
+      fullPath: '/new/library'
+      preLoaderRoute: typeof NewLibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new_/notifications': {
+      id: '/new_/notifications'
+      path: '/new/notifications'
+      fullPath: '/new/notifications'
+      preLoaderRoute: typeof NewNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/new_/profile': {
       id: '/new_/profile'
       path: '/new/profile'
       fullPath: '/new/profile'
       preLoaderRoute: typeof NewProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new_/search': {
+      id: '/new_/search'
+      path: '/new/search'
+      fullPath: '/new/search'
+      preLoaderRoute: typeof NewSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new_/settings': {
+      id: '/new_/settings'
+      path: '/new/settings'
+      fullPath: '/new/settings'
+      preLoaderRoute: typeof NewSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/people_/$id': {
@@ -735,7 +815,11 @@ const rootRouteChildren: RootRouteChildren = {
   IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
   LibraryMagazinesRoute: LibraryMagazinesRoute,
+  NewLibraryRoute: NewLibraryRoute,
+  NewNotificationsRoute: NewNotificationsRoute,
   NewProfileRoute: NewProfileRoute,
+  NewSearchRoute: NewSearchRoute,
+  NewSettingsRoute: NewSettingsRoute,
   PeopleIdRoute: PeopleIdRoute,
   PeopleMeRoute: PeopleMeRoute,
   SettingsAccountsRoute: SettingsAccountsRoute,

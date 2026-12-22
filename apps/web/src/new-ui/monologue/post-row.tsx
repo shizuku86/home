@@ -70,7 +70,11 @@ export function PostRow({
     <div className="flex min-w-0 items-baseline gap-1 leading-tight">
       <span className="truncate font-bold">{writer.name}</span>
       <span
-        className={cn('truncate text-n-muted', !writer.handle && 'invisible')}
+        className={cn(
+          // On a phone the ID gives way before the name.
+          'shrink-[999] truncate text-n-muted',
+          !writer.handle && 'invisible',
+        )}
       >
         {profile('handle', { handle: writer.handle ?? 'id' })}
       </span>

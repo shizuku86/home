@@ -8,3 +8,40 @@ failed = 本を読み込めませんでした。ページを再読み込みし�
 empty = まだ本はありません。本の登録は、いまの画面で行えます。
 empty-link = いまの画面の蔵書へ
 covers = 本の一覧
+
+# 右の列の上の検索窓
+search = 蔵書を検索
+search-placeholder = 蔵書を検索
+
+# 真ん中の右上のボタンと、絞り込み中の条件
+filter = 絞り込み
+filter-count = 絞り込み（{count}件の条件）
+sort = 並び替え
+sort-current = 並び替え：{sort}
+sort-name = ：{sort}
+shown = {total}冊中 {shown}冊
+clear = 条件をすべて外す
+no-match = 条件に合う本はありません。
+
+# 絞り込みのダイアログ
+filter-title = 絞り込み
+filter-description = 選ぶとすぐに一覧に反映されます。
+filter-show = {count}冊を表示
+status = 読書状況
+genre = ジャンル
+location = 置き場所
+unplaced = 場所が未設定
+series = シリーズ
+label = レーベル
+publisher = 出版社
+author = 著者
+condition = 購入時の状態
+price = 購入価格
+cover = 書影
+amazon = Amazon販売ページ
+find = {legend}を探す
+name-count = {name}（{count}）
+more = ほかの{count}件も表示
+
+# 並び替えのダイアログ
+sort-title = 並び替え

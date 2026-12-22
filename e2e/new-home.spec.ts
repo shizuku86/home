@@ -61,14 +61,45 @@ test('the accounts are switched from ⋯ on the capsule', async ({
   await expect(list).toBeVisible()
   const items = list.getByRole('menuitemradio')
   await expect(items.first()).toHaveAttribute('aria-checked', 'true')
-  // Escape closes it; pressing outside does too.
+  // Nothing is taken at once after opening: not a key, not a press outside.
   await page.keyboard.press('Escape')
+  await expect(list).toBeVisible()
+  await page.waitForTimeout(450)
+  // The arrow keys move between the accounts; Escape closes.
+  await page.keyboard.press('End')
+  await expect(items.last()).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(items.first()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(
+    left.getByRole('button', { name: 'アカウントを切り替える' }),
+  ).toBeFocused()
   await expect(list).toHaveCount(0)
   await left.getByRole('button', { name: 'アカウントを切り替える' }).click()
   await expect(list).toBeVisible()
   await page.getByRole('heading', { name: 'ホーム', exact: true }).click()
+  await expect(list).toBeVisible()
+  await page.waitForTimeout(450)
+  await page.getByRole('heading', { name: 'ホーム', exact: true }).click()
   await expect(list).toHaveCount(0)
 })
+
+for (const width of [390, 1000])
+  test(`the accounts are switched on a narrower screen too, at ${width}px`, async ({
+    page,
+    owner,
+  }) => {
+    owner.signInBrowser()
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/new')
+    await page
+      .getByRole('button', { name: 'アカウントを切り替える' })
+      .locator('visible=true')
+      .click()
+    const list = page.getByRole('menu', { name: 'アカウント' })
+    await expect(list).toBeInViewport()
+    await expect(list.getByRole('menuitemradio').first()).toBeFocused()
+  })
 
 test('choosing an account in the list acts as it', async ({ page, owner }) => {
   owner.signInBrowser()
@@ -107,6 +138,8 @@ test('choosing an account in the list acts as it', async ({ page, owner }) => {
   await left.getByRole('button', { name: 'アカウントを切り替える' }).click()
   const list = page.getByRole('menu', { name: 'アカウント' })
   // A press at once after opening is not taken (a double click's second).
+  await list.getByRole('menuitemradio', { name: /仕事/ }).click()
+  await expect(list).toBeVisible()
   await page.waitForTimeout(450)
   await list.getByRole('menuitemradio', { name: /仕事/ }).click()
   await expect(list).toHaveCount(0)

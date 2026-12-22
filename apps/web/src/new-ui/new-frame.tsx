@@ -40,18 +40,18 @@ export function NewFrame({
           {say('brand')}
         </span>
         <div className="xl:hidden">
-          <NewAccountButton account={account} compact />
+          <NewAccountButton account={account} layout="column" />
         </div>
         <div className="hidden xl:block">
-          <NewAccountButton account={account} />
+          <NewAccountButton account={account} layout="wide" />
         </div>
       </div>
       <div className="flex w-full max-w-[600px] min-w-0 flex-col border-n-line sm:border-r">
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-n-line bg-n-bg px-4">
           <div className="flex items-center gap-2">
             {/* On a phone, the person is at the top left. */}
-            <div className="-ml-3 sm:hidden">
-              <NewAccountButton account={account} compact small />
+            <div className="-ml-1 sm:hidden">
+              <NewAccountButton account={account} layout="bar" />
             </div>
             <h1 className="text-xl font-bold">{title}</h1>
           </div>

@@ -8,6 +8,7 @@ import { useActingAccount } from '#/lib/acting-account'
 import { authClient } from '#/lib/auth-client'
 import { NewAccountButton } from './new-account-button'
 import { NewAccountContext } from './new-account-context'
+import { NewMenu } from './menu/new-menu'
 
 import { textOf } from '#/lib/text/text'
 import newHomeText from '#/text/new-home.gen'
@@ -16,11 +17,12 @@ const say = textOf(newHomeText)
 
 /**
  * The frame of every page of the new UI (docs/new-ui.md), as Twitter's:
- * the left column (the menu, later, and the person at its foot), the page
+ * the left column (the menu, and the person at its foot), the page
  * in the middle and the right column, cut apart by lines. Only the middle
  * moves when the page scrolls; the two columns stay. Narrower, the right
  * column goes, then the left one shrinks to icons; on a phone the page
- * alone, under a bar with the person's icon. For signed-in users only.
+ * alone, under a bar with the person's icon and over one with the menu.
+ * For signed-in users only.
  */
 export function NewFrame({
   title,
@@ -47,12 +49,15 @@ export function NewFrame({
           data-testid="new-left"
           className="sticky top-0 hidden h-dvh w-[88px] shrink-0 flex-col justify-between border-r border-n-line px-2 py-3 sm:flex xl:w-[275px] xl:px-3"
         >
-          <Link
-            to="/new"
-            className="rounded-full py-2 text-center text-base font-bold tracking-tight hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent xl:self-start xl:px-3 xl:text-left xl:text-xl"
-          >
-            {say('brand')}
-          </Link>
+          <div className="flex flex-col gap-2">
+            <Link
+              to="/new"
+              className="rounded-full py-2 text-center text-base font-bold tracking-tight hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent xl:self-start xl:px-3 xl:text-left xl:text-xl"
+            >
+              {say('brand')}
+            </Link>
+            <NewMenu layout="side" />
+          </div>
           <div className="xl:hidden">
             <NewAccountButton layout="column" />
           </div>
@@ -95,6 +100,10 @@ export function NewFrame({
           <main id="page-content" className="flex-1 pb-16">
             {children}
           </main>
+          {/* On a phone, the menu is across the foot. */}
+          <div className="fixed inset-x-0 bottom-0 z-10 border-t border-n-line bg-n-bg pb-[env(safe-area-inset-bottom)] sm:hidden">
+            <NewMenu layout="bar" />
+          </div>
         </div>
         <aside
           data-testid="new-right"

@@ -288,3 +288,77 @@ test('the new profile follows the account chosen on ⋯', async ({
   await profile.getByRole('link', { name: 'プロフィールを編集' }).click()
   await expect(page).toHaveURL(`/settings/profile?account=${work}`)
 })
+
+test('the menu down the left column opens each page', async ({
+  page,
+  owner,
+}) => {
+  owner.signInBrowser()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/new')
+  const menu = page
+    .getByTestId('new-left')
+    .getByRole('navigation', { name: 'メニュー' })
+  await expect(menu.getByRole('link')).toHaveText([
+    'ホーム',
+    '探す',
+    '通知',
+    '蔵書',
+    '設定',
+  ])
+  await expect(menu.getByRole('link', { name: 'ホーム' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await menu.getByRole('link', { name: '蔵書' }).click()
+  await expect(page).toHaveURL(/\/new\/library$/)
+  await expect(
+    page.getByRole('heading', { name: '蔵書', exact: true }),
+  ).toBeVisible()
+  await expect(menu.getByRole('link', { name: '蔵書' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(menu.getByRole('link', { name: 'ホーム' })).not.toHaveAttribute(
+    'aria-current',
+  )
+})
+
+test('the narrow left column keeps the menu as icons', async ({
+  page,
+  owner,
+}) => {
+  owner.signInBrowser()
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await page.goto('/new')
+  const menu = page
+    .getByTestId('new-left')
+    .getByRole('navigation', { name: 'メニュー' })
+  await menu.getByRole('link', { name: '探す' }).click()
+  await expect(page).toHaveURL(/\/new\/search$/)
+  await expect(
+    page.getByRole('heading', { name: '探す', exact: true }),
+  ).toBeVisible()
+})
+
+test('on a phone the menu is across the foot', async ({ page, owner }) => {
+  owner.signInBrowser()
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/new')
+  await expect(page.getByTestId('new-left')).toBeHidden()
+  const menu = page
+    .getByRole('navigation', { name: 'メニュー' })
+    .locator('visible=true')
+  await expect(menu.getByRole('link')).toHaveCount(5)
+  await menu.getByRole('link', { name: '通知' }).click()
+  await expect(page).toHaveURL(/\/new\/notifications$/)
+  await expect(
+    page.getByRole('heading', { name: '通知', exact: true }),
+  ).toBeVisible()
+  await menu.getByRole('link', { name: '設定' }).click()
+  await expect(page).toHaveURL(/\/new\/settings$/)
+  await expect(menu.getByRole('link', { name: '設定' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+})

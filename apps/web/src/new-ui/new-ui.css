@@ -1,0 +1,18 @@
+/* The new UI (apps/web/src/new-ui, docs/new-ui.md), built apart from the current one: plain
+   white, one ink, one accent, thin lines, no shadows or gradients. */
+@theme {
+  --color-n-bg: #ffffff;
+  --color-n-ink: #0f1419;
+  --color-n-muted: #536471;
+  --color-n-line: #e6e9eb;
+  --color-n-surface: #f5f7f8;
+  --color-n-accent: #1a73e8;
+}
+
+.new-ui {
+  font-family:
+    'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP',
+    'Yu Gothic UI', Meiryo, system-ui, sans-serif;
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}

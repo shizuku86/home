@@ -10,7 +10,7 @@ import type { BookListView } from '#/lib/book-list/book-list-view'
 import { libraryRoute } from '#/lib/library-route'
 import { NewSpaceGate } from '#/new-ui/keys/new-space-gate'
 import { LibraryCovers, useLibraryBooks } from '#/new-ui/library/library-covers'
-import { LibrarySearch } from '#/new-ui/library/library-tools'
+import { LibraryRegister, LibrarySearch } from '#/new-ui/library/library-tools'
 import { NewFrame } from '#/new-ui/new-frame'
 
 import { textOf } from '#/lib/text/text'
@@ -30,9 +30,10 @@ export const Route = createFileRoute('/new_/library')({
 
 /**
  * The new library (試作, docs/new-ui.md): the middle wide, its covers side
- * by side under 絞り込み and 並び替え; the right column narrow, the search
- * box at its top and the rest kept for other people's shelves. The search,
- * filters and order are kept in the address, as on the current page.
+ * by side under 絞り込み and 並び替え, the search box at the right of the
+ * name's line; the right column narrow, 本を登録 at its top and the rest
+ * kept for the way to other people's shelves. The search, filters and
+ * order are kept in the address, as on the current page.
  */
 function NewLibrary() {
   const view = Route.useSearch()
@@ -46,7 +47,8 @@ function NewLibrary() {
       wide
       title={say('title')}
       subtitle={<Count />}
-      side={open ? <LibrarySearch input={search.input} /> : undefined}
+      headerEnd={open ? <LibrarySearch input={search.input} /> : undefined}
+      side={<LibraryRegister />}
     >
       <NewSpaceGate
         route={libraryRoute}
@@ -54,8 +56,6 @@ function NewLibrary() {
         opening={say('opening')}
         current="/library"
       >
-        {/* Narrower, the right column is gone: the box tops the middle. */}
-        <LibrarySearch input={search.input} className="px-4 pt-3 lg:hidden" />
         <LibraryCovers
           view={view}
           query={search.query}

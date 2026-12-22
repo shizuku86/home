@@ -11,6 +11,8 @@
   --color-n-like: #e0245e;
   /* Only for what cannot be undone (deleting) and what went wrong. */
   --color-n-danger: #d93025;
+  /* Only for the stars of a book's score. */
+  --color-n-star: #f4a20c;
 }
 
 /* Text sizes, scaled by the size chosen in the accessibility settings

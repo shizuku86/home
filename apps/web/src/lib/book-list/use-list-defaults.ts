@@ -9,14 +9,20 @@ import {
 } from '../../../../shared/list-view'
 import type { ListDefaults, ListKind } from '../../../../shared/list-view'
 
-/** The user's defaults for the `kind` list, and the way to change them. */
-export function useListDefaults(kind: ListKind) {
+/**
+ * The user's defaults for the `kind` list, and the way to change them;
+ * `fallback` where the user has kept none.
+ */
+export function useListDefaults(
+  kind: ListKind,
+  fallback: ListDefaults = fallbackListDefaults,
+) {
   const keyring = useKeyring()
   const vault = keyring.vault as LibraryVault | undefined
   const kept = vault?.listDefaults?.[kind]
   const defaults = useMemo(
-    () => listDefaultsOf(kept) ?? fallbackListDefaults,
-    [kept],
+    () => listDefaultsOf(kept) ?? fallback,
+    [kept, fallback],
   )
   const { updateVault } = keyring
   const save = useCallback(

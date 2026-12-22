@@ -12,13 +12,25 @@ import { authClient } from '#/lib/auth-client'
 import type { ListedBook } from '#/lib/library-cache'
 import { useLibraryCache } from '#/lib/library-cache-provider'
 import { encodeBookId } from '../../../../shared/book-url-id'
-import { newButtonLook } from '../new-button-look'
-import { FilterDialog, LibraryToolbar, SortDialog } from './library-tools'
+import { fallbackListDefaults } from '../../../../shared/list-view'
+import type { ListDefaults } from '../../../../shared/list-view'
+import { groupBySeries, volumeRange } from '../../../../shared/series-groups'
+import type { ListEntry, SeriesGroup } from '../../../../shared/series-groups'
+import {
+  FilterDialog,
+  LibraryRegister,
+  LibraryToolbar,
+  SortDialog,
+} from './library-tools'
+import { NewRatingStars, NewRatingSummary } from './new-rating'
 
 import { textOf } from '#/lib/text/text'
 import newLibraryText from '#/text/new-library.gen'
 
 const say = textOf(newLibraryText)
+
+/** Where the user has kept no defaults: each series once, as the current page shows it. */
+const newDefaults: ListDefaults = { ...fallbackListDefaults, group: 'series' }
 
 /** The books of the library, magazines aside (they have their own page). */
 export function useLibraryBooks() {
@@ -58,8 +70,9 @@ export function LibraryCovers({
   onClearSearch: () => void
 }) {
   const { books, error } = useLibraryBooks()
-  const { defaults } = useListDefaults('books')
+  const { defaults } = useListDefaults('books', newDefaults)
   const sort = view.sort ?? defaults.sort
+  const group = view.group ?? defaults.group
   const effective = useMemo(
     () => ({ ...view, q: query || undefined, sort }),
     [view, query, sort],
@@ -68,14 +81,24 @@ export function LibraryCovers({
     () => (books ? filterAndSortBooks(books, effective) : undefined),
     [books, effective],
   )
+  // A series shows once, by its lowest volume; one chosen in the series
+  // filter is opened into its volumes.
+  const entries = useMemo<ListEntry<ListedBook>[] | undefined>(
+    () =>
+      shown &&
+      (group === 'series'
+        ? groupBySeries(shown, view.series ?? [])
+        : shown.map((book) => ({ kind: 'book', book }))),
+    [shown, group, view.series],
+  )
   const reveal = useProgressiveReveal(
-    shown?.length ?? 0,
+    entries?.length ?? 0,
     true,
     JSON.stringify(effective),
   )
   const [dialog, setDialog] = useState<'filters' | 'sort' | null>(null)
   const closeDialog = () => setDialog(null)
-  if (!books || !shown)
+  if (!books || !shown || !entries)
     return (
       <p
         role={error ? 'alert' : 'status'}
@@ -92,12 +115,9 @@ export function LibraryCovers({
     return (
       <div className="px-4 py-12 text-center">
         <p className="leading-[1.8] text-n-muted">{say('empty')}</p>
-        <Link
-          to="/library"
-          className={newButtonLook('secondary', 'mt-4 h-9 px-4 text-n-sm')}
-        >
-          {say('empty-link')}
-        </Link>
+        {/* The way to add one, at every width (narrower, the right column
+            with its own is gone). */}
+        <LibraryRegister className="mt-4 h-9 px-4 text-n-sm" />
       </div>
     )
   const set = (patch: Partial<BookListView>) =>
@@ -126,11 +146,27 @@ export function LibraryCovers({
           aria-label={say('covers')}
           className="grid grid-cols-3 gap-x-3 gap-y-5 px-4 py-4 sm:grid-cols-[repeat(auto-fill,minmax(120px,1fr))] sm:gap-x-4"
         >
-          {shown.slice(0, reveal.visible).map((book) => (
-            <li key={book.id} className="min-w-0">
-              <CoverLink book={book} />
-            </li>
-          ))}
+          {entries.slice(0, reveal.visible).map((entry) =>
+            entry.kind === 'series' ? (
+              <li key={`series:${entry.seriesName}`} className="min-w-0">
+                <SeriesCover
+                  group={entry}
+                  onOpen={() =>
+                    set({
+                      series: [
+                        ...new Set([...(view.series ?? []), entry.seriesName]),
+                      ],
+                    })
+                  }
+                />
+              </li>
+            ) : (
+              <li key={entry.book.id} className="min-w-0">
+                <CoverLink book={entry.book} />
+                <NewRatingStars rating={entry.book.rating} className="mt-1" />
+              </li>
+            ),
+          )}
         </ul>
       )}
       {reveal.hasMore && <div ref={reveal.sentinel} className="h-px" />}
@@ -155,6 +191,9 @@ export function LibraryCovers({
   )
 }
 
+const coverBox =
+  'flex aspect-[2/3] overflow-hidden rounded-sm border border-n-line bg-n-surface group-hover:opacity-85 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-n-accent'
+
 function CoverLink({ book }: { book: ListedBook }) {
   return (
     <Link
@@ -162,12 +201,57 @@ function CoverLink({ book }: { book: ListedBook }) {
       params={{ bookId: encodeBookId(book.id) }}
       className="group block focus-visible:outline-none"
     >
-      <div className="flex aspect-[2/3] overflow-hidden rounded-sm border border-n-line bg-n-surface group-hover:opacity-85 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-n-accent">
+      <div className={coverBox}>
         <BookCover book={book} iconClassName="text-n-muted" />
       </div>
       <span className="mt-1.5 line-clamp-2 text-n-xs leading-snug group-hover:underline">
         {book.title}
       </span>
     </Link>
+  )
+}
+
+/**
+ * A whole series as one cover, its lowest volume's, on a second one
+ * behind it, with how many volumes; pressing it shows them all (the series
+ * filter, cleared like any other).
+ */
+function SeriesCover({
+  group,
+  onOpen,
+}: {
+  group: SeriesGroup<ListedBook>
+  onOpen: () => void
+}) {
+  const range = volumeRange(group.books)
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={say('series-open', {
+          name: group.seriesName,
+          count: group.books.length,
+        })}
+        className="group block w-full text-left focus-visible:outline-none"
+        onClick={onOpen}
+      >
+        <div className="relative">
+          <div className="absolute inset-0 translate-x-1 -translate-y-1 rounded-sm border border-n-line bg-n-surface" />
+          <div className={`relative ${coverBox}`}>
+            <BookCover book={group.books[0]} iconClassName="text-n-muted" />
+            <span className="absolute right-1 bottom-1 rounded-full bg-n-ink/80 px-1.5 text-n-xs font-bold text-n-bg tabular-nums">
+              {say('series-count', { count: group.books.length })}
+            </span>
+          </div>
+        </div>
+        <span className="mt-1.5 line-clamp-2 text-n-xs leading-snug font-bold group-hover:underline">
+          {group.seriesName}
+        </span>
+        {range && (
+          <span className="block truncate text-n-xs text-n-muted">{range}</span>
+        )}
+      </button>
+      <NewRatingSummary summary={group.rating} className="mt-1" />
+    </>
   )
 }

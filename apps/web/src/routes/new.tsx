@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
+import { NewClock } from '#/new-ui/home/new-clock'
 import { NewButton } from '#/new-ui/new-button'
 import { NewFrame } from '#/new-ui/new-frame'
 import { NewSection } from '#/new-ui/new-section'
@@ -21,21 +22,21 @@ export const Route = createFileRoute('/new')({
  */
 function NewHome() {
   return (
-    <NewFrame title={say('heading')}>
+    <NewFrame title={say('heading')} side={<NewClock />}>
       <div className="px-4">
         <p className="border-b border-n-line py-4 leading-[1.8] text-n-muted">
           {say('lead')}
         </p>
-        <h2 className="pt-8 text-sm font-bold text-n-muted">
+        <h2 className="pt-8 text-n-sm font-bold text-n-muted">
           {say('samples')}
         </h2>
         <NewSection heading={say('type.heading')}>
-          <p className="text-[22px] leading-snug font-bold">
+          <p className="text-n-2xl leading-snug font-bold">
             {say('type.large')}
           </p>
-          <p className="mt-3 text-[17px] font-bold">{say('type.medium')}</p>
+          <p className="mt-3 text-n-lg font-bold">{say('type.medium')}</p>
           <p className="mt-3 leading-[1.8]">{say('type.body')}</p>
-          <p className="mt-2 text-[13px] text-n-muted">{say('type.note')}</p>
+          <p className="mt-2 text-n-xs text-n-muted">{say('type.note')}</p>
         </NewSection>
         <NewSection heading={say('colors.heading')}>
           <ul className="flex flex-wrap gap-4">
@@ -52,7 +53,7 @@ function NewHome() {
                 <span
                   className={`size-12 rounded-full border border-n-line ${color}`}
                 />
-                <span className="text-[13px] text-n-muted">{say(name)}</span>
+                <span className="text-n-xs text-n-muted">{say(name)}</span>
               </li>
             ))}
           </ul>
@@ -81,7 +82,7 @@ function NewHome() {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[13px] text-n-muted">{say('list.note')}</p>
+          <p className="mt-2 text-n-xs text-n-muted">{say('list.note')}</p>
         </NewSection>
       </div>
     </NewFrame>

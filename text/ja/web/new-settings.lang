@@ -1,0 +1,16 @@
+# 新しい設定（試作）。いまの設定のうち、新しい UI でできるものから並べます。
+
+accessibility = アクセシビリティ
+accessibility.about = 文字の大きさ
+
+text-size = 文字の大きさ
+text-size.small = 小さい
+text-size.standard = 標準
+text-size.large = 大きい
+text-size.larger = とても大きい
+text-size.note = この端末にだけ保存します。新しい画面の文字が、すべてこの大きさになります。
+preview = 見本
+preview.name = しずく
+preview.handle = @shizuku
+preview.time = 3分
+preview.text = 今日は早めに寝ます。読みかけの本を、寝る前に少しだけ読みました。

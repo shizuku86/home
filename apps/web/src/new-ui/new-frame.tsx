@@ -9,11 +9,19 @@ import { authClient } from '#/lib/auth-client'
 import { NewAccountButton } from './new-account-button'
 import { NewAccountContext } from './new-account-context'
 import { NewMenu } from './menu/new-menu'
+import { textScale } from './accessibility/text-size'
+import { useTextSize } from './accessibility/use-text-size'
 
 import { textOf } from '#/lib/text/text'
 import newHomeText from '#/text/new-home.gen'
 
 const say = textOf(newHomeText)
+
+/** The pages ← goes back to, and how it is read. */
+const backLabels = {
+  '/new': 'back-home',
+  '/new/settings': 'back-settings',
+} as const
 
 /**
  * The frame of every page of the new UI (docs/new-ui.md), as Twitter's:
@@ -27,32 +35,39 @@ const say = textOf(newHomeText)
 export function NewFrame({
   title,
   subtitle,
-  back = false,
+  back,
+  side,
   children,
 }: {
   /** The page's name, at the top of the middle column. */
   title: React.ReactNode
   /** A small line under the name, such as the person's ID. */
   subtitle?: React.ReactNode
-  /** Whether the top bar has ← back to the home. */
-  back?: boolean
+  /** Where ← in the top bar goes back to; none without it. */
+  back?: keyof typeof backLabels
+  /** What the top of the right column shows, such as the clock. */
+  side?: React.ReactNode
   children: React.ReactNode
 }) {
   const session = authClient.useSession()
   const account = useActingAccount()
+  const { size } = useTextSize()
   if (session.isPending) return <Loading />
   if (!session.data) return <SignInRequired />
   return (
     <NewAccountContext value={account}>
-      <div className="new-ui flex flex-1 justify-center bg-n-bg text-n-ink">
+      <div
+        className="new-ui flex flex-1 justify-center bg-n-bg text-n-ink"
+        style={{ '--n-text-scale': textScale(size) } as React.CSSProperties}
+      >
         <div
           data-testid="new-left"
-          className="sticky top-0 hidden h-dvh w-[88px] shrink-0 flex-col justify-between border-r border-n-line px-2 py-3 sm:flex xl:w-[275px] xl:px-3"
+          className="sticky top-0 hidden h-dvh w-[88px] shrink-0 flex-col justify-between border-r border-n-line px-2 py-3 sm:flex xl:w-[275px]"
         >
           <div className="flex flex-col gap-2">
             <Link
               to="/new"
-              className="rounded-full py-2 text-center text-base font-bold tracking-tight hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent xl:self-start xl:px-3 xl:text-left xl:text-xl"
+              className="rounded-full py-2 text-center text-n-body font-bold tracking-tight hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent xl:self-start xl:px-3 xl:text-left xl:text-n-xl"
             >
               {say('brand')}
             </Link>
@@ -74,25 +89,23 @@ export function NewFrame({
               </div>
               {back && (
                 <Link
-                  to="/new"
-                  aria-label={say('back-home')}
+                  to={back}
+                  aria-label={say(backLabels[back])}
                   className="-ml-2 hidden size-9 shrink-0 items-center justify-center rounded-full hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent sm:flex"
                 >
                   <ArrowLeft aria-hidden="true" className="size-5" />
                 </Link>
               )}
               <div className="min-w-0 leading-tight">
-                <h1 className="truncate text-xl font-bold">{title}</h1>
+                <h1 className="truncate text-n-xl font-bold">{title}</h1>
                 {subtitle !== undefined && (
-                  <p className="truncate text-[13px] text-n-muted">
-                    {subtitle}
-                  </p>
+                  <p className="truncate text-n-xs text-n-muted">{subtitle}</p>
                 )}
               </div>
             </div>
             <Link
               to="/"
-              className="shrink-0 text-sm text-n-muted hover:text-n-ink hover:underline lg:hidden"
+              className="shrink-0 text-n-sm text-n-muted hover:text-n-ink hover:underline lg:hidden"
             >
               {say('back')}
             </Link>
@@ -109,14 +122,17 @@ export function NewFrame({
           data-testid="new-right"
           className="sticky top-0 hidden h-dvh w-[350px] shrink-0 flex-col justify-between px-6 py-3 lg:flex"
         >
-          <Link
-            to="/"
-            className="self-start text-sm text-n-muted hover:text-n-ink hover:underline"
-          >
-            {say('back')}
-          </Link>
+          <div className="flex flex-col gap-4">
+            {side}
+            <Link
+              to="/"
+              className="self-start text-n-sm text-n-muted hover:text-n-ink hover:underline"
+            >
+              {say('back')}
+            </Link>
+          </div>
           {/* What the footer shows on the current pages. */}
-          <SourceLinks className="text-[13px] text-n-muted [&_a:hover]:text-n-ink" />
+          <SourceLinks className="text-n-xs text-n-muted [&_a:hover]:text-n-ink" />
         </aside>
       </div>
     </NewAccountContext>

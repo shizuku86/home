@@ -47,6 +47,7 @@ import { Route as SettingsRoutineRouteImport } from './routes/settings.routine'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
 import { Route as SettingsShelfRouteImport } from './routes/settings.shelf'
 import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
+import { Route as NewSettingsAccessibilityRouteImport } from './routes/new_.settings_.accessibility'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -238,6 +239,12 @@ const SettingsSleepRoute = SettingsSleepRouteImport.update({
   path: '/settings/sleep',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewSettingsAccessibilityRoute =
+  NewSettingsAccessibilityRouteImport.update({
+    id: '/new_/settings_/accessibility',
+    path: '/new/settings/accessibility',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -278,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -318,6 +326,7 @@ export interface FileRoutesByTo {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health': typeof HealthIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -359,6 +368,7 @@ export interface FileRoutesById {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/new_/settings_/accessibility': typeof NewSettingsAccessibilityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -401,6 +411,7 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health/'
     | '/settings/'
+    | '/new/settings/accessibility'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health'
     | '/settings'
+    | '/new/settings/accessibility'
   id:
     | '__root__'
     | '/'
@@ -481,6 +493,7 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health/'
     | '/settings/'
+    | '/new_/settings_/accessibility'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -522,6 +535,7 @@ export interface RootRouteChildren {
   SettingsSleepRoute: typeof SettingsSleepRoute
   HealthIndexRoute: typeof HealthIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
+  NewSettingsAccessibilityRoute: typeof NewSettingsAccessibilityRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -792,6 +806,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsSleepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/settings_/accessibility': {
+      id: '/new_/settings_/accessibility'
+      path: '/new/settings/accessibility'
+      fullPath: '/new/settings/accessibility'
+      preLoaderRoute: typeof NewSettingsAccessibilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -834,6 +855,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsSleepRoute: SettingsSleepRoute,
   HealthIndexRoute: HealthIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
+  NewSettingsAccessibilityRoute: NewSettingsAccessibilityRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

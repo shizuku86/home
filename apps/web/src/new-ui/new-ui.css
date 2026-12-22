@@ -9,10 +9,24 @@
   --color-n-accent: #1a73e8;
 }
 
+/* Text sizes, scaled by the size chosen in the accessibility settings
+   (`--n-text-scale` on the frame, text-size.ts); 1 is Twitter's. Inline, so
+   the scale is read where the text is. */
+@theme inline {
+  --text-n-xs: calc(13px * var(--n-text-scale, 1));
+  --text-n-sm: calc(14px * var(--n-text-scale, 1));
+  --text-n-body: calc(15px * var(--n-text-scale, 1));
+  --text-n-lg: calc(17px * var(--n-text-scale, 1));
+  --text-n-xl: calc(20px * var(--n-text-scale, 1));
+  --text-n-2xl: calc(23px * var(--n-text-scale, 1));
+  --text-n-3xl: calc(30px * var(--n-text-scale, 1));
+  --text-n-display: calc(44px * var(--n-text-scale, 1));
+}
+
 .new-ui {
   font-family:
     'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP',
     'Yu Gothic UI', Meiryo, system-ui, sans-serif;
-  font-size: 15px;
+  font-size: calc(15px * var(--n-text-scale, 1));
   -webkit-font-smoothing: antialiased;
 }

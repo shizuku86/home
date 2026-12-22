@@ -362,3 +362,56 @@ test('on a phone the menu is across the foot', async ({ page, owner }) => {
     'page',
   )
 })
+
+test('the home shows the time to the second at the top of the right', async ({
+  page,
+  owner,
+}) => {
+  owner.signInBrowser()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/new')
+  const clock = page.getByTestId('new-right').getByRole('region', {
+    name: '時計',
+  })
+  const time = clock.locator('time span').first()
+  await expect(time).toHaveText(/^\d{2}:\d{2}:\d{2}$/)
+  const first = await time.textContent()
+  await expect(time).not.toHaveText(first ?? '')
+  await expect(clock).toContainText(/\d{4}年\d{1,2}月\d{1,2}日/)
+  // Only the home has it.
+  await page.goto('/new/library')
+  await expect(page.getByRole('region', { name: '時計' })).toHaveCount(0)
+})
+
+test('the text size is chosen in the accessibility settings', async ({
+  page,
+  owner,
+}) => {
+  owner.signInBrowser()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/new')
+  const body = () =>
+    page
+      .getByRole('main')
+      .evaluate((main) => parseFloat(getComputedStyle(main).fontSize))
+  await page.getByTestId('new-left').getByRole('link', { name: '設定' }).click()
+  await page.getByRole('link', { name: /アクセシビリティ/ }).click()
+  await expect(page).toHaveURL(/\/new\/settings\/accessibility$/)
+  const sizes = page.getByRole('group', { name: '文字の大きさ' })
+  await expect(sizes.getByRole('radio', { name: '標準' })).toBeChecked()
+  expect(await body()).toBeCloseTo(14)
+  await sizes.getByText('とても大きい').click()
+  await expect(sizes.getByRole('radio', { name: 'とても大きい' })).toBeChecked()
+  expect(await body()).toBeCloseTo(17)
+  // Kept on this device: the next page and a reload keep it.
+  await page.reload()
+  await expect(sizes.getByRole('radio', { name: 'とても大きい' })).toBeChecked()
+  await page.getByRole('link', { name: '設定に戻る' }).click()
+  await expect(page).toHaveURL(/\/new\/settings$/)
+  expect(await body()).toBeCloseTo(17)
+  // The current pages are not changed by it.
+  await page.goto('/settings')
+  expect(
+    await page.locator('body').evaluate((b) => getComputedStyle(b).fontSize),
+  ).toBe('16px')
+})

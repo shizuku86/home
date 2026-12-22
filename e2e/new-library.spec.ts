@@ -1,3 +1,4 @@
+import type { CatalogRecord } from '../apps/shared/book-catalog'
 import { encodeBookId } from '../apps/shared/book-url-id'
 import { expect, test } from './support/fixtures'
 import { isbn } from './support/isbn'
@@ -44,15 +45,18 @@ for (const width of [390, 1280]) {
 }
 
 for (const width of [390, 1280]) {
-  test(`an empty library has 本を登録 in the middle at ${width}px`, async ({
+  test(`an empty library has 本を登録 (a window) in the middle at ${width}px`, async ({
     page,
     owner,
   }) => {
     await page.setViewportSize({ width, height: 900 })
     await owner.enter(page, '/new/library')
     await expect(page.getByText('まだ本はありません。')).toBeVisible()
-    await page.getByRole('main').getByRole('link', { name: '本を登録' }).click()
-    await expect(page).toHaveURL(/\/library#isbn$/)
+    await page
+      .getByRole('main')
+      .getByRole('button', { name: '本を登録' })
+      .click()
+    await expect(page.getByRole('dialog', { name: '本を登録' })).toBeVisible()
   })
 }
 
@@ -92,7 +96,7 @@ test('the search box stands right of 蔵書 in the middle, and narrows the cover
   // The right column has 本を登録 at its top in its place.
   const right = page.getByTestId('new-right')
   await expect(right.getByRole('searchbox')).toHaveCount(0)
-  const register = right.getByRole('link', { name: '本を登録' })
+  const register = right.getByRole('button', { name: '本を登録' })
   await expect(register).toBeVisible()
   const [column, button] = await Promise.all([
     right.boundingBox(),
@@ -108,7 +112,7 @@ test('the search box stands right of 蔵書 in the middle, and narrows the cover
   await expect(covers.getByRole('listitem')).toHaveCount(2)
   await expect(box).toHaveValue('')
   await register.click()
-  await expect(page).toHaveURL(/\/library#isbn$/)
+  await expect(page.getByRole('dialog', { name: '本を登録' })).toBeVisible()
 })
 
 test('a phone has the search box on the line of 蔵書, and 本を登録 above the covers', async ({
@@ -123,7 +127,7 @@ test('a phone has the search box on the line of 蔵書, and 本を登録 above t
   await page.setViewportSize({ width: 390, height: 844 })
   await owner.enter(page, '/new/library')
   await expect(
-    page.getByRole('main').getByRole('link', { name: '本を登録' }),
+    page.getByRole('main').getByRole('button', { name: '本を登録' }),
   ).toBeVisible()
   await page
     .getByRole('banner')
@@ -268,4 +272,197 @@ test('並び替え opens a window of orders; choosing one sorts and closes', asy
   ).toBeVisible()
   await expect(covers.getByRole('link')).toHaveText(['あ', 'い', 'う'])
   await expect(page).toHaveURL(/sort=title/)
+})
+
+test('まとめ方 beside 絞り込み shows each book on its own, or each series once', async ({
+  page,
+  owner,
+  library,
+}) => {
+  await library.addAll([
+    { ...book(1), title: '物語 1', seriesName: '物語', volumeNumber: '1' },
+    { ...book(2), title: '物語 2', seriesName: '物語', volumeNumber: '2' },
+    { ...book(3), title: '単発の本' },
+  ])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/library')
+  const covers = page.getByRole('list', { name: '本の一覧' })
+  await expect(covers.getByRole('listitem')).toHaveCount(2)
+  const grouping = page.getByRole('radiogroup', { name: 'まとめ方' })
+  await expect(grouping.getByRole('radio', { name: 'シリーズ' })).toBeChecked()
+  // At the left of 絞り込み, on the same line.
+  const [choice, filter] = await Promise.all([
+    grouping.boundingBox(),
+    page.getByRole('button', { name: '絞り込み' }).boundingBox(),
+  ])
+  expect(choice!.x + choice!.width).toBeLessThanOrEqual(filter!.x)
+  expect(Math.abs(choice!.y - filter!.y)).toBeLessThan(10)
+  await grouping.getByText('1冊ずつ').click()
+  await expect(grouping.getByRole('radio', { name: '1冊ずつ' })).toBeChecked()
+  await expect(covers.getByRole('listitem')).toHaveCount(3)
+  await expect(page).toHaveURL(/group=book/)
+  // Pressing it again changes nothing.
+  await grouping.getByText('1冊ずつ').click()
+  await expect(covers.getByRole('listitem')).toHaveCount(3)
+  await grouping.getByText('シリーズ').click()
+  await expect(covers.getByRole('listitem')).toHaveCount(2)
+})
+
+test('絞り込み narrows the covers by score', async ({
+  page,
+  owner,
+  library,
+}) => {
+  await library.addAll([
+    { ...book(1), title: '良い本', readingStatus: 'finished', rating: 4.5 },
+    { ...book(2), title: 'ふつうの本', readingStatus: 'finished', rating: 3 },
+    { ...book(3), title: '未評価の本' },
+  ])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/library')
+  const covers = page.getByRole('list', { name: '本の一覧' })
+  await expect(covers.getByRole('listitem')).toHaveCount(3)
+  await page.getByRole('button', { name: '絞り込み' }).click()
+  const dialog = page.getByRole('dialog', { name: '絞り込み' })
+  const rating = dialog.getByRole('group', { name: '評価' })
+  await rating.getByLabel('最低').fill('4.0')
+  await expect(covers.getByRole('listitem')).toHaveCount(1)
+  await expect(covers.getByRole('link', { name: '良い本' })).toBeVisible()
+  await rating.getByText('未評価の本', { exact: true }).click()
+  await expect(covers.getByRole('listitem')).toHaveCount(2)
+  await dialog.getByRole('button', { name: '2冊を表示' }).click()
+  await expect(page.getByText('評価「4.0〜、未評価」')).toBeVisible()
+  await expect(page).toHaveURL(/ratingMin=4/)
+})
+
+/** A catalog answer for an ISBN, with `fields` over plain defaults. */
+const record = (
+  isbn13: string,
+  fields: Partial<CatalogRecord> = {},
+): CatalogRecord => ({
+  isbn13,
+  title: '本',
+  subtitle: null,
+  publisher: null,
+  publishedDate: null,
+  description: null,
+  coverImageUrl: null,
+  metadataSource: 'openbd',
+  metadataSourceId: isbn13,
+  amazonUrl: `https://www.amazon.co.jp/s?k=${isbn13}`,
+  amazonProductUrl: null,
+  authors: [],
+  seriesHints: [],
+  ...fields,
+})
+
+test('本を登録 opens a window that looks the book up and adds it', async ({
+  page,
+  owner,
+  library,
+  backend,
+}) => {
+  const pageErrors: string[] = []
+  page.on('pageerror', (error) => pageErrors.push(error.message))
+  backend.catalog.set(
+    '9784101010014',
+    record('9784101010014', {
+      title: '吾輩は猫である',
+      publisher: '新潮社',
+      authors: [{ name: '夏目漱石', role: '著者' }],
+      seriesHints: [{ label: 'openBDのシリーズ・レーベル', value: '新潮文庫' }],
+    }),
+  )
+  await library.add({ ...book(1), title: 'すでにある本' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/library')
+  const covers = page.getByRole('list', { name: '本の一覧' })
+  await expect(covers.getByRole('listitem')).toHaveCount(1)
+  await page
+    .getByTestId('new-right')
+    .getByRole('button', { name: '本を登録' })
+    .click()
+  const dialog = page.getByRole('dialog', { name: '本を登録' })
+  await expect(dialog).toBeVisible()
+  const scan = dialog.getByLabel('ISBN・価格コード')
+  await expect(scan).toBeFocused()
+  await scan.fill('9784101010014')
+  await scan.press('Enter')
+  await expect(dialog.getByLabel('タイトル', { exact: true })).toHaveValue(
+    '吾輩は猫である',
+  )
+  await expect(dialog.getByLabel('著者名 1')).toHaveValue('夏目漱石')
+  await expect(
+    dialog.getByLabel('レーベル', { exact: false }).first(),
+  ).toHaveValue('新潮文庫')
+  await expect(dialog.getByRole('radio', { name: '積読' })).toBeChecked()
+  await dialog
+    .getByRole('radiogroup', { name: '読書状態' })
+    .getByText('読了')
+    .click()
+  await dialog.getByLabel('しまっている場所').fill('リビングの本棚')
+  await dialog.getByLabel('タグ', { exact: true }).fill('猫')
+  await dialog.getByRole('button', { name: '追加', exact: true }).click()
+  await expect(
+    dialog.getByRole('button', { name: 'タグ「猫」を外す' }),
+  ).toBeVisible()
+  await dialog.getByRole('button', { name: '蔵書に登録' }).click()
+  await expect(dialog.getByText('蔵書に登録しました。')).toBeVisible()
+  // The window stays for the next book; the list behind has the new one.
+  await expect(dialog).toBeVisible()
+  await expect(scan).toBeFocused()
+  await expect(covers.getByRole('listitem')).toHaveCount(2)
+  const saved = (await library.all()).find(
+    (item) => item.title === '吾輩は猫である',
+  )
+  expect(saved).toMatchObject({
+    readingStatus: 'finished',
+    locationName: 'リビングの本棚',
+    label: '新潮文庫',
+    tags: ['猫'],
+    authors: [{ name: '夏目漱石', role: '著者' }],
+  })
+  await dialog.getByRole('button', { name: '閉じる' }).click()
+  await expect(dialog).toBeHidden()
+  expect(pageErrors).toEqual([])
+})
+
+test('a form left half filled is there when the window opens again', async ({
+  page,
+  owner,
+  library,
+  backend,
+}) => {
+  backend.catalog.set(
+    '9784101010014',
+    record('9784101010014', { title: '吾輩は猫である' }),
+  )
+  await library.add(book(1))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await owner.enter(page, '/new/library')
+  // Narrower, 本を登録 is above the covers.
+  await page.getByRole('main').getByRole('button', { name: '本を登録' }).click()
+  const dialog = page.getByRole('dialog', { name: '本を登録' })
+  const scan = dialog.getByLabel('ISBN・価格コード')
+  await scan.fill('9784101010014')
+  await scan.press('Enter')
+  await dialog
+    .getByLabel('タイトル', { exact: true })
+    .fill('吾輩は猫である（上）')
+  await page.waitForTimeout(500)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await page.getByRole('main').getByRole('button', { name: '本を登録' }).click()
+  await expect(dialog.getByLabel('タイトル', { exact: true })).toHaveValue(
+    '吾輩は猫である（上）',
+  )
+  // キャンセル empties it.
+  await page.waitForTimeout(500)
+  await dialog.getByRole('button', { name: 'キャンセル' }).click()
+  await expect(dialog.getByLabel('タイトル', { exact: true })).toHaveCount(0)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true)
 })

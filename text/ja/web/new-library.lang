@@ -25,6 +25,9 @@ search-placeholder = 蔵書を検索
 filter = 絞り込み
 filter-count = 絞り込み（{count}件の条件）
 sort = 並び替え
+group = まとめ方
+group.series = シリーズ
+group.book = 1冊ずつ
 sort-current = 並び替え：{sort}
 sort-name = ：{sort}
 shown = {total}冊中 {shown}冊
@@ -50,6 +53,12 @@ amazon = Amazon販売ページ
 find = {legend}を探す
 name-count = {name}（{count}）
 more = ほかの{count}件も表示
+rating-filter = 評価
+rating-filter.min = 最低
+rating-filter.max = 最高
+rating-filter.to = 〜
+rating-filter.unrated = 未評価の本
+rating-filter.note = 1.0〜5.0 を小数第1位まで。「未評価の本」だけを選ぶと評価のない本が、範囲と一緒に選ぶと両方が出ます。
 
 # 並び替えのダイアログ
 sort-title = 並び替え

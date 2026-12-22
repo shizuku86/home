@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 
 import {
@@ -11,6 +12,7 @@ import { libraryRoute } from '#/lib/library-route'
 import { NewSpaceGate } from '#/new-ui/keys/new-space-gate'
 import { LibraryCovers, useLibraryBooks } from '#/new-ui/library/library-covers'
 import { LibraryRegister, LibrarySearch } from '#/new-ui/library/library-tools'
+import { RegisterDialog } from '#/new-ui/library/register/register-dialog'
 import { NewFrame } from '#/new-ui/new-frame'
 
 import { textOf } from '#/lib/text/text'
@@ -31,7 +33,7 @@ export const Route = createFileRoute('/new_/library')({
 /**
  * The new library (試作, docs/new-ui.md): the middle wide, its covers side
  * by side under 絞り込み and 並び替え, the search box at the right of the
- * name's line; the right column narrow, 本を登録 at its top and the rest
+ * name's line; the right column narrow, 本を登録 (a window) at its top and the rest
  * kept for the way to other people's shelves. The search, filters and
  * order are kept in the address, as on the current page.
  */
@@ -42,13 +44,15 @@ function NewLibrary() {
     void navigate({ search: next, replace: true, resetScroll: false })
   const search = useSearchQuery(view, change)
   const open = libraryRoute.useStatus() === 'open'
+  const [registering, setRegistering] = useState(false)
+  const register = () => setRegistering(true)
   return (
     <NewFrame
       wide
       title={say('title')}
       subtitle={<Count />}
       headerEnd={open ? <LibrarySearch input={search.input} /> : undefined}
-      side={<LibraryRegister />}
+      side={open ? <LibraryRegister onOpen={register} /> : undefined}
     >
       <NewSpaceGate
         route={libraryRoute}
@@ -61,7 +65,11 @@ function NewLibrary() {
           query={search.query}
           onViewChange={change}
           onClearSearch={search.clear}
+          onRegister={register}
         />
+        {registering && (
+          <RegisterDialog onClose={() => setRegistering(false)} />
+        )}
       </NewSpaceGate>
     </NewFrame>
   )

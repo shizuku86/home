@@ -1,0 +1,88 @@
+# 新しい蔵書（試作）の「本を登録」のウィンドウです。
+# 読み取り・検索・保存の知らせの文言は、いまの画面と同じもの（book-registration.lang）を使います。
+
+title = 本を登録
+description = ISBN か価格コードを読み取ると、書誌情報を探して下に入れます。
+
+# 読み取り欄
+code = ISBN・価格コード
+code-placeholder = 9784101010014
+code-note = ISBNと価格コードは、この欄で続けて読み取れます（順番は自由）。
+lookup = 検索
+looking-up = 検索中…
+camera = カメラで読む
+
+# カメラ
+camera-title = 書籍バーコードを読み取る
+camera-description = ISBNと、その下にある価格コードを順番に読み取ります。
+camera-isbn = ISBN：{value}
+camera-price = 価格コード：{value}
+camera-unread = 未読取
+camera-skip = 価格コードなしで進む
+camera-note = 価格コードがない本は、ISBNを読み取った後に上のボタンで進めます。
+
+# 入力欄
+cover = 表紙
+book-title = タイトル
+authors = 著者
+author-name = 著者名 {n}
+author-role = 著者 {n} の役割
+author-no-role = 役割なし
+author-remove = 著者 {n} を削除
+author-add = 著者を追加
+authors-inherited = 同じシリーズの前の巻から、著者と役割を引き継ぎました。
+authors-inherit = 前の巻の著者を使う
+series = シリーズ
+volume = 巻数・巻名
+volume-placeholder = 1、上、下 など
+series-source = シリーズと巻数は書誌データから入れました。違っていたら直してください。
+label = レーベル
+label-placeholder = 角川文庫、ジャンプコミックス など
+label-number = レーベル番号
+label-number-placeholder = す-12-01、KCA437-1 など
+status = 読書状態
+genres = ジャンル（複数可）
+location = しまっている場所
+location-placeholder = リビングの本棚 など
+price-code = 価格コード
+price-code-placeholder = 191か192から始まる13桁
+price-code-read = Cコード：{code} · {kind}：{price}円
+price-code-list = 定価（1997年以前のため税込の場合あり）
+price-code-base = 本体価格
+condition = 購入時の状態
+condition.unknown = 未設定
+condition.new = 新品
+condition.used = 中古
+price = 購入価格
+price-kind = 価格の有無
+price.amount = 金額
+price.none = 価格なし
+price.unknown = 価格不明
+price-yen = 円
+price-from-code = 価格コードの価格を初期値にしています。中古なら実際の購入額に直してください。
+tags = タグ
+tag-placeholder = タグを入力して追加
+tag-add = 追加
+tag-remove = タグ「{tag}」を外す
+optional = 任意
+
+# 詳細
+details = 詳細（ISBN・サブタイトル・出版社・表紙・Amazonなど）
+details-shown = 入力欄
+details-shown.hidden = 隠す
+details-shown.shown = 表示する
+isbn = ISBN
+subtitle = サブタイトル
+language = 言語
+publisher = 出版社
+published = 出版日
+cover-url = 表紙画像URL
+amazon-url = Amazon販売ページURL
+amazon-note = ISBNから販売ページのURLを入れています。違う場合は、Amazonで検索して貼り替えてください。
+amazon-search = Amazonで検索
+description-field = あらすじ
+
+# 下のボタン
+cancel = キャンセル
+save = 蔵書に登録
+saving = 登録中…

@@ -30,11 +30,22 @@ export function NewRingingDialog({ ring }: { ring: Ringing | undefined }) {
   )
 }
 
+/** A key held down since the window before presses nothing here. */
+const ignoreHeld = (event: React.KeyboardEvent) => {
+  if (event.repeat) event.preventDefault()
+}
+
 function RingingWindow({ ring }: { ring: Ringing }) {
   const { change } = useClockData()
   const sounds = useCanChime()
   const [failed, setFailed] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [openedAt] = useState(() => Date.now())
+  // The window ignores the pointer for a moment after opening; Enter too,
+  // so a double press on the one before does not answer this one unseen.
+  const answer = (action: () => void) => () => {
+    if (Date.now() - openedAt >= 400) action()
+  }
   const run = (action: () => Promise<void>) => {
     setFailed(false)
     setSaving(true)
@@ -64,11 +75,12 @@ function RingingWindow({ ring }: { ring: Ringing }) {
           <NewButton
             look="secondary"
             disabled={saving}
-            onClick={() =>
+            onKeyDown={ignoreHeld}
+            onClick={answer(() =>
               alarm
                 ? snooze(ring, Date.now())
-                : run(() => extend(ring, change, Date.now()))
-            }
+                : run(() => extend(ring, change, Date.now())),
+            )}
           >
             {alarm
               ? say('ringing-dialog.button', {
@@ -78,7 +90,8 @@ function RingingWindow({ ring }: { ring: Ringing }) {
           </NewButton>
           <NewButton
             disabled={saving}
-            onClick={() => run(() => stopRinging(ring, change))}
+            onKeyDown={ignoreHeld}
+            onClick={answer(() => run(() => stopRinging(ring, change)))}
           >
             {say('ringing-dialog.button-3')}
           </NewButton>

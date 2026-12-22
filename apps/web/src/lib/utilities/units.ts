@@ -92,14 +92,12 @@ export function convert(measure: Measure, value: number, from: Unit, to: Unit) {
   return a.zero === undefined ? converted : Math.round(converted * 1e9) / 1e9
 }
 
-/** A number as typed: full-width digits and commas too. Undefined if it is none. */
+/** A number as typed: full-width digits, and commas between thousands, too. Undefined if it is none. */
 export function numberOf(text: string) {
-  const plain = text
-    .normalize('NFKC')
-    .replace(/[−‐–]/g, '-')
-    .replace(/[,\s]/g, '')
-  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(plain)) return undefined
-  const value = Number(plain)
+  const plain = text.normalize('NFKC').replace(/[−‐–]/g, '-').trim()
+  if (!/^[-+]?((\d+|\d{1,3}(,\d{3})+)\.?\d*|\.\d+)$/.test(plain))
+    return undefined
+  const value = Number(plain.replaceAll(',', ''))
   return Number.isFinite(value) ? value : undefined
 }
 

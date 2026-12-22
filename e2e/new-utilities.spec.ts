@@ -165,3 +165,59 @@ test('units, dates and letters are worked out as they are typed', async ({
     page.getByText('文字数（改行を除く）').locator('..'),
   ).toContainText('4')
 })
+
+test('a key held on one timer ringing does not answer the next', async ({
+  page,
+  owner,
+}) => {
+  const endsAt = Date.now() - 1000
+  await owner.changeVault((vault) => ({
+    ...vault,
+    clock: {
+      alarms: [],
+      presets: [],
+      timers: ['お茶', '洗濯'].map((name) => ({
+        id: name,
+        name,
+        length: 1000,
+        left: 1000,
+        endsAt,
+      })),
+    },
+  }))
+  await owner.enter(page, '/new/utilities/timer')
+  const alert = page.getByRole('dialog', { name: 'タイマー' })
+  await expect(alert).toContainText('お茶')
+  await page.waitForTimeout(500)
+  await alert.getByRole('button', { name: '止める' }).focus()
+  await page.keyboard.down('Enter')
+  await expect(alert).toContainText('洗濯')
+  // The browser focuses a button of the new window; the key is still down.
+  for (let i = 0; i < 10; i++) {
+    await page.waitForTimeout(80)
+    await page.keyboard.down('Enter')
+  }
+  await page.keyboard.up('Enter')
+  await page.waitForTimeout(300)
+  await expect(alert).toContainText('洗濯')
+  await alert.getByRole('button', { name: '止める' }).click()
+  await expect(alert).toBeHidden()
+})
+
+test('what is typed while a timer is being saved stays', async ({
+  page,
+  owner,
+}) => {
+  await owner.enter(page, '/new/utilities/timer')
+  await page.getByLabel('分', { exact: true }).fill('5')
+  await page.getByLabel('名前（任意）').fill('お茶')
+  await page.route('**/api/v1/keys/me/vault', async (route) => {
+    await new Promise((done) => setTimeout(done, 1000))
+    await route.fallback()
+  })
+  await page.getByRole('button', { name: '開始' }).click()
+  await page.getByLabel('名前（任意）').fill('洗濯')
+  await expect(page.getByRole('listitem', { name: 'お茶' })).toBeVisible()
+  await page.waitForTimeout(300)
+  await expect(page.getByLabel('名前（任意）')).toHaveValue('洗濯')
+})

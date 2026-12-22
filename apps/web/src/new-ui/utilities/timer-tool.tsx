@@ -83,6 +83,8 @@ function Timers() {
   const [length, setLength] = useState(noLength)
   const [name, setName] = useState('')
   const [keep, setKeep] = useState(false)
+  // Counts what is typed, so a slow save does not empty the next timer.
+  const edits = useRef(0)
   const [failed, setFailed] = useState(false)
   const typed =
     (Number(length.h) * 3600 + Number(length.m) * 60 + Number(length.s)) * 1000
@@ -182,11 +184,15 @@ function Timers() {
         <h3 className="mb-3 font-bold">{sayClock('timer-panel.h2-2')}</h3>
         <form
           className="flex flex-col gap-3"
+          onChange={() => {
+            edits.current += 1
+          }}
           onSubmit={(event) => {
             event.preventDefault()
             if (!valid) return
+            const sent = edits.current
             void begin(name.trim(), typed, keep).then((saved) => {
-              if (!saved) return
+              if (!saved || edits.current !== sent) return
               setLength(noLength)
               setName('')
               setKeep(false)

@@ -1,6 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { ProfileMonologue } from '#/new-ui/monologue/monologue-pages'
+import {
+  MarkedPosts,
+  ProfileMonologue,
+} from '#/new-ui/monologue/monologue-pages'
 import { NewFrame } from '#/new-ui/new-frame'
 import { ProfileHeader } from '#/new-ui/profile/profile-header'
 import { parseProfileTab } from '#/new-ui/profile/profile-tab'
@@ -34,6 +37,8 @@ function NewProfile() {
       <ProfileTabs open={open} />
       {open === 'monologue' ? (
         <ProfileMonologue />
+      ) : open === 'liked' || open === 'bookmarked' ? (
+        <MarkedPosts mark={open} />
       ) : (
         <p className="px-4 py-12 text-center leading-[1.8] text-n-muted">
           {say(`coming.${open}`)}

@@ -1,4 +1,4 @@
-# 新しいプロフィール（試作）の「ひとりごと」タブの文言です。Twitter の投稿の並びを手本にしています。
+# 新しい UI（試作）の「ひとりごと」の文言です。書く欄はホームの一番上、投稿の並びはプロフィールにあります。Twitter の投稿の並びを手本にしています。
 # 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
 # 投稿の日時、断るときの文言は monologue.lang のものを使います。
 
@@ -6,13 +6,14 @@ section = ひとりごと
 lead = 自分だけが見られる投稿です。ほかの人には見えません。
 opening = 投稿を開いています…
 
-
-# 書く欄
+# 書く欄（ホームの一番上）
 compose.section = 投稿する
 compose.field = 投稿する内容
 compose.placeholder = いま思っていること
 compose.send = 投稿する
 compose.sending = 投稿中…
+compose.sent = 投稿しました。
+compose.see = プロフィールで見る
 compose.failed = 投稿できませんでした。もう一度お試しください。
 
 # 文字数。残りが少なくなったら出します。
@@ -32,17 +33,35 @@ photos.alt = {label}の写真{value}
 
 # 投稿の並び
 list.title = これまでの投稿
-list.empty = まだ投稿はありません。思ったことを、ここに書いてみてください。
+list.empty = まだ投稿はありません。ホームの一番上から投稿できます。
 list.more = さらに{count}件を表示
 post.label = {when}の投稿
 post.edit = 編集
-post.edit-label = {when}の投稿を編集
+post.more-label = {when}の投稿のメニュー
 post.delete = 削除
-post.delete-label = {when}の投稿を削除
 saved = 保存しました。
 save-failed = 保存できませんでした。もう一度お試しください。
 deleted = 削除しました。
 delete-failed = 削除できませんでした。もう一度お試しください。
+
+# いいねとブックマーク
+liked = いいね
+liked.label = {when}の投稿にいいね
+liked.list = いいねした投稿
+liked.empty = いいねした投稿は、ここに並びます。
+bookmarked = ブックマーク
+bookmarked.label = {when}の投稿をブックマーク
+bookmarked.list = ブックマークした投稿
+bookmarked.empty = ブックマークした投稿は、ここに並びます。
+mark-failed = いいねやブックマークを保存できませんでした。もう一度お試しください。
+
+# 編集の履歴
+history.title = 編集の履歴
+history.open = 編集済み（{count}回）・履歴を見る
+history.open-label = {when}の投稿の編集の履歴を見る（{count}回）
+history.now = いまの内容
+history.first = 最初の内容
+history.version = {when}の内容
 
 # 返信
 reply = 返信
@@ -69,6 +88,6 @@ edit.saving = 保存中…
 
 # 削除の確認のダイアログ
 delete.title = 投稿を削除しますか？
-delete.body = {when}の投稿を、写真も含めて削除します。元には戻せません。
+delete.body = {when}の投稿を、写真と編集の履歴も含めて削除します。元には戻せません。
 delete.confirm = 削除する
 delete.working = 削除中…

@@ -1,13 +1,20 @@
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { MessageCircle, Pencil, Trash2 } from 'lucide-react'
+import { History, MessageCircle, Pencil, Trash2 } from 'lucide-react'
 
 import { Avatar } from '#/components/avatar'
 import type { Post } from '#/lib/monologue/monologue-types'
 import { postTimeText } from '#/lib/monologue/post-time'
 import { cn } from '#/lib/utils'
+import { NewMoreMenu } from '../new-more-menu'
 import { useOpenMonologue } from './monologue-context'
-import { DeleteDialog, EditDialog, ReplyDialog } from './post-dialogs'
+import {
+  DeleteDialog,
+  EditDialog,
+  HistoryDialog,
+  ReplyDialog,
+} from './post-dialogs'
+import { PostMarkBox } from './post-mark-box'
 import { PostPhotoGrid } from './post-photos'
 
 import { textOf } from '#/lib/text/text'
@@ -44,10 +51,13 @@ export function PostRow({
   /** Once this post is deleted (a thread leaves its page). */
   onDeleted?: () => void
 }) {
-  const { threads, writer } = useOpenMonologue()
+  const { threads, writer, busy } = useOpenMonologue()
   const navigate = useNavigate()
   const when = postTimeText(post.createdAt)
   const label = say('post.label', { when })
+  const [open, setOpen] = useState<'reply' | 'edit' | 'history' | 'delete'>()
+  const close = () => setOpen(undefined)
+  const edits = post.history.length
   const gone = threads.answersGone(post)
   const avatar = (
     <Avatar
@@ -60,7 +70,11 @@ export function PostRow({
     <div className="flex min-w-0 items-baseline gap-1 leading-tight">
       <span className="truncate font-bold">{writer.name}</span>
       <span
-        className={cn('truncate text-n-muted', !writer.handle && 'invisible')}
+        className={cn(
+          // On a phone the ID gives way before the name.
+          'shrink-[999] truncate text-n-muted',
+          !writer.handle && 'invisible',
+        )}
       >
         {profile('handle', { handle: writer.handle ?? 'id' })}
       </span>
@@ -86,6 +100,57 @@ export function PostRow({
       )}
     </div>
   )
+  // At the top right, as Twitter's ⋯; each item opens its own window.
+  const more = (
+    <NewMoreMenu
+      label={say('post.more-label', { when })}
+      disabled={busy}
+      className="-my-2 -mr-2 ml-auto"
+      items={[
+        {
+          name: say('post.edit'),
+          icon: Pencil,
+          onChoose: () => setOpen('edit'),
+        },
+        ...(edits
+          ? [
+              {
+                name: say('history.title'),
+                icon: History,
+                onChoose: () => setOpen('history'),
+              },
+            ]
+          : []),
+        {
+          name: say('post.delete'),
+          icon: Trash2,
+          danger: true,
+          onChoose: () => setOpen('delete'),
+        },
+      ]}
+    />
+  )
+  const edited = edits > 0 && (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={say('history.open-label', { when, count: edits })}
+      onClick={() => setOpen('history')}
+      className="mt-1 block rounded-sm text-n-xs text-n-muted hover:underline focus-visible:outline-2 focus-visible:outline-n-accent"
+    >
+      {say('history.open', { count: edits })}
+    </button>
+  )
+  const windows = (
+    <>
+      {open === 'reply' && <ReplyDialog post={post} onClose={close} />}
+      {open === 'edit' && <EditDialog post={post} onClose={close} />}
+      {open === 'history' && <HistoryDialog post={post} onClose={close} />}
+      {open === 'delete' && (
+        <DeleteDialog post={post} onClose={close} onDeleted={onDeleted} />
+      )}
+    </>
+  )
   const goneNote = gone && (
     <p className="text-n-xs text-n-muted">{say('answers-gone')}</p>
   )
@@ -108,13 +173,21 @@ export function PostRow({
         <div className="flex items-center gap-3">
           {avatar}
           {names}
+          {more}
         </div>
         {text}
         <PostPhotoGrid photos={post.photos} label={label} />
         <p className="mt-3 border-b border-n-line pb-3 text-n-sm text-n-muted">
           <time dateTime={post.createdAt}>{when}</time>
+          {edited}
         </p>
-        <PostActions post={post} when={when} onDeleted={onDeleted} spread />
+        <PostActions
+          post={post}
+          when={when}
+          onReply={() => setOpen('reply')}
+          spread
+        />
+        {windows}
       </article>
     )
 
@@ -131,7 +204,10 @@ export function PostRow({
         look === 'row'
           ? (event) => {
               const target = event.target as HTMLElement
-              if (target.closest('a, button, input, label, dialog')) return
+              if (
+                target.closest('a, button, input, label, dialog, [role=menu]')
+              )
+                return
               if (window.getSelection()?.toString()) return
               void navigate({ to: threadPath, params: { postId: post.id } })
             }
@@ -160,11 +236,22 @@ export function PostRow({
         className={cn('min-w-0 flex-1', look === 'row' ? 'pt-2 pb-1' : 'pb-4')}
       >
         {goneNote}
-        {names}
+        <div className="flex items-center gap-2">
+          {names}
+          {look === 'row' && more}
+        </div>
         {text}
         <PostPhotoGrid photos={post.photos} label={label} />
         {look === 'row' && (
-          <PostActions post={post} when={when} onDeleted={onDeleted} />
+          <>
+            {edited}
+            <PostActions
+              post={post}
+              when={when}
+              onReply={() => setOpen('reply')}
+            />
+            {windows}
+          </>
         )}
       </div>
     </article>
@@ -172,34 +259,30 @@ export function PostRow({
 }
 
 /**
- * What can be done to a post, as Twitter's row of icons: each button
- * opens its own window (answering, editing, deleting) and does nothing
- * else.
+ * What can be done to a post, as Twitter's row of icons: answering opens
+ * its own window; いいね and ブックマーク are put on and taken off.
  */
 function PostActions({
   post,
   when,
   spread = false,
-  onDeleted,
+  onReply,
 }: {
   post: Post
   when: string
   /** Across the width with lines around, as under a thread's post. */
   spread?: boolean
-  onDeleted?: () => void
+  onReply: () => void
 }) {
   const { threads, busy } = useOpenMonologue()
-  const [open, setOpen] = useState<'reply' | 'edit' | 'delete'>()
   const replies = threads.repliesOf(post.id).length
-  const button =
-    'group inline-flex h-9 min-w-20 items-center gap-1.5 rounded-full pr-3 pl-2 text-n-sm text-n-muted focus-visible:outline-2 focus-visible:outline-n-accent disabled:opacity-50'
   return (
     <div
       className={cn(
         'flex',
         spread
           ? 'justify-around border-b border-n-line py-1'
-          : '-ml-2 gap-4 py-1',
+          : '-ml-2 max-w-[420px] justify-between py-1',
       )}
     >
       <button
@@ -210,49 +293,16 @@ function PostActions({
             ? say('reply-label-count', { when, count: replies })
             : say('reply-label', { when })
         }
+        title={say('reply')}
         disabled={busy}
-        onClick={() => setOpen('reply')}
-        className={cn(button, 'hover:bg-n-accent/10 hover:text-n-accent')}
+        onClick={onReply}
+        className="inline-flex h-9 min-w-14 items-center gap-1.5 rounded-full px-2 text-n-sm text-n-muted hover:bg-n-accent/10 hover:text-n-accent focus-visible:outline-2 focus-visible:outline-n-accent"
       >
         <MessageCircle aria-hidden="true" className="size-[18px]" />
-        {say('reply')}
         {replies > 0 && <span className="tabular-nums">{replies}</span>}
       </button>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-label={say('post.edit-label', { when })}
-        disabled={busy}
-        onClick={() => setOpen('edit')}
-        className={cn(button, 'hover:bg-n-accent/10 hover:text-n-accent')}
-      >
-        <Pencil aria-hidden="true" className="size-[18px]" />
-        {say('post.edit')}
-      </button>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-label={say('post.delete-label', { when })}
-        disabled={busy}
-        onClick={() => setOpen('delete')}
-        className={cn(button, 'hover:bg-n-danger/10 hover:text-n-danger')}
-      >
-        <Trash2 aria-hidden="true" className="size-[18px]" />
-        {say('post.delete')}
-      </button>
-      {open === 'reply' && (
-        <ReplyDialog post={post} onClose={() => setOpen(undefined)} />
-      )}
-      {open === 'edit' && (
-        <EditDialog post={post} onClose={() => setOpen(undefined)} />
-      )}
-      {open === 'delete' && (
-        <DeleteDialog
-          post={post}
-          onClose={() => setOpen(undefined)}
-          onDeleted={onDeleted}
-        />
-      )}
+      <PostMarkBox post={post} mark="liked" when={when} />
+      <PostMarkBox post={post} mark="bookmarked" when={when} />
     </div>
   )
 }

@@ -57,7 +57,7 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' }) {
               {side && (
                 <span
                   className={cn(
-                    'sr-only text-xl xl:not-sr-only',
+                    'sr-only text-n-xl xl:not-sr-only',
                     open && 'font-bold',
                   )}
                 >

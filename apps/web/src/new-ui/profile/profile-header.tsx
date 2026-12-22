@@ -47,7 +47,7 @@ export function ProfileHeader() {
           <Avatar
             name={name}
             url={icon}
-            className="-mt-[min(12.5vw,67px)] size-[min(25vw,134px)] border-4 border-n-bg bg-n-surface text-3xl text-n-muted"
+            className="-mt-[min(12.5vw,67px)] size-[min(25vw,134px)] border-4 border-n-bg bg-n-surface text-n-3xl text-n-muted"
           />
           {/* An added account's own profile is edited (`account`); kept
               out of reach until it is known whose profile this is. */}
@@ -63,7 +63,7 @@ export function ProfileHeader() {
           </Link>
         </div>
         <div className="mt-3">
-          <p className="text-xl leading-tight font-extrabold">{name}</p>
+          <p className="text-n-xl leading-tight font-extrabold">{name}</p>
           {/* The line is kept while the ID is read, so nothing moves. */}
           <p className={cn('text-n-muted', !persona && 'invisible')}>
             {say('handle', { handle: persona?.handle ?? 'id' })}
@@ -97,7 +97,7 @@ export function ProfileHeader() {
           )}
         </div>
         <div
-          className={cn('mt-3 flex gap-5 text-[14px]', !counts && 'invisible')}
+          className={cn('mt-3 flex gap-5 text-n-sm', !counts && 'invisible')}
         >
           {(['following', 'followers'] as const).map((kind) => (
             <Link key={kind} to="/people" className="hover:underline">

@@ -28,7 +28,7 @@ export const Route = createFileRoute('/new_/profile')({
 function NewProfile() {
   const open = parseProfileTab(Route.useSearch().tab)
   return (
-    <NewFrame back title={<ShownName />} subtitle={<ShownHandle />}>
+    <NewFrame back="/new" title={<ShownName />} subtitle={<ShownHandle />}>
       <ProfileHeader />
       <ProfileTabs open={open} />
       <p className="px-4 py-12 text-center leading-[1.8] text-n-muted">

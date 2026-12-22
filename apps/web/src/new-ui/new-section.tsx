@@ -8,7 +8,7 @@ export function NewSection({
 }) {
   return (
     <section className="border-b border-n-line py-6">
-      <h3 className="mb-4 text-[15px] font-bold">{heading}</h3>
+      <h3 className="mb-4 text-n-body font-bold">{heading}</h3>
       {children}
     </section>
   )

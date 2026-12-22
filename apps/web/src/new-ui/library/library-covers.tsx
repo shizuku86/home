@@ -16,8 +16,12 @@ import { fallbackListDefaults } from '../../../../shared/list-view'
 import type { ListDefaults } from '../../../../shared/list-view'
 import { groupBySeries, volumeRange } from '../../../../shared/series-groups'
 import type { ListEntry, SeriesGroup } from '../../../../shared/series-groups'
-import { newButtonLook } from '../new-button-look'
-import { FilterDialog, LibraryToolbar, SortDialog } from './library-tools'
+import {
+  FilterDialog,
+  LibraryRegister,
+  LibraryToolbar,
+  SortDialog,
+} from './library-tools'
 import { NewRatingStars, NewRatingSummary } from './new-rating'
 
 import { textOf } from '#/lib/text/text'
@@ -111,12 +115,9 @@ export function LibraryCovers({
     return (
       <div className="px-4 py-12 text-center">
         <p className="leading-[1.8] text-n-muted">{say('empty')}</p>
-        <Link
-          to="/library"
-          className={newButtonLook('secondary', 'mt-4 h-9 px-4 text-n-sm')}
-        >
-          {say('empty-link')}
-        </Link>
+        {/* The way to add one, at every width (narrower, the right column
+            with its own is gone). */}
+        <LibraryRegister className="mt-4 h-9 px-4 text-n-sm" />
       </div>
     )
   const set = (patch: Partial<BookListView>) =>

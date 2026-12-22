@@ -43,15 +43,18 @@ for (const width of [390, 1280]) {
   })
 }
 
-test('an empty library points to where books are added', async ({
-  page,
-  owner,
-}) => {
-  await owner.enter(page, '/new/library')
-  await expect(page.getByText('まだ本はありません。')).toBeVisible()
-  await page.getByRole('link', { name: 'いまの画面の蔵書へ' }).click()
-  await expect(page).toHaveURL(/\/library$/)
-})
+for (const width of [390, 1280]) {
+  test(`an empty library has 本を登録 in the middle at ${width}px`, async ({
+    page,
+    owner,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await owner.enter(page, '/new/library')
+    await expect(page.getByText('まだ本はありません。')).toBeVisible()
+    await page.getByRole('main').getByRole('link', { name: '本を登録' }).click()
+    await expect(page).toHaveURL(/\/library#isbn$/)
+  })
+}
 
 const titled = (index: number, title: string, publisher: string) => ({
   ...book(index),

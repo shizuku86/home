@@ -6,14 +6,6 @@ section = ひとりごと
 lead = 自分だけが見られる投稿です。ほかの人には見えません。
 opening = 投稿を開いています…
 
-# パスワードを聞くとき
-unlock.title = パスワードを入力すると、ひとりごとを表示できます
-unlock.note = この端末で初めて使うときだけ必要です。
-unlock.field = パスワード
-unlock.send = 続ける
-unlock.sending = 確認しています…
-unlock.elsewhere = パスワードを忘れたときや、初めて使うときは、いまの画面で開いてください。
-unlock.elsewhere-link = いまの画面のひとりごとへ
 
 # 書く欄
 compose.section = 投稿する

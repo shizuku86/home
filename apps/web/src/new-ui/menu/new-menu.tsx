@@ -44,7 +44,7 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' }) {
           >
             <span
               className={cn(
-                'flex items-center gap-5 rounded-full group-hover:bg-n-surface group-focus-visible:outline-2 group-focus-visible:outline-n-accent',
+                'flex items-center gap-3.5 rounded-full group-hover:bg-n-surface group-focus-visible:outline-2 group-focus-visible:outline-n-accent',
                 side ? 'p-3 xl:pr-6' : 'p-2.5',
               )}
             >

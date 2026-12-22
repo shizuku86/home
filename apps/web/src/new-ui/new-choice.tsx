@@ -16,6 +16,7 @@ export function NewChoice<T extends string>({
   value,
   onChange,
   disabled,
+  fill = false,
   className,
 }: {
   legend: string
@@ -26,6 +27,8 @@ export function NewChoice<T extends string>({
   value: T
   onChange: (value: T) => void
   disabled?: boolean
+  /** Across the whole width, the choices sharing it (a narrow column). */
+  fill?: boolean
   className?: string
 }) {
   const name = useId()
@@ -46,12 +49,18 @@ export function NewChoice<T extends string>({
           {legend}
         </span>
       )}
-      <div className="flex rounded-full border border-n-line p-0.5">
+      <div
+        className={cn(
+          'flex rounded-full border border-n-line p-0.5',
+          fill && 'min-w-0 flex-1',
+        )}
+      >
         {options.map((option) => (
           <label
             key={option.value}
             className={cn(
-              'relative flex h-8 cursor-pointer items-center justify-center rounded-full px-3 text-n-sm whitespace-nowrap has-[:disabled]:cursor-default has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-n-accent',
+              'relative flex h-8 cursor-pointer items-center justify-center rounded-full text-n-sm whitespace-nowrap has-[:disabled]:cursor-default has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-n-accent',
+              fill ? 'min-w-0 flex-1 px-1' : 'px-3',
               option.value === value
                 ? 'bg-n-ink font-bold text-n-bg'
                 : 'hover:bg-n-surface',

@@ -7,6 +7,7 @@ import { NewDialog } from '../new-dialog'
 import { useOpenMonologue } from './monologue-context'
 import { PostForm } from './post-form'
 import type { SendPost } from './post-form'
+import { PostPhotoGrid } from './post-photos'
 import { PostRow } from './post-row'
 
 import { textOf } from '#/lib/text/text'
@@ -111,6 +112,60 @@ export function EditDialog({
         onDone={onClose}
       />
       <WindowError error={error} />
+    </NewDialog>
+  )
+}
+
+/** Everything a post has been, the newest first, what it is now on top. */
+export function HistoryDialog({
+  post,
+  onClose,
+}: {
+  post: Post
+  onClose: () => void
+}) {
+  const versions = [
+    ...post.history,
+    { text: post.text, photos: post.photos, at: post.updatedAt },
+  ].reverse()
+  return (
+    <NewDialog
+      title={say('history.title')}
+      description={say('post.label', { when: postTimeText(post.createdAt) })}
+      onClose={onClose}
+    >
+      <ol className="-mx-4 -my-3">
+        {versions.map((version, index) => {
+          const when = postTimeText(version.at)
+          return (
+            <li
+              key={versions.length - index}
+              className="border-b border-n-line px-4 py-3 last:border-b-0"
+            >
+              <p className="flex gap-2 text-n-sm text-n-muted">
+                <time dateTime={version.at}>{when}</time>
+                {index === 0 && (
+                  <span className="font-bold text-n-ink">
+                    {say('history.now')}
+                  </span>
+                )}
+                {index === versions.length - 1 && (
+                  <span>{say('history.first')}</span>
+                )}
+              </p>
+              {version.text && (
+                <p className="mt-1 leading-[1.6] break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {version.text}
+                </p>
+              )}
+              <PostPhotoGrid
+                photos={version.photos}
+                label={say('history.version', { when })}
+              />
+            </li>
+          )
+        })}
+      </ol>
     </NewDialog>
   )
 }

@@ -23,6 +23,7 @@ export async function savePost(
     saved,
     text,
     replyTo,
+    revision,
     photos,
     button,
     onPostSaved,
@@ -31,6 +32,11 @@ export async function savePost(
     id: string
     /** The post a new one answers, if it is an answer. */
     replyTo?: string
+    /**
+     * The edit's id, the same on each try, when a post is rewritten: its
+     * steps make one entry in the post's history. None for a new post.
+     */
+    revision?: string
     saved: Post | undefined
     text: string
     photos: PhotoChanges
@@ -40,13 +46,13 @@ export async function savePost(
 ) {
   let post = saved ?? (await monologue.post({ id, text, replyTo }))
   // Written before with other text (or edited here since).
-  if (post.text !== text) post = await monologue.edit(post, { text })
+  if (post.text !== text) post = await monologue.edit(post, { text, revision })
   onPostSaved(post)
   await savePhotoChanges(
     photos,
     {
-      add: (blob) => monologue.addPhoto(id, blob),
-      remove: (photoId) => monologue.removePhoto(id, photoId),
+      add: (blob) => monologue.addPhoto(id, blob, revision),
+      remove: (photoId) => monologue.removePhoto(id, photoId, revision),
     },
     say('photos-unsent', { button }),
   )

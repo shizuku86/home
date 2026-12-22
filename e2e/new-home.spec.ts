@@ -201,7 +201,12 @@ test('the new profile shows the account, its follows and its parts', async ({
     'page',
   )
   // The shelf is the library's, from the menu: not a part of the profile.
-  await expect(tabs.getByRole('link')).toHaveText(['ひとりごと', '睡眠'])
+  await expect(tabs.getByRole('link')).toHaveText([
+    'ひとりごと',
+    'いいね',
+    'ブックマーク',
+    '睡眠',
+  ])
   await tabs.getByRole('link', { name: '睡眠' }).click()
   await expect(page).toHaveURL(/\/new\/profile\?tab=sleep$/)
   await expect(tabs.getByRole('link', { name: '睡眠' })).toHaveAttribute(

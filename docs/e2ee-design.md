@@ -550,8 +550,12 @@ unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-set
   （種類 `post` = 16）として `{schema: 1, text, photos, createdAt, updatedAt}` の形で置く
   （`apps/web/src/lib/monologue/`）。`text` は 0〜2,000 文字（写真だけの投稿は空）。自分の投稿への返信は、
   返信先の投稿の id を省略できる `replyTo` に持つ（`schema` は 1 のまま。書くときは返信先があることを確かめる）。
+- 編集の前の内容は、省略できる `history`（`{id, text, photos, at}`、古い順。`id` は編集1回ごと）に、いいねと
+  ブックマークは省略できる `marks`（`{liked, bookmarked}`、付けた時刻）に持つ（どちらも `schema` は 1 のまま）。
+  履歴を含めて 600,000 バイトを超える編集は断る。
 - 写真は食事の記録と同じく、1枚ごとの鍵で暗号化した blob に置き、その鍵を投稿の中に持つ（1件に6枚まで、
-  `apps/web/src/lib/photos/`）。投稿を消すと、その写真の blob も消す。
+  `apps/web/src/lib/photos/`）。編集で外した写真は履歴が
+  参照するので blob を残し、投稿を消すと、履歴の写真も含めて blob を消す。
 - ほかの人には渡さない。
 
 ### 5.1.13 名言集

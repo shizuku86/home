@@ -2,9 +2,12 @@
 export function MonologueMessages({
   error,
   notice,
+  link,
 }: {
   error: string
   notice?: string
+  /** After the notice: where what was done can be seen. */
+  link?: React.ReactNode
 }) {
   if (error)
     return (
@@ -21,7 +24,7 @@ export function MonologueMessages({
         role="status"
         className="border-b border-n-line px-4 py-3 text-n-sm text-n-muted"
       >
-        {notice}
+        {notice} {link}
       </p>
     )
   return null

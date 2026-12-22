@@ -1,12 +1,9 @@
-import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 
-import { errorText } from '#/lib/error-text'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import type { SpaceRoute } from '#/lib/sealed-space/space-route'
 import { newButtonLook } from '../new-button-look'
-import { NewButton } from '../new-button'
-import { newFieldLook } from '../new-field-look'
+import { NewUnlockForm } from './new-unlock-form'
 
 import { textOf } from '#/lib/text/text'
 import newKeysText from '#/text/new-keys.gen'
@@ -47,7 +44,7 @@ export function NewSpaceGate<TEngine>({
   return (
     <section className="px-4 py-8">
       <h2 className="text-n-lg font-bold">{say('title', { name })}</h2>
-      {keyring.status === 'locked' && <Unlock />}
+      {keyring.status === 'locked' && <NewUnlockForm />}
       <div className="mt-6 border-t border-n-line pt-4">
         <p className="text-n-sm text-n-muted">{say('elsewhere')}</p>
         <Link
@@ -58,49 +55,5 @@ export function NewSpaceGate<TEngine>({
         </Link>
       </div>
     </section>
-  )
-}
-
-function Unlock() {
-  const keyring = useKeyring()
-  const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  return (
-    <>
-      <p className="mt-1 text-n-muted">{say('note')}</p>
-      <form
-        className="mt-4 flex flex-col gap-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          setBusy(true)
-          setMessage('')
-          keyring.unlock(password).catch((cause: unknown) => {
-            setMessage(errorText(cause))
-            setBusy(false)
-          })
-        }}
-      >
-        <label className="flex flex-col gap-1 font-bold">
-          {say('field')}
-          <input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className={newFieldLook}
-          />
-        </label>
-        {message && (
-          <p role="alert" className="text-n-sm text-n-danger">
-            {message}
-          </p>
-        )}
-        <NewButton type="submit" disabled={busy} className="self-start">
-          {busy ? say('sending') : say('send')}
-        </NewButton>
-      </form>
-    </>
   )
 }

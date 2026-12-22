@@ -88,6 +88,8 @@ export function useActingAccount() {
       personas: listed,
       /** The chosen account cannot be confirmed (the list did not load). */
       failed: resolving && failed,
+      /** Known which account is acted as (`acting`, `viewer`). */
+      settled: !resolving,
       /** The added account acted as; undefined for the main one. */
       acting,
       /** Whose eyes the shelves are read with (for the tab's caches). */

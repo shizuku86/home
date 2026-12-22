@@ -100,7 +100,11 @@ export function ProfileHeader() {
           className={cn('mt-3 flex gap-5 text-n-sm', !counts && 'invisible')}
         >
           {(['following', 'followers'] as const).map((kind) => (
-            <Link key={kind} to="/people" className="hover:underline">
+            <Link
+              key={kind}
+              to={`/new/profile/${kind}`}
+              className="hover:underline"
+            >
               <span className="font-bold text-n-ink">
                 {counts?.[kind] ?? 0}
               </span>{' '}

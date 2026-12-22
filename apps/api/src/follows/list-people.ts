@@ -17,6 +17,8 @@ export function routeListPeople(followsApp: FollowsApp) {
               z.object({
                 id: z.string(),
                 name: z.string(),
+                /** Their ID, shown as @handle. */
+                handle: z.string(),
                 /** Their self-introduction; empty if none (profiles.ts). */
                 bio: z.string(),
                 iconUrl: z.string().nullable(),
@@ -35,7 +37,7 @@ export function routeListPeople(followsApp: FollowsApp) {
     async (c) => {
       const me = c.get('followUserId')
       const { results } = await c.env.DB.prepare(
-        `SELECT u.id, u.name, mine.status AS following, theirs.status AS follower,
+        `SELECT u.id, u.name, u.handle, mine.status AS following, theirs.status AS follower,
           u.bio, u.icon_type, u.icon_version
         FROM persona u
         LEFT JOIN follow mine ON mine.follower_id = ?1 AND mine.followee_id = u.id
@@ -47,6 +49,7 @@ export function routeListPeople(followsApp: FollowsApp) {
         .all<{
           id: string
           name: string
+          handle: string
           following: number | null
           follower: number | null
           bio: string | null
@@ -58,6 +61,7 @@ export function routeListPeople(followsApp: FollowsApp) {
           people: results.map((row) => ({
             id: row.id,
             name: row.name,
+            handle: row.handle,
             bio: row.bio ?? '',
             iconUrl: iconUrl(c.env, row.id, row),
             following: statusName(row.following),

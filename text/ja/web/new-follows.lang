@@ -1,0 +1,52 @@
+# 新しいプロフィール（試作）の「フォロワー」「フォロー中」のページです。Twitter の一覧を手本にしています。
+# {name} には相手の名前が入ります。
+
+title.followers = フォロワー（試作）
+title.following = フォロー中（試作）
+tabs = フォローの一覧
+tab.followers = フォロワー
+tab.following = フォロー中
+handle = @{handle}
+follows-you = フォローされています
+reading = 読み込んでいます…
+reload = もう一度読み込む
+find = みんなのページで人を探す
+
+# 許可を待っている人（フォロワーでは自分が答える側、フォロー中では相手の答えを待つ側）
+waiting.followers = フォローのお願い
+waiting.following = 許可を待っています
+
+empty.followers = フォロワーはまだいません
+empty.followers-note = フォローのお願いを許可した人が、ここに並びます。
+empty.following = まだ誰もフォローしていません
+empty.following-note = フォローして許可されると、その人がここに並びます。
+
+# 行の右側
+follow = フォローする
+follow-label = {name}さんをフォローする
+status.asked = 申請中
+status.accepted = フォロー中
+manage = {name}さんのフォローの設定
+accept = 許可する
+accept-label = {name}さんのフォローを許可する
+refuse = 断る
+refuse-label = {name}さんのフォローを断る
+accepted = 許可しました
+refused = 断りました
+removed = フォロワーから外しました
+
+# 「…」で開くダイアログ
+manage.title = {name}さん
+manage.accepted = フォローをやめる
+manage.accepted-note = フォローをやめると、この人の本棚などを見られなくなります。もう一度フォローするには、相手の許可が必要です。
+manage.asked = 申請を取り消す
+manage.asked-note = フォローの許可を待っています。申請を取り消せます。
+manage.remove = フォロワーから外す
+manage.remove-note = フォロワーから外すと、この人はあなたの本棚などを見られなくなります。
+
+# パスワードを聞くダイアログ
+unlock.title = パスワードを入力すると、続けられます
+unlock.elsewhere = パスワードを忘れたときや、初めて使うときは、いまの画面で開いてください。
+unlock.link = いまの画面の「みんな」へ
+
+keys-changed = この人の登録情報が変わっています。安全のため、いまは続けられません。

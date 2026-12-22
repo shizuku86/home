@@ -9,7 +9,7 @@ import { ProfileHeader } from '#/new-ui/profile/profile-header'
 import { parseProfileTab } from '#/new-ui/profile/profile-tab'
 import type { ProfileTab } from '#/new-ui/profile/profile-tab'
 import { ProfileTabs } from '#/new-ui/profile/profile-tabs'
-import { useShownAccount } from '#/new-ui/use-shown-account'
+import { ShownHandle, ShownName } from '#/new-ui/profile/shown-account'
 
 import { textOf } from '#/lib/text/text'
 import newProfileText from '#/text/new-profile.gen'
@@ -45,18 +45,5 @@ function NewProfile() {
         </p>
       )}
     </NewFrame>
-  )
-}
-
-function ShownName() {
-  return useShownAccount()?.name
-}
-
-function ShownHandle() {
-  const persona = useShownAccount()?.persona
-  return (
-    <span className={persona ? undefined : 'invisible'}>
-      {say('handle', { handle: persona?.handle ?? 'id' })}
-    </span>
   )
 }

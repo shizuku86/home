@@ -408,7 +408,8 @@ test('the text size is chosen in the accessibility settings', async ({
   await expect(sizes.getByRole('radio', { name: 'とても大きい' })).toBeChecked()
   await page.getByRole('link', { name: '設定に戻る' }).click()
   await expect(page).toHaveURL(/\/new\/settings$/)
-  expect(await body()).toBeCloseTo(17)
+  // Read once the page has come: the last one's is gone by then.
+  await expect.poll(body).toBeCloseTo(17)
   // The current pages are not changed by it.
   await page.goto('/settings')
   expect(

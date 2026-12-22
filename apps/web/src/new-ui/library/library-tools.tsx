@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { ArrowDownUp, Check, ListFilter, Search } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { ArrowDownUp, Check, ListFilter, Plus, Search } from 'lucide-react'
 
 import {
   bookGenreLabels,
@@ -32,7 +33,7 @@ import newLibraryText from '#/text/new-library.gen'
 const say = textOf(newLibraryText)
 const noLocation = '\u0000none'
 
-/** The search box at the top of the right column (and of the middle, narrower). */
+/** The search box, at the right of the line with the page's name. */
 export function LibrarySearch({
   input,
   className,
@@ -53,12 +54,30 @@ export function LibrarySearch({
           placeholder={say('search-placeholder')}
           className={cn(
             newFieldLook,
-            'h-10 w-full rounded-full border-transparent bg-n-surface pl-10 text-n-sm focus:bg-n-bg',
+            'h-9 w-full rounded-full border-transparent bg-n-surface pl-10 text-n-sm focus:bg-n-bg',
           )}
           {...input}
         />
       </label>
     </div>
+  )
+}
+
+/**
+ * 本を登録: for now, the current page's form (its barcode box), until the
+ * registration comes over. At the top of the right column; narrower, at
+ * the left of 絞り込み and 並び替え.
+ */
+export function LibraryRegister({ className }: { className?: string }) {
+  return (
+    <Link
+      to="/library"
+      hash="isbn"
+      className={newButtonLook('primary', cn('gap-1.5', className))}
+    >
+      <Plus aria-hidden="true" className="size-4" />
+      {say('register')}
+    </Link>
   )
 }
 
@@ -89,6 +108,7 @@ export function LibraryToolbar({
   return (
     <div className="border-b border-n-line px-4 py-2">
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <LibraryRegister className="mr-auto h-9 px-4 text-n-sm lg:hidden" />
         <button
           type="button"
           aria-haspopup="dialog"

@@ -9,7 +9,16 @@ empty = まだ本はありません。本の登録は、いまの画面で行え
 empty-link = いまの画面の蔵書へ
 covers = 本の一覧
 
-# 右の列の上の検索窓
+# 書影の下の評価と、シリーズのまとめ
+rating = 評価 {rating}（5点満点）
+rating-spread = 平均（{min}〜{max}）
+series-count = {count}冊
+series-open = {name}（{count}冊）の巻をすべて表示
+
+# 本の登録（いまの画面の登録欄へ）
+register = 本を登録
+
+# 真ん中の上、「蔵書」の行の右の検索窓
 search = 蔵書を検索
 search-placeholder = 蔵書を検索
 

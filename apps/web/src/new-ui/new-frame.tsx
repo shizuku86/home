@@ -45,6 +45,7 @@ const backLabels = {
 export function NewFrame({
   title,
   subtitle,
+  headerEnd,
   back,
   side,
   aside,
@@ -56,6 +57,8 @@ export function NewFrame({
   title: React.ReactNode
   /** A small line under the name, such as the person's ID. */
   subtitle?: React.ReactNode
+  /** What stands at the right of the name's line, such as the library's search. */
+  headerEnd?: React.ReactNode
   /** Where ← in the top bar goes back to; none without it. */
   back?: keyof typeof backLabels
   /** What the top of the right column shows, such as the clock. */
@@ -151,6 +154,11 @@ export function NewFrame({
                 )}
               </div>
             </div>
+            {headerEnd !== undefined && (
+              <div className="ml-auto max-w-[320px] min-w-0 flex-1">
+                {headerEnd}
+              </div>
+            )}
             {/* The usual right column has the way back; a page's own has not. */}
             <Link
               to="/"

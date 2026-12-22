@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { Link } from '@tanstack/react-router'
 import { ArrowDownUp, Check, ListFilter, Plus, Search } from 'lucide-react'
 
 import {
@@ -10,6 +9,7 @@ import {
 } from '../../../../shared/book-classification'
 import { bookSorts } from '../../../../shared/book-sorts'
 import type { BookSort } from '../../../../shared/book-sorts'
+import type { BookGrouping } from '../../../../shared/list-view'
 import type { useSearchQuery } from '#/components/book-list/use-search-query'
 import { bookLocations } from '#/lib/book-list/book-places'
 import type { BookListView } from '#/lib/book-list/book-list-view'
@@ -24,8 +24,9 @@ import type { ListedBook } from '#/lib/library-cache'
 import { cn } from '#/lib/utils'
 import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
+import { NewChoice } from '../new-choice'
 import { newFieldLook } from '../new-field-look'
-import { NewCheckGroup, NewNameChecks } from './library-checks'
+import { NewCheckGroup, NewNameChecks, NewRatingRange } from './library-checks'
 
 import { textOf } from '#/lib/text/text'
 import newLibraryText from '#/text/new-library.gen'
@@ -64,20 +65,26 @@ export function LibrarySearch({
 }
 
 /**
- * 本を登録: for now, the current page's form (its barcode box), until the
- * registration comes over. At the top of the right column; narrower, at
- * the left of 絞り込み and 並び替え.
+ * 本を登録: opens the window to add a book. At the top of the right
+ * column; narrower, at the left of the buttons over the covers.
  */
-export function LibraryRegister({ className }: { className?: string }) {
+export function LibraryRegister({
+  className,
+  onOpen,
+}: {
+  className?: string
+  onOpen: () => void
+}) {
   return (
-    <Link
-      to="/library"
-      hash="isbn"
+    <button
+      type="button"
+      aria-haspopup="dialog"
       className={newButtonLook('primary', cn('gap-1.5', className))}
+      onClick={onOpen}
     >
       <Plus aria-hidden="true" className="size-4" />
       {say('register')}
-    </Link>
+    </button>
   )
 }
 
@@ -91,7 +98,10 @@ export function LibraryToolbar({
   shown,
   filterCount,
   sort,
+  group,
   conditions,
+  onRegister,
+  onGroup,
   onFilters,
   onSort,
   onClear,
@@ -100,7 +110,10 @@ export function LibraryToolbar({
   shown: number
   filterCount: number
   sort: BookSort
+  group: BookGrouping
   conditions: string[]
+  onRegister: () => void
+  onGroup: (group: BookGrouping) => void
   onFilters: () => void
   onSort: () => void
   onClear: () => void
@@ -108,7 +121,20 @@ export function LibraryToolbar({
   return (
     <div className="border-b border-n-line px-4 py-2">
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <LibraryRegister className="mr-auto h-9 px-4 text-n-sm lg:hidden" />
+        <LibraryRegister
+          className="mr-auto h-9 px-4 text-n-sm lg:hidden"
+          onOpen={onRegister}
+        />
+        <NewChoice
+          legend={say('group')}
+          legendClassName="hidden sm:inline"
+          options={[
+            { value: 'series', label: say('group.series') },
+            { value: 'book', label: say('group.book') },
+          ]}
+          value={group}
+          onChange={onGroup}
+        />
         <button
           type="button"
           aria-haspopup="dialog"
@@ -298,6 +324,7 @@ export function FilterDialog({
           onChange={(values) => onChange({ [key]: empty(values) })}
         />
       ))}
+      <NewRatingRange view={view} onChange={onChange} />
       <NewCheckGroup
         legend={say('condition')}
         options={acquisitionConditions.map((value) => ({

@@ -63,11 +63,14 @@ export function LibraryCovers({
   query,
   onViewChange,
   onClearSearch,
+  onRegister,
 }: {
   view: BookListView
   query: string
   onViewChange: (view: BookListView) => void
   onClearSearch: () => void
+  /** Opens the window to add a book. */
+  onRegister: () => void
 }) {
   const { books, error } = useLibraryBooks()
   const { defaults } = useListDefaults('books', newDefaults)
@@ -117,7 +120,10 @@ export function LibraryCovers({
         <p className="leading-[1.8] text-n-muted">{say('empty')}</p>
         {/* The way to add one, at every width (narrower, the right column
             with its own is gone). */}
-        <LibraryRegister className="mt-4 h-9 px-4 text-n-sm" />
+        <LibraryRegister
+          className="mt-4 h-9 px-4 text-n-sm"
+          onOpen={onRegister}
+        />
       </div>
     )
   const set = (patch: Partial<BookListView>) =>
@@ -134,6 +140,9 @@ export function LibraryCovers({
         shown={shown.length}
         filterCount={activeFilterCount(view)}
         sort={sort}
+        group={group}
+        onRegister={onRegister}
+        onGroup={(next) => set({ group: next })}
         conditions={describeConditions(view, query)}
         onFilters={() => setDialog('filters')}
         onSort={() => setDialog('sort')}

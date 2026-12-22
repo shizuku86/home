@@ -1,6 +1,8 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Check } from 'lucide-react'
 
+import { parseRatingInput } from '#/components/rating'
+import type { BookListView } from '#/lib/book-list/book-list-view'
 import { cn } from '#/lib/utils'
 import { newFieldLook } from '../new-field-look'
 
@@ -139,6 +141,105 @@ export function NewNameChecks({
           {say('more', { count: matching.length - listed.length })}
         </button>
       )}
+    </NewCheckGroup>
+  )
+}
+
+/**
+ * One end of the score range, typed (`3.5`, `３．５`): put in force once
+ * it reads as a score, and cleared when the box is emptied.
+ */
+function RatingEnd({
+  label,
+  placeholder,
+  value,
+  onChange,
+}: {
+  label: string
+  placeholder: string
+  value: number | undefined
+  onChange: (value: number | undefined) => void
+}) {
+  const [text, setText] = useState(value == null ? '' : value.toFixed(1))
+  // Follows a change from outside (clearing every filter), without
+  // rewriting `3.` while it is being typed.
+  useEffect(() => {
+    setText((current) =>
+      parseRatingInput(current) === (value ?? null)
+        ? current
+        : value == null
+          ? ''
+          : value.toFixed(1),
+    )
+  }, [value])
+  const invalid = text.trim() !== '' && parseRatingInput(text) === null
+  return (
+    <label className="inline-flex items-center gap-1.5">
+      <span className="text-n-xs text-n-muted">{label}</span>
+      <input
+        type="text"
+        inputMode="decimal"
+        aria-invalid={invalid || undefined}
+        placeholder={placeholder}
+        className={cn(
+          newFieldLook,
+          'h-9 w-20 text-n-sm tabular-nums aria-[invalid]:border-n-danger',
+        )}
+        value={text}
+        onChange={(event) => {
+          const next = event.target.value
+          setText(next)
+          if (!next.trim()) onChange(undefined)
+          else {
+            const rating = parseRatingInput(next)
+            if (rating !== null) onChange(rating)
+          }
+        }}
+      />
+    </label>
+  )
+}
+
+/**
+ * 評価: the lowest and highest score to keep (either may be left empty),
+ * and whether to keep the books not scored, as a chip.
+ */
+export function NewRatingRange({
+  view,
+  onChange,
+}: {
+  view: BookListView
+  onChange: (patch: Partial<BookListView>) => void
+}) {
+  return (
+    <NewCheckGroup
+      legend={say('rating-filter')}
+      options={[{ value: 'unrated', label: say('rating-filter.unrated') }]}
+      selected={view.unrated ? ['unrated'] : []}
+      onChange={(values) =>
+        onChange({ unrated: values.includes('unrated') || undefined })
+      }
+    >
+      <div className="clear-both flex flex-wrap items-center gap-2 pt-2">
+        <RatingEnd
+          label={say('rating-filter.min')}
+          placeholder="1.0"
+          value={view.ratingMin}
+          onChange={(ratingMin) => onChange({ ratingMin })}
+        />
+        <span aria-hidden="true" className="text-n-muted">
+          {say('rating-filter.to')}
+        </span>
+        <RatingEnd
+          label={say('rating-filter.max')}
+          placeholder="5.0"
+          value={view.ratingMax}
+          onChange={(ratingMax) => onChange({ ratingMax })}
+        />
+      </div>
+      <p className="clear-both pt-1 text-n-xs text-n-muted">
+        {say('rating-filter.note')}
+      </p>
     </NewCheckGroup>
   )
 }

@@ -1,0 +1,34 @@
+# 新しいホーム（試作）。UI を一から作り直すためのページです。
+
+title = 新しいホーム（試作）
+brand = home
+back = いまの画面へ
+heading = 新しいホーム
+lead = ここに少しずつ作っていきます。いまは、色・文字・部品の見本だけです。
+
+samples = 見本
+type.heading = 文字
+type.large = 大きい見出し
+type.medium = 小さい見出し
+type.body = 本文です。読みやすさを優先して、行の間を少し広めにしています。長い文章も、目が疲れにくいようにします。
+type.note = 補足の文字です。日付や件数などに使います。
+
+colors.heading = 色
+colors.ink = 文字
+colors.muted = 補足
+colors.line = 線
+colors.surface = 面
+colors.accent = 強調
+
+buttons.heading = ボタン
+buttons.primary = 保存する
+buttons.secondary = キャンセル
+
+list.heading = 一覧
+list.sleep = 睡眠
+list.sleep-value = 7時間30分
+list.weight = 体重
+list.weight-value = 60.25 kg
+list.books = 読んだ本
+list.books-value = 今月 3 冊
+list.note = 一覧の中身は見本です。

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState } from 'react'
-import { LogOut, Settings, UserRound, X } from 'lucide-react'
+import { LayoutTemplate, LogOut, Settings, UserRound, X } from 'lucide-react'
 
 import { Avatar } from '#/components/avatar'
 import { authClient } from '#/lib/auth-client'
@@ -115,6 +115,10 @@ export function AccountMenu() {
             <Link className={itemClassName} to="/settings">
               <Settings aria-hidden="true" className="size-4" />
               {say('account-menu.link-2')}
+            </Link>
+            <Link className={itemClassName} to="/new">
+              <LayoutTemplate aria-hidden="true" className="size-4" />
+              {say('account-menu.new-home')}
             </Link>
             <button
               className={itemClassName}

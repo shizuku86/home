@@ -33,6 +33,7 @@ import { authClient } from '#/lib/auth-client'
 import { healthPages } from '#/lib/health-pages'
 import { forgetListView } from '#/lib/library-view-memory'
 import { settingsPages } from '#/lib/settings-pages'
+import { inNewUi } from '#/new-ui/new-ui-paths'
 import { cn } from '#/lib/utils'
 import { textOf } from '#/lib/text/text'
 import quotesText from '#/text/quotes.gen'
@@ -165,7 +166,8 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
       {iosControl}
     </>
   )
-  if (!session.data || pathname === '/login')
+  // The new UI (試作) has a frame of its own (docs/new-ui.md).
+  if (!session.data || pathname === '/login' || inNewUi(pathname))
     return (
       <>
         {bridge && watcher}

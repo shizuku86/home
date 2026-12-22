@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { NewClock } from '#/new-ui/home/new-clock'
+import { HomeCompose } from '#/new-ui/monologue/monologue-pages'
 import { NewButton } from '#/new-ui/new-button'
 import { NewFrame } from '#/new-ui/new-frame'
 import { NewSection } from '#/new-ui/new-section'
@@ -18,11 +19,13 @@ export const Route = createFileRoute('/new')({
 /**
  * 新しいホーム（試作, docs/new-ui.md）: the new UI is built up here from
  * nothing, apart from the current pages, until it replaces them at once.
- * For now it shows only the samples the look is decided on.
+ * For now it has writing a ひとりごと at the top, as Twitter's, and the
+ * samples the look is decided on.
  */
 function NewHome() {
   return (
     <NewFrame title={say('heading')} side={<NewClock />}>
+      <HomeCompose />
       <div className="px-4">
         <p className="border-b border-n-line py-4 leading-[1.8] text-n-muted">
           {say('lead')}

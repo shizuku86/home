@@ -35,6 +35,7 @@ export function PostEditDialog({
 }) {
   const [text, setText] = useState(post.text)
   const [saved, setSaved] = useState(post)
+  const [revision] = useState(() => crypto.randomUUID())
   const [saving, setSaving] = useState(false)
   const photos = usePhotoChanges(post.photos)
   const empty = !text.trim() && !photos.kept.length && !photos.added.length
@@ -68,6 +69,7 @@ export function PostEditDialog({
             savePost(monologue, {
               id: post.id,
               saved,
+              revision,
               text,
               photos: changes,
               button: button(),

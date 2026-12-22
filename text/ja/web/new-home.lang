@@ -20,7 +20,7 @@ account.label = {name} のプロフィール
 account.more = アカウントを切り替える
 account.list = アカウント
 heading = ホーム
-lead = ここに少しずつ作っていきます。いまは、色・文字・部品の見本だけです。
+lead = ここに少しずつ作っていきます。投稿する欄の下は、まだ色・文字・部品の見本です。
 
 samples = 見本
 type.heading = 文字

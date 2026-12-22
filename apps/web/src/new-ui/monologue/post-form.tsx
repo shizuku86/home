@@ -65,6 +65,7 @@ export function PostForm({
 }) {
   const [text, setText] = useState(editing?.text ?? '')
   const [id] = useState(() => editing?.id ?? crypto.randomUUID())
+  const [revision] = useState(() => crypto.randomUUID())
   const [saved, setSaved] = useState<Post | undefined>(editing)
   const [working, setWorking] = useState(false)
   const photos = usePhotoChanges(editing?.photos ?? [])
@@ -86,6 +87,7 @@ export function PostForm({
             saved,
             text,
             replyTo: editing ? undefined : replyTo,
+            revision: editing && revision,
             photos: changes,
             button: send,
             onPostSaved: setSaved,

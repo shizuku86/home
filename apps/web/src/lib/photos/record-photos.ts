@@ -42,14 +42,27 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
       newId: () => string
       /** Said when the record a photo is for is gone. */
       notFound: string
+      /**
+       * Every photo a record still lists, when it keeps more than those
+       * it shows (a post's history): their bytes stay.
+       */
+      listed?: (value: T) => StoredPhoto[]
     },
   ) {}
 
-  /** Adds an image to a record, encrypted and kept, then listed. */
+  private listed(value: T) {
+    return this.deps.listed?.(value) ?? value.photos
+  }
+
+  /**
+   * Adds an image to a record, encrypted and kept, then listed. `before`
+   * is done to the record in the same write (a post keeps its history).
+   */
   async add(
     find: (id: string) => SealedEntry<T, TKind> | undefined,
     id: string,
     image: Blob,
+    before: (value: T) => T = (value) => value,
   ): Promise<PhotoView> {
     const { entries, deps } = this
     await entries.refresh()
@@ -75,7 +88,7 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
         return {
           changes: [
             rewritten(id, entry, {
-              ...entry.value,
+              ...before(entry.value),
               photos: [...entry.value.photos, photo],
               updatedAt: nextUpdated(deps.now(), entry.value.updatedAt),
             }),
@@ -95,11 +108,15 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
       })
   }
 
-  /** Removes a photo from a record; one already gone counts as removed. */
+  /**
+   * Removes a photo from a record; one already gone counts as removed.
+   * `before` is as in `add`.
+   */
   async remove(
     find: (id: string) => SealedEntry<T, TKind> | undefined,
     id: string,
     photoId: string,
+    before: (value: T) => T = (value) => value,
   ): Promise<void> {
     const { entries, deps } = this
     await entries.refresh()
@@ -107,15 +124,14 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
       const entry = find(id)
       if (!entry?.value.photos.some((p) => p.id === photoId))
         return { changes: [], result: () => false }
+      const next: T = {
+        ...before(entry.value),
+        photos: entry.value.photos.filter((p) => p.id !== photoId),
+        updatedAt: nextUpdated(deps.now(), entry.value.updatedAt),
+      }
       return {
-        changes: [
-          rewritten(id, entry, {
-            ...entry.value,
-            photos: entry.value.photos.filter((p) => p.id !== photoId),
-            updatedAt: nextUpdated(deps.now(), entry.value.updatedAt),
-          }),
-        ],
-        result: () => true,
+        changes: [rewritten(id, entry, next)],
+        result: () => !this.listed(next).some((p) => p.id === photoId),
       }
     })
     // The bytes last: listed nowhere now, they are only kept space.
@@ -138,9 +154,9 @@ export class RecordPhotos<T extends WithPhotos, TKind extends number> {
     const kept = this.opened.get(photoId)
     if (kept) return kept
     await this.entries.ensureLoaded()
-    const photo = this.entries
-      .get(recordId)
-      ?.value.photos.find((p) => p.id === photoId)
+    const record = this.entries.get(recordId)
+    const photo =
+      record && this.listed(record.value).find((p) => p.id === photoId)
     if (!photo) throw new Error('Not found')
     const pending = this.deps.blobs.get(photoId).then((data) => {
       const bytes = this.deps.cipher.open(

@@ -1,4 +1,4 @@
-import type { Post } from './monologue-types'
+import type { Post, PostMark } from './monologue-types'
 
 // How the ひとりごと posts hang together as threads of one's own, as
 // Twitter's: a post answers another (`replyTo`), and an answer to a post
@@ -48,6 +48,11 @@ export function postThreads(posts: Post[]) {
       return chain
     },
     answersGone,
+    /** The posts with a mark, the last marked first. */
+    marked: (mark: PostMark) =>
+      posts
+        .filter((post) => post.marks[mark] !== undefined)
+        .sort((x, y) => (x.marks[mark]! < y.marks[mark]! ? 1 : -1)),
   }
 }
 

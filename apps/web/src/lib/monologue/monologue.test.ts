@@ -5,6 +5,7 @@ import { memoryStore } from '../sealed-records/memory-store.testing'
 import { MonologueTampered } from './monologue-errors'
 import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import type { POST_KIND } from './monologue-types'
+import { maxPostBytes } from './post-history'
 import { parseStoredPost } from './parse-stored-post'
 import { postThreads } from './post-thread'
 import { postTimeText } from './post-time'
@@ -120,7 +121,8 @@ describe('posts', () => {
     await monologue.removePhoto(post.id, listed.photos[0].id)
     // Already gone counts as removed.
     await monologue.removePhoto(post.id, listed.photos[0].id)
-    expect(blobs.size).toBe(5)
+    // What it was before is kept in its history, bytes and all.
+    expect(blobs.size).toBe(6)
     const [now] = await monologue.list()
     await monologue.remove(now)
     expect(await monologue.list()).toEqual([])
@@ -179,6 +181,149 @@ describe('posts', () => {
       json: JSON.stringify({ schema: 1, text: 'x', photos: 'no' }),
     })
     await expect(monologue.list()).rejects.toThrow(MonologueTampered)
+  })
+})
+
+describe('history', () => {
+  it('keeps what a post was before each edit, and when it was written', async () => {
+    const { monologue, tick } = monologueOver()
+    const first = await monologue.post({ text: '1' })
+    expect(first.history).toEqual([])
+    tick()
+    const second = await monologue.edit(first, { text: '2' })
+    tick()
+    // The same text is no edit.
+    await monologue.edit(second, { text: '2' })
+    const third = await monologue.edit(second, { text: '3' })
+    expect(third.text).toBe('3')
+    expect(third.history).toEqual([
+      { text: '1', photos: [], at: first.createdAt },
+      { text: '2', photos: [], at: second.updatedAt },
+    ])
+    expect((await monologue.list())[0]).toEqual(third)
+  })
+
+  it('makes one entry of an edit with its photos, and none of a new post', async () => {
+    const { monologue, blobs, tick } = monologueOver()
+    const post = await monologue.post({ text: 'a' })
+    const old = await monologue.addPhoto(post.id, png)
+    expect((await monologue.list())[0].history).toEqual([])
+    tick()
+    await monologue.edit(post, { text: 'b', revision: 'e1' })
+    await monologue.removePhoto(post.id, old.id, 'e1')
+    const added = await monologue.addPhoto(post.id, png, 'e1')
+    let [now] = await monologue.list()
+    expect(now.photos).toEqual([added])
+    expect(now.history).toEqual([
+      { text: 'a', photos: [old], at: post.createdAt },
+    ])
+    // A photo taken out is still opened from the history.
+    expect(blobs.has(old.id)).toBe(true)
+    await expect(monologue.photoUrl(old.url)).resolves.toMatch(/^blob:/)
+    // Photos alone are an edit too.
+    await monologue.removePhoto(post.id, added.id, 'e2')
+    ;[now] = await monologue.list()
+    expect(now.history).toHaveLength(2)
+    expect(now.history[1].photos).toEqual([added])
+    // Deleted with the post.
+    await monologue.remove(now)
+    expect(blobs.size).toBe(0)
+  })
+
+  it('takes an edit sent again after its answer was lost as done', async () => {
+    const { monologue } = monologueOver()
+    const post = await monologue.post({ text: 'a' })
+    await monologue.edit(post, { text: 'b', revision: 'e1' })
+    const again = await monologue.edit(post, { text: 'b', revision: 'e1' })
+    expect(again.history).toHaveLength(1)
+  })
+
+  it('refuses an edit once the history is full, dropping nothing', async () => {
+    const memory = memoryStore<typeof POST_KIND>()
+    const { monologue } = monologueOver(memory)
+    const text = 'あ'.repeat(2000)
+    memory.items.set('full', {
+      kind: 16,
+      version: 1n,
+      state: 1,
+      json: JSON.stringify({
+        schema: 1,
+        text,
+        photos: [],
+        history: Array.from({ length: maxPostBytes / 6000 }, () => ({
+          id: 'e',
+          text,
+          photos: [],
+          at: 1,
+        })),
+        createdAt: 1,
+        updatedAt: 1,
+      }),
+    })
+    const [post] = await monologue.list()
+    await expect(monologue.edit(post, { text: 'x' })).rejects.toThrow(
+      '履歴がいっぱい',
+    )
+    expect((await monologue.list())[0]).toEqual(post)
+  })
+
+  it('refuses a stored history or mark that is not readable', () => {
+    const stored = {
+      schema: 1,
+      text: 'a',
+      photos: [],
+      createdAt: 1,
+      updatedAt: 1,
+    }
+    const read = (more: object) => () =>
+      parseStoredPost(JSON.stringify({ ...stored, ...more }))
+    expect(read({ marks: { liked: 5 } })().marks).toEqual({ liked: 5 })
+    for (const more of [
+      { history: 'no' },
+      { history: [null] },
+      { history: [{ id: 'e', text: 'a', photos: 'no', at: 1 }] },
+      { history: [{ id: 'e', text: 'a', photos: [] }] },
+      { marks: 1 },
+      { marks: null },
+      { marks: { liked: 'yes' } },
+    ])
+      expect(read(more)).toThrow(MonologueTampered)
+  })
+})
+
+describe('marks', () => {
+  it('puts a mark on and takes it off, which is no edit', async () => {
+    const { monologue, tick } = monologueOver()
+    const a = await monologue.post({ text: 'a' })
+    tick()
+    const b = await monologue.post({ text: 'b' })
+    tick()
+    await monologue.mark(b.id, 'liked', true)
+    tick()
+    await monologue.mark(a.id, 'liked', true)
+    await monologue.mark(a.id, 'bookmarked', true)
+    // Already so: when it was put on stays.
+    tick()
+    await monologue.mark(b.id, 'liked', true)
+    let threads = postThreads(await monologue.list())
+    expect(threads.marked('liked').map((p) => p.text)).toEqual(['a', 'b'])
+    expect(threads.marked('bookmarked').map((p) => p.text)).toEqual(['a'])
+    expect(threads.get(a.id)).toMatchObject({
+      history: [],
+      updatedAt: a.updatedAt,
+    })
+    await monologue.mark(a.id, 'liked', false)
+    threads = postThreads(await monologue.list())
+    expect(threads.marked('liked').map((p) => p.text)).toEqual(['b'])
+    expect(threads.get(a.id)!.marks.bookmarked).toBeDefined()
+    // An edit keeps the marks; one seen before a mark is still deleted.
+    expect((await monologue.edit(a, { text: 'c' })).marks.bookmarked).toBe(
+      threads.get(a.id)!.marks.bookmarked,
+    )
+    await monologue.remove(b)
+    await expect(monologue.mark(b.id, 'liked', true)).rejects.toThrow(
+      '見つかりません',
+    )
   })
 })
 

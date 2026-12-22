@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 import { cn } from '#/lib/utils'
 import { textSizes } from './text-size'
 import type { TextSize } from './text-size'
@@ -14,6 +16,8 @@ const say = textOf(newSettingsText)
  */
 export function TextSizeChoice() {
   const size = useTextSize()
+  // The page can show it twice (beside the list, and alone when narrow).
+  const group = useId()
   return (
     <div className="px-4 py-4">
       <fieldset>
@@ -31,7 +35,7 @@ export function TextSizeChoice() {
             >
               <input
                 type="radio"
-                name="text-size"
+                name={group}
                 value={option}
                 checked={option === size}
                 onChange={() => chooseTextSize(option)}

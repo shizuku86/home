@@ -410,9 +410,10 @@ test('a book pressed shows on the right under 本を登録, its cover large and 
   await expect(detail.getByText('新潮社')).toBeVisible()
   await expect(detail.getByText('名作')).toBeVisible()
   await expect(detail.getByText('猫が人間を見る話。')).toBeVisible()
+  // The score, ready to change.
   await expect(
-    detail.getByRole('img', { name: '評価 4.5（5点満点）' }),
-  ).toBeVisible()
+    detail.getByLabel('評価（1.0〜5.0、小数第1位まで）'),
+  ).toHaveValue('4.5')
   // Under 本を登録, the cover as wide as the column allows.
   const [register, cover, column] = await Promise.all([
     right.getByRole('button', { name: '本を登録' }).boundingBox(),
@@ -421,12 +422,141 @@ test('a book pressed shows on the right under 本を登録, its cover large and 
   ])
   expect(cover!.y).toBeGreaterThan(register!.y + register!.height)
   expect(cover!.width).toBeGreaterThan(column!.width * 0.7)
-  // Its page (to change it) is one link away.
+  // What the new page has not yet (notes, copies, who sees it) is one link away.
   await expect(
-    detail.getByRole('link', { name: '編集する（いまの画面で開きます）' }),
+    detail.getByRole('link', {
+      name: '読書メモ・所持情報・公開範囲は、いまの画面で',
+    }),
   ).toHaveAttribute('href', `/library/${encodeBookId(id)}`)
   await detail.getByRole('button', { name: '閉じる' }).click()
   await expect(detail).toHaveCount(0)
+})
+
+test('the right column changes the reading status, the rating and the tags at once', async ({
+  page,
+  owner,
+  library,
+}) => {
+  await library.addAll([{ ...book(1), title: '積んだ本', tags: ['名作'] }])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/library')
+  await page
+    .getByRole('list', { name: '本の一覧' })
+    .getByRole('link', { name: '積んだ本' })
+    .click()
+  const detail = page
+    .getByTestId('new-right')
+    .getByRole('region', { name: '本の詳細' })
+  const status = detail.getByRole('region', { name: '読書状態' })
+  const rating = detail.getByRole('region', { name: '評価' })
+  const tags = detail.getByRole('region', { name: 'タグ' })
+  // 積読 cannot be rated.
+  await expect(
+    rating.getByText('積読の本は評価できません。', { exact: false }),
+  ).toBeVisible()
+  // Ready once the whole book is read.
+  await expect(status.getByRole('radio', { name: '読了' })).toBeEnabled()
+  await status.getByText('読了', { exact: true }).click()
+  await expect(status.getByRole('status')).toHaveText('「読了」にしました。')
+  await expect(status.getByRole('radio', { name: '読了' })).toBeChecked()
+  await rating.getByRole('button', { name: '4点' }).click()
+  await expect(rating.getByRole('status')).toHaveText('評価を保存しました。')
+  await expect(rating.getByRole('button', { name: '4点' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await rating.getByLabel('評価（1.0〜5.0、小数第1位まで）').fill('3.7')
+  await rating.getByRole('button', { name: '保存' }).click()
+  await expect(
+    rating.getByLabel('評価（1.0〜5.0、小数第1位まで）'),
+  ).toHaveValue('3.7')
+  // A tag is added; none can be taken off here.
+  await tags.getByLabel('追加するタグ').fill('再読')
+  await tags.getByRole('button', { name: '追加' }).click()
+  await expect(tags.getByRole('status')).toHaveText('「再読」を追加しました。')
+  await expect(tags.getByRole('listitem')).toHaveCount(2)
+  await expect(tags.getByText('名作', { exact: true })).toBeVisible()
+  await expect(tags.getByRole('button', { name: /を外す/ })).toHaveCount(0)
+  // Saved: read again, the book is as changed.
+  await page.reload()
+  await page
+    .getByRole('list', { name: '本の一覧' })
+    .getByRole('link', { name: '積んだ本' })
+    .click()
+  await expect(status.getByRole('radio', { name: '読了' })).toBeChecked()
+  await expect(
+    rating.getByLabel('評価（1.0〜5.0、小数第1位まで）'),
+  ).toHaveValue('3.7')
+  // In the library's own order.
+  await expect(tags.getByRole('listitem')).toHaveCount(2)
+  await expect(tags.getByText('再読', { exact: true })).toBeVisible()
+})
+
+test('編集する opens a window that changes the book only when saved', async ({
+  page,
+  owner,
+  library,
+}) => {
+  await library.addAll([{ ...book(1), title: '古い題', tags: ['名作'] }])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/library')
+  const covers = page.getByRole('list', { name: '本の一覧' })
+  await covers.getByRole('link', { name: '古い題' }).click()
+  const detail = page
+    .getByTestId('new-right')
+    .getByRole('region', { name: '本の詳細' })
+  await detail.getByRole('button', { name: '編集する' }).click()
+  const dialog = page.getByRole('dialog', { name: '本を編集' })
+  const title = dialog.getByLabel('タイトル', { exact: true })
+  await expect(title).toHaveValue('古い題')
+  // キャンセル leaves it as it was.
+  await title.fill('取り消す題')
+  await dialog.getByRole('button', { name: 'キャンセル' }).click()
+  await expect(dialog).toHaveCount(0)
+  await detail.getByRole('button', { name: '編集する' }).click()
+  await expect(title).toHaveValue('古い題')
+  await title.fill('新しい題')
+  // A tag can be taken off here.
+  await dialog.getByRole('button', { name: 'タグ「名作」を外す' }).click()
+  await dialog.getByRole('button', { name: '変更を保存' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(
+    detail.getByRole('heading', { name: '新しい題', level: 2 }),
+  ).toBeVisible()
+  await expect(
+    detail.getByRole('region', { name: 'タグ' }).getByRole('listitem'),
+  ).toHaveCount(0)
+  await expect(covers.getByRole('link', { name: '新しい題' })).toBeVisible()
+})
+
+test('この本を削除 asks in a window of its own, then the book is gone', async ({
+  page,
+  owner,
+  library,
+}) => {
+  await library.addAll([
+    { ...book(1), title: '消す本' },
+    { ...book(2), title: '残す本' },
+  ])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/library')
+  const covers = page.getByRole('list', { name: '本の一覧' })
+  await covers.getByRole('link', { name: '消す本' }).click()
+  const detail = page
+    .getByTestId('new-right')
+    .getByRole('region', { name: '本の詳細' })
+  await detail.getByRole('button', { name: '編集する' }).click()
+  await page
+    .getByRole('dialog', { name: '本を編集' })
+    .getByRole('button', { name: 'この本を削除' })
+    .click()
+  const ask = page.getByRole('dialog', { name: 'この本を削除しますか？' })
+  await expect(ask.getByText('「消す本」の書誌情報と所持情報')).toBeVisible()
+  await ask.getByRole('button', { name: '削除する' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(detail).toHaveCount(0)
+  await expect(covers.getByRole('listitem')).toHaveCount(1)
+  await expect(covers.getByRole('link', { name: '残す本' })).toBeVisible()
 })
 
 test('絞り込み narrows the covers by score', async ({

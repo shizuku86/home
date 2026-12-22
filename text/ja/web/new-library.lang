@@ -11,6 +11,12 @@ covers = 本の一覧
 # 書影の下の評価と、シリーズのまとめ
 rating = 評価 {rating}（5点満点）
 rating-spread = 平均（{min}〜{max}）
+rating-pick.stars = 星で評価
+rating-pick.star = {rating}点
+rating-pick.box = 評価（1.0〜5.0、小数第1位まで）
+rating-pick.save = 保存
+rating-pick.clear = 評価を消す
+rating-pick.invalid = 1.0〜5.0 の数を、小数第1位まで入れてください。
 series-count = {count}冊
 series-open = {name}（{count}冊）の巻をすべて表示
 
@@ -87,13 +93,10 @@ detail.label = レーベル
 detail.label-number = {label} {number}
 detail.publisher = 出版社
 detail.published = 発売日
-detail.status = 読書状態
 detail.genres = ジャンル
 detail.location = 置き場所
-detail.tags = タグ
 detail.language = 言語
 detail.isbn = ISBN
 detail.added = 登録日
 detail.join = 、
 detail.description = あらすじ
-detail.edit = 編集する（いまの画面で開きます）

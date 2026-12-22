@@ -155,20 +155,29 @@ export function AuthorRows({
 
 /**
  * The tags: a box whose text (`、` or `,` between several) is added by
- * 追加 or Enter, and the tags so far, each with × to take it off.
+ * 追加 or Enter, and the tags so far, each with × to take it off (unless
+ * not `removable`: there a stray tap never drops one).
  */
 export function TagRows({
   tags,
   suggestions,
   onChange,
+  removable = true,
+  disabled = false,
+  label = say('tags'),
 }: {
   tags: string[]
   suggestions: readonly string[]
   onChange: (tags: string[]) => void
+  removable?: boolean
+  disabled?: boolean
+  /** The box's name, read out. */
+  label?: string
 }) {
   const listId = useId()
   const [text, setText] = useState('')
   const add = () => {
+    if (disabled) return
     const added = text
       .split(/[,、]/)
       .map((tag) => tag.trim())
@@ -182,7 +191,7 @@ export function TagRows({
     <div>
       <div className="flex gap-2">
         <input
-          aria-label={say('tags')}
+          aria-label={label}
           list={listId}
           className={cn(registerField, 'min-w-0 flex-1')}
           placeholder={say('tag-placeholder')}
@@ -197,7 +206,7 @@ export function TagRows({
         />
         <button
           type="button"
-          disabled={!text.trim()}
+          disabled={disabled || !text.trim()}
           className={newButtonLook('secondary', 'h-10 shrink-0 px-4 text-n-sm')}
           onClick={add}
         >
@@ -216,17 +225,22 @@ export function TagRows({
           {tags.map((tag) => (
             <li
               key={tag}
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-n-line pr-1 pl-3 text-n-sm"
+              className={cn(
+                'inline-flex h-8 items-center gap-1 rounded-full border border-n-line pl-3 text-n-sm',
+                removable ? 'pr-1' : 'pr-3',
+              )}
             >
               {tag}
-              <button
-                type="button"
-                aria-label={say('tag-remove', { tag })}
-                className="flex size-6 items-center justify-center rounded-full hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent"
-                onClick={() => onChange(tags.filter((item) => item !== tag))}
-              >
-                <X aria-hidden="true" className="size-3.5" />
-              </button>
+              {removable && (
+                <button
+                  type="button"
+                  aria-label={say('tag-remove', { tag })}
+                  className="flex size-6 items-center justify-center rounded-full hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent"
+                  onClick={() => onChange(tags.filter((item) => item !== tag))}
+                >
+                  <X aria-hidden="true" className="size-3.5" />
+                </button>
+              )}
             </li>
           ))}
         </ul>

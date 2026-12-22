@@ -1,0 +1,48 @@
+# 新しい蔵書（試作）の右の列で、本をその場で変える欄と、「編集する」で開くウィンドウです。
+# 入力欄の名前は、本を登録のウィンドウと同じもの（new-library-register.lang）を使います。
+
+# 右の列（開かずに変えられるもの）
+edit = 編集する
+status = 読書状態
+status.saved = 「{value}」にしました。
+status.failed = 読書状態を変えられませんでした。
+rating = 評価
+rating.unread = 積読の本は評価できません。読書状態を「読書中」「読了」「挫折」にすると評価できます。
+rating.scope = 評価を付ける範囲
+rating.scope.series = シリーズ全体
+rating.scope.book = この本だけ
+rating.saved = 評価を保存しました。
+rating.cleared = 評価を消しました。
+rating.series-saved = シリーズの{count}冊に評価を付けました（積読の巻は除きます）。
+rating.series-cleared = シリーズの{count}冊の評価を消しました。
+rating.failed = 評価を保存できませんでした。
+tags = タグ
+tags.add = 追加するタグ
+tags.note = タグを外すときは「編集する」から。
+tags.saved = 「{tags}」を追加しました。
+tags.join = 」「
+tags.failed = タグを追加できませんでした。
+rest = 読書メモ・所持情報・公開範囲は、いまの画面で
+
+# 編集のウィンドウ
+title = 本を編集
+description = 保存するまで、本は変わりません。
+price-shared = {count}件の所持情報すべてに設定します。
+price-differs = 今は所持情報ごとに価格が違うため空欄です。触らなければそのまま残り、入力して空にすると未入力に戻します。
+amazon-search-url = Amazon検索URL
+saved = 保存しました。
+failed.isbn-taken = このISBNの本はすでに登録されています。
+failed.invalid = ISBNを確認してください。
+failed = 保存できませんでした。
+cancel = キャンセル
+save = 変更を保存
+saving = 保存中…
+
+# 削除
+delete = この本を削除
+delete.title = この本を削除しますか？
+delete.body = 「{title}」の書誌情報と所持情報が削除されます。この操作は元に戻せません。
+delete.confirm = 削除する
+delete.working = 削除中…
+delete.failed = 削除できませんでした。
+delete.failed-shelf = フォロワーの本棚から外せなかったので、削除していません。通信を確かめて、もう一度お試しください。

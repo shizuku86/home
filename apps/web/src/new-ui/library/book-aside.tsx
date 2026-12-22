@@ -1,28 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { X } from 'lucide-react'
+import { Pencil, X } from 'lucide-react'
 
 import { formatAuthors } from '#/components/author-input'
 import { BookCover } from '#/components/book-cover'
+import { authClient } from '#/lib/auth-client'
 import { bookLocations } from '#/lib/book-list/book-places'
+import { bookSuggestions } from '#/lib/book-list/book-suggestions'
 import type { BookView } from '#/lib/books/book-view'
 import { languageLabels } from '#/lib/books/book-language'
 import type { ListedBook } from '#/lib/library-cache'
+import { useLibraryCache } from '#/lib/library-cache-provider'
 import { booksFetch } from '#/lib/library-route'
-import {
-  bookGenreLabels,
-  readingStatusLabels,
-} from '../../../../shared/book-classification'
-import { readingStatusOf } from '../../../../shared/book-order'
+import { forgetBook } from '#/lib/recent-books'
+import { bookGenreLabels } from '../../../../shared/book-classification'
 import { encodeBookId } from '../../../../shared/book-url-id'
+import { newButtonLook } from '../new-button-look'
+import { QuickRating, QuickStatus, QuickTags } from './book-quick'
+import { EditDialog } from './edit/edit-dialog'
 import { LibraryRegister } from './library-tools'
 import { useLibraryBooks } from './library-covers'
-import { NewRatingStars } from './new-rating'
 
 import { textOf } from '#/lib/text/text'
+import newLibraryEditText from '#/text/new-library-edit.gen'
 import newLibraryText from '#/text/new-library.gen'
 
 const say = textOf(newLibraryText)
+const edit = textOf(newLibraryEditText)
 
 /**
  * The library's right column: 本を登録 at its top, and under it the book
@@ -49,7 +53,10 @@ export function LibraryAside({
   )
 }
 
-/** The rest of a book, which the list leaves out (the subtitle, the synopsis). */
+/**
+ * The whole book, which the list leaves part of (the subtitle, the
+ * synopsis), and what is needed to change it; replaced by each change.
+ */
 function useFullBook(id: string) {
   const [full, setFull] = useState<BookView>()
   useEffect(() => {
@@ -68,17 +75,30 @@ function useFullBook(id: string) {
       .catch(() => undefined)
     return () => controller.abort()
   }, [id])
-  return full
+  return [full, setFull] as const
 }
 
 function BookDetail({
-  book,
+  book: listed,
   onUnpick,
 }: {
   book: ListedBook
   onUnpick: () => void
 }) {
-  const full = useFullBook(book.id)
+  const [full, setFull] = useFullBook(listed.id)
+  // As last read or saved here: the list catches up behind it.
+  const book: ListedBook = full ?? listed
+  const cache = useLibraryCache()
+  const { books } = useLibraryBooks()
+  const suggestions = useMemo(() => bookSuggestions(books ?? []), [books])
+  const userId = authClient.useSession().data?.user.id
+  const [editing, setEditing] = useState(false)
+  // A change shows at once here; the list is read again behind it, staying
+  // on screen meanwhile (an emptied list would close this).
+  const changed = (updated: BookView) => {
+    setFull(updated)
+    void cache.refresh().catch(() => undefined)
+  }
   const rows: [string, React.ReactNode][] = []
   const add = (label: string, value: React.ReactNode) => {
     if (value) rows.push([label, value])
@@ -105,7 +125,6 @@ function BookDetail({
   )
   add(say('detail.publisher'), book.publisher)
   add(say('detail.published'), book.publishedDate)
-  add(say('detail.status'), readingStatusLabels[readingStatusOf(book)])
   add(
     say('detail.genres'),
     book.genres?.length
@@ -115,7 +134,6 @@ function BookDetail({
       : null,
   )
   add(say('detail.location'), bookLocations(book).join(say('detail.join')))
-  add(say('detail.tags'), book.tags.join(say('detail.join')))
   add(
     say('detail.language'),
     book.language !== 'ja' ? languageLabels[book.language] : null,
@@ -146,8 +164,29 @@ function BookDetail({
         <p className="mt-0.5 text-n-sm text-n-muted">{full.subtitle}</p>
       )}
       {authors && <p className="mt-1 text-n-sm">{authors}</p>}
-      <NewRatingStars rating={book.rating} className="mt-2" />
-      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-n-sm">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        disabled={!full}
+        className={newButtonLook(
+          'secondary',
+          'mt-3 h-9 w-full gap-1.5 text-n-sm',
+        )}
+        onClick={() => setEditing(true)}
+      >
+        <Pencil aria-hidden="true" className="size-4" />
+        {edit('edit')}
+      </button>
+      <div className="mt-4 grid gap-2">
+        <QuickStatus book={full} onChanged={changed} />
+        <QuickRating book={full} onChanged={changed} />
+        <QuickTags
+          book={full}
+          suggestions={suggestions.tags}
+          onChanged={changed}
+        />
+      </div>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-n-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-n-muted">{label}</dt>
@@ -170,8 +209,24 @@ function BookDetail({
         params={{ bookId: encodeBookId(book.id) }}
         className="mt-4 mb-2 inline-block text-n-sm text-n-accent hover:underline"
       >
-        {say('detail.edit')}
+        {edit('rest')}
       </Link>
+      {editing && full && (
+        <EditDialog
+          book={full}
+          suggestions={suggestions}
+          onClose={() => setEditing(false)}
+          onSaved={(updated) => {
+            changed(updated)
+            setEditing(false)
+          }}
+          onDeleted={() => {
+            if (userId) forgetBook(userId, book.id)
+            void cache.refresh().catch(() => undefined)
+            onUnpick()
+          }}
+        />
+      )}
     </section>
   )
 }

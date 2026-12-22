@@ -41,6 +41,7 @@ export function NewFrame({
   side,
   aside,
   split = false,
+  wide = false,
   children,
 }: {
   /** The page's name, at the top of the middle column. */
@@ -63,6 +64,11 @@ export function NewFrame({
    * is only there.
    */
   split?: boolean
+  /**
+   * The middle wide and the right column narrow, for a page of many
+   * things side by side, such as the library's covers.
+   */
+  wide?: boolean
   children: React.ReactNode
 }) {
   const session = authClient.useSession()
@@ -78,7 +84,7 @@ export function NewFrame({
       >
         <div
           data-testid="new-left"
-          className="sticky top-0 hidden h-dvh w-[88px] shrink-0 flex-col justify-between border-r border-n-line px-2 py-3 sm:flex xl:w-[260px]"
+          className="sticky top-0 hidden h-dvh w-[88px] shrink-0 flex-col justify-between border-r border-n-line px-2 py-3 sm:flex xl:w-[260px] xl:pl-0"
         >
           <div className="flex flex-col gap-2">
             <Link
@@ -100,6 +106,7 @@ export function NewFrame({
           className={cn(
             'flex w-full max-w-[600px] min-w-0 flex-col border-n-line sm:border-r',
             split && 'lg:max-w-[390px]',
+            wide && 'sm:max-w-[960px]',
           )}
         >
           <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b border-n-line bg-n-bg/90 px-4 backdrop-blur">
@@ -155,7 +162,9 @@ export function NewFrame({
             'sticky top-0 hidden h-dvh shrink-0 flex-col lg:flex',
             split
               ? 'w-[600px] shrink overflow-y-auto border-r border-n-line'
-              : 'w-[390px] pr-4 pl-8',
+              : wide
+                ? 'w-[300px] pr-4 pl-6'
+                : 'w-[390px] pr-4 pl-8',
           )}
         >
           {aside ?? <NewStandardAside>{side}</NewStandardAside>}

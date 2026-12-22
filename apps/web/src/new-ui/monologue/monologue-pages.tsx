@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 
 import { useMonologue } from '#/components/monologue/use-monologue'
+import { monologueRoute } from '#/lib/monologue/monologue-route'
 import { postThreads } from '#/lib/monologue/post-thread'
 import { newButtonLook } from '../new-button-look'
 import { NewButton } from '../new-button'
+import { NewSpaceGate } from '../keys/new-space-gate'
 import { useShownAccount } from '../use-shown-account'
 import { MonologueContext, useOpenMonologue } from './monologue-context'
-import { MonologueGate } from './monologue-gate'
 import { MonologueMessages } from './monologue-messages'
 import { PostForm } from './post-form'
 import { PostRow, threadPath } from './post-row'
@@ -56,11 +57,11 @@ function OpenPosts({ children }: { children: React.ReactNode }) {
 /** The ひとりごと tab of the profile: writing, then the posts. */
 export function ProfileMonologue() {
   return (
-    <MonologueGate>
+    <Gate>
       <OpenPosts>
         <PostList />
       </OpenPosts>
-    </MonologueGate>
+    </Gate>
   )
 }
 
@@ -129,11 +130,11 @@ function PostList() {
  */
 export function MonologueThread({ postId }: { postId: string }) {
   return (
-    <MonologueGate>
+    <Gate>
       <OpenPosts>
         <Thread postId={postId} />
       </OpenPosts>
-    </MonologueGate>
+    </Gate>
   )
 }
 
@@ -213,5 +214,19 @@ function Thread({ postId }: { postId: string }) {
         </section>
       )}
     </>
+  )
+}
+
+/** The posts, once open. */
+function Gate({ children }: { children: React.ReactNode }) {
+  return (
+    <NewSpaceGate
+      route={monologueRoute}
+      name={say('section')}
+      opening={say('opening')}
+      current="/monologue"
+    >
+      {children}
+    </NewSpaceGate>
   )
 }

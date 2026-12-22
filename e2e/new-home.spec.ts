@@ -199,13 +199,15 @@ test('the new profile shows the account, its follows and its parts', async ({
     'aria-current',
     'page',
   )
-  await tabs.getByRole('link', { name: '本棚' }).click()
-  await expect(page).toHaveURL(/\/new\/profile\?tab=shelf$/)
-  await expect(tabs.getByRole('link', { name: '本棚' })).toHaveAttribute(
+  // The shelf is the library's, from the menu: not a part of the profile.
+  await expect(tabs.getByRole('link')).toHaveText(['ひとりごと', '睡眠'])
+  await tabs.getByRole('link', { name: '睡眠' }).click()
+  await expect(page).toHaveURL(/\/new\/profile\?tab=sleep$/)
+  await expect(tabs.getByRole('link', { name: '睡眠' })).toHaveAttribute(
     'aria-current',
     'page',
   )
-  await expect(profile.getByText(/^本棚は、ここに並べます/)).toBeVisible()
+  await expect(profile.getByText(/^睡眠の記録は、ここに並べます/)).toBeVisible()
   await profile.getByRole('link', { name: 'プロフィールを編集' }).click()
   await expect(page).toHaveURL(/\/settings\/profile$/)
   await page.goBack()
@@ -474,19 +476,19 @@ test('narrower, a setting opens alone with ← back to the list', async ({
   await expect(page.getByRole('list', { name: '設定の項目' })).toBeVisible()
 })
 
-test('the library has its own right column', async ({ page, owner }) => {
+test('the library is wide in the middle, narrow on the right', async ({
+  page,
+  owner,
+}) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/new/library')
+  const middle = await page.locator('main').locator('..').boundingBox()
   const right = page.getByTestId('new-right')
-  await expect(
-    right.getByRole('heading', { name: '探す・絞り込む' }),
-  ).toBeVisible()
-  await expect(right.getByRole('link', { name: 'いまの画面へ' })).toHaveCount(0)
-  // The way back is at the top of the middle instead.
-  await expect(
-    page.getByRole('banner').getByRole('link', { name: 'いまの画面へ' }),
-  ).toBeVisible()
+  expect(middle?.width).toBeGreaterThan(850)
+  expect((await right.boundingBox())?.width).toBe(300)
+  // No search there yet: the usual right column, with the way back.
+  await expect(right.getByRole('link', { name: 'いまの画面へ' })).toBeVisible()
 })
 
 test('the columns are as wide as on Twitter', async ({ page, owner }) => {

@@ -49,6 +49,7 @@ import { Route as SettingsShelfRouteImport } from './routes/settings.shelf'
 import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
 import { Route as NewSettingsAboutRouteImport } from './routes/new_.settings_.about'
 import { Route as NewSettingsAccessibilityRouteImport } from './routes/new_.settings_.accessibility'
+import { Route as NewProfileMonologuePostIdRouteImport } from './routes/new_.profile_.monologue.$postId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -251,6 +252,12 @@ const NewSettingsAccessibilityRoute =
     path: '/new/settings/accessibility',
     getParentRoute: () => rootRouteImport,
   } as any)
+const NewProfileMonologuePostIdRoute =
+  NewProfileMonologuePostIdRouteImport.update({
+    id: '/new_/profile_/monologue/$postId',
+    path: '/new/profile/monologue/$postId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -293,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof SettingsIndexRoute
   '/new/settings/about': typeof NewSettingsAboutRoute
   '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
+  '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -335,6 +343,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsIndexRoute
   '/new/settings/about': typeof NewSettingsAboutRoute
   '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
+  '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -378,6 +387,7 @@ export interface FileRoutesById {
   '/settings/': typeof SettingsIndexRoute
   '/new_/settings_/about': typeof NewSettingsAboutRoute
   '/new_/settings_/accessibility': typeof NewSettingsAccessibilityRoute
+  '/new_/profile_/monologue/$postId': typeof NewProfileMonologuePostIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -422,6 +432,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/new/settings/about'
     | '/new/settings/accessibility'
+    | '/new/profile/monologue/$postId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -464,6 +475,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/new/settings/about'
     | '/new/settings/accessibility'
+    | '/new/profile/monologue/$postId'
   id:
     | '__root__'
     | '/'
@@ -506,6 +518,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/new_/settings_/about'
     | '/new_/settings_/accessibility'
+    | '/new_/profile_/monologue/$postId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -549,6 +562,7 @@ export interface RootRouteChildren {
   SettingsIndexRoute: typeof SettingsIndexRoute
   NewSettingsAboutRoute: typeof NewSettingsAboutRoute
   NewSettingsAccessibilityRoute: typeof NewSettingsAccessibilityRoute
+  NewProfileMonologuePostIdRoute: typeof NewProfileMonologuePostIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -833,6 +847,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewSettingsAccessibilityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/profile_/monologue/$postId': {
+      id: '/new_/profile_/monologue/$postId'
+      path: '/new/profile/monologue/$postId'
+      fullPath: '/new/profile/monologue/$postId'
+      preLoaderRoute: typeof NewProfileMonologuePostIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -877,6 +898,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsIndexRoute: SettingsIndexRoute,
   NewSettingsAboutRoute: NewSettingsAboutRoute,
   NewSettingsAccessibilityRoute: NewSettingsAccessibilityRoute,
+  NewProfileMonologuePostIdRoute: NewProfileMonologuePostIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

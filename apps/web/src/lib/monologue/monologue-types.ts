@@ -14,6 +14,8 @@ export interface StoredPost {
   schema: 1
   text: string
   photos: StoredPhoto[]
+  /** The post this one answers, as a thread of one's own; absent on a post of its own. */
+  replyTo?: string
   createdAt: number
   updatedAt: number
 }
@@ -23,6 +25,8 @@ export interface Post {
   id: string
   text: string
   photos: PhotoView[]
+  /** The post this one answers (it may have been deleted since). */
+  replyTo?: string
   createdAt: string
   updatedAt: string
 }

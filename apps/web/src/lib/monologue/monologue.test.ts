@@ -5,6 +5,8 @@ import { memoryStore } from '../sealed-records/memory-store.testing'
 import { MonologueTampered } from './monologue-errors'
 import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import type { POST_KIND } from './monologue-types'
+import { parseStoredPost } from './parse-stored-post'
+import { postThreads } from './post-thread'
 import { postTimeText } from './post-time'
 import { createSealedMonologue } from './sealed-monologue'
 
@@ -189,5 +191,78 @@ describe('postTimeText', () => {
     expect(postTimeText(new Date(2025, 0, 2, 7, 30).toISOString(), now)).toBe(
       '2025年1月2日（木）7:30',
     )
+  })
+})
+
+describe('replies', () => {
+  it('answers a post still there, once, and keeps the answer through edits', async () => {
+    const { monologue, tick } = monologueOver()
+    const first = await monologue.post({ text: '朝' })
+    tick()
+    const reply = await monologue.post({
+      id: 'r1',
+      text: '昼',
+      replyTo: first.id,
+    })
+    expect(reply.replyTo).toBe(first.id)
+    // Sent again (its answer was lost): the same answer, not a second one.
+    await monologue.post({ id: 'r1', text: '昼', replyTo: first.id })
+    expect(await monologue.list()).toHaveLength(2)
+    tick()
+    expect((await monologue.edit(reply, { text: '夕' })).replyTo).toBe(first.id)
+    await expect(
+      monologue.post({ text: 'x', replyTo: 'nope' }),
+    ).rejects.toThrow('返信先')
+    await expect(monologue.post({ text: 'x', replyTo: 1 })).rejects.toThrow(
+      RecordRefused,
+    )
+  })
+
+  it('reads a stored answer, and refuses one that names no post', () => {
+    const stored = {
+      schema: 1,
+      text: 'a',
+      photos: [],
+      createdAt: 1,
+      updatedAt: 1,
+    }
+    expect(parseStoredPost(JSON.stringify(stored)).replyTo).toBeUndefined()
+    expect(
+      parseStoredPost(JSON.stringify({ ...stored, replyTo: 'p1' })).replyTo,
+    ).toBe('p1')
+    expect(() =>
+      parseStoredPost(JSON.stringify({ ...stored, replyTo: '' })),
+    ).toThrow(MonologueTampered)
+    expect(() =>
+      parseStoredPost(JSON.stringify({ ...stored, replyTo: 'a/b' })),
+    ).toThrow(MonologueTampered)
+  })
+
+  it('hangs answers under their post, and lets an orphan stand alone', async () => {
+    const { monologue, tick } = monologueOver()
+    const root = await monologue.post({ text: '1' })
+    tick()
+    const a = await monologue.post({ text: '2', replyTo: root.id })
+    tick()
+    const b = await monologue.post({ text: '3', replyTo: root.id })
+    tick()
+    const deep = await monologue.post({ text: '4', replyTo: a.id })
+    tick()
+    const other = await monologue.post({ text: '5' })
+    let threads = postThreads(await monologue.list())
+    expect(threads.roots.map((p) => p.text)).toEqual(['5', '1'])
+    expect(threads.repliesOf(root.id).map((p) => p.text)).toEqual(['2', '3'])
+    expect(threads.ancestorsOf(deep.id).map((p) => p.text)).toEqual(['1', '2'])
+    expect(threads.ancestorsOf(other.id)).toEqual([])
+    expect(threads.answersGone(b)).toBe(false)
+
+    // The first post deleted: its answers stay, each now on its own.
+    await monologue.remove(
+      (await monologue.list()).find((p) => p.id === root.id)!,
+    )
+    threads = postThreads(await monologue.list())
+    expect(threads.roots.map((p) => p.text)).toEqual(['5', '3', '2'])
+    expect(threads.answersGone(threads.get(a.id)!)).toBe(true)
+    expect(threads.ancestorsOf(deep.id).map((p) => p.text)).toEqual(['2'])
   })
 })

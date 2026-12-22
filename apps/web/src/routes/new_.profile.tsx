@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
+import { ProfileMonologue } from '#/new-ui/monologue/monologue-pages'
 import { NewFrame } from '#/new-ui/new-frame'
 import { ProfileHeader } from '#/new-ui/profile/profile-header'
 import { parseProfileTab } from '#/new-ui/profile/profile-tab'
@@ -31,9 +32,13 @@ function NewProfile() {
     <NewFrame back="/new" title={<ShownName />} subtitle={<ShownHandle />}>
       <ProfileHeader />
       <ProfileTabs open={open} />
-      <p className="px-4 py-12 text-center leading-[1.8] text-n-muted">
-        {say(`coming.${open}`)}
-      </p>
+      {open === 'monologue' ? (
+        <ProfileMonologue />
+      ) : (
+        <p className="px-4 py-12 text-center leading-[1.8] text-n-muted">
+          {say(`coming.${open}`)}
+        </p>
+      )}
     </NewFrame>
   )
 }

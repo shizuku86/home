@@ -11,5 +11,7 @@ followers = フォロワー
 bio-empty = 自己紹介はまだありません。
 tabs = プロフィールの中身
 tab.monologue = ひとりごと
+tab.liked = いいね
+tab.bookmarked = ブックマーク
 tab.sleep = 睡眠
 coming.sleep = 睡眠の記録は、ここに並べます。これから作ります。

@@ -1,5 +1,10 @@
 /** The parts of the new profile, in the order of their tabs. */
-export const profileTabs = ['monologue', 'sleep'] as const
+export const profileTabs = [
+  'monologue',
+  'liked',
+  'bookmarked',
+  'sleep',
+] as const
 
 export type ProfileTab = (typeof profileTabs)[number]
 

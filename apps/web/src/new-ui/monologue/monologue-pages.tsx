@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 
 import { useMonologue } from '#/components/monologue/use-monologue'
 import { monologueRoute } from '#/lib/monologue/monologue-route'
+import type { Post, PostMark } from '#/lib/monologue/monologue-types'
 import { postThreads } from '#/lib/monologue/post-thread'
 import { newButtonLook } from '../new-button-look'
 import { NewButton } from '../new-button'
@@ -29,6 +30,18 @@ const shownAtOnce = 30
 function OpenPosts({ children }: { children: React.ReactNode }) {
   const { posts, ...monologue } = useMonologue()
   const shown = useShownAccount()
+  // One change at a time, in the order asked: marking several posts in a
+  // row, each reads the posts again after its own.
+  const last = useRef<Promise<unknown>>(Promise.resolve())
+  const { change: changeNow } = monologue
+  const change = useCallback<typeof changeNow>(
+    (work, messages) => {
+      const next = last.current.then(() => changeNow(work, messages))
+      last.current = next
+      return next
+    },
+    [changeNow],
+  )
   if (!posts || !shown)
     return monologue.error ? (
       <MonologueMessages error={monologue.error} />
@@ -41,6 +54,7 @@ function OpenPosts({ children }: { children: React.ReactNode }) {
     <MonologueContext
       value={{
         ...monologue,
+        change,
         threads: postThreads(posts),
         writer: {
           name: shown.name,
@@ -54,7 +68,7 @@ function OpenPosts({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** The ひとりごと tab of the profile: writing, then the posts. */
+/** The ひとりごと tab of the profile: the posts, written on the home. */
 export function ProfileMonologue() {
   return (
     <Gate>
@@ -67,8 +81,102 @@ export function ProfileMonologue() {
 
 function PostList() {
   const open = useOpenMonologue()
-  const { roots } = open.threads
+  return (
+    <>
+      <MonologueMessages error={open.error} notice={open.notice} />
+      <Posts
+        label={say('list.title')}
+        posts={open.threads.roots}
+        empty={say('list.empty')}
+      />
+    </>
+  )
+}
+
+/** The いいね and ブックマーク tabs of the profile: the posts so marked. */
+export function MarkedPosts({ mark }: { mark: PostMark }) {
+  return (
+    <Gate>
+      <OpenPosts>
+        <MarkedList key={mark} mark={mark} />
+      </OpenPosts>
+    </Gate>
+  )
+}
+
+function MarkedList({ mark }: { mark: PostMark }) {
+  const open = useOpenMonologue()
+  // As they were when the tab opened: a mark taken off here leaves its
+  // post in place, so a second press does not land on the next one.
+  const [ids] = useState(() => open.threads.marked(mark).map(({ id }) => id))
+  const posts = ids.flatMap((id) => open.threads.get(id) ?? [])
+  return (
+    <>
+      <MonologueMessages error={open.error} notice={open.notice} />
+      <Posts
+        label={say(`${mark}.list`)}
+        posts={posts}
+        empty={say(`${mark}.empty`)}
+      />
+    </>
+  )
+}
+
+/** Posts one under another, some at once and more on request. */
+function Posts({
+  label,
+  posts,
+  empty,
+}: {
+  label: string
+  posts: Post[]
+  /** Said when there are none. */
+  empty: string
+}) {
   const [shown, setShown] = useState(shownAtOnce)
+  return (
+    <section aria-label={label}>
+      {!posts.length ? (
+        <p className="px-4 py-12 text-center leading-[1.8] text-n-muted">
+          {empty}
+        </p>
+      ) : (
+        <ul>
+          {posts.slice(0, shown).map((post) => (
+            <li key={post.id} className="border-b border-n-line">
+              <PostRow post={post} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {posts.length > shown && (
+        <div className="px-4 py-4">
+          <NewButton
+            look="secondary"
+            className="w-full"
+            onClick={() => setShown((n) => n + shownAtOnce)}
+          >
+            {say('list.more', { count: shownAtOnce })}
+          </NewButton>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Writing a post, at the top of the home, as Twitter's. */
+export function HomeCompose() {
+  return (
+    <Gate>
+      <OpenPosts>
+        <Compose />
+      </OpenPosts>
+    </Gate>
+  )
+}
+
+function Compose() {
+  const open = useOpenMonologue()
   // A new post starts from a new form: nothing of the last one stays.
   const [round, setRound] = useState(0)
   return (
@@ -77,7 +185,6 @@ function PostList() {
         aria-label={say('compose.section')}
         className="border-b border-n-line px-4 pt-3 pb-2"
       >
-        <p className="mb-1 text-n-xs text-n-muted">{say('lead')}</p>
         <PostForm
           key={round}
           writer={open.writer}
@@ -87,38 +194,24 @@ function PostList() {
           sending={say('compose.sending')}
           busy={open.busy}
           onSend={(work) =>
-            open.change(work, { failed: say('compose.failed') })
+            open.change(work, {
+              done: say('compose.sent'),
+              failed: say('compose.failed'),
+            })
           }
           onDone={() => setRound((n) => n + 1)}
         />
+        <p className="mt-1 text-n-xs text-n-muted">{say('lead')}</p>
       </section>
-      <MonologueMessages error={open.error} notice={open.notice} />
-      <section aria-label={say('list.title')}>
-        {!roots.length ? (
-          <p className="px-4 py-12 text-center leading-[1.8] text-n-muted">
-            {say('list.empty')}
-          </p>
-        ) : (
-          <ul>
-            {roots.slice(0, shown).map((post) => (
-              <li key={post.id} className="border-b border-n-line">
-                <PostRow post={post} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {roots.length > shown && (
-          <div className="px-4 py-4">
-            <NewButton
-              look="secondary"
-              className="w-full"
-              onClick={() => setShown((n) => n + shownAtOnce)}
-            >
-              {say('list.more', { count: shownAtOnce })}
-            </NewButton>
-          </div>
-        )}
-      </section>
+      <MonologueMessages
+        error={open.error}
+        notice={open.notice}
+        link={
+          <Link to="/new/profile" className="text-n-accent hover:underline">
+            {say('compose.see')}
+          </Link>
+        }
+      />
     </>
   )
 }

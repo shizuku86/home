@@ -5,6 +5,7 @@ import { parseProfileTab } from './profile-tab'
 describe('parseProfileTab', () => {
   it('reads a known tab', () => {
     expect(parseProfileTab('sleep')).toBe('sleep')
+    expect(parseProfileTab('liked')).toBe('liked')
   })
 
   it('falls back to the first tab', () => {

@@ -95,7 +95,7 @@ export function convert(measure: Measure, value: number, from: Unit, to: Unit) {
 /** A number as typed: full-width digits, and commas between thousands, too. Undefined if it is none. */
 export function numberOf(text: string) {
   const plain = text.normalize('NFKC').replace(/[−‐–]/g, '-').trim()
-  if (!/^[-+]?((\d+|\d{1,3}(,\d{3})+)\.?\d*|\.\d+)$/.test(plain))
+  if (!/^[-+]?((\d+|\d{1,3}(,\d{3})+)(\.\d*)?|\.\d+)$/.test(plain))
     return undefined
   const value = Number(plain.replaceAll(',', ''))
   return Number.isFinite(value) ? value : undefined

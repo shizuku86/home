@@ -211,13 +211,17 @@ test('what is typed while a timer is being saved stays', async ({
   await owner.enter(page, '/new/utilities/timer')
   await page.getByLabel('分', { exact: true }).fill('5')
   await page.getByLabel('名前（任意）').fill('お茶')
+  // Every write waits, also those making the records' places after the first
+  // unlock, which come before the timer's.
   await page.route('**/api/v1/keys/me/vault', async (route) => {
-    await new Promise((done) => setTimeout(done, 1000))
+    await new Promise((done) => setTimeout(done, 200))
     await route.fallback()
   })
   await page.getByRole('button', { name: '開始' }).click()
   await page.getByLabel('名前（任意）').fill('洗濯')
-  await expect(page.getByRole('listitem', { name: 'お茶' })).toBeVisible()
+  await expect(page.getByRole('listitem', { name: 'お茶' })).toBeVisible({
+    timeout: 15_000,
+  })
   await page.waitForTimeout(300)
   await expect(page.getByLabel('名前（任意）')).toHaveValue('洗濯')
 })

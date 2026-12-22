@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 
-import { RingingDialog } from '#/components/clock/ringing-dialog'
 import { lastRing } from '#/lib/clock/alarm'
 import { startChime, stopChime } from '#/lib/clock/chime'
 import { clockOf } from '#/lib/clock/clock-data'
@@ -53,7 +52,12 @@ function enqueue(ring: Ringing) {
  * due; a timer is checked against the newest vault first, so one stopped
  * on another device does not ring here.
  */
-export function ClockWatcher() {
+export function ClockWatcher({
+  RingingWindow,
+}: {
+  /** What shows the one sounding: the current UI's window or the new one's. */
+  RingingWindow: React.ComponentType<{ ring: Ringing | undefined }>
+}) {
   const { open, user, clock, change, reread } = useClockData()
   const { readVault } = useKeyring()
   const { ringing, snoozed } = useClock()
@@ -181,5 +185,5 @@ export function ClockWatcher() {
       updateClock((state) => ({ ...state, ringing: [] }))
   }, [open])
 
-  return <RingingDialog ring={open ? first : undefined} />
+  return <RingingWindow ring={open ? first : undefined} />
 }

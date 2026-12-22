@@ -1,0 +1,143 @@
+# 新しいユーティリティ（試作）。電卓やタイマーなどの小さな道具を並べます。
+# ストップウォッチとタイマーの多くの言葉は、時計のページと同じ clock.lang にあります。
+
+title = ユーティリティ
+list = ユーティリティの一覧
+choose = 一覧から選ぶと、ここで使えます。
+
+calculator = 電卓
+calculator.about = かっこ・％・計算の履歴
+timer = タイマー
+timer.about = いくつでも同時に・どの端末でも同じ
+stopwatch = ストップウォッチ
+stopwatch.about = 1/100秒まで・ラップ
+units = 単位の変換
+units.about = 長さ・重さ・面積・温度など
+dates = 日付の計算
+dates.about = 日数を数える・何日後を調べる
+letters = 文字数
+letters.about = 文字・行・バイトを数える
+
+# 電卓
+calc.keys = 電卓のボタン
+calc.result = 計算の結果
+calc.key.clear = すべて消す
+calc.key.back = 1文字消す
+calc.key.divide = 割る
+calc.key.multiply = 掛ける
+calc.key.minus = 引く
+calc.key.plus = 足す
+calc.key.equals = 計算する
+calc.key.open = かっこを開く
+calc.key.close = かっこを閉じる
+calc.key.percent = パーセント
+calc.key.point = 小数点
+calc.zero = 0 では割れません。
+calc.large = 桁が多すぎて計算できません。
+calc.incomplete = 式が途中です。
+calc.note = キーボードでも打てます。100＋10％ は 110 になります。
+calc.history = 履歴
+calc.history-empty = 計算すると、ここに並びます。ページを読み直すと消えます。
+calc.history-clear = 履歴を消す
+
+# タイマー
+timer.opening = タイマーを開いています…
+
+# 単位の変換
+units.measure = 種類
+units.value = 数
+units.from = 単位
+units.results = 変換した結果
+units.invalid = 数字で入力してください。
+units.empty = 数を入れると、ほかの単位での値がここに並びます。
+units.note.area = 畳は 1.62㎡（不動産の広告の基準）で計算します。
+units.note.volume = カップは 200mL、ガロンは米国の液量で計算します。
+measure.length = 長さ
+measure.weight = 重さ
+measure.area = 面積
+measure.volume = 体積
+measure.temperature = 温度
+measure.speed = 速さ
+measure.data = データの量
+unit.mm = ミリメートル（mm）
+unit.cm = センチメートル（cm）
+unit.m = メートル（m）
+unit.km = キロメートル（km）
+unit.inch = インチ
+unit.foot = フィート
+unit.yard = ヤード
+unit.mile = マイル
+unit.sun = 寸
+unit.shaku = 尺
+unit.mg = ミリグラム（mg）
+unit.g = グラム（g）
+unit.kg = キログラム（kg）
+unit.t = トン（t）
+unit.ounce = オンス
+unit.pound = ポンド
+unit.kan = 貫
+unit.cm2 = 平方センチメートル（㎠）
+unit.m2 = 平方メートル（㎡）
+unit.are = アール（a）
+unit.ha = ヘクタール（ha）
+unit.km2 = 平方キロメートル（㎢）
+unit.jo = 畳
+unit.tsubo = 坪
+unit.acre = エーカー
+unit.ml = ミリリットル（mL）
+unit.l = リットル（L）
+unit.m3 = 立方メートル（㎥）
+unit.teaspoon = 小さじ
+unit.tablespoon = 大さじ
+unit.cup = カップ
+unit.go = 合
+unit.sho = 升
+unit.gallon = ガロン
+unit.celsius = 摂氏（℃）
+unit.fahrenheit = 華氏（℉）
+unit.kelvin = ケルビン（K）
+unit.mps = 秒速（m/s）
+unit.kmh = 時速（km/h）
+unit.mph = マイル毎時（mph）
+unit.knot = ノット
+unit.byte = バイト（B）
+unit.kb = キロバイト（KB）
+unit.mb = メガバイト（MB）
+unit.gb = ギガバイト（GB）
+unit.tb = テラバイト（TB）
+unit.kib = キビバイト（KiB）
+unit.mib = メビバイト（MiB）
+unit.gib = ギビバイト（GiB）
+unit.tib = テビバイト（TiB）
+
+# 日付の計算
+between.heading = 2つの日の間
+between.from = 始まりの日
+between.to = 終わりの日
+between.result = {days}日
+between.weeks = {weeks}週間と{days}日
+between.inclusive = 始まりの日も数えると {days}日
+between.before = 終わりの日が、始まりの日より前です。
+move.heading = 何日後・何日前
+move.from = もとの日
+move.amount = 数
+move.unit = 単位
+move.day = 日
+move.week = 週間
+move.month = か月
+move.year = 年
+move.direction = 向き
+move.after = 後
+move.before = 前
+move.invalid = 数は 0 から 99999 までの整数で入力してください。
+move.beyond = 計算できるのは 1年から 9999年までです。
+dates.pick = 日付を選んでください。
+
+# 文字数
+letters.field = 数える文章
+letters.letters = 文字数（改行を除く）
+letters.without-spaces = 空白も除いた文字数
+letters.lines = 行数
+letters.bytes = バイト数（UTF-8）
+letters.note = この画面の中だけで数えます。文章は保存も送信もしません。
+letters.clear = 文章を消す

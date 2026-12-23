@@ -5,7 +5,7 @@ import { Utensils } from 'lucide-react'
 import { errorText } from '#/lib/error-text'
 import { foodRoute } from '#/lib/food'
 import type { FoodView } from '#/lib/food/food-types'
-import { spaceCall } from '#/lib/sealed-space/space-call'
+import type { SealedFood } from '#/lib/sealed-food'
 import { cn } from '#/lib/utils'
 import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
@@ -17,8 +17,23 @@ import newLifeText from '#/text/new-life.gen'
 
 const say = textOf(newLifeText)
 
-/** The newest records read: one day's meals are among them. */
-const MEALS_READ = 50
+/** How many records one read takes: read on until the day is passed. */
+const MEALS_PAGE = 50
+
+/**
+ * The meals of `day`: the records come newest day first, so pages are
+ * read until one ends before the day (or the records do).
+ */
+async function mealsOn(food: SealedFood, day: string) {
+  const found: FoodView[] = []
+  for (let offset = 0; ; offset += MEALS_PAGE) {
+    const page = await food.list('meals', { limit: MEALS_PAGE, offset })
+    found.push(...page.filter((meal) => meal.recordedOn === day))
+    const last = page.at(-1)
+    if (page.length < MEALS_PAGE || !last || last.recordedOn < day)
+      return found.reverse()
+  }
+}
 
 const yen = (amount: number) => amount.toLocaleString('ja-JP')
 
@@ -29,24 +44,39 @@ const yen = (amount: number) => amount.toLocaleString('ja-JP')
  */
 export function MealsRow({ day }: { day: string }) {
   const status = foodRoute.useStatus()
-  const [meals, setMeals] = useState<FoodView[]>()
+  // The records open now: another account's are another engine, read
+  // anew; what was read for the one before is dropped, never shown.
+  const engine = status === 'open' ? foodRoute.current() : undefined
+  const [shown, setShown] = useState<{
+    engine: SealedFood
+    day: string
+    meals: FoodView[]
+  }>()
+  const meals =
+    shown && shown.engine === engine && shown.day === day
+      ? shown.meals
+      : undefined
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [adding, setAdding] = useState(false)
   const read = useCallback(async () => {
+    if (!engine) return
     try {
-      const all = await spaceCall(foodRoute, (food) =>
-        food.list('meals', { limit: MEALS_READ, offset: 0 }),
-      )
-      setMeals(all.filter((meal) => meal.recordedOn === day).reverse())
+      const found = await mealsOn(engine, day)
+      // Only while these records are still the ones open.
+      if (foodRoute.current() === engine)
+        setShown({ engine, day, meals: found })
       setError('')
     } catch (cause) {
-      setError(errorText(cause))
+      if (foodRoute.current() === engine) setError(errorText(cause))
     }
-  }, [day])
+  }, [engine, day])
   useEffect(() => {
-    if (status === 'open') void read()
-  }, [status, read])
+    setError('')
+    setNotice('')
+    setAdding(false)
+    void read()
+  }, [read])
   return (
     <Row
       label={say('meals')}
@@ -54,7 +84,7 @@ export function MealsRow({ day }: { day: string }) {
       state={meals?.length ? say('meals-count', { count: meals.length }) : ''}
       mark={<Utensils aria-hidden="true" className="size-5" />}
     >
-      {status === 'open' ? (
+      {engine ? (
         <>
           {meals && meals.length > 0 && (
             <ul aria-label={say('meals-list')} className="grid gap-1">
@@ -99,6 +129,7 @@ export function MealsRow({ day }: { day: string }) {
           </Link>
           {adding && (
             <MealDialog
+              food={engine}
               day={day}
               onClose={() => setAdding(false)}
               onSaved={async () => {
@@ -120,10 +151,12 @@ export function MealsRow({ day }: { day: string }) {
 
 /** What was eaten and what it cost; saved for the day shown. */
 function MealDialog({
+  food,
   day,
   onClose,
   onSaved,
 }: {
+  food: SealedFood
   day: string
   onClose: () => void
   onSaved: () => Promise<void>
@@ -144,13 +177,11 @@ function MealDialog({
     setBusy(true)
     setError('')
     try {
-      await spaceCall(foodRoute, (food) =>
-        food.create('meals', {
-          content: content.trim(),
-          amount: yenValue,
-          recordedOn: day,
-        }),
-      )
+      await food.create('meals', {
+        content: content.trim(),
+        amount: yenValue,
+        recordedOn: day,
+      })
     } catch (cause) {
       setError(errorText(cause))
       setBusy(false)

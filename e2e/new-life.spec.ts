@@ -299,3 +299,31 @@ test('食事 and 掃除 are kept in their own records from 生活', async ({
     })
     .toEqual(expect.arrayContaining(['vacuum', 'trash']))
 })
+
+test('食事 shows all of the day, past the first page of records', async ({
+  page,
+  owner,
+}) => {
+  const food = await Food.of(owner)
+  await food.add('meals', {
+    content: '昨日の夕食',
+    amount: 500,
+    recordedOn: '2026-01-01',
+  })
+  for (let n = 1; n <= 52; n += 1)
+    await food.add('meals', {
+      content: `間食${n}`,
+      amount: n,
+      recordedOn: thisDay(),
+    })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/life')
+  const meals = page
+    .getByRole('list', { name: '今日の生活' })
+    .getByRole('listitem', { name: '食事', exact: true })
+  await expect(
+    meals.getByRole('list', { name: '今日の食事' }).getByRole('listitem'),
+  ).toHaveCount(52, { timeout: 15_000 })
+  await expect(meals).toContainText('52 件')
+  await expect(meals).not.toContainText('昨日の夕食')
+})

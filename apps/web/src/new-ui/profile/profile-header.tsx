@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { CalendarDays, Link as LinkIcon } from 'lucide-react'
 
@@ -8,6 +9,7 @@ import { cn } from '#/lib/utils'
 import { useNewAccount } from '../new-account-context'
 import { newButtonLook } from '../new-button-look'
 import { useShownAccount } from '../use-shown-account'
+import { ProfileEditDialog } from './profile-edit-dialog'
 import { useFollowCounts } from './use-follow-counts'
 
 import { textOf } from '#/lib/text/text'
@@ -26,6 +28,7 @@ export function ProfileHeader() {
   const shown = useShownAccount()
   const ready = account.personas !== undefined
   const counts = useFollowCounts(account.acting, ready)
+  const [editing, setEditing] = useState(false)
   if (!shown) return null
   const { persona, name, icon, user } = shown
   const joined = persona?.first
@@ -49,18 +52,20 @@ export function ProfileHeader() {
             url={icon}
             className="-mt-[min(12.5vw,67px)] size-[min(25vw,134px)] border-4 border-n-bg bg-n-surface text-n-3xl text-n-muted"
           />
-          {/* An added account's own profile is edited (`account`); kept
-              out of reach until it is known whose profile this is. */}
-          <Link
-            to="/settings/profile"
-            search={persona && !persona.first ? { account: persona.id } : {}}
+          {/* Edits the account shown; kept out of reach until it is known
+              whose profile this is. */}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            disabled={!persona}
             className={newButtonLook(
               'secondary',
               cn('mt-3 h-9 px-4', !persona && 'invisible'),
             )}
+            onClick={() => setEditing(true)}
           >
             {say('edit')}
-          </Link>
+          </button>
         </div>
         <div className="mt-3">
           <p className="text-n-xl leading-tight font-extrabold">{name}</p>
@@ -113,6 +118,16 @@ export function ProfileHeader() {
           ))}
         </div>
       </div>
+      {editing && persona && (
+        <ProfileEditDialog
+          persona={persona.first ? undefined : persona.id}
+          onClose={() => setEditing(false)}
+          onSaved={(whole) => {
+            account.reload()
+            if (whole) setEditing(false)
+          }}
+        />
+      )}
     </section>
   )
 }

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useId, useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 
 import { errorText } from '#/lib/error-text'
@@ -18,9 +17,11 @@ import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
 import { cn } from '#/lib/utils'
 import { NewUnlockForm } from '../keys/new-unlock-form'
 import { newButtonLook } from '../new-button-look'
+import { useNewAccount } from '../new-account-context'
 import { NewChoice } from '../new-choice'
 import { NewDialog } from '../new-dialog'
 import { newFieldLook } from '../new-field-look'
+import { ProfileEditDialog } from '../profile/profile-edit-dialog'
 import { SettingsSection } from './settings-section'
 
 import { textOf } from '#/lib/text/text'
@@ -34,6 +35,7 @@ const MAX_ACCOUNTS = 5
 /** Which window is open, and for which account. */
 type AccountWindow =
   | { kind: 'add' }
+  | { kind: 'profile'; persona: Persona }
   | { kind: 'handle'; persona: Persona }
   | { kind: 'public'; persona: Persona }
   | { kind: 'delete'; persona: Persona }
@@ -48,6 +50,7 @@ const small = 'h-8 px-3 text-n-xs'
  */
 export function AccountsSettings() {
   const keyring = useKeyring()
+  const account = useNewAccount()
   const { syncShelf } = useSealedLibrary()
   const user = keyring.authUserId
   const [personas, setPersonas] = useState<Persona[]>()
@@ -159,6 +162,17 @@ export function AccountsSettings() {
           }}
         />
       )}
+      {open?.kind === 'profile' && (
+        <ProfileEditDialog
+          persona={open.persona.first ? undefined : open.persona.id}
+          onClose={() => setOpen(undefined)}
+          onSaved={(whole) => {
+            account.reload()
+            if (whole) done(say('accounts.saved'))
+            else void load()
+          }}
+        />
+      )}
       {open?.kind === 'handle' && (
         <HandleDialog
           persona={open.persona}
@@ -238,13 +252,14 @@ function AccountRow({
         </a>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
-        <Link
-          to="/settings/profile"
-          search={persona.first ? {} : { account: persona.id }}
+        <button
+          type="button"
+          aria-haspopup="dialog"
           className={newButtonLook('secondary', small)}
+          onClick={() => onOpen({ kind: 'profile', persona })}
         >
           {say('accounts.profile')}
-        </Link>
+        </button>
         <button
           type="button"
           aria-haspopup="dialog"

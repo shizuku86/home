@@ -211,9 +211,12 @@ test('the new profile shows the account, its follows and its parts', async ({
     'page',
   )
   await expect(profile.getByText(/^睡眠の記録は、ここに並べます/)).toBeVisible()
-  await profile.getByRole('link', { name: 'プロフィールを編集' }).click()
-  await expect(page).toHaveURL(/\/settings\/profile$/)
-  await page.goBack()
+  // Edited in a window over the profile, as Twitter's.
+  await profile.getByRole('button', { name: 'プロフィールを編集' }).click()
+  const editing = page.getByRole('dialog', { name: 'プロフィールを編集' })
+  await expect(editing.getByLabel('名前')).not.toHaveValue('')
+  await editing.getByRole('button', { name: '閉じる' }).click()
+  await expect(editing).toHaveCount(0)
   await page.getByRole('link', { name: 'ホームに戻る' }).click()
   await expect(page).toHaveURL(/\/new$/)
 })
@@ -289,9 +292,18 @@ test('the new profile follows the account chosen on ⋯', async ({
   await expect(
     profile.getByRole('link', { name: '公開ページ' }),
   ).toHaveAttribute('href', 'https://portfolio.shizuku86.com/@work_desk')
-  // Editing opens the added account's own profile, not the main one's.
-  await profile.getByRole('link', { name: 'プロフィールを編集' }).click()
-  await expect(page).toHaveURL(`/settings/profile?account=${work}`)
+  // Editing reads the added account's own profile, not the main one's.
+  await page.route(/\/api\/v1\/profiles\/me$/, (route) =>
+    route.request().headers()['x-persona'] === work
+      ? route.fulfill({
+          json: { id: work, name: '仕事', bio: '仕事用です', iconUrl: null },
+        })
+      : route.fallback(),
+  )
+  await profile.getByRole('button', { name: 'プロフィールを編集' }).click()
+  const editing = page.getByRole('dialog', { name: 'プロフィールを編集' })
+  await expect(editing.getByLabel('名前')).toHaveValue('仕事')
+  await expect(editing.getByLabel('自己紹介')).toHaveValue('仕事用です')
 })
 
 test('the menu down the left column opens each page', async ({

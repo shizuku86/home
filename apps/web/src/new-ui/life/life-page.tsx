@@ -28,6 +28,7 @@ import { NewFrame } from '../new-frame'
 import { CleaningRow, cleaningOf } from './life-cleaning'
 import { MealsRow } from './life-meals'
 import { Row, clock } from './life-row'
+import { LifeRecordsNav } from './records/life-records-nav'
 
 import { textOf } from '#/lib/text/text'
 import newLifeText from '#/text/new-life.gen'
@@ -87,6 +88,7 @@ export function LifePage() {
   return (
     <NewFrame
       title={say('title')}
+      side={<LifeRecordsNav />}
       subtitle={
         day ? (
           <>
@@ -121,6 +123,8 @@ export function LifePage() {
           </p>
         )}
       </NewSpaceGate>
+      {/* Where there is no right column, the records are under the day. */}
+      <LifeRecordsNav className="mx-4 my-4 lg:hidden" />
     </NewFrame>
   )
 }

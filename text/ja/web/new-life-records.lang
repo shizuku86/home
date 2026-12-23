@@ -1,0 +1,41 @@
+# 生活の右の列から開く記録（試作）: 体重・睡眠・食事の詳しいページ。
+
+records = 記録
+weight = 体重
+weight.about = 記録・移り変わりのグラフ
+
+weight.title = 体重
+weight.opening = 記録を開いています…
+weight.record = 記録する
+weight.day = 日付
+weight.kg = 体重（kg）
+weight.save = 記録する
+weight.saving = 保存中…
+weight.recorded = この日は {kg} と記録しています。記録すると書き換わります。
+weight.future = まだ来ていない日は記録できません。
+weight.no-day = 日付を入れてください。
+weight.bad-kg = 体重は 1〜500 kg の数で入れてください。
+weight.saved = {kg} を記録しました。
+weight.save-failed = 記録できませんでした。
+weight.trend = 移り変わり
+weight.period = 期間
+weight.period-30 = 30日
+weight.period-90 = 90日
+weight.period-365 = 1年
+weight.latest = 最新
+weight.change = この期間の変化
+weight.average = この期間の平均
+weight.days = 記録した日
+weight.days-value = {count}日
+weight.chart = 体重の移り変わり {from}〜{to}
+weight.none-in-period = この期間に記録はありません。
+weight.list = 記録の一覧
+weight.empty = 記録はありません。
+weight.more = さらに{count}件を表示
+weight.delete = 削除
+weight.delete-title = {day}の体重を削除しますか？
+weight.delete-body = {kg} の記録を消します。この操作は元に戻せません。
+weight.delete-confirm = 削除する
+weight.deleting = 削除中…
+weight.deleted = 削除しました。
+weight.delete-failed = 削除できませんでした。

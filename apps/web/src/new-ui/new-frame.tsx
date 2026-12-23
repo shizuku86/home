@@ -30,6 +30,7 @@ const frameStart =
 const backLabels = {
   '/new': 'back-home',
   '/new/settings': 'back-settings',
+  '/new/utilities': 'back-utilities',
   '/new/profile': 'back-profile',
 } as const
 

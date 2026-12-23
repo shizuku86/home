@@ -312,6 +312,7 @@ test('the menu down the left column opens each page', async ({
     '探す',
     '通知',
     '蔵書',
+    'ユーティリティ',
     '設定',
   ])
   await expect(menu.getByRole('link', { name: 'ホーム' })).toHaveAttribute(
@@ -357,7 +358,7 @@ test('on a phone the menu is across the foot', async ({ page, owner }) => {
   const menu = page
     .getByRole('navigation', { name: 'メニュー' })
     .locator('visible=true')
-  await expect(menu.getByRole('link')).toHaveCount(5)
+  await expect(menu.getByRole('link')).toHaveCount(6)
   await menu.getByRole('link', { name: '通知' }).click()
   await expect(page).toHaveURL(/\/new\/notifications$/)
   await expect(
@@ -546,6 +547,8 @@ test('the left column stands in the same place on every page', async ({
     '/new/settings',
     '/new/settings/accessibility',
     '/new/search',
+    '/new/utilities',
+    '/new/utilities/calculator',
   ]
   const left = () =>
     page

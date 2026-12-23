@@ -34,6 +34,7 @@ import { Route as NewNotificationsRouteImport } from './routes/new_.notification
 import { Route as NewProfileRouteImport } from './routes/new_.profile'
 import { Route as NewSearchRouteImport } from './routes/new_.search'
 import { Route as NewSettingsRouteImport } from './routes/new_.settings'
+import { Route as NewUtilitiesRouteImport } from './routes/new_.utilities'
 import { Route as PeopleIdRouteImport } from './routes/people_.$id'
 import { Route as PeopleMeRouteImport } from './routes/people_.me'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
@@ -51,6 +52,7 @@ import { Route as NewProfileFollowersRouteImport } from './routes/new_.profile_.
 import { Route as NewProfileFollowingRouteImport } from './routes/new_.profile_.following'
 import { Route as NewSettingsAboutRouteImport } from './routes/new_.settings_.about'
 import { Route as NewSettingsAccessibilityRouteImport } from './routes/new_.settings_.accessibility'
+import { Route as NewUtilitiesToolRouteImport } from './routes/new_.utilities_.$tool'
 import { Route as NewProfileMonologuePostIdRouteImport } from './routes/new_.profile_.monologue.$postId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -178,6 +180,11 @@ const NewSettingsRoute = NewSettingsRouteImport.update({
   path: '/new/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewUtilitiesRoute = NewUtilitiesRouteImport.update({
+  id: '/new_/utilities',
+  path: '/new/utilities',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PeopleIdRoute = PeopleIdRouteImport.update({
   id: '/people_/$id',
   path: '/people/$id',
@@ -264,6 +271,11 @@ const NewSettingsAccessibilityRoute =
     path: '/new/settings/accessibility',
     getParentRoute: () => rootRouteImport,
   } as any)
+const NewUtilitiesToolRoute = NewUtilitiesToolRouteImport.update({
+  id: '/new_/utilities_/$tool',
+  path: '/new/utilities/$tool',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewProfileMonologuePostIdRoute =
   NewProfileMonologuePostIdRouteImport.update({
     id: '/new_/profile_/monologue/$postId',
@@ -296,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/new/profile': typeof NewProfileRoute
   '/new/search': typeof NewSearchRoute
   '/new/settings': typeof NewSettingsRoute
+  '/new/utilities': typeof NewUtilitiesRoute
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -314,6 +327,7 @@ export interface FileRoutesByFullPath {
   '/new/profile/following': typeof NewProfileFollowingRoute
   '/new/settings/about': typeof NewSettingsAboutRoute
   '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
+  '/new/utilities/$tool': typeof NewUtilitiesToolRoute
   '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
 }
 export interface FileRoutesByTo {
@@ -341,6 +355,7 @@ export interface FileRoutesByTo {
   '/new/profile': typeof NewProfileRoute
   '/new/search': typeof NewSearchRoute
   '/new/settings': typeof NewSettingsRoute
+  '/new/utilities': typeof NewUtilitiesRoute
   '/people/$id': typeof PeopleIdRoute
   '/people/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -359,6 +374,7 @@ export interface FileRoutesByTo {
   '/new/profile/following': typeof NewProfileFollowingRoute
   '/new/settings/about': typeof NewSettingsAboutRoute
   '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
+  '/new/utilities/$tool': typeof NewUtilitiesToolRoute
   '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
 }
 export interface FileRoutesById {
@@ -387,6 +403,7 @@ export interface FileRoutesById {
   '/new_/profile': typeof NewProfileRoute
   '/new_/search': typeof NewSearchRoute
   '/new_/settings': typeof NewSettingsRoute
+  '/new_/utilities': typeof NewUtilitiesRoute
   '/people_/$id': typeof PeopleIdRoute
   '/people_/me': typeof PeopleMeRoute
   '/settings/accounts': typeof SettingsAccountsRoute
@@ -405,6 +422,7 @@ export interface FileRoutesById {
   '/new_/profile_/following': typeof NewProfileFollowingRoute
   '/new_/settings_/about': typeof NewSettingsAboutRoute
   '/new_/settings_/accessibility': typeof NewSettingsAccessibilityRoute
+  '/new_/utilities_/$tool': typeof NewUtilitiesToolRoute
   '/new_/profile_/monologue/$postId': typeof NewProfileMonologuePostIdRoute
 }
 export interface FileRouteTypes {
@@ -434,6 +452,7 @@ export interface FileRouteTypes {
     | '/new/profile'
     | '/new/search'
     | '/new/settings'
+    | '/new/utilities'
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
@@ -452,6 +471,7 @@ export interface FileRouteTypes {
     | '/new/profile/following'
     | '/new/settings/about'
     | '/new/settings/accessibility'
+    | '/new/utilities/$tool'
     | '/new/profile/monologue/$postId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -479,6 +499,7 @@ export interface FileRouteTypes {
     | '/new/profile'
     | '/new/search'
     | '/new/settings'
+    | '/new/utilities'
     | '/people/$id'
     | '/people/me'
     | '/settings/accounts'
@@ -497,6 +518,7 @@ export interface FileRouteTypes {
     | '/new/profile/following'
     | '/new/settings/about'
     | '/new/settings/accessibility'
+    | '/new/utilities/$tool'
     | '/new/profile/monologue/$postId'
   id:
     | '__root__'
@@ -524,6 +546,7 @@ export interface FileRouteTypes {
     | '/new_/profile'
     | '/new_/search'
     | '/new_/settings'
+    | '/new_/utilities'
     | '/people_/$id'
     | '/people_/me'
     | '/settings/accounts'
@@ -542,6 +565,7 @@ export interface FileRouteTypes {
     | '/new_/profile_/following'
     | '/new_/settings_/about'
     | '/new_/settings_/accessibility'
+    | '/new_/utilities_/$tool'
     | '/new_/profile_/monologue/$postId'
   fileRoutesById: FileRoutesById
 }
@@ -570,6 +594,7 @@ export interface RootRouteChildren {
   NewProfileRoute: typeof NewProfileRoute
   NewSearchRoute: typeof NewSearchRoute
   NewSettingsRoute: typeof NewSettingsRoute
+  NewUtilitiesRoute: typeof NewUtilitiesRoute
   PeopleIdRoute: typeof PeopleIdRoute
   PeopleMeRoute: typeof PeopleMeRoute
   SettingsAccountsRoute: typeof SettingsAccountsRoute
@@ -588,6 +613,7 @@ export interface RootRouteChildren {
   NewProfileFollowingRoute: typeof NewProfileFollowingRoute
   NewSettingsAboutRoute: typeof NewSettingsAboutRoute
   NewSettingsAccessibilityRoute: typeof NewSettingsAccessibilityRoute
+  NewUtilitiesToolRoute: typeof NewUtilitiesToolRoute
   NewProfileMonologuePostIdRoute: typeof NewProfileMonologuePostIdRoute
 }
 
@@ -768,6 +794,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/utilities': {
+      id: '/new_/utilities'
+      path: '/new/utilities'
+      fullPath: '/new/utilities'
+      preLoaderRoute: typeof NewUtilitiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/people_/$id': {
       id: '/people_/$id'
       path: '/people/$id'
@@ -887,6 +920,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewSettingsAccessibilityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/utilities_/$tool': {
+      id: '/new_/utilities_/$tool'
+      path: '/new/utilities/$tool'
+      fullPath: '/new/utilities/$tool'
+      preLoaderRoute: typeof NewUtilitiesToolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/new_/profile_/monologue/$postId': {
       id: '/new_/profile_/monologue/$postId'
       path: '/new/profile/monologue/$postId'
@@ -922,6 +962,7 @@ const rootRouteChildren: RootRouteChildren = {
   NewProfileRoute: NewProfileRoute,
   NewSearchRoute: NewSearchRoute,
   NewSettingsRoute: NewSettingsRoute,
+  NewUtilitiesRoute: NewUtilitiesRoute,
   PeopleIdRoute: PeopleIdRoute,
   PeopleMeRoute: PeopleMeRoute,
   SettingsAccountsRoute: SettingsAccountsRoute,
@@ -940,6 +981,7 @@ const rootRouteChildren: RootRouteChildren = {
   NewProfileFollowingRoute: NewProfileFollowingRoute,
   NewSettingsAboutRoute: NewSettingsAboutRoute,
   NewSettingsAccessibilityRoute: NewSettingsAccessibilityRoute,
+  NewUtilitiesToolRoute: NewUtilitiesToolRoute,
   NewProfileMonologuePostIdRoute: NewProfileMonologuePostIdRoute,
 }
 export const routeTree = rootRouteImport

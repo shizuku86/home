@@ -29,6 +29,7 @@ import { Route as HealthWeightRouteImport } from './routes/health.weight'
 import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
 import { Route as LibraryMagazinesRouteImport } from './routes/library_.magazines'
+import { Route as NewItemsRouteImport } from './routes/new_.items'
 import { Route as NewLibraryRouteImport } from './routes/new_.library'
 import { Route as NewLifeRouteImport } from './routes/new_.life'
 import { Route as NewNotificationsRouteImport } from './routes/new_.notifications'
@@ -163,6 +164,11 @@ const LibraryBookIdRoute = LibraryBookIdRouteImport.update({
 const LibraryMagazinesRoute = LibraryMagazinesRouteImport.update({
   id: '/library_/magazines',
   path: '/library/magazines',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewItemsRoute = NewItemsRouteImport.update({
+  id: '/new_/items',
+  path: '/new/items',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewLibraryRoute = NewLibraryRouteImport.update({
@@ -363,6 +369,7 @@ export interface FileRoutesByFullPath {
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/library/magazines': typeof LibraryMagazinesRoute
+  '/new/items': typeof NewItemsRoute
   '/new/library': typeof NewLibraryRoute
   '/new/life': typeof NewLifeRoute
   '/new/notifications': typeof NewNotificationsRoute
@@ -420,6 +427,7 @@ export interface FileRoutesByTo {
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/library/magazines': typeof LibraryMagazinesRoute
+  '/new/items': typeof NewItemsRoute
   '/new/library': typeof NewLibraryRoute
   '/new/life': typeof NewLifeRoute
   '/new/notifications': typeof NewNotificationsRoute
@@ -478,6 +486,7 @@ export interface FileRoutesById {
   '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
   '/library_/magazines': typeof LibraryMagazinesRoute
+  '/new_/items': typeof NewItemsRoute
   '/new_/library': typeof NewLibraryRoute
   '/new_/life': typeof NewLifeRoute
   '/new_/notifications': typeof NewNotificationsRoute
@@ -537,6 +546,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library/$bookId'
     | '/library/magazines'
+    | '/new/items'
     | '/new/library'
     | '/new/life'
     | '/new/notifications'
@@ -594,6 +604,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library/$bookId'
     | '/library/magazines'
+    | '/new/items'
     | '/new/library'
     | '/new/life'
     | '/new/notifications'
@@ -651,6 +662,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library_/$bookId'
     | '/library_/magazines'
+    | '/new_/items'
     | '/new_/library'
     | '/new_/life'
     | '/new_/notifications'
@@ -709,6 +721,7 @@ export interface RootRouteChildren {
   IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
   LibraryMagazinesRoute: typeof LibraryMagazinesRoute
+  NewItemsRoute: typeof NewItemsRoute
   NewLibraryRoute: typeof NewLibraryRoute
   NewLifeRoute: typeof NewLifeRoute
   NewNotificationsRoute: typeof NewNotificationsRoute
@@ -887,6 +900,13 @@ declare module '@tanstack/react-router' {
       path: '/library/magazines'
       fullPath: '/library/magazines'
       preLoaderRoute: typeof LibraryMagazinesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new_/items': {
+      id: '/new_/items'
+      path: '/new/items'
+      fullPath: '/new/items'
+      preLoaderRoute: typeof NewItemsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/new_/library': {
@@ -1157,6 +1177,7 @@ const rootRouteChildren: RootRouteChildren = {
   IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
   LibraryMagazinesRoute: LibraryMagazinesRoute,
+  NewItemsRoute: NewItemsRoute,
   NewLibraryRoute: NewLibraryRoute,
   NewLifeRoute: NewLifeRoute,
   NewNotificationsRoute: NewNotificationsRoute,

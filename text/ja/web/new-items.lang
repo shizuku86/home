@@ -1,0 +1,64 @@
+# 新しい日用品のページ（試作）。蔵書の一つ下に置きます。
+
+title = 日用品
+opening = 品目を開いています…
+lead = 使用開始日や期限、交換・確認の目安を記録します。日数は24時間単位で、使用日数と期限の両方があれば早い方が目安です。食品の安全性を判定するものではありません。
+add = 品目を登録
+filter = 表示
+filter.active = 使用中
+filter.due = 通知対象
+filter.consumed = 使い切り
+filter.discarded = 廃棄
+filter.all = すべて
+list = 品目の一覧
+loading = 読み込み中…
+empty = 該当する品目はありません。
+load-failed = 読み込めませんでした。
+reload = もう一度読む
+prev = 前へ
+next = 次へ
+page = {page}ページ目
+
+status.active = 使用中
+status.consumed = 使い切り
+status.discarded = 廃棄
+started = 使用開始 {date}
+lifetime = {days}日使う
+expires = 期限 {date}
+remind = 通知 {date}
+lead-days = {days}日前に通知
+due = 通知の時刻を過ぎています。
+acknowledge = 確認済みにする
+edit = 編集
+consume = 使い切った
+discard = 廃棄した
+delete = 削除
+
+form.add = 品目を登録
+form.edit = 品目を編集
+form.name = 品名
+form.category = 分類（任意）
+form.category-placeholder = タオル、食品など
+form.started = 使用開始日時（任意）
+form.lifetime = 使用日数（任意）
+form.expires = 期限日時（任意）
+form.lead-days = 何日前に通知するか
+form.status = 状態
+form.notes = メモ（任意）
+form.note = 日時は端末のタイムゾーンで入力・表示します。期限なしでも登録できます。予定や状態を変えると、通知の確認済みは外れます。
+form.save = 保存する
+form.saving = 保存中…
+form.name-empty = 品名を入れてください。
+form.lifetime-needs-start = 使用日数を入れるときは、使用開始日時も入れてください。
+
+delete.title = 「{name}」を削除しますか？
+delete.body = この操作は元に戻せません。
+delete.confirm = 削除する
+delete.working = 削除中…
+
+done.added = 登録しました。
+done.saved = 更新しました。
+done.status = {status}にしました。
+done.acknowledged = 通知を確認済みにしました。
+done.deleted = 削除しました。
+failed = 操作に失敗しました。

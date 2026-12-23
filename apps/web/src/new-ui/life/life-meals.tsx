@@ -40,7 +40,7 @@ const yen = (amount: number) => amount.toLocaleString('ja-JP')
 /**
  * 食事: the day's meals of the meal records (the current page's), and
  * 食事を記録 to add one (what was eaten and what it cost) in a window.
- * Photos and cooking stay on the current page for now.
+ * Photos, cooking and other days are on 食事 (`/new/life/meals`).
  */
 export function MealsRow({ day }: { day: string }) {
   const status = foodRoute.useStatus()
@@ -127,7 +127,10 @@ export function MealsRow({ day }: { day: string }) {
           >
             {error || notice}
           </p>
-          <Link to="/meals" className="text-n-sm text-n-accent hover:underline">
+          <Link
+            to="/new/life/meals"
+            className="text-n-sm text-n-accent hover:underline"
+          >
             {say('meals-more')}
           </Link>
           {adding && (

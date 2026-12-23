@@ -22,7 +22,6 @@ tags.note = タグを外すときは「編集する」から。
 tags.saved = 「{tags}」を追加しました。
 tags.join = 」「
 tags.failed = タグを追加できませんでした。
-rest = 読書メモ・所持情報・公開範囲は、いまの画面で
 
 # 編集のウィンドウ
 title = 本を編集

@@ -32,6 +32,7 @@ const backLabels = {
   '/new/settings': 'back-settings',
   '/new/utilities': 'back-utilities',
   '/new/profile': 'back-profile',
+  '/new/library': 'back-library',
 } as const
 
 /**

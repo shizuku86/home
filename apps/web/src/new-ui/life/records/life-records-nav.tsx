@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, Scale } from 'lucide-react'
+import { BedDouble, ChevronRight, Scale } from 'lucide-react'
 
 import { cn } from '#/lib/utils'
 
@@ -11,10 +11,11 @@ const say = textOf(newLifeRecordsText)
 /** The records' own pages, each opened from here. */
 const records = [
   { to: '/new/life/weight', name: 'weight', icon: Scale },
+  { to: '/new/life/sleep', name: 'sleep', icon: BedDouble },
 ] as const
 
 /**
- * 記録: the way from 生活 to each record's own page (体重, and more to
+ * 記録: the way from 生活 to each record's own page (体重, 睡眠, and more to
  * come), at the top of its right column; under the day where there is
  * no right column.
  */

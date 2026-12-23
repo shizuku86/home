@@ -147,3 +147,41 @@ test('セキュリティ: this device, the recovery key and the passkeys', async
     .click()
   await expect(page).toHaveURL(/\/login/)
 })
+
+test('セキュリティ: a forgotten password is got past with the kept key', async ({
+  page,
+  owner,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/settings/security')
+  const right = page.getByTestId('new-right')
+  // A key made and kept; this device asks each time from now on.
+  await right
+    .getByRole('region', { name: 'パスワードを忘れたときのキー' })
+    .getByRole('button', { name: 'キーを作る' })
+    .click()
+  const made = page.getByRole('dialog', { name: '新しいキー' })
+  const recoveryKey = await made.getByTestId('recovery-key').textContent()
+  await made.getByRole('button', { name: '控えました' }).click()
+  await expect(made).toHaveCount(0)
+  const device = right.getByRole('region', { name: 'この端末' })
+  await device.getByText('毎回聞く', { exact: true }).click()
+  await expect(device.getByTestId('holding-state')).toHaveText(
+    '開くたびにパスワードを聞きます。',
+  )
+
+  // Opened again: the password is asked, or the key with the password now.
+  await page.reload()
+  await right.getByRole('button', { name: 'パスワードを忘れた' }).click()
+  const forgot = page.getByRole('dialog', { name: 'パスワードを忘れたとき' })
+  await forgot
+    .getByLabel('パスワードを忘れたときのキー')
+    .fill(recoveryKey ?? '')
+  await forgot.getByLabel('いまのパスワード').fill(owner.password)
+  await forgot.getByRole('button', { name: '続ける' }).click()
+  await expect(forgot).toHaveCount(0)
+  await expect(device.getByTestId('holding-state')).toBeVisible()
+  await expect(
+    right.getByRole('button', { name: 'パスワードを忘れた' }),
+  ).toHaveCount(0)
+})

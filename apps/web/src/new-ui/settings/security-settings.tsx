@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { Check, Copy, LogOut } from 'lucide-react'
 
 import { authClient } from '#/lib/auth-client'
@@ -11,6 +11,7 @@ import { NewUnlockForm } from '../keys/new-unlock-form'
 import { newButtonLook } from '../new-button-look'
 import { NewChoice } from '../new-choice'
 import { NewDialog } from '../new-dialog'
+import { KeysError, KeysRecovery, KeysSetup } from './key-states'
 import { PasskeySettings } from './passkey-settings'
 import { SettingsSection } from './settings-section'
 
@@ -77,17 +78,19 @@ function KeysParts() {
     return (
       <SettingsSection title={say('device')} lead={say('keys.locked')}>
         <NewUnlockForm />
+        <KeysRecovery />
       </SettingsSection>
     )
-  if (status !== 'unlocked')
+  if (status === 'not-set-up')
     return (
-      <SettingsSection title={say('device')} lead={say('keys.elsewhere')}>
-        <Link
-          to="/settings/security"
-          className={newButtonLook('secondary', 'mt-3 h-9 px-4 text-n-sm')}
-        >
-          {say('keys.elsewhere-link')}
-        </Link>
+      <SettingsSection title={say('keys.setup')} lead={say('keys.setup-lead')}>
+        <KeysSetup />
+      </SettingsSection>
+    )
+  if (status === 'error')
+    return (
+      <SettingsSection title={say('device')}>
+        <KeysError />
       </SettingsSection>
     )
   return (

@@ -1,5 +1,6 @@
 # 新しい UI（試作）の「生活」です。一日を上から順に、おはようからおやすみまで並べます。
 # 手順そのもの（名前・順番・動画）は、いまの画面の「朝の習慣の手順」と同じものです。
+# 手順のあとに食事と掃除が続きます。
 
 title = 生活
 opening = 生活の記録を開いています…
@@ -30,6 +31,29 @@ weight-save = 記録する
 weight-saved = {kg} を記録しました。
 weighed = {kg} と記録しています。
 weight-invalid = 1〜500 kg の数を入れてください。
+
+# 食事（いまの画面の食事記録に書きます）
+meals = 食事
+meals-count = {count} 件
+meals-list = 今日の食事
+meals-yen = {yen}円
+meals-add = 食事を記録
+meals-title = 食事を記録
+meals-content = 食べた内容
+meals-amount = 金額（円）
+meals-invalid = 金額は 0 以上の整数で入れてください。
+meals-save = 記録する
+meals-saving = 記録しています…
+meals-saved = 食事を記録しました。
+meals-opening = 食事の記録を開いています…
+meals-locked = 食事の記録を開けませんでした。
+meals-more = 写真・自炊はいまの画面で
+
+# 掃除（いまの画面の掃除に書きます）
+cleaning = 掃除
+cleaning-count = {count} / {total}
+cleaning-list = 今日の掃除
+cleaning-edit = 掃除の項目を変える（いまの画面）
 
 # 下のリンク
 steps = 手順を変える（いまの画面）

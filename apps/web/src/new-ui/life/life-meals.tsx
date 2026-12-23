@@ -1,0 +1,226 @@
+import { useCallback, useEffect, useId, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { Utensils } from 'lucide-react'
+
+import { errorText } from '#/lib/error-text'
+import { foodRoute } from '#/lib/food'
+import type { FoodView } from '#/lib/food/food-types'
+import { spaceCall } from '#/lib/sealed-space/space-call'
+import { cn } from '#/lib/utils'
+import { newButtonLook } from '../new-button-look'
+import { NewDialog } from '../new-dialog'
+import { newFieldLook } from '../new-field-look'
+import { Row } from './life-row'
+
+import { textOf } from '#/lib/text/text'
+import newLifeText from '#/text/new-life.gen'
+
+const say = textOf(newLifeText)
+
+/** The newest records read: one day's meals are among them. */
+const MEALS_READ = 50
+
+const yen = (amount: number) => amount.toLocaleString('ja-JP')
+
+/**
+ * 食事: the day's meals of the meal records (the current page's), and
+ * 食事を記録 to add one (what was eaten and what it cost) in a window.
+ * Photos and cooking stay on the current page for now.
+ */
+export function MealsRow({ day }: { day: string }) {
+  const status = foodRoute.useStatus()
+  const [meals, setMeals] = useState<FoodView[]>()
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [adding, setAdding] = useState(false)
+  const read = useCallback(async () => {
+    try {
+      const all = await spaceCall(foodRoute, (food) =>
+        food.list('meals', { limit: MEALS_READ, offset: 0 }),
+      )
+      setMeals(all.filter((meal) => meal.recordedOn === day).reverse())
+      setError('')
+    } catch (cause) {
+      setError(errorText(cause))
+    }
+  }, [day])
+  useEffect(() => {
+    if (status === 'open') void read()
+  }, [status, read])
+  return (
+    <Row
+      label={say('meals')}
+      doneAt={undefined}
+      state={meals?.length ? say('meals-count', { count: meals.length }) : ''}
+      mark={<Utensils aria-hidden="true" className="size-5" />}
+    >
+      {status === 'open' ? (
+        <>
+          {meals && meals.length > 0 && (
+            <ul aria-label={say('meals-list')} className="grid gap-1">
+              {meals.map((meal) => (
+                <li
+                  key={meal.id}
+                  className="flex items-baseline justify-between gap-3 px-2 py-1 text-n-sm"
+                >
+                  <span className="min-w-0 [overflow-wrap:anywhere] whitespace-pre-line">
+                    {meal.content}
+                  </span>
+                  <span className="shrink-0 text-n-muted">
+                    {say('meals-yen', { yen: yen(meal.amount) })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            disabled={!meals}
+            className={newButtonLook('secondary', 'mt-1 h-9 px-4 text-n-sm')}
+            onClick={() => {
+              setNotice('')
+              setAdding(true)
+            }}
+          >
+            {say('meals-add')}
+          </button>
+          <p
+            role={error ? 'alert' : 'status'}
+            className={cn(
+              'mt-1 min-h-5 text-n-sm',
+              error ? 'text-n-danger' : 'text-n-muted',
+            )}
+          >
+            {error || notice}
+          </p>
+          <Link to="/meals" className="text-n-sm text-n-accent hover:underline">
+            {say('meals-more')}
+          </Link>
+          {adding && (
+            <MealDialog
+              day={day}
+              onClose={() => setAdding(false)}
+              onSaved={async () => {
+                setAdding(false)
+                setNotice(say('meals-saved'))
+                await read()
+              }}
+            />
+          )}
+        </>
+      ) : (
+        <p role="status" className="text-n-sm text-n-muted">
+          {status === 'opening' ? say('meals-opening') : say('meals-locked')}
+        </p>
+      )}
+    </Row>
+  )
+}
+
+/** What was eaten and what it cost; saved for the day shown. */
+function MealDialog({
+  day,
+  onClose,
+  onSaved,
+}: {
+  day: string
+  onClose: () => void
+  onSaved: () => Promise<void>
+}) {
+  const formId = useId()
+  const [content, setContent] = useState('')
+  const [amount, setAmount] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const yenValue = amount.trim() === '' ? 0 : Number(amount)
+  const valid =
+    content.trim() !== '' &&
+    Number.isInteger(yenValue) &&
+    yenValue >= 0 &&
+    yenValue <= 100_000_000
+  const save = async () => {
+    if (!valid) return
+    setBusy(true)
+    setError('')
+    try {
+      await spaceCall(foodRoute, (food) =>
+        food.create('meals', {
+          content: content.trim(),
+          amount: yenValue,
+          recordedOn: day,
+        }),
+      )
+    } catch (cause) {
+      setError(errorText(cause))
+      setBusy(false)
+      return
+    }
+    await onSaved()
+  }
+  return (
+    <NewDialog
+      title={say('meals-title')}
+      closable={!busy}
+      onClose={onClose}
+      footer={
+        <button
+          type="submit"
+          form={formId}
+          disabled={busy || !valid}
+          className={newButtonLook('primary', 'h-9 px-4 text-n-sm')}
+        >
+          {busy ? say('meals-saving') : say('meals-save')}
+        </button>
+      }
+    >
+      <form
+        id={formId}
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void save()
+        }}
+      >
+        <label className="block">
+          <span className="mb-1 block text-n-xs font-bold">
+            {say('meals-content')}
+          </span>
+          <textarea
+            autoFocus
+            required
+            rows={3}
+            maxLength={5000}
+            disabled={busy}
+            className={cn(newFieldLook, 'w-full py-2 text-n-sm')}
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-n-xs font-bold">
+            {say('meals-amount')}
+          </span>
+          <input
+            inputMode="numeric"
+            disabled={busy}
+            placeholder="0"
+            className={cn(newFieldLook, 'h-10 w-40 text-n-sm')}
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+          />
+        </label>
+        {amount.trim() !== '' && !valid && content.trim() !== '' && (
+          <p role="alert" className="text-n-sm text-n-danger">
+            {say('meals-invalid')}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-n-sm text-n-danger">
+            {error}
+          </p>
+        )}
+      </form>
+    </NewDialog>
+  )
+}

@@ -49,6 +49,7 @@ import { Route as SettingsRoutineRouteImport } from './routes/settings.routine'
 import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
 import { Route as SettingsShelfRouteImport } from './routes/settings.shelf'
 import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
+import { Route as NewLibraryBookIdRouteImport } from './routes/new_.library_.$bookId'
 import { Route as NewProfileFollowersRouteImport } from './routes/new_.profile_.followers'
 import { Route as NewProfileFollowingRouteImport } from './routes/new_.profile_.following'
 import { Route as NewSettingsAboutRouteImport } from './routes/new_.settings_.about'
@@ -263,6 +264,11 @@ const SettingsSleepRoute = SettingsSleepRouteImport.update({
   path: '/settings/sleep',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewLibraryBookIdRoute = NewLibraryBookIdRouteImport.update({
+  id: '/new_/library_/$bookId',
+  path: '/new/library/$bookId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewProfileFollowersRoute = NewProfileFollowersRouteImport.update({
   id: '/new_/profile_/followers',
   path: '/new/profile/followers',
@@ -372,6 +378,7 @@ export interface FileRoutesByFullPath {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/new/library/$bookId': typeof NewLibraryBookIdRoute
   '/new/profile/followers': typeof NewProfileFollowersRoute
   '/new/profile/following': typeof NewProfileFollowingRoute
   '/new/settings/about': typeof NewSettingsAboutRoute
@@ -427,6 +434,7 @@ export interface FileRoutesByTo {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health': typeof HealthIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/new/library/$bookId': typeof NewLibraryBookIdRoute
   '/new/profile/followers': typeof NewProfileFollowersRoute
   '/new/profile/following': typeof NewProfileFollowingRoute
   '/new/settings/about': typeof NewSettingsAboutRoute
@@ -483,6 +491,7 @@ export interface FileRoutesById {
   '/settings/sleep': typeof SettingsSleepRoute
   '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/new_/library_/$bookId': typeof NewLibraryBookIdRoute
   '/new_/profile_/followers': typeof NewProfileFollowersRoute
   '/new_/profile_/following': typeof NewProfileFollowingRoute
   '/new_/settings_/about': typeof NewSettingsAboutRoute
@@ -540,6 +549,7 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health/'
     | '/settings/'
+    | '/new/library/$bookId'
     | '/new/profile/followers'
     | '/new/profile/following'
     | '/new/settings/about'
@@ -595,6 +605,7 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health'
     | '/settings'
+    | '/new/library/$bookId'
     | '/new/profile/followers'
     | '/new/profile/following'
     | '/new/settings/about'
@@ -650,6 +661,7 @@ export interface FileRouteTypes {
     | '/settings/sleep'
     | '/health/'
     | '/settings/'
+    | '/new_/library_/$bookId'
     | '/new_/profile_/followers'
     | '/new_/profile_/following'
     | '/new_/settings_/about'
@@ -706,6 +718,7 @@ export interface RootRouteChildren {
   SettingsSleepRoute: typeof SettingsSleepRoute
   HealthIndexRoute: typeof HealthIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
+  NewLibraryBookIdRoute: typeof NewLibraryBookIdRoute
   NewProfileFollowersRoute: typeof NewProfileFollowersRoute
   NewProfileFollowingRoute: typeof NewProfileFollowingRoute
   NewSettingsAboutRoute: typeof NewSettingsAboutRoute
@@ -1003,6 +1016,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsSleepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/library_/$bookId': {
+      id: '/new_/library_/$bookId'
+      path: '/new/library/$bookId'
+      fullPath: '/new/library/$bookId'
+      preLoaderRoute: typeof NewLibraryBookIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/new_/profile_/followers': {
       id: '/new_/profile_/followers'
       path: '/new/profile/followers'
@@ -1138,6 +1158,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsSleepRoute: SettingsSleepRoute,
   HealthIndexRoute: HealthIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
+  NewLibraryBookIdRoute: NewLibraryBookIdRoute,
   NewProfileFollowersRoute: NewProfileFollowersRoute,
   NewProfileFollowingRoute: NewProfileFollowingRoute,
   NewSettingsAboutRoute: NewSettingsAboutRoute,

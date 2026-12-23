@@ -11,8 +11,6 @@ import { authClient } from '#/lib/auth-client'
 import { cn } from '#/lib/utils'
 import type { ListedBook } from '#/lib/library-cache'
 import { useLibraryCache } from '#/lib/library-cache-provider'
-import { fallbackListDefaults } from '../../../../shared/list-view'
-import type { ListDefaults } from '../../../../shared/list-view'
 import { groupBySeries, volumeRange } from '../../../../shared/series-groups'
 import type { ListEntry, SeriesGroup } from '../../../../shared/series-groups'
 import {
@@ -22,6 +20,7 @@ import {
   SortDialog,
 } from './library-tools'
 import { BookLink, LibraryTable } from './library-table'
+import { newLibraryDefaults } from './library-defaults'
 import { NewRatingStars, NewRatingSummary } from './new-rating'
 
 import { textOf } from '#/lib/text/text'
@@ -32,8 +31,7 @@ const say = textOf(newLibraryText)
 /** How the new library shows its books: covers, or a table (no cards). */
 type NewLayout = 'cover' | 'table'
 
-/** Where the user has kept no defaults: each series once, as the current page shows it. */
-const newDefaults: ListDefaults = { ...fallbackListDefaults, group: 'series' }
+const newDefaults = newLibraryDefaults
 
 /** The books of the library, magazines aside (they have their own page). */
 export function useLibraryBooks() {

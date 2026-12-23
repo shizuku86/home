@@ -4,7 +4,7 @@ import { memoryStore } from '../sealed-records/memory-store.testing'
 import { RoutineTampered } from './routine-errors'
 import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import { recentDays } from '../day-checks/recent-days'
-import { morningOf, morningSteps } from './routine-morning'
+import { morningOf, morningSteps, sleptOn } from './routine-morning'
 import { defaultSteps, stepsOf } from './routine-steps'
 import { createSealedRoutine } from './sealed-routine'
 import type { ROUTINE_DAY_KIND, ROUTINE_KIND } from './routine-types'
@@ -171,13 +171,46 @@ describe('a morning', () => {
       morningSteps('2026-12-19', records).map((s) => [s.step.id, s.doneAt]),
     ).toEqual([
       ['wake', '2026-12-19T06:40:00'],
+      ['water', undefined],
       ['radio-1', undefined],
       ['radio-2', undefined],
+      ['face', undefined],
+      ['shave', undefined],
       ['weight', '2026-12-19T07:10:00'],
       ['dress', '2026-12-19T07:30:00'],
     ])
     // The day before has only a nap: no おはよう.
     expect(morningSteps('2026-12-18', records)[0]?.doneAt).toBeUndefined()
+  })
+
+  it('takes おやすみ from the night begun within the day, after its waking', () => {
+    // The night of the 18th began that evening: the 18th's おやすみ.
+    expect(sleptOn('2026-12-18', records)).toBe('2026-12-18T23:00:00')
+    // The 19th has not gone to bed yet; the night before it is not its.
+    expect(sleptOn('2026-12-19', records)).toBeUndefined()
+    // After midnight, still the same day's (it began at 05:00).
+    const late = {
+      ...records,
+      sleeps: [
+        ...records.sleeps,
+        { id: 't', sleptAt: '2026-12-20T01:10:00', wokeAt: null },
+      ],
+    }
+    expect(sleptOn('2026-12-19', late)).toBe('2026-12-20T01:10:00')
+    // A nap is not the night.
+    const nap = {
+      ...records,
+      sleeps: [
+        ...records.sleeps,
+        {
+          id: 'u',
+          sleptAt: '2026-12-19T13:00:00',
+          wokeAt: '2026-12-19T13:20:00',
+          nap: true,
+        },
+      ],
+    }
+    expect(sleptOn('2026-12-19', nap)).toBeUndefined()
   })
 
   it('lists the latest mornings across a month', () => {

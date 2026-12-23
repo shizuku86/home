@@ -1,0 +1,35 @@
+# 新しい UI（試作）の「生活」です。一日を上から順に、おはようからおやすみまで並べます。
+# 手順そのもの（名前・順番・動画）は、いまの画面の「朝の習慣の手順」と同じものです。
+
+title = 生活
+opening = 生活の記録を開いています…
+day = {date} ·
+progress = {done} / {count} 済み
+list = 今日の生活
+done = 済んだ
+pending = まだです
+done-at = {clock} 済み
+all-done = 今日の生活はすべて済みました。おやすみなさい。
+failed = 記録できませんでした。もう一度お試しください。
+
+# おはよう・おやすみ（睡眠の記録に書きます）
+wake = おはよう
+woke = {clock} に起きたと記録しています。
+sleep = おやすみ
+slept = {clock} におやすみと記録しています。
+fix = 直すときは睡眠のページで（いまの画面）
+
+# 動画
+video-play = 動画を再生
+video-open = YouTube で開く
+
+# 体重
+weight = 体重（kg）
+weight-unit = kg
+weight-save = 記録する
+weight-saved = {kg} を記録しました。
+weighed = {kg} と記録しています。
+weight-invalid = 1〜500 kg の数を入れてください。
+
+# 下のリンク
+steps = 手順を変える（いまの画面）

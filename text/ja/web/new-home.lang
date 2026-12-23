@@ -12,6 +12,7 @@ menu = メニュー
 menu.home = ホーム
 menu.search = 探す
 menu.notifications = 通知
+menu.life = 生活
 menu.library = 蔵書
 menu.utilities = ユーティリティ
 menu.settings = 設定

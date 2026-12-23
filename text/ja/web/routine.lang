@@ -2,11 +2,14 @@
 # 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
 
 # routine-steps
-routine-steps.label = おはようを記録する
+routine-steps.label = おはよう
+routine-steps.water = 水を飲む
 routine-steps.label-2 = ラジオ体操第一
 routine-steps.label-3 = ラジオ体操第二
 routine-steps.label-4 = 体重を測る
 routine-steps.label-5 = 着替える
+routine-steps.face = 顔を洗う
+routine-steps.shave = ひげをそる
 
 # sealed-routine
 sealed-routine.record-refused = 手順を保存できませんでした。名前と動画の URL を確かめてください。

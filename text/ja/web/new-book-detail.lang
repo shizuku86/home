@@ -1,0 +1,34 @@
+# 新しい本の詳細ページ（試作）。蔵書の右の列の「詳細を開く」から開きます。
+
+title = 本の詳細
+open = 詳細を開く
+loading = 読み込み中…
+missing = この本は見つかりませんでした。消されたか、別のアカウントの本です。
+by = {authors}
+
+note = 読書メモ
+note.lead = 自由に書けます。見出しや箇条書き、チェックリストは「＋ 挿入」か「/」から選べます。入力が止まると自動で保存します。
+note.download = Markdownで保存
+note.conflict = このメモは、別のタブや端末で先に保存されています。画面の内容はまだ保存していません。どちらを残しますか？
+note.keep-mine = 画面の内容で上書きする
+note.take-theirs = 保存されている内容に戻す
+note.placeholder = 感想や印象に残った言葉を書く…
+note.preparing = エディタを準備中…
+
+copies = 所持情報
+copies.lead = 変えるときは、蔵書の右の列の「編集する」から。
+copies.kind = {format} · {quantity}冊
+copies.acquired = 入手日：{date}
+copies.used = 中古
+copies.new = 新品
+copies.price = 購入価格 {price}
+
+shown = 公開の範囲
+shown.lead = 本棚を見られる人に、この本を見せるかどうかです。
+shown.choice = 公開の範囲
+shown.private = 自分だけ
+shown.public = フォロワーに見せる
+shown.saving = 保存しています…
+shown.accounts = 追加したアカウントのフォロワーにも見せる
+shown.error-shelf = フォロワーの本棚から外せなかったので、まだ見せたままです。通信を確かめて、もう一度お試しください。
+shown.error = 公開の範囲を保存できませんでした。

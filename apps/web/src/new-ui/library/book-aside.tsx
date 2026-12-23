@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Pencil, X } from 'lucide-react'
+import { ChevronRight, Pencil, X } from 'lucide-react'
 
 import { formatAuthors } from '#/components/author-input'
 import { BookCover } from '#/components/book-cover'
@@ -22,11 +22,13 @@ import { LibraryRegister } from './library-tools'
 import { useLibraryBooks } from './library-covers'
 
 import { textOf } from '#/lib/text/text'
+import newBookDetailText from '#/text/new-book-detail.gen'
 import newLibraryEditText from '#/text/new-library-edit.gen'
 import newLibraryText from '#/text/new-library.gen'
 
 const say = textOf(newLibraryText)
 const edit = textOf(newLibraryEditText)
+const detail = textOf(newBookDetailText)
 
 /**
  * The library's right column: 本を登録 at its top, and under it the book
@@ -204,13 +206,19 @@ function BookDetail({
           </p>
         </>
       )}
-      <Link
-        to="/library/$bookId"
-        params={{ bookId: encodeBookId(book.id) }}
-        className="mt-4 mb-2 inline-block text-n-sm text-n-accent hover:underline"
-      >
-        {edit('rest')}
-      </Link>
+      {/* The rest of the book (the reading note, the copies, who sees
+          it) on its own page; kept at the foot of the column while the
+          details scroll. */}
+      <div className="sticky bottom-0 mt-4 bg-n-bg pt-2 pb-1">
+        <Link
+          to="/new/library/$bookId"
+          params={{ bookId: encodeBookId(book.id) }}
+          className={newButtonLook('primary', 'h-10 w-full gap-1 text-n-sm')}
+        >
+          {detail('open')}
+          <ChevronRight aria-hidden="true" className="size-4" />
+        </Link>
+      </div>
       {editing && full && (
         <EditDialog
           book={full}

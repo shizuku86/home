@@ -422,12 +422,11 @@ test('a book pressed shows on the right under 本を登録, its cover large and 
   ])
   expect(cover!.y).toBeGreaterThan(register!.y + register!.height)
   expect(cover!.width).toBeGreaterThan(column!.width * 0.7)
-  // What the new page has not yet (notes, copies, who sees it) is one link away.
+  // The rest of the book (notes, copies, who sees it) is one press away,
+  // at the foot of the column.
   await expect(
-    detail.getByRole('link', {
-      name: '読書メモ・所持情報・公開範囲は、いまの画面で',
-    }),
-  ).toHaveAttribute('href', `/library/${encodeBookId(id)}`)
+    detail.getByRole('link', { name: '詳細を開く' }),
+  ).toHaveAttribute('href', `/new/library/${encodeBookId(id)}`)
   await detail.getByRole('button', { name: '閉じる' }).click()
   await expect(detail).toHaveCount(0)
 })

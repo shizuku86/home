@@ -16,14 +16,11 @@ test('the new home is opened from the account menu, in its own frame', async ({
   await expect(
     page.getByRole('heading', { name: 'ホーム', exact: true }),
   ).toBeVisible()
-  // The current menu is not shown; the way back is.
+  // The current menu is not shown, nor a way back to it.
   await expect(
     page.getByRole('navigation', { name: 'メインナビゲーション' }),
   ).toHaveCount(0)
-  await page.getByRole('link', { name: 'いまの画面へ' }).first().click()
-  await expect(
-    page.getByRole('navigation', { name: 'メインナビゲーション' }),
-  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'いまの画面へ' })).toHaveCount(0)
 })
 
 test('the new home asks a visitor to log in', async ({ page }) => {
@@ -531,10 +528,8 @@ test('the library is wide in the middle, narrow on the right', async ({
   const right = page.getByTestId('new-right')
   expect(middle?.width).toBeGreaterThan(700)
   expect((await right.boundingBox())?.width).toBe(300)
-  // The library's own right column: no way back, no footer.
-  await expect(right.getByRole('link', { name: 'いまの画面へ' })).toHaveCount(0)
+  // The library's own right column: no footer.
   await expect(right.getByRole('link', { name: 'ソースコード' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'いまの画面へ' })).toHaveCount(0)
 })
 
 test('the columns are as wide as on Twitter', async ({ page, owner }) => {

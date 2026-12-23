@@ -2,7 +2,6 @@
 
 title = 新しいホーム（試作）
 brand = home
-back = いまの画面へ
 back-home = ホームに戻る
 back-settings = 設定に戻る
 back-utilities = ユーティリティに戻る

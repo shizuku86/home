@@ -55,7 +55,6 @@ function NewLibrary() {
       title={say('title')}
       subtitle={<Count />}
       headerEnd={open ? <LibrarySearch input={search.input} /> : undefined}
-      noCurrent
       aside={
         open ? (
           <LibraryAside

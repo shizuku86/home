@@ -158,7 +158,12 @@ function LifeDay({
           doneAt={woke}
           mark={<Sun aria-hidden="true" className="size-5" />}
         >
-          <SleepPress kind="morning" doneAt={woke} onPressed={routine.reload} />
+          <SleepPress
+            key={day}
+            kind="morning"
+            doneAt={woke}
+            onPressed={routine.reload}
+          />
         </Row>
         {states.map((state, index) => (
           <StepRow
@@ -176,7 +181,12 @@ function LifeDay({
           mark={<Moon aria-hidden="true" className="size-5" />}
           last
         >
-          <SleepPress kind="night" doneAt={slept} onPressed={routine.reload} />
+          <SleepPress
+            key={day}
+            kind="night"
+            doneAt={slept}
+            onPressed={routine.reload}
+          />
         </Row>
       </ol>
       {allDone && (
@@ -359,6 +369,10 @@ function SleepPress({
 }) {
   const user = authClient.useSession().data?.user.id
   const [busy, setBusy] = useState(false)
+  // Recorded: the button stays off until the records show it, even when
+  // reading them again fails (a second press would record twice). A new
+  // day is a new row (keyed by the day), pressable again.
+  const [recorded, setRecorded] = useState(false)
   const [error, setError] = useState<string>()
   const morning = kind === 'morning'
   if (doneAt)
@@ -373,7 +387,7 @@ function SleepPress({
       </p>
     )
   const press = async () => {
-    if (!user) return
+    if (!user || recorded) return
     setBusy(true)
     setError(undefined)
     try {
@@ -381,6 +395,7 @@ function SleepPress({
       const pressed = morning ? await goodMorning(at) : await goodNight(at)
       relayPress(user, pressed)
       notePress(user, pressed)
+      setRecorded(true)
       await onPressed()
     } catch (cause) {
       setError(errorText(cause, say('failed')))
@@ -393,7 +408,7 @@ function SleepPress({
     <div>
       <button
         type="button"
-        disabled={busy || !user}
+        disabled={busy || recorded || !user}
         className={newButtonLook('primary', 'h-10 gap-2 px-5 text-n-sm')}
         onClick={() => void press()}
       >

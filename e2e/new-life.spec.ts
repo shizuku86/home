@@ -169,3 +169,37 @@ test('おはよう is first and おやすみ last, wherever the routine has its 
   // Pressed once, recorded once.
   expect((await sleep.list()).filter((night) => night.wokeAt)).toHaveLength(1)
 })
+
+test('おやすみ pressed stays pressed when the records cannot be read again', async ({
+  page,
+  owner,
+  sleep,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/life')
+  const night = page
+    .getByRole('list', { name: '今日の生活' })
+    .getByRole('listitem', { name: 'おやすみ', exact: true })
+  const button = night.getByRole('button', { name: 'おやすみ' })
+  await expect(button).toBeEnabled()
+  // Once the press is being written, the records cannot be read: the
+  // reading again after it fails.
+  let written = false
+  await page.route('**/api/v1/**', (route) => {
+    const request = route.request()
+    if (request.method() !== 'GET' && request.url().includes('/sealed-items'))
+      written = true
+    else if (written && request.url().includes('/content')) return route.abort()
+    return route.fallback()
+  })
+  await button.click()
+  await expect.poll(async () => (await sleep.list()).length).toBe(1)
+  // Reading again failed (and said so); the button stays off.
+  await expect(page.getByRole('alert')).toContainText(
+    '記録を読み込めませんでした',
+  )
+  await expect(button).toBeDisabled()
+  await button.click({ force: true })
+  await page.waitForTimeout(500)
+  expect(await sleep.list()).toHaveLength(1)
+})

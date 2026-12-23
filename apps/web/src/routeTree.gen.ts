@@ -53,7 +53,9 @@ import { Route as NewProfileFollowersRouteImport } from './routes/new_.profile_.
 import { Route as NewProfileFollowingRouteImport } from './routes/new_.profile_.following'
 import { Route as NewSettingsAboutRouteImport } from './routes/new_.settings_.about'
 import { Route as NewSettingsAccessibilityRouteImport } from './routes/new_.settings_.accessibility'
+import { Route as NewSettingsAccountsRouteImport } from './routes/new_.settings_.accounts'
 import { Route as NewSettingsControlRouteImport } from './routes/new_.settings_.control'
+import { Route as NewSettingsInvitesRouteImport } from './routes/new_.settings_.invites'
 import { Route as NewSettingsLanguageRouteImport } from './routes/new_.settings_.language'
 import { Route as NewSettingsSecurityRouteImport } from './routes/new_.settings_.security'
 import { Route as NewUtilitiesToolRouteImport } from './routes/new_.utilities_.$tool'
@@ -280,9 +282,19 @@ const NewSettingsAccessibilityRoute =
     path: '/new/settings/accessibility',
     getParentRoute: () => rootRouteImport,
   } as any)
+const NewSettingsAccountsRoute = NewSettingsAccountsRouteImport.update({
+  id: '/new_/settings_/accounts',
+  path: '/new/settings/accounts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewSettingsControlRoute = NewSettingsControlRouteImport.update({
   id: '/new_/settings_/control',
   path: '/new/settings/control',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewSettingsInvitesRoute = NewSettingsInvitesRouteImport.update({
+  id: '/new_/settings_/invites',
+  path: '/new/settings/invites',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewSettingsLanguageRoute = NewSettingsLanguageRouteImport.update({
@@ -352,7 +364,9 @@ export interface FileRoutesByFullPath {
   '/new/profile/following': typeof NewProfileFollowingRoute
   '/new/settings/about': typeof NewSettingsAboutRoute
   '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
+  '/new/settings/accounts': typeof NewSettingsAccountsRoute
   '/new/settings/control': typeof NewSettingsControlRoute
+  '/new/settings/invites': typeof NewSettingsInvitesRoute
   '/new/settings/language': typeof NewSettingsLanguageRoute
   '/new/settings/security': typeof NewSettingsSecurityRoute
   '/new/utilities/$tool': typeof NewUtilitiesToolRoute
@@ -403,7 +417,9 @@ export interface FileRoutesByTo {
   '/new/profile/following': typeof NewProfileFollowingRoute
   '/new/settings/about': typeof NewSettingsAboutRoute
   '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
+  '/new/settings/accounts': typeof NewSettingsAccountsRoute
   '/new/settings/control': typeof NewSettingsControlRoute
+  '/new/settings/invites': typeof NewSettingsInvitesRoute
   '/new/settings/language': typeof NewSettingsLanguageRoute
   '/new/settings/security': typeof NewSettingsSecurityRoute
   '/new/utilities/$tool': typeof NewUtilitiesToolRoute
@@ -455,7 +471,9 @@ export interface FileRoutesById {
   '/new_/profile_/following': typeof NewProfileFollowingRoute
   '/new_/settings_/about': typeof NewSettingsAboutRoute
   '/new_/settings_/accessibility': typeof NewSettingsAccessibilityRoute
+  '/new_/settings_/accounts': typeof NewSettingsAccountsRoute
   '/new_/settings_/control': typeof NewSettingsControlRoute
+  '/new_/settings_/invites': typeof NewSettingsInvitesRoute
   '/new_/settings_/language': typeof NewSettingsLanguageRoute
   '/new_/settings_/security': typeof NewSettingsSecurityRoute
   '/new_/utilities_/$tool': typeof NewUtilitiesToolRoute
@@ -508,7 +526,9 @@ export interface FileRouteTypes {
     | '/new/profile/following'
     | '/new/settings/about'
     | '/new/settings/accessibility'
+    | '/new/settings/accounts'
     | '/new/settings/control'
+    | '/new/settings/invites'
     | '/new/settings/language'
     | '/new/settings/security'
     | '/new/utilities/$tool'
@@ -559,7 +579,9 @@ export interface FileRouteTypes {
     | '/new/profile/following'
     | '/new/settings/about'
     | '/new/settings/accessibility'
+    | '/new/settings/accounts'
     | '/new/settings/control'
+    | '/new/settings/invites'
     | '/new/settings/language'
     | '/new/settings/security'
     | '/new/utilities/$tool'
@@ -610,7 +632,9 @@ export interface FileRouteTypes {
     | '/new_/profile_/following'
     | '/new_/settings_/about'
     | '/new_/settings_/accessibility'
+    | '/new_/settings_/accounts'
     | '/new_/settings_/control'
+    | '/new_/settings_/invites'
     | '/new_/settings_/language'
     | '/new_/settings_/security'
     | '/new_/utilities_/$tool'
@@ -662,7 +686,9 @@ export interface RootRouteChildren {
   NewProfileFollowingRoute: typeof NewProfileFollowingRoute
   NewSettingsAboutRoute: typeof NewSettingsAboutRoute
   NewSettingsAccessibilityRoute: typeof NewSettingsAccessibilityRoute
+  NewSettingsAccountsRoute: typeof NewSettingsAccountsRoute
   NewSettingsControlRoute: typeof NewSettingsControlRoute
+  NewSettingsInvitesRoute: typeof NewSettingsInvitesRoute
   NewSettingsLanguageRoute: typeof NewSettingsLanguageRoute
   NewSettingsSecurityRoute: typeof NewSettingsSecurityRoute
   NewUtilitiesToolRoute: typeof NewUtilitiesToolRoute
@@ -979,11 +1005,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewSettingsAccessibilityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/settings_/accounts': {
+      id: '/new_/settings_/accounts'
+      path: '/new/settings/accounts'
+      fullPath: '/new/settings/accounts'
+      preLoaderRoute: typeof NewSettingsAccountsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/new_/settings_/control': {
       id: '/new_/settings_/control'
       path: '/new/settings/control'
       fullPath: '/new/settings/control'
       preLoaderRoute: typeof NewSettingsControlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new_/settings_/invites': {
+      id: '/new_/settings_/invites'
+      path: '/new/settings/invites'
+      fullPath: '/new/settings/invites'
+      preLoaderRoute: typeof NewSettingsInvitesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/new_/settings_/language': {
@@ -1062,7 +1102,9 @@ const rootRouteChildren: RootRouteChildren = {
   NewProfileFollowingRoute: NewProfileFollowingRoute,
   NewSettingsAboutRoute: NewSettingsAboutRoute,
   NewSettingsAccessibilityRoute: NewSettingsAccessibilityRoute,
+  NewSettingsAccountsRoute: NewSettingsAccountsRoute,
   NewSettingsControlRoute: NewSettingsControlRoute,
+  NewSettingsInvitesRoute: NewSettingsInvitesRoute,
   NewSettingsLanguageRoute: NewSettingsLanguageRoute,
   NewSettingsSecurityRoute: NewSettingsSecurityRoute,
   NewUtilitiesToolRoute: NewUtilitiesToolRoute,

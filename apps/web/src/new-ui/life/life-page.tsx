@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Check, Moon, Play, Sun } from 'lucide-react'
+import { Moon, Play, Sun } from 'lucide-react'
 
+import { useCleaning } from '#/components/cleaning/use-cleaning'
 import { useRoutine } from '#/components/routine/use-routine'
 import { authClient } from '#/lib/auth-client'
 import { errorText } from '#/lib/error-text'
@@ -24,17 +25,14 @@ import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
 import { newFieldLook } from '../new-field-look'
 import { NewFrame } from '../new-frame'
+import { CleaningRow, cleaningOf } from './life-cleaning'
+import { MealsRow } from './life-meals'
+import { Row, clock } from './life-row'
 
 import { textOf } from '#/lib/text/text'
 import newLifeText from '#/text/new-life.gen'
 
 const say = textOf(newLifeText)
-
-const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString('ja-JP', {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 
 const dateText = (day: string) => {
   const [y, m, d] = day.split('-').map(Number)
@@ -59,12 +57,13 @@ type Routine = ReturnType<typeof useRoutine>
 
 /**
  * 生活 (試作, docs/new-ui.md): one day from the top, おはよう first and
- * おやすみ last, the routine's steps between them. The steps are the
+ * おやすみ last, the routine's steps between them, then 食事 and 掃除. The steps are the
  * morning routine's of the current page; おはよう and おやすみ go to the
  * sleep records, the weight to the weight records, the rest are checked.
  */
 export function LifePage() {
   const routine = useRoutine()
+  const cleaning = useCleaning()
   const now = useNow()
   const records = routine.records
   const day = records && morningOf(now, records.dayStartHour)
@@ -76,11 +75,14 @@ export function LifePage() {
       : undefined
   const woke = records && day ? wokeOn(day, records) : undefined
   const slept = records && day ? sleptOn(day, records) : undefined
-  const count = states ? states.length + 2 : 0
+  // 掃除 is one line, done once all its chores are; 食事 is not counted.
+  const cleaned = day ? cleaningOf(cleaning, day) : undefined
+  const count = states ? states.length + 2 + (cleaned ? 1 : 0) : 0
   const done = states
     ? states.filter((state) => state.doneAt).length +
       (woke ? 1 : 0) +
-      (slept ? 1 : 0)
+      (slept ? 1 : 0) +
+      (cleaned?.doneAt ? 1 : 0)
     : 0
   return (
     <NewFrame
@@ -105,6 +107,7 @@ export function LifePage() {
         {records && day && states ? (
           <LifeDay
             routine={routine}
+            cleaning={cleaning}
             records={records}
             day={day}
             states={states}
@@ -124,6 +127,7 @@ export function LifePage() {
 
 function LifeDay({
   routine,
+  cleaning,
   records,
   day,
   states,
@@ -132,6 +136,7 @@ function LifeDay({
   allDone,
 }: {
   routine: Routine
+  cleaning: ReturnType<typeof useCleaning>
   records: MorningRecords
   day: string
   states: StepState[]
@@ -175,6 +180,8 @@ function LifeDay({
             day={day}
           />
         ))}
+        <MealsRow day={day} />
+        <CleaningRow cleaning={cleaning} day={day} />
         <Row
           label={say('sleep')}
           doneAt={slept}
@@ -204,94 +211,6 @@ function LifeDay({
         {say('steps')}
       </Link>
     </div>
-  )
-}
-
-/**
- * One line of the day, on a thread down the left as Twitter's replies
- * are: its mark (a check once done), its name and when it was done, and
- * what does it underneath.
- */
-function Row({
-  label,
-  doneAt,
-  mark,
-  check,
-  last = false,
-  children,
-}: {
-  label: string
-  doneAt: string | undefined
-  /** Shown in the circle while not done. */
-  mark: React.ReactNode
-  /** The circle is the checkbox, for a step done by checking it. */
-  check?: {
-    checked: boolean
-    disabled: boolean
-    onChange: (checked: boolean) => void
-  }
-  last?: boolean
-  children?: React.ReactNode
-}) {
-  const done = check ? check.checked : !!doneAt
-  const circle = cn(
-    'relative z-[1] flex size-10 shrink-0 items-center justify-center rounded-full border-2',
-    done
-      ? 'border-n-ink bg-n-ink text-n-bg'
-      : 'border-n-line bg-n-bg text-n-muted',
-  )
-  return (
-    <li aria-label={label} className="relative flex gap-3">
-      {/* The thread to the next line. */}
-      {!last && (
-        <span
-          aria-hidden="true"
-          className="absolute top-12 bottom-1 left-5 w-0.5 -translate-x-1/2 bg-n-line"
-        />
-      )}
-      {check ? (
-        <label
-          className={cn(
-            circle,
-            'cursor-pointer hover:border-n-ink has-[:disabled]:cursor-default has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-n-accent',
-          )}
-        >
-          <input
-            type="checkbox"
-            className="sr-only"
-            checked={check.checked}
-            disabled={check.disabled}
-            onChange={(event) => check.onChange(event.target.checked)}
-          />
-          <span className="sr-only">{say('done')}</span>
-          {done ? (
-            <Check aria-hidden="true" className="size-5" strokeWidth={3} />
-          ) : (
-            mark
-          )}
-        </label>
-      ) : (
-        <span aria-hidden="true" className={circle}>
-          {done ? (
-            <Check aria-hidden="true" className="size-5" strokeWidth={3} />
-          ) : (
-            mark
-          )}
-        </span>
-      )}
-      <div className="min-w-0 flex-1 pb-6">
-        <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3">
-          <h3 className="text-n-lg font-bold">{label}</h3>
-          <p
-            data-testid="step-state"
-            className={cn('text-n-sm', doneAt ? 'text-n-ink' : 'text-n-muted')}
-          >
-            {doneAt ? say('done-at', { clock: clock(doneAt) }) : say('pending')}
-          </p>
-        </div>
-        {children && <div className="mt-1">{children}</div>}
-      </div>
-    </li>
   )
 }
 

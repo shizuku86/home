@@ -6,7 +6,12 @@ import { useRoutine } from '#/components/routine/use-routine'
 import { authClient } from '#/lib/auth-client'
 import { errorText } from '#/lib/error-text'
 import type { MorningRecords, StepState } from '#/lib/routine/routine-morning'
-import { morningOf, morningSteps, sleptOn } from '#/lib/routine/routine-morning'
+import {
+  morningOf,
+  morningSteps,
+  sleptOn,
+  wokeOn,
+} from '#/lib/routine/routine-morning'
 import { embedUrl, watchUrl } from '#/lib/routine/youtube'
 import { goodMorning, goodNight } from '#/lib/sleep/presses'
 import { relayPress } from '#/lib/sleep/sleep-relay'
@@ -63,11 +68,19 @@ export function LifePage() {
   const now = useNow()
   const records = routine.records
   const day = records && morningOf(now, records.dayStartHour)
-  const states = records && day ? morningSteps(day, records) : undefined
+  // おはよう and おやすみ are always the first and the last, wherever (or
+  // whether) the routine has its おはよう: the steps between are the rest.
+  const states =
+    records && day
+      ? morningSteps(day, records).filter((state) => state.step.kind !== 'wake')
+      : undefined
+  const woke = records && day ? wokeOn(day, records) : undefined
   const slept = records && day ? sleptOn(day, records) : undefined
-  const count = states ? states.length + 1 : 0
+  const count = states ? states.length + 2 : 0
   const done = states
-    ? states.filter((state) => state.doneAt).length + (slept ? 1 : 0)
+    ? states.filter((state) => state.doneAt).length +
+      (woke ? 1 : 0) +
+      (slept ? 1 : 0)
     : 0
   return (
     <NewFrame
@@ -95,6 +108,7 @@ export function LifePage() {
             records={records}
             day={day}
             states={states}
+            woke={woke}
             slept={slept}
             allDone={done === count}
           />
@@ -113,6 +127,7 @@ function LifeDay({
   records,
   day,
   states,
+  woke,
   slept,
   allDone,
 }: {
@@ -120,6 +135,7 @@ function LifeDay({
   records: MorningRecords
   day: string
   states: StepState[]
+  woke: string | undefined
   slept: string | undefined
   allDone: boolean
 }) {
@@ -137,6 +153,13 @@ function LifeDay({
         {said}
       </p>
       <ol aria-label={say('list')} className="px-4">
+        <Row
+          label={say('wake')}
+          doneAt={woke}
+          mark={<Sun aria-hidden="true" className="size-5" />}
+        >
+          <SleepPress kind="morning" doneAt={woke} onPressed={routine.reload} />
+        </Row>
         {states.map((state, index) => (
           <StepRow
             key={state.step.id}
@@ -153,11 +176,7 @@ function LifeDay({
           mark={<Moon aria-hidden="true" className="size-5" />}
           last
         >
-          <SleepPress
-            kind="night"
-            doneAt={slept}
-            onPressed={() => void routine.reload()}
-          />
+          <SleepPress kind="night" doneAt={slept} onPressed={routine.reload} />
         </Row>
       </ol>
       {allDone && (
@@ -298,20 +317,6 @@ function StepRow({
     },
   }
   switch (step.kind) {
-    case 'wake':
-      return (
-        <Row
-          label={step.label}
-          doneAt={doneAt}
-          mark={<Sun aria-hidden="true" className="size-5" />}
-        >
-          <SleepPress
-            kind="morning"
-            doneAt={doneAt}
-            onPressed={() => void routine.reload()}
-          />
-        </Row>
-      )
     case 'weight':
       return (
         <Row label={step.label} doneAt={doneAt} mark={numberMark}>
@@ -349,7 +354,8 @@ function SleepPress({
 }: {
   kind: 'morning' | 'night'
   doneAt: string | undefined
-  onPressed: () => void
+  /** Reads the records again: the button waits, so a second press records nothing twice. */
+  onPressed: () => Promise<unknown>
 }) {
   const user = authClient.useSession().data?.user.id
   const [busy, setBusy] = useState(false)
@@ -375,7 +381,7 @@ function SleepPress({
       const pressed = morning ? await goodMorning(at) : await goodNight(at)
       relayPress(user, pressed)
       notePress(user, pressed)
-      onPressed()
+      await onPressed()
     } catch (cause) {
       setError(errorText(cause, say('failed')))
     } finally {

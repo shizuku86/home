@@ -129,3 +129,43 @@ test('a day is done from おはよう down to おやすみ', async ({
     (await sleep.list()).some((night) => night.sleptAt && !night.wokeAt),
   ).toBe(true)
 })
+
+test('おはよう is first and おやすみ last, wherever the routine has its おはよう', async ({
+  page,
+  owner,
+  sleep,
+}) => {
+  // おはよう moved down in the steps, under another name.
+  await sleep.routine.saveSteps([
+    { id: 'dress', kind: 'check', label: '着替える' },
+    { id: 'wake', kind: 'wake', label: 'おはようを記録する' },
+    { id: 'tea', kind: 'check', label: 'お茶を飲む' },
+  ])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/new/life')
+  const day = page.getByRole('list', { name: '今日の生活' })
+  const names = () =>
+    day
+      .getByRole('listitem')
+      .evaluateAll((items) => items.map((item) => item.ariaLabel))
+  await expect(day.getByRole('listitem')).toHaveCount(4)
+  expect(await names()).toEqual([
+    'おはよう',
+    '着替える',
+    'お茶を飲む',
+    'おやすみ',
+  ])
+  await expect(page.getByTestId('life-progress')).toHaveText('0 / 4 済み')
+
+  // No おはよう in the steps at all: still the first line.
+  await sleep.routine.saveSteps([
+    { id: 'tea', kind: 'check', label: 'お茶を飲む' },
+  ])
+  await page.reload()
+  await expect(day.getByRole('listitem')).toHaveCount(3)
+  expect(await names()).toEqual(['おはよう', 'お茶を飲む', 'おやすみ'])
+  await day.getByRole('button', { name: 'おはよう' }).click()
+  await expect(page.getByTestId('life-progress')).toHaveText('1 / 3 済み')
+  // Pressed once, recorded once.
+  expect((await sleep.list()).filter((night) => night.wokeAt)).toHaveLength(1)
+})

@@ -126,6 +126,8 @@ meals.yen = {yen}円
 meals.amount = 金額
 meals.cost = 材料費
 meals.times = 食べた回数 {count}回
+# 食べた回数と一食あたりの間の区切り。
+meals.between = ・
 meals.per-meal = 一食あたり {yen}
 meals.per-meal-none = 一食あたり 未計算（0回）
 meals.recipe = レシピ

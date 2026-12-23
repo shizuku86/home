@@ -241,7 +241,7 @@ function MealRow({
         <>
           <p className="text-n-sm text-n-muted tabular-nums">
             {say('meals.times', { count: record.timesEaten ?? 0 })}
-            {' ・ '}
+            {` ${say('meals.between')} `}
             {record.costPerMeal == null
               ? say('meals.per-meal-none')
               : say('meals.per-meal', { yen: yen(record.costPerMeal) })}

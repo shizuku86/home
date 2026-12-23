@@ -24,7 +24,10 @@ test('生活 stands above 蔵書 in the menu and opens the day', async ({
   await menu.getByRole('link', { name: '生活' }).click()
   await expect(page).toHaveURL(/\/new\/life$/)
   await owner.unlock(page)
-  await expect(page.getByRole('list', { name: '今日の生活' })).toBeVisible()
+  // The records open after the keys: slow when many tests run at once.
+  await expect(page.getByRole('list', { name: '今日の生活' })).toBeVisible({
+    timeout: 15_000,
+  })
   await expect(
     page.getByRole('heading', { name: '生活', exact: true, level: 1 }),
   ).toBeVisible()

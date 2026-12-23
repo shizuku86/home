@@ -1,5 +1,8 @@
 import { TextSizeChoice } from '../accessibility/text-size-choice'
 import { AboutSite } from './about-site'
+import { ControlSettings } from './control-settings'
+import { LanguageSettings } from './language-settings'
+import { SecuritySettings } from './security-settings'
 
 /** The settings, in the order of their list, each with what it shows. */
 export const newSettingsItems = [
@@ -8,6 +11,9 @@ export const newSettingsItems = [
     to: '/new/settings/accessibility',
     Detail: TextSizeChoice,
   },
+  { name: 'language', to: '/new/settings/language', Detail: LanguageSettings },
+  { name: 'security', to: '/new/settings/security', Detail: SecuritySettings },
+  { name: 'control', to: '/new/settings/control', Detail: ControlSettings },
   { name: 'about', to: '/new/settings/about', Detail: AboutSite },
 ] as const
 

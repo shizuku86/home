@@ -342,11 +342,14 @@ test('a menu item is pressed anywhere across the left column, as on Twitter', as
   await page.goto('/new')
   const left = page.getByTestId('new-left')
   const menu = left.getByRole('navigation', { name: 'メニュー' })
-  const [column, library, settings] = await Promise.all([
+  const [column, library] = await Promise.all([
     left.boundingBox(),
     menu.getByRole('link', { name: '蔵書' }).boundingBox(),
-    menu.getByRole('link', { name: '設定' }).boundingBox(),
   ])
+  // Each item, top to bottom, before the page changes.
+  const items = await Promise.all(
+    (await menu.getByRole('link').all()).map((link) => link.boundingBox()),
+  )
   // Right of the name, near the column's edge.
   await page.mouse.click(
     column!.x + column!.width - 12,
@@ -354,7 +357,10 @@ test('a menu item is pressed anywhere across the left column, as on Twitter', as
   )
   await expect(page).toHaveURL(/\/new\/library$/)
   // Between two items, no gap is left unpressable.
-  expect(settings!.y).toBeLessThanOrEqual(library!.y + library!.height + 0.5)
+  for (let index = 1; index < items.length; index++)
+    expect(items[index]!.y).toBeLessThanOrEqual(
+      items[index - 1]!.y + items[index - 1]!.height + 0.5,
+    )
   // The round mark stays as wide as the icon and the name.
   const mark = menu
     .getByRole('link', { name: '蔵書' })

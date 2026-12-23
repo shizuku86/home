@@ -311,6 +311,7 @@ test('the menu down the left column opens each page', async ({
     'ホーム',
     '探す',
     '通知',
+    '生活',
     '蔵書',
     'ユーティリティ',
     '設定',
@@ -394,7 +395,7 @@ test('on a phone the menu is across the foot', async ({ page, owner }) => {
   const menu = page
     .getByRole('navigation', { name: 'メニュー' })
     .locator('visible=true')
-  await expect(menu.getByRole('link')).toHaveCount(6)
+  await expect(menu.getByRole('link')).toHaveCount(7)
   await menu.getByRole('link', { name: '通知' }).click()
   await expect(page).toHaveURL(/\/new\/notifications$/)
   await expect(

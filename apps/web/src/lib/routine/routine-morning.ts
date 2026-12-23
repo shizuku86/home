@@ -25,7 +25,7 @@ export const morningOf = (now: Date, dayStartHour: number) =>
   dateValue(sleepDayStart(now, dayStartHour))
 
 /** The first waking (not from a nap) within the sleep day of `day`. */
-function wokeOn(day: string, records: MorningRecords) {
+export function wokeOn(day: string, records: MorningRecords) {
   const start = joinDateTime(day, `${records.dayStartHour}:00`)
   if (!start) return undefined
   const from = start.getTime()
@@ -57,4 +57,23 @@ export function morningSteps(day: string, records: MorningRecords) {
         return { step, doneAt: checked[step.id] }
     }
   })
+}
+
+/**
+ * The おやすみ that ends the day of `day`: the last night's sleep (not a
+ * nap) begun within its sleep day, after its first waking. Undefined
+ * until then.
+ */
+export function sleptOn(day: string, records: MorningRecords) {
+  const start = joinDateTime(day, `${records.dayStartHour}:00`)
+  if (!start) return undefined
+  const woke = wokeOn(day, records)
+  const from = woke ? Date.parse(woke) : start.getTime()
+  const to = sleepDayEnd(start).getTime()
+  return records.sleeps
+    .filter((r) => !r.nap && r.sleptAt)
+    .map((r) => r.sleptAt as string)
+    .filter((at) => Date.parse(at) >= from && Date.parse(at) < to)
+    .sort((a, b) => Date.parse(a) - Date.parse(b))
+    .at(-1)
 }

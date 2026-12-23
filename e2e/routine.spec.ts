@@ -32,18 +32,14 @@ test('a morning is done step by step, おはよう and the weight from their rec
 
   const steps = page.getByRole('list', { name: '今朝の手順' })
   const step = (name: string) => steps.getByRole('listitem', { name })
-  await expect(steps.getByRole('listitem')).toHaveCount(5)
+  await expect(steps.getByRole('listitem')).toHaveCount(8)
   const progress = page.getByTestId('routine-progress')
-  await expect(progress).toHaveText('0 / 5 済み')
+  await expect(progress).toHaveText('0 / 8 済み')
 
   // おはよう is recorded in the sleep records.
-  await step('おはようを記録する')
-    .getByRole('button', { name: 'おはよう' })
-    .click()
-  await expect(step('おはようを記録する')).toContainText(
-    'に起きたと記録しています',
-  )
-  await expect(progress).toHaveText('1 / 5 済み')
+  await step('おはよう').getByRole('button', { name: 'おはよう' }).click()
+  await expect(step('おはよう')).toContainText('に起きたと記録しています')
+  await expect(progress).toHaveText('1 / 8 済み')
   expect((await sleep.list())[0]?.wokeAt).toBeTruthy()
 
   // The video plays only once asked, from YouTube's privacy-enhanced player.
@@ -55,7 +51,7 @@ test('a morning is done step by step, おはよう and the weight from their rec
     /^https:\/\/www\.youtube-nocookie\.com\/embed\/_YZZfaMGEOU\?/,
   )
   await radio.getByRole('checkbox', { name: '済んだ' }).check()
-  await expect(progress).toHaveText('2 / 5 済み')
+  await expect(progress).toHaveText('2 / 8 済み')
 
   // The weight is recorded in the weight records.
   // Always this morning's: there is no other day to choose.
@@ -64,7 +60,7 @@ test('a morning is done step by step, おはよう and the weight from their rec
   await weight.getByLabel('体重（kg）').fill('62.4')
   await weight.getByRole('button', { name: '記録する' }).click()
   await expect(weight).toContainText('今朝は 62.40 kg と記録しています。')
-  await expect(progress).toHaveText('3 / 5 済み')
+  await expect(progress).toHaveText('3 / 8 済み')
   expect(await sleep.weights.list()).toEqual([
     expect.objectContaining({ day: thisMorning(), kg: 62.4 }),
   ])
@@ -72,24 +68,28 @@ test('a morning is done step by step, おはよう and the weight from their rec
   // A check taken back is no longer done.
   const dress = step('着替える').getByRole('checkbox', { name: '済んだ' })
   await dress.check()
-  await expect(progress).toHaveText('4 / 5 済み')
+  await expect(progress).toHaveText('4 / 8 済み')
   await dress.uncheck()
-  await expect(progress).toHaveText('3 / 5 済み')
+  await expect(progress).toHaveText('3 / 8 済み')
   await expect(dress).not.toBeChecked()
   await dress.check()
-  await step('ラジオ体操第二').getByRole('checkbox', { name: '済んだ' }).check()
-  await expect(progress).toHaveText('5 / 5 済み')
+  for (const name of ['ラジオ体操第二', '水を飲む', '顔を洗う', 'ひげをそる'])
+    await step(name).getByRole('checkbox', { name: '済んだ' }).check()
+  await expect(progress).toHaveText('8 / 8 済み')
   await expect(page.getByText('今朝の手順はすべて済みました。')).toBeVisible()
   const days = await sleep.routine.days()
   expect(Object.keys(days[0]?.done ?? {}).sort()).toEqual([
     'dress',
+    'face',
     'radio-1',
     'radio-2',
+    'shave',
+    'water',
   ])
 
   // The latest mornings show what was done.
   const history = page.getByRole('region', { name: '最近の朝' })
-  await expect(history.getByRole('row').nth(1)).toContainText('5 / 5')
+  await expect(history.getByRole('row').nth(1)).toContainText('8 / 8')
 })
 
 test('the steps are changed, with what cannot be kept refused', async ({
@@ -97,6 +97,24 @@ test('the steps are changed, with what cannot be kept refused', async ({
   owner,
   sleep,
 }) => {
+  // The steps the defaults were before 水を飲む and the others joined.
+  await sleep.routine.saveSteps([
+    { id: 'wake', kind: 'wake', label: 'おはようを記録する' },
+    {
+      id: 'radio-1',
+      kind: 'video',
+      label: 'ラジオ体操第一',
+      videoId: '_YZZfaMGEOU',
+    },
+    {
+      id: 'radio-2',
+      kind: 'video',
+      label: 'ラジオ体操第二',
+      videoId: 'yi1TbzML2cU',
+    },
+    { id: 'weight', kind: 'weight', label: '体重を測る' },
+    { id: 'dress', kind: 'check', label: '着替える' },
+  ])
   await page.goto('/routine')
   await owner.unlock(page)
   await page.getByRole('link', { name: '手順を変える' }).click()

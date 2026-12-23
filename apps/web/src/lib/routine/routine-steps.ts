@@ -24,6 +24,13 @@ export const defaultSteps: readonly RoutineStep[] = [
     },
   },
   {
+    id: 'water',
+    kind: 'check',
+    get label() {
+      return say('routine-steps.water')
+    },
+  },
+  {
     id: 'radio-1',
     kind: 'video',
     get label() {
@@ -38,6 +45,20 @@ export const defaultSteps: readonly RoutineStep[] = [
       return say('routine-steps.label-3')
     },
     videoId: 'yi1TbzML2cU',
+  },
+  {
+    id: 'face',
+    kind: 'check',
+    get label() {
+      return say('routine-steps.face')
+    },
+  },
+  {
+    id: 'shave',
+    kind: 'check',
+    get label() {
+      return say('routine-steps.shave')
+    },
   },
   {
     id: 'weight',

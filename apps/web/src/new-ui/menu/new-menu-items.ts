@@ -1,10 +1,19 @@
-import { Bell, BookOpen, House, Search, Settings, Wrench } from 'lucide-react'
+import {
+  Bell,
+  BookOpen,
+  House,
+  Search,
+  Settings,
+  Sun,
+  Wrench,
+} from 'lucide-react'
 
 /** The new UI's menu, from the top (docs/new-ui.md). */
 export const newMenuItems = [
   { to: '/new', name: 'home', icon: House },
   { to: '/new/search', name: 'search', icon: Search },
   { to: '/new/notifications', name: 'notifications', icon: Bell },
+  { to: '/new/life', name: 'life', icon: Sun },
   { to: '/new/library', name: 'library', icon: BookOpen },
   { to: '/new/utilities', name: 'utilities', icon: Wrench },
   { to: '/new/settings', name: 'settings', icon: Settings },

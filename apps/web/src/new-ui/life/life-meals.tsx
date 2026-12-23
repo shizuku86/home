@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Utensils } from 'lucide-react'
 
@@ -59,16 +59,19 @@ export function MealsRow({ day }: { day: string }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [adding, setAdding] = useState(false)
+  // Only the latest read is shown: one started for another account or
+  // another day, finishing later, is dropped.
+  const latest = useRef(0)
   const read = useCallback(async () => {
+    const request = ++latest.current
     if (!engine) return
     try {
       const found = await mealsOn(engine, day)
-      // Only while these records are still the ones open.
-      if (foodRoute.current() === engine)
-        setShown({ engine, day, meals: found })
+      if (request !== latest.current) return
+      setShown({ engine, day, meals: found })
       setError('')
     } catch (cause) {
-      if (foodRoute.current() === engine) setError(errorText(cause))
+      if (request === latest.current) setError(errorText(cause))
     }
   }, [engine, day])
   useEffect(() => {

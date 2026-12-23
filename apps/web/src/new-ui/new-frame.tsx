@@ -52,7 +52,6 @@ export function NewFrame({
   aside,
   split = false,
   wide = false,
-  noCurrent = false,
   children,
 }: {
   /** The page's name, at the top of the middle column. */
@@ -82,8 +81,6 @@ export function NewFrame({
    * things side by side, such as the library's covers.
    */
   wide?: boolean
-  /** No いまの画面へ anywhere, such as on the library (its right column is its own). */
-  noCurrent?: boolean
   children: React.ReactNode
 }) {
   const session = authClient.useSession()
@@ -162,18 +159,6 @@ export function NewFrame({
               <div className="ml-auto max-w-[320px] min-w-0 flex-1">
                 {headerEnd}
               </div>
-            )}
-            {/* The usual right column has the way back; a page's own has not. */}
-            {!noCurrent && (
-              <Link
-                to="/"
-                className={cn(
-                  'shrink-0 text-n-sm text-n-muted hover:text-n-ink hover:underline',
-                  aside === undefined && 'lg:hidden',
-                )}
-              >
-                {say('back')}
-              </Link>
             )}
           </header>
           <main id="page-content" className="flex-1 pb-16">

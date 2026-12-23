@@ -1,0 +1,291 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Plus } from 'lucide-react'
+
+import type { FoodKind, FoodRecord } from '#/components/meals/food-record'
+import { PhotoImage } from '#/components/photos/photo-image'
+import { saveFoodRecord } from '#/components/meals/save-food-record'
+import { authClient } from '#/lib/auth-client'
+import { foodPhotoUrl, foodRoute } from '#/lib/food'
+import { spaceCall } from '#/lib/sealed-space/space-call'
+import type { ListPage } from '#/lib/sealed-records/list-page'
+import {
+  lastRecordOffset,
+  recordPageSize,
+  useRecordList,
+} from '#/lib/use-record-list'
+import { cn } from '#/lib/utils'
+import { newButtonLook } from '../../new-button-look'
+import { NewChoice } from '../../new-choice'
+import { MealDialog } from './meal-dialog'
+
+import { textOf } from '#/lib/text/text'
+import newLifeRecordsText from '#/text/new-life-records.gen'
+
+const say = textOf(newLifeRecordsText)
+
+const yen = (value: number) =>
+  say('meals.yen', {
+    yen: value.toLocaleString('ja-JP', { maximumFractionDigits: 2 }),
+  })
+
+/**
+ * 食事 (試作, docs/new-ui.md): the meal records or the cooking records
+ * (a radio), the newest first, each added and edited in a window with
+ * its photos. The records are those of the current page (`/meals`).
+ */
+export function MealsPage() {
+  const userId = authClient.useSession().data?.user.id
+  const [kind, setKind] = useState<FoodKind>('meals')
+  const read = useCallback(
+    (page: ListPage) => spaceCall(foodRoute, (food) => food.list(kind, page)),
+    [kind],
+  )
+  const list = useRecordList({ owner: userId, read })
+  const [editor, setEditor] = useState<{
+    /** Which window this is: kept when a new record gets its id. */
+    key: string
+    record?: FoodRecord
+  }>()
+  // Nothing typed for one account is left open for the next.
+  useEffect(() => setEditor(undefined), [userId])
+  const { records, offset, busy } = list
+  const cooking = kind === 'cooking'
+  return (
+    <div>
+      <div className="border-b border-n-line px-4 py-3">
+        <p className="text-n-sm text-n-muted">{say('meals.lead')}</p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <NewChoice<FoodKind>
+            legend={say('meals.kind')}
+            legendHidden
+            options={[
+              { value: 'meals', label: say('meals.kind-meals') },
+              { value: 'cooking', label: say('meals.kind-cooking') },
+            ]}
+            value={kind}
+            disabled={busy}
+            onChange={(value) => {
+              setKind(value)
+              list.setOffset(0)
+              list.clearMessages()
+            }}
+          />
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            disabled={busy}
+            className={newButtonLook(
+              'primary',
+              'h-9 shrink-0 gap-1 px-4 text-n-sm',
+            )}
+            onClick={() => {
+              list.clearMessages()
+              setEditor({ key: crypto.randomUUID() })
+            }}
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            {cooking ? say('meals.add-cooking') : say('meals.add-meals')}
+          </button>
+        </div>
+      </div>
+      <p
+        role={list.error ? 'alert' : 'status'}
+        className={cn(
+          'min-h-5 px-4 pt-2 text-n-sm',
+          list.error ? 'text-n-danger' : 'text-n-muted',
+        )}
+      >
+        {list.error || list.notice}
+      </p>
+      {list.loading ? (
+        <p role="status" className="px-4 py-6 text-n-sm text-n-muted">
+          {say('meals.loading')}
+        </p>
+      ) : !records.length ? (
+        list.error ? (
+          <div className="px-4 py-6">
+            <p className="text-n-sm text-n-muted">{say('meals.load-failed')}</p>
+            <button
+              type="button"
+              className={newButtonLook('secondary', 'mt-2 h-9 px-4 text-n-sm')}
+              onClick={list.reload}
+            >
+              {say('meals.reload')}
+            </button>
+          </div>
+        ) : (
+          <p className="px-4 py-10 text-center text-n-muted">
+            {say('meals.empty')}
+          </p>
+        )
+      ) : (
+        <ul
+          aria-label={
+            cooking ? say('meals.list-cooking') : say('meals.list-meals')
+          }
+        >
+          {records.map((record) => (
+            <MealRow
+              key={record.id}
+              record={record}
+              cooking={cooking}
+              busy={busy}
+              onEdit={() => {
+                list.clearMessages()
+                setEditor({ key: record.id, record })
+              }}
+            />
+          ))}
+        </ul>
+      )}
+      {(offset > 0 || records.length >= recordPageSize) && (
+        <div className="flex items-center justify-center gap-3 px-4 py-4">
+          <button
+            type="button"
+            disabled={busy || list.loading || offset === 0}
+            className={newButtonLook('secondary', 'h-9 px-4 text-n-sm')}
+            onClick={() =>
+              list.setOffset((value) => Math.max(0, value - recordPageSize))
+            }
+          >
+            {say('meals.prev')}
+          </button>
+          <span className="text-n-sm text-n-muted">
+            {say('meals.page', { page: offset / recordPageSize + 1 })}
+          </span>
+          <button
+            type="button"
+            disabled={
+              busy ||
+              list.loading ||
+              !!list.error ||
+              records.length < recordPageSize ||
+              offset + recordPageSize > lastRecordOffset
+            }
+            className={newButtonLook('secondary', 'h-9 px-4 text-n-sm')}
+            onClick={() => list.setOffset((value) => value + recordPageSize)}
+          >
+            {say('meals.next')}
+          </button>
+        </div>
+      )}
+      {editor && (
+        <MealDialog
+          key={`${kind}-${editor.key}`}
+          kind={kind}
+          record={editor.record}
+          busy={busy}
+          error={list.error}
+          onClose={() => setEditor(undefined)}
+          onSave={(input, photos) =>
+            void list
+              .run(
+                () =>
+                  saveFoodRecord({
+                    kind,
+                    existing: editor.record,
+                    input,
+                    photos,
+                    // From here on the window edits the saved record, so
+                    // a second try after a failed photo adds no record.
+                    onRecordSaved: (saved) =>
+                      setEditor(
+                        (current) => current && { ...current, record: saved },
+                      ),
+                  }),
+                {
+                  done: say('meals.saved'),
+                  failed: say('meals.save-failed'),
+                },
+              )
+              .then((saved) => {
+                if (!saved) return
+                setEditor(undefined)
+                list.showFirst()
+              })
+          }
+        />
+      )}
+    </div>
+  )
+}
+
+/** One record: its photos, day, what was eaten and what it cost. */
+function MealRow({
+  record,
+  cooking,
+  busy,
+  onEdit,
+}: {
+  record: FoodRecord
+  cooking: boolean
+  busy: boolean
+  onEdit: () => void
+}) {
+  return (
+    <li
+      aria-label={record.content}
+      className="border-b border-n-line px-4 py-3"
+    >
+      <p className="text-n-xs text-n-muted">{record.recordedOn}</p>
+      <p className="mt-0.5 font-bold break-words whitespace-pre-wrap">
+        {record.content}
+      </p>
+      <p className="mt-1 text-n-sm">
+        <span className="text-n-muted">
+          {cooking ? say('meals.cost') : say('meals.amount')}
+        </span>{' '}
+        <span className="tabular-nums">{yen(record.amount)}</span>
+      </p>
+      {cooking && (
+        <>
+          <p className="text-n-sm text-n-muted tabular-nums">
+            {say('meals.times', { count: record.timesEaten ?? 0 })}
+            {` ${say('meals.between')} `}
+            {record.costPerMeal == null
+              ? say('meals.per-meal-none')
+              : say('meals.per-meal', { yen: yen(record.costPerMeal) })}
+          </p>
+          {record.recipe && (
+            // The whole recipe is in the window 編集 opens.
+            <p className="mt-1 line-clamp-3 text-n-sm break-words whitespace-pre-wrap">
+              <span className="text-n-muted">{say('meals.recipe')}</span>{' '}
+              {record.recipe}
+            </p>
+          )}
+        </>
+      )}
+      {!!record.photos?.length && (
+        <ul
+          aria-label={say('meals.photos', { content: record.content })}
+          className="mt-2 flex gap-2 overflow-x-auto"
+        >
+          {record.photos.map((photo, index) => (
+            <li key={photo.id} className="shrink-0">
+              <PhotoImage
+                url={photo.url}
+                open={foodPhotoUrl}
+                alt={say('meals.photo', {
+                  content: record.content,
+                  index: index + 1,
+                })}
+                blank="bg-n-surface"
+                className="size-24 rounded-lg border border-n-line object-cover"
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={say('meals.edit-of', { content: record.content })}
+        disabled={busy}
+        className={newButtonLook('secondary', 'mt-2 h-8 px-3 text-n-xs')}
+        onClick={onEdit}
+      >
+        {say('meals.edit')}
+      </button>
+    </li>
+  )
+}

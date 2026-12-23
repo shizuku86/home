@@ -178,7 +178,12 @@ export function ProfileEditDialog({
         <button
           type="button"
           disabled={
-            !profile || busy || invalid || (!textChanged && !iconChanged)
+            !profile ||
+            !user ||
+            busy ||
+            preparing ||
+            invalid ||
+            (!textChanged && !iconChanged)
           }
           className={newButtonLook('primary', 'h-9 px-4 text-n-sm')}
           onClick={() => void save()}

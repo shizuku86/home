@@ -21,6 +21,7 @@ import {
 import { AccountMenu } from '#/components/account-menu'
 import { ClockToApp } from '#/components/clock/clock-to-app'
 import { ClockWatcher } from '#/components/clock/clock-watcher'
+import { RingingDialog } from '#/components/clock/ringing-dialog'
 import { ControlToApp } from '#/components/control/control-to-app'
 import { PushToServer } from '#/components/control/push-to-server'
 import { NightToApp } from '#/components/sleep/night-to-app'
@@ -33,7 +34,9 @@ import { authClient } from '#/lib/auth-client'
 import { healthPages } from '#/lib/health-pages'
 import { forgetListView } from '#/lib/library-view-memory'
 import { settingsPages } from '#/lib/settings-pages'
+import { clearTools } from '#/lib/utilities/tool-state'
 import { inNewUi } from '#/new-ui/new-ui-paths'
+import { NewRingingDialog } from '#/new-ui/utilities/new-ringing-dialog'
 import { cn } from '#/lib/utils'
 import { textOf } from '#/lib/text/text'
 import quotesText from '#/text/quotes.gen'
@@ -136,7 +139,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!inLibrary) forgetListView()
   }, [inLibrary])
-  // One person's stopwatch and timers do not carry over to the next.
+  // One person's stopwatch, timers and tools do not carry over to the next.
   const userId = session.data?.user.id
   const bridge = appBridge()
   // In the iOS app, the devices' hold and the sleep records are handed
@@ -149,7 +152,10 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
       <PushToServer bridge={ios} />
     </>
   )
-  useEffect(() => clearClock(), [userId])
+  useEffect(() => {
+    clearClock()
+    clearTools()
+  }, [userId])
   // In the Windows app, the app rings the clock, follows the sleep records,
   // the night settings and the devices' hold (制御), and has its night's events written to them; signed out, it is told to forget them, so this stays on every
   // page.
@@ -162,16 +168,18 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
     </>
   ) : (
     <>
-      <ClockWatcher />
+      <ClockWatcher
+        RingingWindow={inNewUi(pathname) ? NewRingingDialog : RingingDialog}
+      />
       {iosControl}
     </>
   )
-  // The new UI (試作) has a frame of its own (docs/new-ui.md).
+  // The new UI (試作) has a frame of its own (docs/new-ui.md); the
+  // alarms and timers ring there too.
   if (!session.data || pathname === '/login' || inNewUi(pathname))
     return (
       <>
-        {bridge && watcher}
-        {iosControl}
+        {bridge || (session.data && inNewUi(pathname)) ? watcher : iosControl}
         {children}
       </>
     )

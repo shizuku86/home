@@ -12,6 +12,7 @@ import type { BookSort } from '../../../../shared/book-sorts'
 import { fallbackListDefaults } from '../../../../shared/list-view'
 import type { ListDefaults } from '../../../../shared/list-view'
 import { NewUnlockForm } from '../keys/new-unlock-form'
+import { newLibraryDefaults } from '../library/library-defaults'
 import { useNewAccount } from '../new-account-context'
 import { NewChoice } from '../new-choice'
 import { newFieldLook } from '../new-field-look'
@@ -95,7 +96,7 @@ function useSave() {
 }
 
 function OwnView() {
-  const { defaults, save } = useListDefaults('books')
+  const { defaults, save } = useListDefaults('books', newLibraryDefaults)
   const { busy, run, line } = useSave()
   return (
     <>

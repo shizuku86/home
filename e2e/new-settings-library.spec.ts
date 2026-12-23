@@ -12,8 +12,9 @@ test('蔵書・本棚: how the library opens, and how each account shows its she
   const right = page.getByTestId('new-right')
   const own = right.getByRole('region', { name: '蔵書の表示' })
   const group = own.getByRole('radiogroup', { name: 'まとめ方' })
-  await expect(group.getByRole('radio', { name: '1冊ずつ' })).toBeChecked()
-  await group.getByText('シリーズごと', { exact: true }).click()
+  // Nothing kept yet: as the new library opens, each series once.
+  await expect(group.getByRole('radio', { name: 'シリーズごと' })).toBeChecked()
+  await group.getByText('1冊ずつ', { exact: true }).click()
   await expect(own.getByText('保存しました。')).toBeVisible()
   await own.getByRole('combobox', { name: '並び順' }).selectOption({
     label: '評価が高い順',
@@ -45,7 +46,7 @@ test('蔵書・本棚: how the library opens, and how each account shows its she
   await expect(
     right
       .getByRole('region', { name: '蔵書の表示' })
-      .getByRole('radio', { name: 'シリーズごと' }),
+      .getByRole('radio', { name: '1冊ずつ' }),
   ).toBeChecked()
   await expect(
     right.getByRole('region', { name: '蔵書の表示' }).getByRole('combobox', {

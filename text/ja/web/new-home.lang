@@ -13,6 +13,7 @@ menu.search = 探す
 menu.notifications = 通知
 menu.life = 生活
 menu.library = 蔵書
+menu.items = 日用品
 menu.utilities = ユーティリティ
 menu.settings = 設定
 coming.search = 人や本を探せるようにします。これから作ります。

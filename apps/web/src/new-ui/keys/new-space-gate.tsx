@@ -29,7 +29,7 @@ export function NewSpaceGate<TEngine>({
   /** Shown while they open, such as 投稿を開いています…. */
   opening: string
   /** The current page of the same records. */
-  current: '/monologue' | '/library' | '/routine'
+  current: '/monologue' | '/library' | '/routine' | '/items'
   children: React.ReactNode
 }) {
   const status = route.useStatus()

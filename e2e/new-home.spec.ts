@@ -332,6 +332,36 @@ test('the menu down the left column opens each page', async ({
   )
 })
 
+test('a menu item is pressed anywhere across the left column, as on Twitter', async ({
+  page,
+  owner,
+}) => {
+  owner.signInBrowser()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/new')
+  const left = page.getByTestId('new-left')
+  const menu = left.getByRole('navigation', { name: 'メニュー' })
+  const [column, library, settings] = await Promise.all([
+    left.boundingBox(),
+    menu.getByRole('link', { name: '蔵書' }).boundingBox(),
+    menu.getByRole('link', { name: '設定' }).boundingBox(),
+  ])
+  // Right of the name, near the column's edge.
+  await page.mouse.click(
+    column!.x + column!.width - 12,
+    library!.y + library!.height / 2,
+  )
+  await expect(page).toHaveURL(/\/new\/library$/)
+  // Between two items, no gap is left unpressable.
+  expect(settings!.y).toBeLessThanOrEqual(library!.y + library!.height + 0.5)
+  // The round mark stays as wide as the icon and the name.
+  const mark = menu
+    .getByRole('link', { name: '蔵書' })
+    .locator('> span')
+    .first()
+  expect((await mark.boundingBox())!.width).toBeLessThan(column!.width * 0.7)
+})
+
 test('the narrow left column keeps the menu as icons', async ({
   page,
   owner,

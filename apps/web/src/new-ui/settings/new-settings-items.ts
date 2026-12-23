@@ -4,6 +4,7 @@ import { AccountsSettings } from './accounts-settings'
 import { ControlSettings } from './control-settings'
 import { InviteSettings } from './invite-settings'
 import { LanguageSettings } from './language-settings'
+import { ProfileSettings } from './profile-settings'
 import { SecuritySettings } from './security-settings'
 
 /** The settings, in the order of their list, each with what it shows. */
@@ -14,6 +15,7 @@ export const newSettingsItems = [
     Detail: TextSizeChoice,
   },
   { name: 'language', to: '/new/settings/language', Detail: LanguageSettings },
+  { name: 'profile', to: '/new/settings/profile', Detail: ProfileSettings },
   { name: 'accounts', to: '/new/settings/accounts', Detail: AccountsSettings },
   { name: 'invites', to: '/new/settings/invites', Detail: InviteSettings },
   { name: 'security', to: '/new/settings/security', Detail: SecuritySettings },

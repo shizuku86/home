@@ -30,6 +30,8 @@ export function useActingAccount() {
     user ? readStored<string>('session', key(user)) : undefined,
   )
   const [failed, setFailed] = useState(false)
+  // Bumped to read the list again (a profile saved changes it).
+  const [round, setRound] = useState(0)
   useEffect(() => {
     if (!user) return
     setChosen(readStored<string>('session', key(user)))
@@ -45,7 +47,7 @@ export function useActingAccount() {
     return () => {
       current = false
     }
-  }, [user])
+  }, [user, round])
 
   // An added account chosen in this tab is acted as once the list says it
   // is still there, and the main one only once it says it is not: until
@@ -95,6 +97,10 @@ export function useActingAccount() {
       /** Whose eyes the shelves are read with (for the tab's caches). */
       viewer: acting ?? user ?? '',
       store,
+      /** Reads the accounts again, after one of them changed. */
+      reload() {
+        setRound((n) => n + 1)
+      },
       choose(id: string | undefined) {
         if (!user) return
         writeStored('session', key(user), id)

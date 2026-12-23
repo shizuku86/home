@@ -57,6 +57,7 @@ import { Route as NewSettingsAccountsRouteImport } from './routes/new_.settings_
 import { Route as NewSettingsControlRouteImport } from './routes/new_.settings_.control'
 import { Route as NewSettingsInvitesRouteImport } from './routes/new_.settings_.invites'
 import { Route as NewSettingsLanguageRouteImport } from './routes/new_.settings_.language'
+import { Route as NewSettingsProfileRouteImport } from './routes/new_.settings_.profile'
 import { Route as NewSettingsSecurityRouteImport } from './routes/new_.settings_.security'
 import { Route as NewUtilitiesToolRouteImport } from './routes/new_.utilities_.$tool'
 import { Route as NewProfileMonologuePostIdRouteImport } from './routes/new_.profile_.monologue.$postId'
@@ -302,6 +303,11 @@ const NewSettingsLanguageRoute = NewSettingsLanguageRouteImport.update({
   path: '/new/settings/language',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewSettingsProfileRoute = NewSettingsProfileRouteImport.update({
+  id: '/new_/settings_/profile',
+  path: '/new/settings/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewSettingsSecurityRoute = NewSettingsSecurityRouteImport.update({
   id: '/new_/settings_/security',
   path: '/new/settings/security',
@@ -368,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/new/settings/control': typeof NewSettingsControlRoute
   '/new/settings/invites': typeof NewSettingsInvitesRoute
   '/new/settings/language': typeof NewSettingsLanguageRoute
+  '/new/settings/profile': typeof NewSettingsProfileRoute
   '/new/settings/security': typeof NewSettingsSecurityRoute
   '/new/utilities/$tool': typeof NewUtilitiesToolRoute
   '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
@@ -421,6 +428,7 @@ export interface FileRoutesByTo {
   '/new/settings/control': typeof NewSettingsControlRoute
   '/new/settings/invites': typeof NewSettingsInvitesRoute
   '/new/settings/language': typeof NewSettingsLanguageRoute
+  '/new/settings/profile': typeof NewSettingsProfileRoute
   '/new/settings/security': typeof NewSettingsSecurityRoute
   '/new/utilities/$tool': typeof NewUtilitiesToolRoute
   '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
@@ -475,6 +483,7 @@ export interface FileRoutesById {
   '/new_/settings_/control': typeof NewSettingsControlRoute
   '/new_/settings_/invites': typeof NewSettingsInvitesRoute
   '/new_/settings_/language': typeof NewSettingsLanguageRoute
+  '/new_/settings_/profile': typeof NewSettingsProfileRoute
   '/new_/settings_/security': typeof NewSettingsSecurityRoute
   '/new_/utilities_/$tool': typeof NewUtilitiesToolRoute
   '/new_/profile_/monologue/$postId': typeof NewProfileMonologuePostIdRoute
@@ -530,6 +539,7 @@ export interface FileRouteTypes {
     | '/new/settings/control'
     | '/new/settings/invites'
     | '/new/settings/language'
+    | '/new/settings/profile'
     | '/new/settings/security'
     | '/new/utilities/$tool'
     | '/new/profile/monologue/$postId'
@@ -583,6 +593,7 @@ export interface FileRouteTypes {
     | '/new/settings/control'
     | '/new/settings/invites'
     | '/new/settings/language'
+    | '/new/settings/profile'
     | '/new/settings/security'
     | '/new/utilities/$tool'
     | '/new/profile/monologue/$postId'
@@ -636,6 +647,7 @@ export interface FileRouteTypes {
     | '/new_/settings_/control'
     | '/new_/settings_/invites'
     | '/new_/settings_/language'
+    | '/new_/settings_/profile'
     | '/new_/settings_/security'
     | '/new_/utilities_/$tool'
     | '/new_/profile_/monologue/$postId'
@@ -690,6 +702,7 @@ export interface RootRouteChildren {
   NewSettingsControlRoute: typeof NewSettingsControlRoute
   NewSettingsInvitesRoute: typeof NewSettingsInvitesRoute
   NewSettingsLanguageRoute: typeof NewSettingsLanguageRoute
+  NewSettingsProfileRoute: typeof NewSettingsProfileRoute
   NewSettingsSecurityRoute: typeof NewSettingsSecurityRoute
   NewUtilitiesToolRoute: typeof NewUtilitiesToolRoute
   NewProfileMonologuePostIdRoute: typeof NewProfileMonologuePostIdRoute
@@ -1033,6 +1046,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewSettingsLanguageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/settings_/profile': {
+      id: '/new_/settings_/profile'
+      path: '/new/settings/profile'
+      fullPath: '/new/settings/profile'
+      preLoaderRoute: typeof NewSettingsProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/new_/settings_/security': {
       id: '/new_/settings_/security'
       path: '/new/settings/security'
@@ -1106,6 +1126,7 @@ const rootRouteChildren: RootRouteChildren = {
   NewSettingsControlRoute: NewSettingsControlRoute,
   NewSettingsInvitesRoute: NewSettingsInvitesRoute,
   NewSettingsLanguageRoute: NewSettingsLanguageRoute,
+  NewSettingsProfileRoute: NewSettingsProfileRoute,
   NewSettingsSecurityRoute: NewSettingsSecurityRoute,
   NewUtilitiesToolRoute: NewUtilitiesToolRoute,
   NewProfileMonologuePostIdRoute: NewProfileMonologuePostIdRoute,

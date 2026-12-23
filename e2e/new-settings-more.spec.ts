@@ -49,6 +49,7 @@ test('the new settings list 言語, セキュリティ and 制御', async ({
   await expect(list.getByRole('link')).toHaveText([
     /^アクセシビリティ/,
     /^言語/,
+    /^プロフィール/,
     /^アカウント/,
     /^招待/,
     /^セキュリティ/,

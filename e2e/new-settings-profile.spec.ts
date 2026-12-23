@@ -24,6 +24,12 @@ test('プロフィール: edits the name, the self-introduction and the icon in 
   await expect(editing.getByText('名前を入れてください。')).toBeVisible()
   await expect(save).toBeDisabled()
 
+  // Counted in characters as the server does: 30 emoji fit in 40.
+  await name.fill('📚'.repeat(30))
+  await expect(name).toHaveValue('📚'.repeat(30))
+  await expect(editing.getByText('30/40')).toBeVisible()
+  await expect(save).toBeEnabled()
+
   await name.fill('しずく')
   await editing.getByLabel('自己紹介').fill('SFが好き。')
   // A photo becomes a square icon, shown at once and sent with 保存する.

@@ -56,8 +56,18 @@ export function ProfileEditDialog({
   const [bio, setBio] = useState('')
   const [icon, setIcon] = useState<IconChange>({ kind: 'keep' })
   const [busy, setBusy] = useState(false)
+  // A picture being cut square: nothing is saved or chosen meanwhile.
+  const [preparing, setPreparing] = useState(false)
   const [error, setError] = useState('')
   const file = useRef<HTMLInputElement>(null)
+  // Bumped by each choice and on closing: a later one wins.
+  const choice = useRef(0)
+  useEffect(
+    () => () => {
+      choice.current++
+    },
+    [],
+  )
 
   useEffect(() => {
     let current = true
@@ -99,17 +109,22 @@ export function ProfileEditDialog({
         : profile?.iconUrl
 
   const choose = async (chosen: File) => {
+    const mine = ++choice.current
     setError('')
+    setPreparing(true)
     try {
       const blob = await squareIcon(chosen)
+      if (choice.current !== mine) return
       setIcon({ kind: 'new', blob, url: URL.createObjectURL(blob) })
     } catch (cause) {
-      setError(errorText(cause))
+      if (choice.current === mine) setError(errorText(cause))
+    } finally {
+      if (choice.current === mine) setPreparing(false)
     }
   }
 
   const save = async () => {
-    if (!profile || !user || invalid) return
+    if (!profile || !user || invalid || preparing) return
     setBusy(true)
     setError('')
     let next = profile
@@ -192,7 +207,7 @@ export function ProfileEditDialog({
             <div className="absolute inset-1 flex items-center justify-center rounded-full bg-black/25">
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || preparing}
                 aria-label={shownIcon ? say('icon-change') : say('icon-choose')}
                 title={shownIcon ? say('icon-change') : say('icon-choose')}
                 className="inline-flex size-11 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/40 focus-visible:outline-2 focus-visible:outline-n-accent disabled:opacity-50"
@@ -204,7 +219,7 @@ export function ProfileEditDialog({
             {shownIcon && (
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || preparing}
                 aria-label={say('icon-remove')}
                 title={say('icon-remove')}
                 className="absolute right-0 bottom-0 inline-flex size-8 items-center justify-center rounded-full border-2 border-n-bg bg-n-ink text-n-bg hover:opacity-80 focus-visible:outline-2 focus-visible:outline-n-accent disabled:opacity-50"
@@ -239,7 +254,6 @@ export function ProfileEditDialog({
               value={name}
               required
               disabled={busy}
-              maxLength={maxNameLength}
               className="w-full bg-transparent py-0.5 outline-none"
               onChange={(event) => setName(event.target.value)}
             />

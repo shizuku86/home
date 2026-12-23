@@ -10,7 +10,9 @@ const say = textOf(newHomeText)
 
 /**
  * The new UI's menu, as Twitter's: each item an icon and its name, the
- * page shown in bold.
+ * page shown in bold. As there, an item is pressed anywhere across the
+ * column (right of its name too, and between items), while it looks only
+ * as wide as its round mark.
  * - `side`: down the left column; names only when it is wide.
  * - `bar`: across the foot of a phone, icons only.
  */
@@ -22,9 +24,7 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' }) {
   return (
     <nav
       aria-label={say('menu')}
-      className={cn(
-        side ? 'flex flex-col items-center gap-1 xl:items-stretch' : 'flex',
-      )}
+      className={cn(side ? 'flex flex-col items-stretch' : 'flex')}
     >
       {newMenuItems.map(({ to, name, icon: Icon }) => {
         const open = isMenuItemOpen(to, pathname)
@@ -39,7 +39,9 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' }) {
             activeOptions={{ exact: to === '/new' }}
             className={cn(
               'group flex items-center focus-visible:outline-none',
-              side ? 'xl:self-start' : 'h-14 flex-1 justify-center',
+              side
+                ? 'justify-center py-0.5 xl:justify-start'
+                : 'h-14 flex-1 justify-center',
             )}
           >
             <span

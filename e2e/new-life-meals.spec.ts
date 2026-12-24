@@ -117,3 +117,50 @@ test('生活 leads to 食事 from the day as well', async ({ page, owner }) => {
   await page.getByRole('link', { name: '写真・自炊・ほかの日の食事' }).click()
   await expect(page).toHaveURL(/\/new\/life\/meals$/)
 })
+
+test('a meal is deleted with its photos, after asking', async ({
+  page,
+  owner,
+}) => {
+  const food = await Food.of(owner)
+  await food.add('meals', {
+    content: 'ラーメン',
+    amount: 900,
+    recordedOn: '2026-12-20',
+  })
+  await food.add('meals', {
+    content: '定食',
+    amount: 800,
+    recordedOn: '2026-12-21',
+  })
+  await owner.enter(page, '/new/life/meals')
+  const list = page.getByRole('list', { name: '食事の一覧' })
+  // A photo added on the page, so its bytes are kept on the server.
+  await list.getByRole('button', { name: '定食を編集' }).click()
+  const edit = page.getByRole('dialog', { name: '記録を編集' })
+  await edit.getByLabel('写真を追加').setInputFiles({
+    name: 'teishoku.png',
+    mimeType: 'image/png',
+    buffer: pixel,
+  })
+  await edit.getByRole('button', { name: '保存する' }).click()
+  await expect(edit).toHaveCount(0)
+
+  await list.getByRole('button', { name: '定食を削除' }).click()
+  const asking = page.getByRole('dialog', { name: '「定食」を削除しますか？' })
+  await expect(asking).toContainText('2026-12-21の記録です。')
+  await expect(asking).toContainText('写真1枚も一緒に消え')
+  // Closed, nothing is deleted.
+  await asking.getByRole('button', { name: '閉じる' }).click()
+  await expect(asking).toHaveCount(0)
+  await expect(list.locator(':scope > li')).toHaveCount(2)
+
+  await list.getByRole('button', { name: '定食を削除' }).click()
+  await asking.getByRole('button', { name: '削除する' }).click()
+  await expect(asking).toHaveCount(0)
+  await expect(page.getByText('削除しました。')).toBeVisible()
+  await expect(list.locator(':scope > li')).toHaveCount(1)
+  expect(await food.list('meals')).toEqual([
+    expect.objectContaining({ content: 'ラーメン' }),
+  ])
+})

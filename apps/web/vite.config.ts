@@ -9,7 +9,7 @@ import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { cloudflare } from '@cloudflare/vite-plugin'
 
-import { textFiles } from './scripts/text-plugin'
+import { textFiles } from './scripts/text-plugin.ts'
 
 // The commit this build is made from, shown in the site footer. A build
 // outside a Git checkout, or from a tree with uncommitted or untracked

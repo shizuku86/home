@@ -1,5 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { BedDouble, ChevronRight, Scale, Utensils } from 'lucide-react'
+import {
+  BedDouble,
+  ChevronRight,
+  Scale,
+  Sparkles,
+  Utensils,
+} from 'lucide-react'
 
 import { cn } from '#/lib/utils'
 
@@ -13,10 +19,11 @@ const records = [
   { to: '/new/life/weight', name: 'weight', icon: Scale },
   { to: '/new/life/sleep', name: 'sleep', icon: BedDouble },
   { to: '/new/life/meals', name: 'meals', icon: Utensils },
+  { to: '/new/life/cleaning', name: 'cleaning', icon: Sparkles },
 ] as const
 
 /**
- * 記録: the way from 生活 to each record's own page (体重, 睡眠, 食事), at the top of its right column; under the day where there is
+ * 記録: the way from 生活 to each record's own page (体重, 睡眠, 食事, 掃除), at the top of its right column; under the day where there is
  * no right column.
  */
 export function LifeRecordsNav({ className }: { className?: string }) {

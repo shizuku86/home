@@ -7,6 +7,8 @@ sleep = 睡眠
 sleep.about = 記録の一覧・追加・編集
 meals = 食事
 meals.about = 食事と自炊の記録・写真
+cleaning = 掃除
+cleaning.about = 日ごとのチェック・2週間の表
 
 weight.title = 体重
 weight.opening = 記録を開いています…
@@ -200,4 +202,26 @@ sleep.analysis.night = {hours}（{times}）
 sleep.analysis.span = {from}〜{to}
 sleep.analysis.join = 、
 sleep.analysis.with-nap = {night}・昼寝 {hours}
+sleep.analysis.shown = 表示
+sleep.analysis.shown-chart = グラフ
+sleep.analysis.shown-table = 表
+sleep.analysis.table = 日ごとの睡眠
+sleep.analysis.th-day = 日
+sleep.analysis.th-hours = 睡眠時間
+sleep.analysis.th-slept = おやすみ
+sleep.analysis.th-woke = おはよう
+sleep.analysis.th-naps = 昼寝
+sleep.analysis.th-marks = 夜の制限
 sleep.analysis.chart-hint = 棒にカーソルを合わせるか、押すと、その日の内容が出ます。
+
+# 掃除
+cleaning.title = 掃除
+cleaning.opening = 掃除の記録を開いています…
+cleaning.progress = {count} / {total} 済み
+cleaning.day = 日付
+cleaning.list = {day}の掃除
+cleaning.table = この2週間
+cleaning.th-day = 日
+cleaning.th-done = 済み
+cleaning.choose = {day}を選ぶ
+cleaning.not-done = まだ

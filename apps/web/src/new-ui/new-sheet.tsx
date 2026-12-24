@@ -60,7 +60,8 @@ export function NewSheet({
         'new-ui fixed inset-y-0 m-0 h-dvh max-h-none w-[min(85vw,340px)] max-w-none overflow-hidden border-n-line bg-n-bg p-0 text-n-ink backdrop:bg-black/40',
         side === 'left'
           ? 'n-sheet-left right-auto left-0 border-r'
-          : 'n-sheet-right right-0 left-auto w-[min(100vw,420px)] border-l',
+          : // A strip of the page is left, to press outside.
+            'n-sheet-right right-0 left-auto w-[min(88vw,420px)] border-l',
       )}
       onClick={(event) => {
         if (armed && event.target === event.currentTarget) onClose()

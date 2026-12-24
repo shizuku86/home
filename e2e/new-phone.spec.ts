@@ -44,7 +44,9 @@ test('the menu slides in from the left: by the icon, or a swipe', async ({
   owner.signInBrowser()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/new')
-  await expect(page.getByRole('button', { name: 'メニューを開く' })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'メニューを開く' }),
+  ).toBeVisible()
   const drawer = page.getByRole('dialog', { name: 'メニュー' })
 
   // The icon at the top left opens it, with the profile at its top.
@@ -101,6 +103,14 @@ test('the right column slides in from the right where it is not beside the page'
   const panel = page.getByRole('dialog', { name: '右の列' })
   await expect(panel.getByRole('link', { name: 'ソースコード' })).toBeVisible()
   await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+
+  // A press on the page left beside it closes it, though not at once.
+  await open.click()
+  await page.mouse.click(10, 400)
+  await expect(panel).toBeVisible()
+  await page.waitForTimeout(450)
+  await page.mouse.click(10, 400)
   await expect(panel).toHaveCount(0)
 
   // Where the column stands, there is no such button.

@@ -2,7 +2,8 @@ import { useEffect, useId, useState } from 'react'
 import { Check } from 'lucide-react'
 
 import { useCleaning } from '#/components/cleaning/use-cleaning'
-import { useRoutine } from '#/components/routine/use-routine'
+import { useSleepSettings } from '#/components/sleep-settings/use-sleep-settings'
+import { authClient } from '#/lib/auth-client'
 import { recentDays } from '#/lib/day-checks/recent-days'
 import { morningOf } from '#/lib/routine/routine-morning'
 import { cn } from '#/lib/utils'
@@ -43,22 +44,36 @@ function useNow() {
  * sleep settings' hour, as 生活 does.
  */
 export function CleaningPage() {
+  const user = authClient.useSession().data?.user.id
+  return user ? <Cleaning key={user} user={user} /> : null
+}
+
+function Cleaning({ user }: { user: string }) {
   const ids = useId()
   const cleaning = useCleaning()
-  const routine = useRoutine()
+  // Only the hour the day starts at: the sleep settings, read alone.
+  const sleepSettings = useSleepSettings(user)
   const now = useNow()
   const records = cleaning.records
-  const dayStartHour = routine.records?.dayStartHour
+  const dayStartHour = sleepSettings.settings?.dayStartHour
   const today =
     dayStartHour === undefined ? undefined : morningOf(now, dayStartHour)
   // Today unless another day is chosen; a day to come is not taken.
   const [chosen, setChosen] = useState<string>()
-  if (!records || !today)
-    return (
+  if (!records || !today) {
+    const failed =
+      cleaning.error ||
+      (sleepSettings.message?.error ? sleepSettings.message.text : undefined)
+    return failed ? (
+      <p role="alert" className="px-4 py-12 text-center text-n-danger">
+        {failed}
+      </p>
+    ) : (
       <p role="status" className="px-4 py-12 text-center text-n-muted">
         {say('cleaning.opening')}
       </p>
     )
+  }
   const day = chosen && chosen <= today ? chosen : today
   const done = records.days.find((d) => d.day === day)?.done ?? {}
   const count = records.chores.filter((c) => done[c.id]).length

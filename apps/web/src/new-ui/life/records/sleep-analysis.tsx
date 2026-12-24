@@ -148,7 +148,7 @@ function Summary({ columns }: { columns: Column[] }) {
           {say('sleep.analysis.marks', { marks: marked })}
         </p>
       )}
-      {(nights.length > 0 || naps.length > 0) && (
+      {(nights.length > 0 || naps.length > 0 || marked) && (
         <>
           <NewChoice<Shown>
             className="mt-3"

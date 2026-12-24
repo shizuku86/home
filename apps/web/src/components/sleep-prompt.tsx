@@ -37,7 +37,7 @@ export function SleepPrompt({
   const night = lockedNight(today, now)
   const asking = !night && needsRecord(today, now)
   const inSettings =
-    pathname === '/settings' || pathname.startsWith('/settings/')
+    pathname === '/old/settings' || pathname.startsWith('/old/settings/')
   const shown = !!today && (!!night || asking || pressed)
   const closed = shown && (!!night || asking) && !inSettings
 

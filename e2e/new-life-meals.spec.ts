@@ -17,13 +17,13 @@ test('食事: opened from 生活, a meal with a photo added and edited in a wind
 }) => {
   const food = await Food.of(owner)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   await page
     .getByTestId('new-right')
     .getByRole('navigation', { name: '記録' })
     .getByRole('link', { name: /食事/ })
     .click()
-  await expect(page).toHaveURL(/\/new\/life\/meals$/)
+  await expect(page).toHaveURL(/\/life\/meals$/)
   const main = page.getByRole('main')
   await expect(main.getByText('記録はありません。')).toBeVisible()
 
@@ -69,7 +69,7 @@ test('食事: opened from 生活, a meal with a photo added and edited in a wind
   ])
 
   await page.getByRole('link', { name: '生活に戻る' }).click()
-  await expect(page).toHaveURL(/\/new\/life$/)
+  await expect(page).toHaveURL(/\/life$/)
 })
 
 test('自炊: the cost per meal, and a new one added', async ({
@@ -84,7 +84,7 @@ test('自炊: the cost per meal, and a new one added', async ({
     recordedOn: '2026-10-27',
     timesEaten: 4,
   })
-  await owner.enter(page, '/new/life/meals')
+  await owner.enter(page, '/life/meals')
   const main = page.getByRole('main')
   await main
     .getByRole('radiogroup', { name: '記録の種類' })
@@ -113,9 +113,9 @@ test('自炊: the cost per meal, and a new one added', async ({
 
 test('生活 leads to 食事 from the day as well', async ({ page, owner }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   await page.getByRole('link', { name: '写真・自炊・ほかの日の食事' }).click()
-  await expect(page).toHaveURL(/\/new\/life\/meals$/)
+  await expect(page).toHaveURL(/\/life\/meals$/)
 })
 
 test('a meal is deleted with its photos, after asking', async ({
@@ -133,7 +133,7 @@ test('a meal is deleted with its photos, after asking', async ({
     amount: 800,
     recordedOn: '2026-12-21',
   })
-  await owner.enter(page, '/new/life/meals')
+  await owner.enter(page, '/life/meals')
   const list = page.getByRole('list', { name: '食事の一覧' })
   // A photo added on the page, so its bytes are kept on the server.
   await list.getByRole('button', { name: '定食を編集' }).click()

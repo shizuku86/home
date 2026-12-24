@@ -25,14 +25,14 @@ test('詳細を開く opens the book page: its note, copies and who sees it', as
     },
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   await page
     .getByRole('list', { name: '本の一覧' })
     .getByRole('link', { name: '吾輩は猫である' })
     .click()
   const right = page.getByTestId('new-right')
   await right.getByRole('link', { name: '詳細を開く' }).click()
-  await expect(page).toHaveURL(/\/new\/library\/[^/]+$/)
+  await expect(page).toHaveURL(/\/library\/[^/]+$/)
   const main = page.getByRole('main')
   await expect(
     main.getByRole('heading', { name: '吾輩は猫である', level: 2 }),
@@ -73,5 +73,5 @@ test('詳細を開く opens the book page: its note, copies and who sees it', as
 
   // ← goes back to the library.
   await page.getByRole('link', { name: '蔵書に戻る' }).click()
-  await expect(page).toHaveURL(/\/new\/library$/)
+  await expect(page).toHaveURL(/\/library$/)
 })

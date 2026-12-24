@@ -17,12 +17,12 @@ for (const width of [390, 1280]) {
   }) => {
     const monologue = await monologueOf(owner)
     await monologue.post({ text: '前からある投稿' })
-    await page.goto('/')
+    await page.goto('/old')
     await page
       .getByRole('navigation', { name: 'メインナビゲーション' })
       .getByRole('link', { name: 'ひとりごと' })
       .click()
-    await expect(page).toHaveURL(/\/monologue$/)
+    await expect(page).toHaveURL(/\/old\/monologue$/)
     await owner.unlock(page)
     await page.setViewportSize({ width, height: 800 })
     await expect(page.getByText('前からある投稿')).toBeVisible()
@@ -76,7 +76,7 @@ test('a post of photos only, encrypted before it is sent', async ({
   owner,
   backend,
 }) => {
-  await owner.enter(page, '/monologue')
+  await owner.enter(page, '/old/monologue')
   await page
     .getByLabel('写真を追加')
     .setInputFiles({ name: 'sky.png', mimeType: 'image/png', buffer: pixel })
@@ -97,7 +97,7 @@ test('a photo that failed is sent again without a second post', async ({
   owner,
   backend,
 }) => {
-  await owner.enter(page, '/monologue')
+  await owner.enter(page, '/old/monologue')
   let uploads = 0
   await page.route('**/api/v1/blobs/*', (route) =>
     route.request().method() === 'PUT' && ++uploads === 1

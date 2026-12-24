@@ -198,7 +198,7 @@ function DrawSlot({
         <Link
           className="group block focus-visible:outline-none"
           data-testid="picked-book"
-          to="/library/$bookId"
+          to="/old/library/$bookId"
           params={{ bookId: encodeBookId(book.id) }}
         >
           {cover}

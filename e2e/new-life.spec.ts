@@ -18,12 +18,12 @@ test('生活 stands above 蔵書 in the menu and opens the day', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new')
+  await page.goto('/')
   const menu = page
     .getByTestId('new-left')
     .getByRole('navigation', { name: 'メニュー' })
   await menu.getByRole('link', { name: '生活' }).click()
-  await expect(page).toHaveURL(/\/new\/life$/)
+  await expect(page).toHaveURL(/\/life$/)
   // Reached from the menu, the password form can be drawn again just
   // after it appears (the keys still being read), losing what was typed:
   // typed again until the records open.
@@ -51,7 +51,7 @@ test('a day is done from おはよう down to おやすみ', async ({
     route.fulfill({ contentType: 'text/html', body: '<p>player</p>' }),
   )
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   const day = page.getByRole('list', { name: '今日の生活' })
   const step = (name: string) =>
     day.getByRole('listitem', { name, exact: true })
@@ -158,7 +158,7 @@ test('おはよう is first and おやすみ last, wherever the routine has its 
     { id: 'tea', kind: 'check', label: 'お茶を飲む' },
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   const day = page.getByRole('list', { name: '今日の生活' })
   const lines = day.locator(':scope > li')
   const names = () =>
@@ -199,7 +199,7 @@ test('おやすみ pressed stays pressed when the records cannot be read again',
   sleep,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   const night = page
     .getByRole('list', { name: '今日の生活' })
     .getByRole('listitem', { name: 'おやすみ', exact: true })
@@ -249,7 +249,7 @@ test('食事 and 掃除 are kept in their own records from 生活', async ({
     { id: 'trash', label: 'ゴミを出す' },
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   const day = page.getByRole('list', { name: '今日の生活' })
   const step = (name: string) =>
     day.getByRole('listitem', { name, exact: true })
@@ -317,7 +317,7 @@ test('食事 shows all of the day, past the first page of records', async ({
       recordedOn: thisDay(),
     })
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   const meals = page
     .getByRole('list', { name: '今日の生活' })
     .getByRole('listitem', { name: '食事', exact: true })

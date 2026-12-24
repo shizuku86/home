@@ -22,7 +22,7 @@ for (const width of [390, 1440]) {
       where: 'p.12',
     })
     await page.setViewportSize({ width, height: 900 })
-    await owner.enter(page, '/new/quotes')
+    await owner.enter(page, '/quotes')
     const kept = page.getByRole('article', { name: '「前からある名言」' })
     await expect(kept).toContainText('セネカ')
     await expect(kept.getByTestId('quote-source')).toContainText(
@@ -107,10 +107,10 @@ for (const width of [390, 1440]) {
 
 test('名言集 is in the menu', async ({ page, owner }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new')
+  await owner.enter(page, '/')
   const menu = page
     .getByTestId('new-left')
     .getByRole('navigation', { name: 'メニュー' })
   await menu.getByRole('link', { name: '名言集' }).click()
-  await expect(page).toHaveURL(/\/new\/quotes$/)
+  await expect(page).toHaveURL(/\/quotes$/)
 })

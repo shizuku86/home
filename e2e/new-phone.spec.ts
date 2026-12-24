@@ -43,7 +43,7 @@ test('the menu slides in from the left: by the icon, or a swipe', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/new')
+  await page.goto('/')
   await expect(
     page.getByRole('button', { name: 'メニューを開く' }),
   ).toBeVisible()
@@ -75,7 +75,7 @@ test('the menu slides in from the left: by the icon, or a swipe', async ({
   // Choosing a page goes there, the menu closed.
   await page.getByRole('button', { name: 'メニューを開く' }).click()
   await drawer.getByRole('link', { name: '生活' }).click()
-  await expect(page).toHaveURL(/\/new\/life$/)
+  await expect(page).toHaveURL(/\/life$/)
   await expect(drawer).toHaveCount(0)
 })
 
@@ -85,7 +85,7 @@ test('wider than a phone, a swipe does not slide the menu in', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 800, height: 900 })
-  await page.goto('/new')
+  await page.goto('/')
   await expect(page.getByTestId('new-left')).toBeVisible()
   await swipe(page, { x: 120, y: 400 }, { x: 500, y: 410 })
   await expect(page.getByRole('dialog', { name: 'メニュー' })).toHaveCount(0)
@@ -97,7 +97,7 @@ test('the right column slides in from the right where it is not beside the page'
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/new')
+  await page.goto('/')
   const open = page.getByRole('button', { name: '右の列を開く' })
   await open.click()
   const panel = page.getByRole('dialog', { name: '右の列' })

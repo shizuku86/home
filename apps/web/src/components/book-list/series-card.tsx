@@ -88,7 +88,7 @@ export function SeriesCard({
           {!shared && (
             <Link
               className="relative z-10 inline-flex min-h-9 items-center px-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-              to="/library/$bookId"
+              to="/old/library/$bookId"
               params={{ bookId: encodeBookId(first.id) }}
             >
               {say('series-card.link', {

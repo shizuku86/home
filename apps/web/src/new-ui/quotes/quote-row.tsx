@@ -133,7 +133,7 @@ export function QuoteRow({
           {quote.where && <span>{quote.where}</span>}
           {source.bookId && (
             <Link
-              to="/new/library/$bookId"
+              to="/library/$bookId"
               params={{ bookId: source.bookId }}
               className="text-n-accent hover:underline"
             >

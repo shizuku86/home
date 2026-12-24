@@ -184,7 +184,7 @@ function People({ list, user }: { list: FollowList; user: string }) {
         </div>
       )}
       <p className="px-4 py-6 text-center">
-        <Link to="/people" className="text-n-accent hover:underline">
+        <Link to="/old/people" className="text-n-accent hover:underline">
           {say('find')}
         </Link>
       </p>

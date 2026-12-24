@@ -8,7 +8,7 @@ test('蔵書・本棚: how the library opens, and how each account shows its she
   owner,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/settings/library')
+  await owner.enter(page, '/settings/library')
   const right = page.getByTestId('new-right')
   const own = right.getByRole('region', { name: '蔵書の表示' })
   const group = own.getByRole('radiogroup', { name: 'まとめ方' })

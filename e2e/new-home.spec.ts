@@ -4,15 +4,15 @@ import { isbn } from './support/isbn'
 // 新しいホーム（試作, docs/new-ui.md): its own frame, apart from the
 // current pages, reached from the account menu.
 
-test('the new home is opened from the account menu, in its own frame', async ({
+test('the new home is opened from the old account menu, in its own frame', async ({
   page,
   owner,
 }) => {
   owner.signInBrowser()
-  await page.goto('/settings')
+  await page.goto('/old/settings')
   await page.getByRole('button', { name: 'アカウント' }).click()
-  await page.getByRole('link', { name: '新しいホーム（試作）' }).click()
-  await expect(page).toHaveURL(/\/new$/)
+  await page.getByRole('link', { name: '新版へ' }).click()
+  await expect(page).toHaveURL(/\/$/)
   await expect(
     page.getByRole('heading', { name: 'ホーム', exact: true }),
   ).toBeVisible()
@@ -20,11 +20,10 @@ test('the new home is opened from the account menu, in its own frame', async ({
   await expect(
     page.getByRole('navigation', { name: 'メインナビゲーション' }),
   ).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'いまの画面へ' })).toHaveCount(0)
 })
 
 test('the new home asks a visitor to log in', async ({ page }) => {
-  await page.goto('/new')
+  await page.goto('/')
   await expect(page.getByRole('link', { name: /ログイン/ })).toBeVisible()
 })
 
@@ -34,7 +33,7 @@ test('the person at the foot of the left column opens their profile', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new')
+  await page.goto('/')
   const left = page.getByTestId('new-left')
   const me = left
     .getByRole('link', { name: /のプロフィール$/ })
@@ -43,7 +42,7 @@ test('the person at the foot of the left column opens their profile', async ({
   // The page and the two columns are cut apart by lines.
   await expect(page.getByTestId('new-right')).toBeVisible()
   await me.click()
-  await expect(page).toHaveURL(/\/new\/profile$/)
+  await expect(page).toHaveURL(/\/profile$/)
 })
 
 test('the accounts are switched from ⋯ on the capsule', async ({
@@ -52,7 +51,7 @@ test('the accounts are switched from ⋯ on the capsule', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new')
+  await page.goto('/')
   const left = page.getByTestId('new-left')
   await left.getByRole('button', { name: 'アカウントを切り替える' }).click()
   const list = page.getByRole('menu', { name: 'アカウント' })
@@ -89,7 +88,7 @@ for (const width of [390, 1000])
   }) => {
     owner.signInBrowser()
     await page.setViewportSize({ width, height: 800 })
-    await page.goto('/new')
+    await page.goto('/')
     // On a phone, the accounts are at the top of the menu its icon opens.
     if (width < 640)
       await page.getByRole('button', { name: 'メニューを開く' }).click()
@@ -130,7 +129,7 @@ test('choosing an account in the list acts as it', async ({ page, owner }) => {
     }),
   )
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new')
+  await page.goto('/')
   const left = page.getByTestId('new-left')
   const me = left
     .getByRole('link', { name: /のプロフィール$/ })
@@ -158,7 +157,7 @@ test('the new home has no footer, and only its middle scrolls', async ({
   owner.signInBrowser()
   // Low enough for the page to scroll.
   await page.setViewportSize({ width: 1440, height: 400 })
-  await page.goto('/new')
+  await page.goto('/')
   await expect(page.getByRole('contentinfo')).toHaveCount(0)
   // Where the code comes from is in the right column instead.
   const right = page.getByTestId('new-right')
@@ -178,8 +177,8 @@ test('the new home has no footer, and only its middle scrolls', async ({
   await expect(
     page.getByRole('heading', { name: 'ホーム', exact: true }),
   ).toBeInViewport()
-  // The current pages keep theirs.
-  await page.goto('/settings')
+  // The old pages keep theirs.
+  await page.goto('/old/settings')
   await expect(page.getByRole('contentinfo')).toBeVisible()
 })
 
@@ -189,7 +188,7 @@ test('the new profile shows the account, its follows and its parts', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new/profile')
+  await page.goto('/profile')
   const profile = page.getByRole('main')
   await expect(profile.getByText(/^@[a-z0-9_]{3,20}$/)).toBeVisible()
   await expect(profile.getByText(/から使っています$/)).toBeVisible()
@@ -208,7 +207,7 @@ test('the new profile shows the account, its follows and its parts', async ({
     '睡眠',
   ])
   await tabs.getByRole('link', { name: '睡眠' }).click()
-  await expect(page).toHaveURL(/\/new\/profile\?tab=sleep$/)
+  await expect(page).toHaveURL(/\/profile\?tab=sleep$/)
   await expect(tabs.getByRole('link', { name: '睡眠' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -221,7 +220,7 @@ test('the new profile shows the account, its follows and its parts', async ({
   await editing.getByRole('button', { name: '閉じる' }).click()
   await expect(editing).toHaveCount(0)
   await page.getByRole('link', { name: 'ホームに戻る' }).click()
-  await expect(page).toHaveURL(/\/new$/)
+  await expect(page).toHaveURL(/\/$/)
 })
 
 test('the new profile follows the account chosen on ⋯', async ({
@@ -262,7 +261,7 @@ test('the new profile follows the account chosen on ⋯', async ({
     })
   })
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new/profile')
+  await page.goto('/profile')
   const profile = page.getByRole('main')
   await expect(profile.getByText('@shizuku', { exact: true })).toBeVisible()
   await expect(profile.getByText('自己紹介はまだありません。')).toBeVisible()
@@ -315,7 +314,7 @@ test('the menu down the left column opens each page', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new')
+  await page.goto('/')
   const menu = page
     .getByTestId('new-left')
     .getByRole('navigation', { name: 'メニュー' })
@@ -335,7 +334,7 @@ test('the menu down the left column opens each page', async ({
     'page',
   )
   await menu.getByRole('link', { name: '蔵書' }).click()
-  await expect(page).toHaveURL(/\/new\/library$/)
+  await expect(page).toHaveURL(/\/library$/)
   await expect(
     page.getByRole('heading', { name: '蔵書', exact: true }),
   ).toBeVisible()
@@ -354,7 +353,7 @@ test('a menu item is pressed anywhere across the left column, as on Twitter', as
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new')
+  await page.goto('/')
   const left = page.getByTestId('new-left')
   const menu = left.getByRole('navigation', { name: 'メニュー' })
   const [column, library] = await Promise.all([
@@ -370,7 +369,7 @@ test('a menu item is pressed anywhere across the left column, as on Twitter', as
     column!.x + column!.width - 12,
     library!.y + library!.height / 2,
   )
-  await expect(page).toHaveURL(/\/new\/library$/)
+  await expect(page).toHaveURL(/\/library$/)
   // Between two items, no gap is left unpressable.
   for (let index = 1; index < items.length; index++)
     expect(items[index]!.y).toBeLessThanOrEqual(
@@ -390,12 +389,12 @@ test('the narrow left column keeps the menu as icons', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1000, height: 800 })
-  await page.goto('/new')
+  await page.goto('/')
   const menu = page
     .getByTestId('new-left')
     .getByRole('navigation', { name: 'メニュー' })
   await menu.getByRole('link', { name: '探す' }).click()
-  await expect(page).toHaveURL(/\/new\/search$/)
+  await expect(page).toHaveURL(/\/search$/)
   await expect(
     page.getByRole('heading', { name: '探す', exact: true }),
   ).toBeVisible()
@@ -404,7 +403,7 @@ test('the narrow left column keeps the menu as icons', async ({
 test('on a phone the menu is across the foot', async ({ page, owner }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 390, height: 800 })
-  await page.goto('/new')
+  await page.goto('/')
   await expect(page.getByTestId('new-left')).toBeHidden()
   const menu = page
     .getByRole('navigation', { name: 'メニュー' })
@@ -427,12 +426,12 @@ test('on a phone the menu is across the foot', async ({ page, owner }) => {
   ).toBeLessThanOrEqual(360)
   await page.setViewportSize({ width: 390, height: 800 })
   await menu.getByRole('link', { name: '通知' }).click()
-  await expect(page).toHaveURL(/\/new\/notifications$/)
+  await expect(page).toHaveURL(/\/notifications$/)
   await expect(
     page.getByRole('heading', { name: '通知', exact: true }),
   ).toBeVisible()
   await menu.getByRole('link', { name: '設定' }).click()
-  await expect(page).toHaveURL(/\/new\/settings$/)
+  await expect(page).toHaveURL(/\/settings$/)
   await expect(menu.getByRole('link', { name: '設定' })).toHaveAttribute(
     'aria-current',
     'page',
@@ -445,7 +444,7 @@ test('the home shows the time to the second at the top of the right', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new')
+  await page.goto('/')
   const clock = page.getByTestId('new-right').getByRole('region', {
     name: '時計',
   })
@@ -455,7 +454,7 @@ test('the home shows the time to the second at the top of the right', async ({
   await expect(time).not.toHaveText(first ?? '')
   await expect(clock).toContainText(/\d{4}年\d{1,2}月\d{1,2}日/)
   // Only the home has it.
-  await page.goto('/new/library')
+  await page.goto('/library')
   await expect(page.getByRole('region', { name: '時計' })).toHaveCount(0)
 })
 
@@ -465,14 +464,14 @@ test('the text size is chosen in the accessibility settings', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new')
+  await page.goto('/')
   const body = () =>
     page
       .getByRole('main')
       .evaluate((main) => parseFloat(getComputedStyle(main).fontSize))
   await page.getByTestId('new-left').getByRole('link', { name: '設定' }).click()
   await page.getByRole('link', { name: /アクセシビリティ/ }).click()
-  await expect(page).toHaveURL(/\/new\/settings\/accessibility$/)
+  await expect(page).toHaveURL(/\/settings\/accessibility$/)
   const sizes = page.getByRole('group', { name: '文字の大きさ' })
   await expect(sizes.getByRole('radio', { name: '標準' })).toBeChecked()
   await expect.poll(body).toBeCloseTo(14)
@@ -483,7 +482,7 @@ test('the text size is chosen in the accessibility settings', async ({
   await page.reload()
   await expect(sizes.getByRole('radio', { name: 'とても大きい' })).toBeChecked()
   await page.getByTestId('new-left').getByRole('link', { name: '設定' }).click()
-  await expect(page).toHaveURL(/\/new\/settings$/)
+  await expect(page).toHaveURL(/\/settings$/)
   await expect.poll(body).toBeCloseTo(17)
   // The current pages are not changed by it.
   await page.goto('/settings')
@@ -507,12 +506,12 @@ test('the settings open on the right of their list', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new/settings')
+  await page.goto('/settings')
   const list = page.getByRole('list', { name: '設定の項目' })
   const right = page.getByTestId('new-right')
   await expect(right).toContainText('一覧から項目を選ぶと')
   await list.getByRole('link', { name: /アクセシビリティ/ }).click()
-  await expect(page).toHaveURL(/\/new\/settings\/accessibility$/)
+  await expect(page).toHaveURL(/\/settings\/accessibility$/)
   // The list stays, the item open marked; what it holds is on the right.
   await expect(
     list.getByRole('link', { name: /アクセシビリティ/ }),
@@ -524,7 +523,7 @@ test('the settings open on the right of their list', async ({
   await expect(page.getByRole('group', { name: '文字の大きさ' })).toHaveCount(1)
   await expect(page.getByRole('link', { name: '設定に戻る' })).toBeHidden()
   await list.getByRole('link', { name: /このサイトについて/ }).click()
-  await expect(page).toHaveURL(/\/new\/settings\/about$/)
+  await expect(page).toHaveURL(/\/settings\/about$/)
   await expect(right.getByRole('link', { name: 'ソースコード' })).toBeVisible()
 })
 
@@ -534,7 +533,7 @@ test('narrower, a setting opens alone with ← back to the list', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 390, height: 800 })
-  await page.goto('/new/settings/accessibility')
+  await page.goto('/settings/accessibility')
   await expect(
     page.getByRole('heading', { name: 'アクセシビリティ', level: 1 }),
   ).toBeVisible()
@@ -546,7 +545,7 @@ test('narrower, a setting opens alone with ← back to the list', async ({
   await expect(sizes.getByRole('radio', { name: '小さい' })).toBeChecked()
   await expect(sizes.getByRole('radio', { name: '標準' })).not.toBeChecked()
   await page.getByRole('link', { name: '設定に戻る' }).click()
-  await expect(page).toHaveURL(/\/new\/settings$/)
+  await expect(page).toHaveURL(/\/settings$/)
   await expect(page.getByRole('list', { name: '設定の項目' })).toBeVisible()
 })
 
@@ -556,7 +555,7 @@ test('the library is wide in the middle, narrow on the right', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new/library')
+  await page.goto('/library')
   const middle = await page.locator('main').locator('..').boundingBox()
   const right = page.getByTestId('new-right')
   expect(middle?.width).toBeGreaterThan(700)
@@ -578,10 +577,10 @@ test('the columns are as wide as on Twitter', async ({ page, owner }) => {
         Math.round((await column.boundingBox())?.width ?? 0),
       ),
     )
-  await page.goto('/new')
+  await page.goto('/')
   await expect.poll(widths).toEqual([260, 600, 390])
   // The settings: the middle narrow, the right wide.
-  await page.goto('/new/settings')
+  await page.goto('/settings')
   await expect.poll(widths).toEqual([260, 390, 600])
 })
 
@@ -601,19 +600,19 @@ test('the left column stands in the same place on every page', async ({
       copies: [{ quantity: 1, acquisitionCondition: 'new' }],
     })),
   )
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   await expect(
     page.getByRole('list', { name: '本の一覧' }).getByRole('listitem').first(),
   ).toBeVisible()
   const pages = [
-    '/new',
-    '/new/library',
-    '/new/profile',
-    '/new/settings',
-    '/new/settings/accessibility',
-    '/new/search',
-    '/new/utilities',
-    '/new/utilities/calculator',
+    '/',
+    '/library',
+    '/profile',
+    '/settings',
+    '/settings/accessibility',
+    '/search',
+    '/utilities',
+    '/utilities/calculator',
   ]
   const left = () =>
     page
@@ -621,7 +620,7 @@ test('the left column stands in the same place on every page', async ({
       .evaluate((column) => Math.round(column.getBoundingClientRect().left))
   for (const width of [1920, 1440, 1280, 1100, 800]) {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/new')
+    await page.goto('/')
     const home = await left()
     for (const path of pages) {
       await page.goto(path)

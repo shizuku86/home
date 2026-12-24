@@ -7,7 +7,7 @@ const say = textOf(appText)
 /** Every page under 健康, in the order shown. */
 export const healthPages = [
   {
-    to: '/health/sleep',
+    to: '/old/health/sleep',
     get label() {
       return say('health-pages.label')
     },
@@ -17,7 +17,7 @@ export const healthPages = [
     icon: Moon,
   },
   {
-    to: '/health/weight',
+    to: '/old/health/weight',
     get label() {
       return say('health-pages.label-2')
     },

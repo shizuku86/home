@@ -108,15 +108,15 @@ export function AccountMenu() {
             aria-label={say('account-menu.aria-label-3')}
             className="border-t pt-2"
           >
-            <Link className={itemClassName} to="/settings/profile">
+            <Link className={itemClassName} to="/old/settings/profile">
               <UserRound aria-hidden="true" className="size-4" />
               {say('account-menu.link')}
             </Link>
-            <Link className={itemClassName} to="/settings">
+            <Link className={itemClassName} to="/old/settings">
               <Settings aria-hidden="true" className="size-4" />
               {say('account-menu.link-2')}
             </Link>
-            <Link className={itemClassName} to="/new">
+            <Link className={itemClassName} to="/">
               <LayoutTemplate aria-hidden="true" className="size-4" />
               {say('account-menu.new-home')}
             </Link>

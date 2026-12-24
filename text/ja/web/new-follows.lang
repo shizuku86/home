@@ -1,8 +1,8 @@
-# 新しいプロフィール（試作）の「フォロワー」「フォロー中」のページです。Twitter の一覧を手本にしています。
+# 新しいプロフィールの「フォロワー」「フォロー中」のページです。Twitter の一覧を手本にしています。
 # {name} には相手の名前が入ります。
 
-title.followers = フォロワー（試作）
-title.following = フォロー中（試作）
+title.followers = フォロワー
+title.following = フォロー中
 tabs = フォローの一覧
 tab.followers = フォロワー
 tab.following = フォロー中
@@ -46,7 +46,7 @@ manage.remove-note = フォロワーから外すと、この人はあなたの�
 
 # パスワードを聞くダイアログ
 unlock.title = パスワードを入力すると、続けられます
-unlock.elsewhere = パスワードを忘れたときや、初めて使うときは、いまの画面で開いてください。
-unlock.link = いまの画面の「みんな」へ
+unlock.elsewhere = パスワードを忘れたときや、初めて使うときは、旧版の画面で開いてください。
+unlock.link = 旧版の「みんな」へ
 
 keys-changed = この人の登録情報が変わっています。安全のため、いまは続けられません。

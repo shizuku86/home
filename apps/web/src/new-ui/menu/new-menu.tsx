@@ -39,7 +39,7 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' | 'drawer' }) {
             aria-label={down ? undefined : label}
             aria-current={open ? 'page' : undefined}
             // The router marks the page shown by itself: as `open` says.
-            activeOptions={{ exact: to === '/new' }}
+            activeOptions={{ exact: to === '/' }}
             className={cn(
               'group flex items-center focus-visible:outline-none',
               side && 'justify-center py-0.5 xl:justify-start',

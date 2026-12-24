@@ -21,6 +21,7 @@ import { useNow } from '#/lib/clock/use-now'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { currentLanguage } from '#/lib/text/language'
 import { cn } from '#/lib/utils'
+import { KeysSetup } from '../settings/key-states'
 import { NewUnlockForm } from '../keys/new-unlock-form'
 import { NewButton } from '../new-button'
 import { newButtonLook } from '../new-button-look'
@@ -61,11 +62,11 @@ export function TimerTool() {
   return (
     <div className="px-4 py-8">
       <h3 className="text-n-lg font-bold">{sayKeys('title', { name })}</h3>
-      {keyring.status !== 'not-set-up' && <NewUnlockForm />}
+      {keyring.status === 'not-set-up' ? <KeysSetup /> : <NewUnlockForm />}
       <div className="mt-6 border-t border-n-line pt-4">
         <p className="text-n-sm text-n-muted">{sayKeys('elsewhere')}</p>
         <Link
-          to="/clock"
+          to="/old/clock"
           search={{ tab: 'timer' }}
           className={newButtonLook('secondary', cn('mt-3', small))}
         >

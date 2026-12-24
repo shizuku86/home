@@ -110,9 +110,9 @@ async function virtualAuthenticator(page: Page) {
 }
 
 async function openSecurity(page: Page, owner: Owner) {
-  await owner.enter(page, '/library')
+  await owner.enter(page, '/old/library')
   await expect(page.getByRole('heading', { name: '蔵書' })).toBeVisible()
-  await page.goto('/settings/security')
+  await page.goto('/old/settings/security')
   await expect(
     page.getByRole('heading', { name: 'セキュリティ' }),
   ).toBeVisible()

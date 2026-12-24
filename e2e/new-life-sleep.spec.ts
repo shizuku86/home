@@ -9,13 +9,13 @@ test('睡眠: opened from 生活, added and edited in a window, a nap, deleted a
   sleep,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   await page
     .getByTestId('new-right')
     .getByRole('navigation', { name: '記録' })
     .getByRole('link', { name: /睡眠/ })
     .click()
-  await expect(page).toHaveURL(/\/new\/life\/sleep$/)
+  await expect(page).toHaveURL(/\/life\/sleep$/)
   const main = page.getByRole('main')
   await expect(
     main.getByText('記録はありません。', { exact: true }),
@@ -80,7 +80,7 @@ test('睡眠: opened from 生活, added and edited in a window, a nap, deleted a
   expect(await sleep.list()).toEqual([])
 
   await page.getByRole('link', { name: '生活に戻る' }).click()
-  await expect(page).toHaveURL(/\/new\/life$/)
+  await expect(page).toHaveURL(/\/life$/)
 })
 
 test('a waking time recorded alone is joined to the night before', async ({
@@ -90,7 +90,7 @@ test('a waking time recorded alone is joined to the night before', async ({
 }) => {
   await sleep.add({ sleptAt: new Date(2026, 10, 7, 23, 0).toISOString() })
   await sleep.add({ wokeAt: new Date(2026, 10, 8, 6, 30).toISOString() })
-  await owner.enter(page, '/new/life/sleep')
+  await owner.enter(page, '/life/sleep')
   const list = page.getByRole('list', { name: '睡眠の一覧' })
   await expect(list.getByRole('listitem')).toHaveCount(2)
   await list.getByRole('button', { name: '前のおやすみとまとめる' }).click()
@@ -101,13 +101,13 @@ test('a waking time recorded alone is joined to the night before', async ({
 
 test('a phone finds 睡眠 under the day', async ({ page, owner }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   await page
     .getByRole('main')
     .getByRole('navigation', { name: '記録' })
     .getByRole('link', { name: /睡眠/ })
     .click()
-  await expect(page).toHaveURL(/\/new\/life\/sleep$/)
+  await expect(page).toHaveURL(/\/life\/sleep$/)
 })
 
 test('分析: the averages, the naps apart, and a bar per day', async ({
@@ -124,7 +124,7 @@ test('分析: the averages, the naps apart, and a bar per day', async ({
   }
   await sleep.add({ sleptAt: at(2, 23), wokeAt: at(1, 7) })
   await sleep.add({ sleptAt: at(1, 13), wokeAt: at(1, 14), nap: true })
-  await owner.enter(page, '/new/life/sleep')
+  await owner.enter(page, '/life/sleep')
   const analysis = page.getByRole('region', { name: '分析' })
   await expect(analysis).toContainText('平均睡眠時間8時間00分')
   await expect(analysis).toContainText('平均の就寝23:00')

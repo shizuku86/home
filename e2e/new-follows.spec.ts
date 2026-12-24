@@ -41,9 +41,9 @@ test('the counts open the lists, and the tabs switch them', async ({
   await ask(bob, owner)
   await accept(owner, bob)
   owner.signInBrowser()
-  await page.goto('/new/profile')
+  await page.goto('/profile')
   await page.getByRole('link', { name: '1 フォロー中' }).click()
-  await expect(page).toHaveURL(/\/new\/profile\/following$/)
+  await expect(page).toHaveURL(/\/profile\/following$/)
   const rows = page.getByTestId('follow-row')
   // Shown without the password.
   await expect(rows).toHaveCount(1)
@@ -51,17 +51,17 @@ test('the counts open the lists, and the tabs switch them', async ({
   await expect(rows).toContainText(/@[a-z0-9_]{3,20}/)
   await expect(rows.getByRole('link', { name: 'Alice' })).toHaveAttribute(
     'href',
-    `/people/${alice.id}`,
+    `/old/people/${alice.id}`,
   )
   const tabs = page.getByRole('navigation', { name: 'フォローの一覧' })
   await tabs.getByRole('link', { name: 'フォロワー' }).click()
-  await expect(page).toHaveURL(/\/new\/profile\/followers$/)
+  await expect(page).toHaveURL(/\/profile\/followers$/)
   await expect(rows).toHaveCount(1)
   await expect(rows).toContainText('Bob')
   await expect(rows).toContainText('フォローされています')
   // The tabs do not pile up: ← and the browser's back leave the lists.
   await page.goBack()
-  await expect(page).toHaveURL(/\/new\/profile$/)
+  await expect(page).toHaveURL(/\/profile$/)
 })
 
 test('requests are answered in place, and a double press answers one', async ({
@@ -72,7 +72,7 @@ test('requests are answered in place, and a double press answers one', async ({
   const { alice, bob, carol } = await people(backend, owner)
   for (const person of [alice, bob, carol]) await ask(person, owner)
   owner.signInBrowser()
-  await page.goto('/new/profile/followers')
+  await page.goto('/profile/followers')
   const rows = page.getByTestId('follow-row')
   await expect(rows).toHaveCount(3)
   // Accepting needs the keys: asked here, then carried on by itself.
@@ -113,7 +113,7 @@ test('follows back, and ends each from ⋯ only', async ({
   await ask(alice, owner)
   await accept(owner, alice)
   owner.signInBrowser()
-  await page.goto('/new/profile/followers')
+  await page.goto('/profile/followers')
   const row = page.getByTestId('follow-row')
   await row.getByRole('button', { name: 'Aliceさんをフォローする' }).click()
   await owner.unlock(page)
@@ -145,7 +145,7 @@ test('no one yet, and a list that cannot be read, say so', async ({
   owner,
 }) => {
   owner.signInBrowser()
-  await page.goto('/new/profile/following')
+  await page.goto('/profile/following')
   await expect(page.getByText('まだ誰もフォローしていません')).toBeVisible()
   let down = true
   await page.route(/\/api\/v1\/follows\/people$/, (route) =>
@@ -153,7 +153,7 @@ test('no one yet, and a list that cannot be read, say so', async ({
       ? route.fulfill({ status: 500, json: { error: 'down' } })
       : route.fallback(),
   )
-  await page.goto('/new/profile/followers')
+  await page.goto('/profile/followers')
   await expect(page.getByRole('alert')).toBeVisible()
   down = false
   await page.getByRole('button', { name: 'もう一度読み込む' }).click()

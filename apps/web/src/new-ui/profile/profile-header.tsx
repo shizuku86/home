@@ -107,7 +107,7 @@ export function ProfileHeader() {
           {(['following', 'followers'] as const).map((kind) => (
             <Link
               key={kind}
-              to={`/new/profile/${kind}`}
+              to={`/profile/${kind}`}
               className="hover:underline"
             >
               <span className="font-bold text-n-ink">

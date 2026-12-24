@@ -126,7 +126,7 @@ const unlocked = (page: Page) =>
   page.getByRole('button', { name: 'キーを作る' })
 
 async function createKeys(page: Page) {
-  await page.goto('/settings/security')
+  await page.goto('/old/settings/security')
   await expect(
     page.getByRole('heading', { name: 'パスワードを入力してください' }),
   ).toBeVisible()
@@ -331,7 +331,7 @@ test('signing out erases kept keys even while another connection is open', async
   await page.route('**/api/auth/sign-out', (route) =>
     route.fulfill({ json: { success: true } }),
   )
-  await page.goto('/settings/security')
+  await page.goto('/old/settings/security')
   // Another tab's open connection that ignores the deletion request.
   await page.evaluate(
     () =>
@@ -389,7 +389,7 @@ test('a slow answer for the previous sign-in cannot bring its keys back', async 
     await released
     return route.fallback()
   })
-  await page.goto('/settings/security')
+  await page.goto('/old/settings/security')
   // Inside the app (no reload), so the hanging read stays in flight.
   await page.evaluate(() => {
     history.pushState({}, '', '/settings/security')
@@ -418,7 +418,7 @@ test('does not save one user’s new keys after another user signed in', async (
   page,
 }) => {
   const server = await mockKeys(page)
-  await page.goto('/settings/security')
+  await page.goto('/old/settings/security')
   await page.getByLabel('パスワード', { exact: true }).fill(masterPassword)
   // Another tab signs in as someone else before this one saves.
   server.sessionUser = 'someone-else'
@@ -670,7 +670,7 @@ test('a sign-out in another tab drops a write still running here', async ({
   await other.route('**/api/auth/sign-out', (route) =>
     route.fulfill({ json: { success: true } }),
   )
-  await other.goto('/settings/security')
+  await other.goto('/old/settings/security')
   await other.getByRole('button', { name: 'ログアウト' }).click()
   await other.waitForURL('**/login')
   // Now the first tab's encryption finishes and tries to write.
@@ -806,7 +806,7 @@ test('a sign-out in another tab while the wrapping key is made leaves no key', a
   )
   const other = await context.newPage()
   await signedInPage(other)
-  await other.goto('/settings/security')
+  await other.goto('/old/settings/security')
   await other.getByRole('button', { name: 'ログアウト' }).click()
   await other.waitForURL('**/login')
   await page.evaluate(() =>
@@ -827,7 +827,7 @@ test('two tabs keeping the keys at once both use the stored wrapping key', async
   await second.route('**/api/v1/keys/me', (route) =>
     route.fulfill({ json: { account: server.account } }),
   )
-  await second.goto('/settings/security')
+  await second.goto('/old/settings/security')
   await second.getByLabel('パスワード', { exact: true }).fill(masterPassword)
   await second.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(second.getByRole('button', { name: 'キーを作る' })).toBeVisible()
@@ -860,7 +860,7 @@ test('two tabs keeping the keys at once both use the stored wrapping key', async
   await third.route('**/api/v1/keys/me', (route) =>
     route.fulfill({ json: { account: server.account } }),
   )
-  await third.goto('/settings/security')
+  await third.goto('/old/settings/security')
   await expect(third.getByRole('button', { name: 'キーを作る' })).toBeVisible()
 })
 
@@ -904,7 +904,7 @@ test('unlocking does not claim to keep keys another tab stopped keeping', async 
   await other.route('**/api/v1/keys/me', (route) =>
     route.fulfill({ json: { account: server.account } }),
   )
-  await other.goto('/settings/security')
+  await other.goto('/old/settings/security')
   await other.getByRole('button', { name: '毎回聞く' }).click()
   await expect(other.getByRole('status')).toHaveText(
     '開くたびにパスワードを聞きます。',
@@ -931,11 +931,11 @@ test('the rollback checkpoint survives signing out and back in', async ({
   await page.route('**/api/auth/sign-out', (route) =>
     route.fulfill({ json: { success: true } }),
   )
-  await page.goto('/settings/security')
+  await page.goto('/old/settings/security')
   await page.getByRole('button', { name: 'ログアウト' }).click()
   await page.waitForURL('**/login')
   // Signed in again (the session mock still answers), the old state is refused.
-  await page.goto('/settings/security')
+  await page.goto('/old/settings/security')
   await page.getByLabel('パスワード', { exact: true }).fill(masterPassword)
   await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('古い状態を返しました')

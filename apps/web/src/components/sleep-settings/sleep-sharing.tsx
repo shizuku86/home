@@ -60,7 +60,10 @@ export function SleepSharing() {
           </p>
         ))}
       <StatusMessage message={message} size="xs" />
-      <Link className="text-xs underline underline-offset-4" to="/people/me">
+      <Link
+        className="text-xs underline underline-offset-4"
+        to="/old/people/me"
+      >
         {say('sleep-sharing.link')}
       </Link>
     </div>

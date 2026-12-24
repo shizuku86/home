@@ -10,85 +10,72 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as CleaningRouteImport } from './routes/cleaning'
-import { Route as ClockRouteImport } from './routes/clock'
-import { Route as ControlRouteImport } from './routes/control'
 import { Route as ItemsRouteImport } from './routes/items'
 import { Route as LibraryRouteImport } from './routes/library'
+import { Route as LifeRouteImport } from './routes/life'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as MealsRouteImport } from './routes/meals'
-import { Route as MonologueRouteImport } from './routes/monologue'
-import { Route as NewRouteImport } from './routes/new'
-import { Route as PeopleRouteImport } from './routes/people'
+import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as QuotesRouteImport } from './routes/quotes'
-import { Route as RoutineRouteImport } from './routes/routine'
-import { Route as SleepRouteImport } from './routes/sleep'
-import { Route as HealthIndexRouteImport } from './routes/health.index'
-import { Route as HealthSleepRouteImport } from './routes/health.sleep'
-import { Route as HealthWeightRouteImport } from './routes/health.weight'
+import { Route as SearchRouteImport } from './routes/search'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as UtilitiesRouteImport } from './routes/utilities'
 import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
-import { Route as LibraryMagazinesRouteImport } from './routes/library_.magazines'
-import { Route as NewItemsRouteImport } from './routes/new_.items'
-import { Route as NewLibraryRouteImport } from './routes/new_.library'
-import { Route as NewLifeRouteImport } from './routes/new_.life'
-import { Route as NewNotificationsRouteImport } from './routes/new_.notifications'
-import { Route as NewProfileRouteImport } from './routes/new_.profile'
-import { Route as NewQuotesRouteImport } from './routes/new_.quotes'
-import { Route as NewSearchRouteImport } from './routes/new_.search'
-import { Route as NewSettingsRouteImport } from './routes/new_.settings'
-import { Route as NewUtilitiesRouteImport } from './routes/new_.utilities'
-import { Route as PeopleIdRouteImport } from './routes/people_.$id'
-import { Route as PeopleMeRouteImport } from './routes/people_.me'
-import { Route as SettingsIndexRouteImport } from './routes/settings.index'
-import { Route as SettingsAccountsRouteImport } from './routes/settings.accounts'
-import { Route as SettingsCleaningRouteImport } from './routes/settings.cleaning'
-import { Route as SettingsInvitesRouteImport } from './routes/settings.invites'
-import { Route as SettingsLanguageRouteImport } from './routes/settings.language'
-import { Route as SettingsLibraryRouteImport } from './routes/settings.library'
-import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
-import { Route as SettingsRoutineRouteImport } from './routes/settings.routine'
-import { Route as SettingsSecurityRouteImport } from './routes/settings.security'
-import { Route as SettingsShelfRouteImport } from './routes/settings.shelf'
-import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
-import { Route as NewLibraryBookIdRouteImport } from './routes/new_.library_.$bookId'
-import { Route as NewLifeCleaningRouteImport } from './routes/new_.life_.cleaning'
-import { Route as NewLifeMealsRouteImport } from './routes/new_.life_.meals'
-import { Route as NewLifeSleepRouteImport } from './routes/new_.life_.sleep'
-import { Route as NewLifeWeightRouteImport } from './routes/new_.life_.weight'
-import { Route as NewProfileFollowersRouteImport } from './routes/new_.profile_.followers'
-import { Route as NewProfileFollowingRouteImport } from './routes/new_.profile_.following'
-import { Route as NewSettingsAboutRouteImport } from './routes/new_.settings_.about'
-import { Route as NewSettingsAccessibilityRouteImport } from './routes/new_.settings_.accessibility'
-import { Route as NewSettingsAccountsRouteImport } from './routes/new_.settings_.accounts'
-import { Route as NewSettingsControlRouteImport } from './routes/new_.settings_.control'
-import { Route as NewSettingsInvitesRouteImport } from './routes/new_.settings_.invites'
-import { Route as NewSettingsLanguageRouteImport } from './routes/new_.settings_.language'
-import { Route as NewSettingsLibraryRouteImport } from './routes/new_.settings_.library'
-import { Route as NewSettingsLifeRouteImport } from './routes/new_.settings_.life'
-import { Route as NewSettingsProfileRouteImport } from './routes/new_.settings_.profile'
-import { Route as NewSettingsSecurityRouteImport } from './routes/new_.settings_.security'
-import { Route as NewUtilitiesToolRouteImport } from './routes/new_.utilities_.$tool'
-import { Route as NewProfileMonologuePostIdRouteImport } from './routes/new_.profile_.monologue.$postId'
+import { Route as LifeCleaningRouteImport } from './routes/life_.cleaning'
+import { Route as LifeMealsRouteImport } from './routes/life_.meals'
+import { Route as LifeSleepRouteImport } from './routes/life_.sleep'
+import { Route as LifeWeightRouteImport } from './routes/life_.weight'
+import { Route as NewIndexRouteImport } from './routes/new.index'
+import { Route as NewSplatRouteImport } from './routes/new.$'
+import { Route as OldIndexRouteImport } from './routes/old.index'
+import { Route as OldCleaningRouteImport } from './routes/old.cleaning'
+import { Route as OldClockRouteImport } from './routes/old.clock'
+import { Route as OldControlRouteImport } from './routes/old.control'
+import { Route as OldItemsRouteImport } from './routes/old.items'
+import { Route as OldLibraryRouteImport } from './routes/old.library'
+import { Route as OldMealsRouteImport } from './routes/old.meals'
+import { Route as OldMonologueRouteImport } from './routes/old.monologue'
+import { Route as OldPeopleRouteImport } from './routes/old.people'
+import { Route as OldQuotesRouteImport } from './routes/old.quotes'
+import { Route as OldRoutineRouteImport } from './routes/old.routine'
+import { Route as OldSleepRouteImport } from './routes/old.sleep'
+import { Route as ProfileFollowersRouteImport } from './routes/profile_.followers'
+import { Route as ProfileFollowingRouteImport } from './routes/profile_.following'
+import { Route as SettingsAboutRouteImport } from './routes/settings_.about'
+import { Route as SettingsAccessibilityRouteImport } from './routes/settings_.accessibility'
+import { Route as SettingsAccountsRouteImport } from './routes/settings_.accounts'
+import { Route as SettingsControlRouteImport } from './routes/settings_.control'
+import { Route as SettingsInvitesRouteImport } from './routes/settings_.invites'
+import { Route as SettingsLanguageRouteImport } from './routes/settings_.language'
+import { Route as SettingsLibraryRouteImport } from './routes/settings_.library'
+import { Route as SettingsLifeRouteImport } from './routes/settings_.life'
+import { Route as SettingsProfileRouteImport } from './routes/settings_.profile'
+import { Route as SettingsSecurityRouteImport } from './routes/settings_.security'
+import { Route as UtilitiesToolRouteImport } from './routes/utilities_.$tool'
+import { Route as OldHealthIndexRouteImport } from './routes/old.health.index'
+import { Route as OldHealthSleepRouteImport } from './routes/old.health.sleep'
+import { Route as OldHealthWeightRouteImport } from './routes/old.health.weight'
+import { Route as OldLibraryBookIdRouteImport } from './routes/old.library_.$bookId'
+import { Route as OldLibraryMagazinesRouteImport } from './routes/old.library_.magazines'
+import { Route as OldPeopleIdRouteImport } from './routes/old.people_.$id'
+import { Route as OldPeopleMeRouteImport } from './routes/old.people_.me'
+import { Route as OldSettingsIndexRouteImport } from './routes/old.settings.index'
+import { Route as OldSettingsAccountsRouteImport } from './routes/old.settings.accounts'
+import { Route as OldSettingsCleaningRouteImport } from './routes/old.settings.cleaning'
+import { Route as OldSettingsInvitesRouteImport } from './routes/old.settings.invites'
+import { Route as OldSettingsLanguageRouteImport } from './routes/old.settings.language'
+import { Route as OldSettingsLibraryRouteImport } from './routes/old.settings.library'
+import { Route as OldSettingsProfileRouteImport } from './routes/old.settings.profile'
+import { Route as OldSettingsRoutineRouteImport } from './routes/old.settings.routine'
+import { Route as OldSettingsSecurityRouteImport } from './routes/old.settings.security'
+import { Route as OldSettingsShelfRouteImport } from './routes/old.settings.shelf'
+import { Route as OldSettingsSleepRouteImport } from './routes/old.settings.sleep'
+import { Route as ProfileMonologuePostIdRouteImport } from './routes/profile_.monologue.$postId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CleaningRoute = CleaningRouteImport.update({
-  id: '/cleaning',
-  path: '/cleaning',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ClockRoute = ClockRouteImport.update({
-  id: '/clock',
-  path: '/clock',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ControlRoute = ControlRouteImport.update({
-  id: '/control',
-  path: '/control',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ItemsRoute = ItemsRouteImport.update({
@@ -101,29 +88,24 @@ const LibraryRoute = LibraryRouteImport.update({
   path: '/library',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LifeRoute = LifeRouteImport.update({
+  id: '/life',
+  path: '/life',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MealsRoute = MealsRouteImport.update({
-  id: '/meals',
-  path: '/meals',
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MonologueRoute = MonologueRouteImport.update({
-  id: '/monologue',
-  path: '/monologue',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NewRoute = NewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PeopleRoute = PeopleRouteImport.update({
-  id: '/people',
-  path: '/people',
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QuotesRoute = QuotesRouteImport.update({
@@ -131,29 +113,19 @@ const QuotesRoute = QuotesRouteImport.update({
   path: '/quotes',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RoutineRoute = RoutineRouteImport.update({
-  id: '/routine',
-  path: '/routine',
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SleepRoute = SleepRouteImport.update({
-  id: '/sleep',
-  path: '/sleep',
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
-const HealthIndexRoute = HealthIndexRouteImport.update({
-  id: '/health/',
-  path: '/health/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HealthSleepRoute = HealthSleepRouteImport.update({
-  id: '/health/sleep',
-  path: '/health/sleep',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HealthWeightRoute = HealthWeightRouteImport.update({
-  id: '/health/weight',
-  path: '/health/weight',
+const UtilitiesRoute = UtilitiesRouteImport.update({
+  id: '/utilities',
+  path: '/utilities',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IIdRoute = IIdRouteImport.update({
@@ -166,663 +138,715 @@ const LibraryBookIdRoute = LibraryBookIdRouteImport.update({
   path: '/library/$bookId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LibraryMagazinesRoute = LibraryMagazinesRouteImport.update({
-  id: '/library_/magazines',
-  path: '/library/magazines',
+const LifeCleaningRoute = LifeCleaningRouteImport.update({
+  id: '/life_/cleaning',
+  path: '/life/cleaning',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewItemsRoute = NewItemsRouteImport.update({
-  id: '/new_/items',
-  path: '/new/items',
+const LifeMealsRoute = LifeMealsRouteImport.update({
+  id: '/life_/meals',
+  path: '/life/meals',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewLibraryRoute = NewLibraryRouteImport.update({
-  id: '/new_/library',
-  path: '/new/library',
+const LifeSleepRoute = LifeSleepRouteImport.update({
+  id: '/life_/sleep',
+  path: '/life/sleep',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewLifeRoute = NewLifeRouteImport.update({
-  id: '/new_/life',
-  path: '/new/life',
+const LifeWeightRoute = LifeWeightRouteImport.update({
+  id: '/life_/weight',
+  path: '/life/weight',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewNotificationsRoute = NewNotificationsRouteImport.update({
-  id: '/new_/notifications',
-  path: '/new/notifications',
+const NewIndexRoute = NewIndexRouteImport.update({
+  id: '/new/',
+  path: '/new/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewProfileRoute = NewProfileRouteImport.update({
-  id: '/new_/profile',
-  path: '/new/profile',
+const NewSplatRoute = NewSplatRouteImport.update({
+  id: '/new/$',
+  path: '/new/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewQuotesRoute = NewQuotesRouteImport.update({
-  id: '/new_/quotes',
-  path: '/new/quotes',
+const OldIndexRoute = OldIndexRouteImport.update({
+  id: '/old/',
+  path: '/old/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewSearchRoute = NewSearchRouteImport.update({
-  id: '/new_/search',
-  path: '/new/search',
+const OldCleaningRoute = OldCleaningRouteImport.update({
+  id: '/old/cleaning',
+  path: '/old/cleaning',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewSettingsRoute = NewSettingsRouteImport.update({
-  id: '/new_/settings',
-  path: '/new/settings',
+const OldClockRoute = OldClockRouteImport.update({
+  id: '/old/clock',
+  path: '/old/clock',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewUtilitiesRoute = NewUtilitiesRouteImport.update({
-  id: '/new_/utilities',
-  path: '/new/utilities',
+const OldControlRoute = OldControlRouteImport.update({
+  id: '/old/control',
+  path: '/old/control',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PeopleIdRoute = PeopleIdRouteImport.update({
-  id: '/people_/$id',
-  path: '/people/$id',
+const OldItemsRoute = OldItemsRouteImport.update({
+  id: '/old/items',
+  path: '/old/items',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PeopleMeRoute = PeopleMeRouteImport.update({
-  id: '/people_/me',
-  path: '/people/me',
+const OldLibraryRoute = OldLibraryRouteImport.update({
+  id: '/old/library',
+  path: '/old/library',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsIndexRoute = SettingsIndexRouteImport.update({
-  id: '/settings/',
-  path: '/settings/',
+const OldMealsRoute = OldMealsRouteImport.update({
+  id: '/old/meals',
+  path: '/old/meals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OldMonologueRoute = OldMonologueRouteImport.update({
+  id: '/old/monologue',
+  path: '/old/monologue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OldPeopleRoute = OldPeopleRouteImport.update({
+  id: '/old/people',
+  path: '/old/people',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OldQuotesRoute = OldQuotesRouteImport.update({
+  id: '/old/quotes',
+  path: '/old/quotes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OldRoutineRoute = OldRoutineRouteImport.update({
+  id: '/old/routine',
+  path: '/old/routine',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OldSleepRoute = OldSleepRouteImport.update({
+  id: '/old/sleep',
+  path: '/old/sleep',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileFollowersRoute = ProfileFollowersRouteImport.update({
+  id: '/profile_/followers',
+  path: '/profile/followers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileFollowingRoute = ProfileFollowingRouteImport.update({
+  id: '/profile_/following',
+  path: '/profile/following',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsAboutRoute = SettingsAboutRouteImport.update({
+  id: '/settings_/about',
+  path: '/settings/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsAccessibilityRoute = SettingsAccessibilityRouteImport.update({
+  id: '/settings_/accessibility',
+  path: '/settings/accessibility',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsAccountsRoute = SettingsAccountsRouteImport.update({
-  id: '/settings/accounts',
+  id: '/settings_/accounts',
   path: '/settings/accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsCleaningRoute = SettingsCleaningRouteImport.update({
-  id: '/settings/cleaning',
-  path: '/settings/cleaning',
+const SettingsControlRoute = SettingsControlRouteImport.update({
+  id: '/settings_/control',
+  path: '/settings/control',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsInvitesRoute = SettingsInvitesRouteImport.update({
-  id: '/settings/invites',
+  id: '/settings_/invites',
   path: '/settings/invites',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsLanguageRoute = SettingsLanguageRouteImport.update({
-  id: '/settings/language',
+  id: '/settings_/language',
   path: '/settings/language',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsLibraryRoute = SettingsLibraryRouteImport.update({
-  id: '/settings/library',
+  id: '/settings_/library',
   path: '/settings/library',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsLifeRoute = SettingsLifeRouteImport.update({
+  id: '/settings_/life',
+  path: '/settings/life',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsProfileRoute = SettingsProfileRouteImport.update({
-  id: '/settings/profile',
+  id: '/settings_/profile',
   path: '/settings/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsRoutineRoute = SettingsRoutineRouteImport.update({
-  id: '/settings/routine',
-  path: '/settings/routine',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SettingsSecurityRoute = SettingsSecurityRouteImport.update({
-  id: '/settings/security',
+  id: '/settings_/security',
   path: '/settings/security',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsShelfRoute = SettingsShelfRouteImport.update({
-  id: '/settings/shelf',
-  path: '/settings/shelf',
+const UtilitiesToolRoute = UtilitiesToolRouteImport.update({
+  id: '/utilities_/$tool',
+  path: '/utilities/$tool',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SettingsSleepRoute = SettingsSleepRouteImport.update({
-  id: '/settings/sleep',
-  path: '/settings/sleep',
+const OldHealthIndexRoute = OldHealthIndexRouteImport.update({
+  id: '/old/health/',
+  path: '/old/health/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewLibraryBookIdRoute = NewLibraryBookIdRouteImport.update({
-  id: '/new_/library_/$bookId',
-  path: '/new/library/$bookId',
+const OldHealthSleepRoute = OldHealthSleepRouteImport.update({
+  id: '/old/health/sleep',
+  path: '/old/health/sleep',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewLifeCleaningRoute = NewLifeCleaningRouteImport.update({
-  id: '/new_/life_/cleaning',
-  path: '/new/life/cleaning',
+const OldHealthWeightRoute = OldHealthWeightRouteImport.update({
+  id: '/old/health/weight',
+  path: '/old/health/weight',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewLifeMealsRoute = NewLifeMealsRouteImport.update({
-  id: '/new_/life_/meals',
-  path: '/new/life/meals',
+const OldLibraryBookIdRoute = OldLibraryBookIdRouteImport.update({
+  id: '/old/library_/$bookId',
+  path: '/old/library/$bookId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewLifeSleepRoute = NewLifeSleepRouteImport.update({
-  id: '/new_/life_/sleep',
-  path: '/new/life/sleep',
+const OldLibraryMagazinesRoute = OldLibraryMagazinesRouteImport.update({
+  id: '/old/library_/magazines',
+  path: '/old/library/magazines',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewLifeWeightRoute = NewLifeWeightRouteImport.update({
-  id: '/new_/life_/weight',
-  path: '/new/life/weight',
+const OldPeopleIdRoute = OldPeopleIdRouteImport.update({
+  id: '/old/people_/$id',
+  path: '/old/people/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewProfileFollowersRoute = NewProfileFollowersRouteImport.update({
-  id: '/new_/profile_/followers',
-  path: '/new/profile/followers',
+const OldPeopleMeRoute = OldPeopleMeRouteImport.update({
+  id: '/old/people_/me',
+  path: '/old/people/me',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewProfileFollowingRoute = NewProfileFollowingRouteImport.update({
-  id: '/new_/profile_/following',
-  path: '/new/profile/following',
+const OldSettingsIndexRoute = OldSettingsIndexRouteImport.update({
+  id: '/old/settings/',
+  path: '/old/settings/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewSettingsAboutRoute = NewSettingsAboutRouteImport.update({
-  id: '/new_/settings_/about',
-  path: '/new/settings/about',
+const OldSettingsAccountsRoute = OldSettingsAccountsRouteImport.update({
+  id: '/old/settings/accounts',
+  path: '/old/settings/accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewSettingsAccessibilityRoute =
-  NewSettingsAccessibilityRouteImport.update({
-    id: '/new_/settings_/accessibility',
-    path: '/new/settings/accessibility',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const NewSettingsAccountsRoute = NewSettingsAccountsRouteImport.update({
-  id: '/new_/settings_/accounts',
-  path: '/new/settings/accounts',
+const OldSettingsCleaningRoute = OldSettingsCleaningRouteImport.update({
+  id: '/old/settings/cleaning',
+  path: '/old/settings/cleaning',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewSettingsControlRoute = NewSettingsControlRouteImport.update({
-  id: '/new_/settings_/control',
-  path: '/new/settings/control',
+const OldSettingsInvitesRoute = OldSettingsInvitesRouteImport.update({
+  id: '/old/settings/invites',
+  path: '/old/settings/invites',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewSettingsInvitesRoute = NewSettingsInvitesRouteImport.update({
-  id: '/new_/settings_/invites',
-  path: '/new/settings/invites',
+const OldSettingsLanguageRoute = OldSettingsLanguageRouteImport.update({
+  id: '/old/settings/language',
+  path: '/old/settings/language',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewSettingsLanguageRoute = NewSettingsLanguageRouteImport.update({
-  id: '/new_/settings_/language',
-  path: '/new/settings/language',
+const OldSettingsLibraryRoute = OldSettingsLibraryRouteImport.update({
+  id: '/old/settings/library',
+  path: '/old/settings/library',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewSettingsLibraryRoute = NewSettingsLibraryRouteImport.update({
-  id: '/new_/settings_/library',
-  path: '/new/settings/library',
+const OldSettingsProfileRoute = OldSettingsProfileRouteImport.update({
+  id: '/old/settings/profile',
+  path: '/old/settings/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewSettingsLifeRoute = NewSettingsLifeRouteImport.update({
-  id: '/new_/settings_/life',
-  path: '/new/settings/life',
+const OldSettingsRoutineRoute = OldSettingsRoutineRouteImport.update({
+  id: '/old/settings/routine',
+  path: '/old/settings/routine',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewSettingsProfileRoute = NewSettingsProfileRouteImport.update({
-  id: '/new_/settings_/profile',
-  path: '/new/settings/profile',
+const OldSettingsSecurityRoute = OldSettingsSecurityRouteImport.update({
+  id: '/old/settings/security',
+  path: '/old/settings/security',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewSettingsSecurityRoute = NewSettingsSecurityRouteImport.update({
-  id: '/new_/settings_/security',
-  path: '/new/settings/security',
+const OldSettingsShelfRoute = OldSettingsShelfRouteImport.update({
+  id: '/old/settings/shelf',
+  path: '/old/settings/shelf',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewUtilitiesToolRoute = NewUtilitiesToolRouteImport.update({
-  id: '/new_/utilities_/$tool',
-  path: '/new/utilities/$tool',
+const OldSettingsSleepRoute = OldSettingsSleepRouteImport.update({
+  id: '/old/settings/sleep',
+  path: '/old/settings/sleep',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewProfileMonologuePostIdRoute =
-  NewProfileMonologuePostIdRouteImport.update({
-    id: '/new_/profile_/monologue/$postId',
-    path: '/new/profile/monologue/$postId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
+const ProfileMonologuePostIdRoute = ProfileMonologuePostIdRouteImport.update({
+  id: '/profile_/monologue/$postId',
+  path: '/profile/monologue/$postId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/cleaning': typeof CleaningRoute
-  '/clock': typeof ClockRoute
-  '/control': typeof ControlRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
+  '/life': typeof LifeRoute
   '/login': typeof LoginRoute
-  '/meals': typeof MealsRoute
-  '/monologue': typeof MonologueRoute
-  '/new': typeof NewRoute
-  '/people': typeof PeopleRoute
+  '/notifications': typeof NotificationsRoute
+  '/profile': typeof ProfileRoute
   '/quotes': typeof QuotesRoute
-  '/routine': typeof RoutineRoute
-  '/sleep': typeof SleepRoute
-  '/health/sleep': typeof HealthSleepRoute
-  '/health/weight': typeof HealthWeightRoute
+  '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
+  '/utilities': typeof UtilitiesRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
-  '/library/magazines': typeof LibraryMagazinesRoute
-  '/new/items': typeof NewItemsRoute
-  '/new/library': typeof NewLibraryRoute
-  '/new/life': typeof NewLifeRoute
-  '/new/notifications': typeof NewNotificationsRoute
-  '/new/profile': typeof NewProfileRoute
-  '/new/quotes': typeof NewQuotesRoute
-  '/new/search': typeof NewSearchRoute
-  '/new/settings': typeof NewSettingsRoute
-  '/new/utilities': typeof NewUtilitiesRoute
-  '/people/$id': typeof PeopleIdRoute
-  '/people/me': typeof PeopleMeRoute
+  '/life/cleaning': typeof LifeCleaningRoute
+  '/life/meals': typeof LifeMealsRoute
+  '/life/sleep': typeof LifeSleepRoute
+  '/life/weight': typeof LifeWeightRoute
+  '/new/$': typeof NewSplatRoute
+  '/old/cleaning': typeof OldCleaningRoute
+  '/old/clock': typeof OldClockRoute
+  '/old/control': typeof OldControlRoute
+  '/old/items': typeof OldItemsRoute
+  '/old/library': typeof OldLibraryRoute
+  '/old/meals': typeof OldMealsRoute
+  '/old/monologue': typeof OldMonologueRoute
+  '/old/people': typeof OldPeopleRoute
+  '/old/quotes': typeof OldQuotesRoute
+  '/old/routine': typeof OldRoutineRoute
+  '/old/sleep': typeof OldSleepRoute
+  '/profile/followers': typeof ProfileFollowersRoute
+  '/profile/following': typeof ProfileFollowingRoute
+  '/settings/about': typeof SettingsAboutRoute
+  '/settings/accessibility': typeof SettingsAccessibilityRoute
   '/settings/accounts': typeof SettingsAccountsRoute
-  '/settings/cleaning': typeof SettingsCleaningRoute
+  '/settings/control': typeof SettingsControlRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/language': typeof SettingsLanguageRoute
   '/settings/library': typeof SettingsLibraryRoute
+  '/settings/life': typeof SettingsLifeRoute
   '/settings/profile': typeof SettingsProfileRoute
-  '/settings/routine': typeof SettingsRoutineRoute
   '/settings/security': typeof SettingsSecurityRoute
-  '/settings/shelf': typeof SettingsShelfRoute
-  '/settings/sleep': typeof SettingsSleepRoute
-  '/health/': typeof HealthIndexRoute
-  '/settings/': typeof SettingsIndexRoute
-  '/new/library/$bookId': typeof NewLibraryBookIdRoute
-  '/new/life/cleaning': typeof NewLifeCleaningRoute
-  '/new/life/meals': typeof NewLifeMealsRoute
-  '/new/life/sleep': typeof NewLifeSleepRoute
-  '/new/life/weight': typeof NewLifeWeightRoute
-  '/new/profile/followers': typeof NewProfileFollowersRoute
-  '/new/profile/following': typeof NewProfileFollowingRoute
-  '/new/settings/about': typeof NewSettingsAboutRoute
-  '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
-  '/new/settings/accounts': typeof NewSettingsAccountsRoute
-  '/new/settings/control': typeof NewSettingsControlRoute
-  '/new/settings/invites': typeof NewSettingsInvitesRoute
-  '/new/settings/language': typeof NewSettingsLanguageRoute
-  '/new/settings/library': typeof NewSettingsLibraryRoute
-  '/new/settings/life': typeof NewSettingsLifeRoute
-  '/new/settings/profile': typeof NewSettingsProfileRoute
-  '/new/settings/security': typeof NewSettingsSecurityRoute
-  '/new/utilities/$tool': typeof NewUtilitiesToolRoute
-  '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
+  '/utilities/$tool': typeof UtilitiesToolRoute
+  '/new/': typeof NewIndexRoute
+  '/old/': typeof OldIndexRoute
+  '/old/health/sleep': typeof OldHealthSleepRoute
+  '/old/health/weight': typeof OldHealthWeightRoute
+  '/old/library/$bookId': typeof OldLibraryBookIdRoute
+  '/old/library/magazines': typeof OldLibraryMagazinesRoute
+  '/old/people/$id': typeof OldPeopleIdRoute
+  '/old/people/me': typeof OldPeopleMeRoute
+  '/old/settings/accounts': typeof OldSettingsAccountsRoute
+  '/old/settings/cleaning': typeof OldSettingsCleaningRoute
+  '/old/settings/invites': typeof OldSettingsInvitesRoute
+  '/old/settings/language': typeof OldSettingsLanguageRoute
+  '/old/settings/library': typeof OldSettingsLibraryRoute
+  '/old/settings/profile': typeof OldSettingsProfileRoute
+  '/old/settings/routine': typeof OldSettingsRoutineRoute
+  '/old/settings/security': typeof OldSettingsSecurityRoute
+  '/old/settings/shelf': typeof OldSettingsShelfRoute
+  '/old/settings/sleep': typeof OldSettingsSleepRoute
+  '/profile/monologue/$postId': typeof ProfileMonologuePostIdRoute
+  '/old/health/': typeof OldHealthIndexRoute
+  '/old/settings/': typeof OldSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/cleaning': typeof CleaningRoute
-  '/clock': typeof ClockRoute
-  '/control': typeof ControlRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
+  '/life': typeof LifeRoute
   '/login': typeof LoginRoute
-  '/meals': typeof MealsRoute
-  '/monologue': typeof MonologueRoute
-  '/new': typeof NewRoute
-  '/people': typeof PeopleRoute
+  '/notifications': typeof NotificationsRoute
+  '/profile': typeof ProfileRoute
   '/quotes': typeof QuotesRoute
-  '/routine': typeof RoutineRoute
-  '/sleep': typeof SleepRoute
-  '/health/sleep': typeof HealthSleepRoute
-  '/health/weight': typeof HealthWeightRoute
+  '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
+  '/utilities': typeof UtilitiesRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
-  '/library/magazines': typeof LibraryMagazinesRoute
-  '/new/items': typeof NewItemsRoute
-  '/new/library': typeof NewLibraryRoute
-  '/new/life': typeof NewLifeRoute
-  '/new/notifications': typeof NewNotificationsRoute
-  '/new/profile': typeof NewProfileRoute
-  '/new/quotes': typeof NewQuotesRoute
-  '/new/search': typeof NewSearchRoute
-  '/new/settings': typeof NewSettingsRoute
-  '/new/utilities': typeof NewUtilitiesRoute
-  '/people/$id': typeof PeopleIdRoute
-  '/people/me': typeof PeopleMeRoute
+  '/life/cleaning': typeof LifeCleaningRoute
+  '/life/meals': typeof LifeMealsRoute
+  '/life/sleep': typeof LifeSleepRoute
+  '/life/weight': typeof LifeWeightRoute
+  '/new/$': typeof NewSplatRoute
+  '/old/cleaning': typeof OldCleaningRoute
+  '/old/clock': typeof OldClockRoute
+  '/old/control': typeof OldControlRoute
+  '/old/items': typeof OldItemsRoute
+  '/old/library': typeof OldLibraryRoute
+  '/old/meals': typeof OldMealsRoute
+  '/old/monologue': typeof OldMonologueRoute
+  '/old/people': typeof OldPeopleRoute
+  '/old/quotes': typeof OldQuotesRoute
+  '/old/routine': typeof OldRoutineRoute
+  '/old/sleep': typeof OldSleepRoute
+  '/profile/followers': typeof ProfileFollowersRoute
+  '/profile/following': typeof ProfileFollowingRoute
+  '/settings/about': typeof SettingsAboutRoute
+  '/settings/accessibility': typeof SettingsAccessibilityRoute
   '/settings/accounts': typeof SettingsAccountsRoute
-  '/settings/cleaning': typeof SettingsCleaningRoute
+  '/settings/control': typeof SettingsControlRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/language': typeof SettingsLanguageRoute
   '/settings/library': typeof SettingsLibraryRoute
+  '/settings/life': typeof SettingsLifeRoute
   '/settings/profile': typeof SettingsProfileRoute
-  '/settings/routine': typeof SettingsRoutineRoute
   '/settings/security': typeof SettingsSecurityRoute
-  '/settings/shelf': typeof SettingsShelfRoute
-  '/settings/sleep': typeof SettingsSleepRoute
-  '/health': typeof HealthIndexRoute
-  '/settings': typeof SettingsIndexRoute
-  '/new/library/$bookId': typeof NewLibraryBookIdRoute
-  '/new/life/cleaning': typeof NewLifeCleaningRoute
-  '/new/life/meals': typeof NewLifeMealsRoute
-  '/new/life/sleep': typeof NewLifeSleepRoute
-  '/new/life/weight': typeof NewLifeWeightRoute
-  '/new/profile/followers': typeof NewProfileFollowersRoute
-  '/new/profile/following': typeof NewProfileFollowingRoute
-  '/new/settings/about': typeof NewSettingsAboutRoute
-  '/new/settings/accessibility': typeof NewSettingsAccessibilityRoute
-  '/new/settings/accounts': typeof NewSettingsAccountsRoute
-  '/new/settings/control': typeof NewSettingsControlRoute
-  '/new/settings/invites': typeof NewSettingsInvitesRoute
-  '/new/settings/language': typeof NewSettingsLanguageRoute
-  '/new/settings/library': typeof NewSettingsLibraryRoute
-  '/new/settings/life': typeof NewSettingsLifeRoute
-  '/new/settings/profile': typeof NewSettingsProfileRoute
-  '/new/settings/security': typeof NewSettingsSecurityRoute
-  '/new/utilities/$tool': typeof NewUtilitiesToolRoute
-  '/new/profile/monologue/$postId': typeof NewProfileMonologuePostIdRoute
+  '/utilities/$tool': typeof UtilitiesToolRoute
+  '/new': typeof NewIndexRoute
+  '/old': typeof OldIndexRoute
+  '/old/health/sleep': typeof OldHealthSleepRoute
+  '/old/health/weight': typeof OldHealthWeightRoute
+  '/old/library/$bookId': typeof OldLibraryBookIdRoute
+  '/old/library/magazines': typeof OldLibraryMagazinesRoute
+  '/old/people/$id': typeof OldPeopleIdRoute
+  '/old/people/me': typeof OldPeopleMeRoute
+  '/old/settings/accounts': typeof OldSettingsAccountsRoute
+  '/old/settings/cleaning': typeof OldSettingsCleaningRoute
+  '/old/settings/invites': typeof OldSettingsInvitesRoute
+  '/old/settings/language': typeof OldSettingsLanguageRoute
+  '/old/settings/library': typeof OldSettingsLibraryRoute
+  '/old/settings/profile': typeof OldSettingsProfileRoute
+  '/old/settings/routine': typeof OldSettingsRoutineRoute
+  '/old/settings/security': typeof OldSettingsSecurityRoute
+  '/old/settings/shelf': typeof OldSettingsShelfRoute
+  '/old/settings/sleep': typeof OldSettingsSleepRoute
+  '/profile/monologue/$postId': typeof ProfileMonologuePostIdRoute
+  '/old/health': typeof OldHealthIndexRoute
+  '/old/settings': typeof OldSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/cleaning': typeof CleaningRoute
-  '/clock': typeof ClockRoute
-  '/control': typeof ControlRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
+  '/life': typeof LifeRoute
   '/login': typeof LoginRoute
-  '/meals': typeof MealsRoute
-  '/monologue': typeof MonologueRoute
-  '/new': typeof NewRoute
-  '/people': typeof PeopleRoute
+  '/notifications': typeof NotificationsRoute
+  '/profile': typeof ProfileRoute
   '/quotes': typeof QuotesRoute
-  '/routine': typeof RoutineRoute
-  '/sleep': typeof SleepRoute
-  '/health/sleep': typeof HealthSleepRoute
-  '/health/weight': typeof HealthWeightRoute
+  '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
+  '/utilities': typeof UtilitiesRoute
   '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
-  '/library_/magazines': typeof LibraryMagazinesRoute
-  '/new_/items': typeof NewItemsRoute
-  '/new_/library': typeof NewLibraryRoute
-  '/new_/life': typeof NewLifeRoute
-  '/new_/notifications': typeof NewNotificationsRoute
-  '/new_/profile': typeof NewProfileRoute
-  '/new_/quotes': typeof NewQuotesRoute
-  '/new_/search': typeof NewSearchRoute
-  '/new_/settings': typeof NewSettingsRoute
-  '/new_/utilities': typeof NewUtilitiesRoute
-  '/people_/$id': typeof PeopleIdRoute
-  '/people_/me': typeof PeopleMeRoute
-  '/settings/accounts': typeof SettingsAccountsRoute
-  '/settings/cleaning': typeof SettingsCleaningRoute
-  '/settings/invites': typeof SettingsInvitesRoute
-  '/settings/language': typeof SettingsLanguageRoute
-  '/settings/library': typeof SettingsLibraryRoute
-  '/settings/profile': typeof SettingsProfileRoute
-  '/settings/routine': typeof SettingsRoutineRoute
-  '/settings/security': typeof SettingsSecurityRoute
-  '/settings/shelf': typeof SettingsShelfRoute
-  '/settings/sleep': typeof SettingsSleepRoute
-  '/health/': typeof HealthIndexRoute
-  '/settings/': typeof SettingsIndexRoute
-  '/new_/library_/$bookId': typeof NewLibraryBookIdRoute
-  '/new_/life_/cleaning': typeof NewLifeCleaningRoute
-  '/new_/life_/meals': typeof NewLifeMealsRoute
-  '/new_/life_/sleep': typeof NewLifeSleepRoute
-  '/new_/life_/weight': typeof NewLifeWeightRoute
-  '/new_/profile_/followers': typeof NewProfileFollowersRoute
-  '/new_/profile_/following': typeof NewProfileFollowingRoute
-  '/new_/settings_/about': typeof NewSettingsAboutRoute
-  '/new_/settings_/accessibility': typeof NewSettingsAccessibilityRoute
-  '/new_/settings_/accounts': typeof NewSettingsAccountsRoute
-  '/new_/settings_/control': typeof NewSettingsControlRoute
-  '/new_/settings_/invites': typeof NewSettingsInvitesRoute
-  '/new_/settings_/language': typeof NewSettingsLanguageRoute
-  '/new_/settings_/library': typeof NewSettingsLibraryRoute
-  '/new_/settings_/life': typeof NewSettingsLifeRoute
-  '/new_/settings_/profile': typeof NewSettingsProfileRoute
-  '/new_/settings_/security': typeof NewSettingsSecurityRoute
-  '/new_/utilities_/$tool': typeof NewUtilitiesToolRoute
-  '/new_/profile_/monologue/$postId': typeof NewProfileMonologuePostIdRoute
+  '/life_/cleaning': typeof LifeCleaningRoute
+  '/life_/meals': typeof LifeMealsRoute
+  '/life_/sleep': typeof LifeSleepRoute
+  '/life_/weight': typeof LifeWeightRoute
+  '/new/$': typeof NewSplatRoute
+  '/old/cleaning': typeof OldCleaningRoute
+  '/old/clock': typeof OldClockRoute
+  '/old/control': typeof OldControlRoute
+  '/old/items': typeof OldItemsRoute
+  '/old/library': typeof OldLibraryRoute
+  '/old/meals': typeof OldMealsRoute
+  '/old/monologue': typeof OldMonologueRoute
+  '/old/people': typeof OldPeopleRoute
+  '/old/quotes': typeof OldQuotesRoute
+  '/old/routine': typeof OldRoutineRoute
+  '/old/sleep': typeof OldSleepRoute
+  '/profile_/followers': typeof ProfileFollowersRoute
+  '/profile_/following': typeof ProfileFollowingRoute
+  '/settings_/about': typeof SettingsAboutRoute
+  '/settings_/accessibility': typeof SettingsAccessibilityRoute
+  '/settings_/accounts': typeof SettingsAccountsRoute
+  '/settings_/control': typeof SettingsControlRoute
+  '/settings_/invites': typeof SettingsInvitesRoute
+  '/settings_/language': typeof SettingsLanguageRoute
+  '/settings_/library': typeof SettingsLibraryRoute
+  '/settings_/life': typeof SettingsLifeRoute
+  '/settings_/profile': typeof SettingsProfileRoute
+  '/settings_/security': typeof SettingsSecurityRoute
+  '/utilities_/$tool': typeof UtilitiesToolRoute
+  '/new/': typeof NewIndexRoute
+  '/old/': typeof OldIndexRoute
+  '/old/health/sleep': typeof OldHealthSleepRoute
+  '/old/health/weight': typeof OldHealthWeightRoute
+  '/old/library_/$bookId': typeof OldLibraryBookIdRoute
+  '/old/library_/magazines': typeof OldLibraryMagazinesRoute
+  '/old/people_/$id': typeof OldPeopleIdRoute
+  '/old/people_/me': typeof OldPeopleMeRoute
+  '/old/settings/accounts': typeof OldSettingsAccountsRoute
+  '/old/settings/cleaning': typeof OldSettingsCleaningRoute
+  '/old/settings/invites': typeof OldSettingsInvitesRoute
+  '/old/settings/language': typeof OldSettingsLanguageRoute
+  '/old/settings/library': typeof OldSettingsLibraryRoute
+  '/old/settings/profile': typeof OldSettingsProfileRoute
+  '/old/settings/routine': typeof OldSettingsRoutineRoute
+  '/old/settings/security': typeof OldSettingsSecurityRoute
+  '/old/settings/shelf': typeof OldSettingsShelfRoute
+  '/old/settings/sleep': typeof OldSettingsSleepRoute
+  '/profile_/monologue/$postId': typeof ProfileMonologuePostIdRoute
+  '/old/health/': typeof OldHealthIndexRoute
+  '/old/settings/': typeof OldSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/cleaning'
-    | '/clock'
-    | '/control'
     | '/items'
     | '/library'
+    | '/life'
     | '/login'
-    | '/meals'
-    | '/monologue'
-    | '/new'
-    | '/people'
+    | '/notifications'
+    | '/profile'
     | '/quotes'
-    | '/routine'
-    | '/sleep'
-    | '/health/sleep'
-    | '/health/weight'
+    | '/search'
+    | '/settings'
+    | '/utilities'
     | '/i/$id'
     | '/library/$bookId'
-    | '/library/magazines'
-    | '/new/items'
-    | '/new/library'
-    | '/new/life'
-    | '/new/notifications'
-    | '/new/profile'
-    | '/new/quotes'
-    | '/new/search'
-    | '/new/settings'
-    | '/new/utilities'
-    | '/people/$id'
-    | '/people/me'
+    | '/life/cleaning'
+    | '/life/meals'
+    | '/life/sleep'
+    | '/life/weight'
+    | '/new/$'
+    | '/old/cleaning'
+    | '/old/clock'
+    | '/old/control'
+    | '/old/items'
+    | '/old/library'
+    | '/old/meals'
+    | '/old/monologue'
+    | '/old/people'
+    | '/old/quotes'
+    | '/old/routine'
+    | '/old/sleep'
+    | '/profile/followers'
+    | '/profile/following'
+    | '/settings/about'
+    | '/settings/accessibility'
     | '/settings/accounts'
-    | '/settings/cleaning'
+    | '/settings/control'
     | '/settings/invites'
     | '/settings/language'
     | '/settings/library'
+    | '/settings/life'
     | '/settings/profile'
-    | '/settings/routine'
     | '/settings/security'
-    | '/settings/shelf'
-    | '/settings/sleep'
-    | '/health/'
-    | '/settings/'
-    | '/new/library/$bookId'
-    | '/new/life/cleaning'
-    | '/new/life/meals'
-    | '/new/life/sleep'
-    | '/new/life/weight'
-    | '/new/profile/followers'
-    | '/new/profile/following'
-    | '/new/settings/about'
-    | '/new/settings/accessibility'
-    | '/new/settings/accounts'
-    | '/new/settings/control'
-    | '/new/settings/invites'
-    | '/new/settings/language'
-    | '/new/settings/library'
-    | '/new/settings/life'
-    | '/new/settings/profile'
-    | '/new/settings/security'
-    | '/new/utilities/$tool'
-    | '/new/profile/monologue/$postId'
+    | '/utilities/$tool'
+    | '/new/'
+    | '/old/'
+    | '/old/health/sleep'
+    | '/old/health/weight'
+    | '/old/library/$bookId'
+    | '/old/library/magazines'
+    | '/old/people/$id'
+    | '/old/people/me'
+    | '/old/settings/accounts'
+    | '/old/settings/cleaning'
+    | '/old/settings/invites'
+    | '/old/settings/language'
+    | '/old/settings/library'
+    | '/old/settings/profile'
+    | '/old/settings/routine'
+    | '/old/settings/security'
+    | '/old/settings/shelf'
+    | '/old/settings/sleep'
+    | '/profile/monologue/$postId'
+    | '/old/health/'
+    | '/old/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/cleaning'
-    | '/clock'
-    | '/control'
     | '/items'
     | '/library'
+    | '/life'
     | '/login'
-    | '/meals'
-    | '/monologue'
-    | '/new'
-    | '/people'
+    | '/notifications'
+    | '/profile'
     | '/quotes'
-    | '/routine'
-    | '/sleep'
-    | '/health/sleep'
-    | '/health/weight'
+    | '/search'
+    | '/settings'
+    | '/utilities'
     | '/i/$id'
     | '/library/$bookId'
-    | '/library/magazines'
-    | '/new/items'
-    | '/new/library'
-    | '/new/life'
-    | '/new/notifications'
-    | '/new/profile'
-    | '/new/quotes'
-    | '/new/search'
-    | '/new/settings'
-    | '/new/utilities'
-    | '/people/$id'
-    | '/people/me'
+    | '/life/cleaning'
+    | '/life/meals'
+    | '/life/sleep'
+    | '/life/weight'
+    | '/new/$'
+    | '/old/cleaning'
+    | '/old/clock'
+    | '/old/control'
+    | '/old/items'
+    | '/old/library'
+    | '/old/meals'
+    | '/old/monologue'
+    | '/old/people'
+    | '/old/quotes'
+    | '/old/routine'
+    | '/old/sleep'
+    | '/profile/followers'
+    | '/profile/following'
+    | '/settings/about'
+    | '/settings/accessibility'
     | '/settings/accounts'
-    | '/settings/cleaning'
+    | '/settings/control'
     | '/settings/invites'
     | '/settings/language'
     | '/settings/library'
+    | '/settings/life'
     | '/settings/profile'
-    | '/settings/routine'
     | '/settings/security'
-    | '/settings/shelf'
-    | '/settings/sleep'
-    | '/health'
-    | '/settings'
-    | '/new/library/$bookId'
-    | '/new/life/cleaning'
-    | '/new/life/meals'
-    | '/new/life/sleep'
-    | '/new/life/weight'
-    | '/new/profile/followers'
-    | '/new/profile/following'
-    | '/new/settings/about'
-    | '/new/settings/accessibility'
-    | '/new/settings/accounts'
-    | '/new/settings/control'
-    | '/new/settings/invites'
-    | '/new/settings/language'
-    | '/new/settings/library'
-    | '/new/settings/life'
-    | '/new/settings/profile'
-    | '/new/settings/security'
-    | '/new/utilities/$tool'
-    | '/new/profile/monologue/$postId'
+    | '/utilities/$tool'
+    | '/new'
+    | '/old'
+    | '/old/health/sleep'
+    | '/old/health/weight'
+    | '/old/library/$bookId'
+    | '/old/library/magazines'
+    | '/old/people/$id'
+    | '/old/people/me'
+    | '/old/settings/accounts'
+    | '/old/settings/cleaning'
+    | '/old/settings/invites'
+    | '/old/settings/language'
+    | '/old/settings/library'
+    | '/old/settings/profile'
+    | '/old/settings/routine'
+    | '/old/settings/security'
+    | '/old/settings/shelf'
+    | '/old/settings/sleep'
+    | '/profile/monologue/$postId'
+    | '/old/health'
+    | '/old/settings'
   id:
     | '__root__'
     | '/'
-    | '/cleaning'
-    | '/clock'
-    | '/control'
     | '/items'
     | '/library'
+    | '/life'
     | '/login'
-    | '/meals'
-    | '/monologue'
-    | '/new'
-    | '/people'
+    | '/notifications'
+    | '/profile'
     | '/quotes'
-    | '/routine'
-    | '/sleep'
-    | '/health/sleep'
-    | '/health/weight'
+    | '/search'
+    | '/settings'
+    | '/utilities'
     | '/i/$id'
     | '/library_/$bookId'
-    | '/library_/magazines'
-    | '/new_/items'
-    | '/new_/library'
-    | '/new_/life'
-    | '/new_/notifications'
-    | '/new_/profile'
-    | '/new_/quotes'
-    | '/new_/search'
-    | '/new_/settings'
-    | '/new_/utilities'
-    | '/people_/$id'
-    | '/people_/me'
-    | '/settings/accounts'
-    | '/settings/cleaning'
-    | '/settings/invites'
-    | '/settings/language'
-    | '/settings/library'
-    | '/settings/profile'
-    | '/settings/routine'
-    | '/settings/security'
-    | '/settings/shelf'
-    | '/settings/sleep'
-    | '/health/'
-    | '/settings/'
-    | '/new_/library_/$bookId'
-    | '/new_/life_/cleaning'
-    | '/new_/life_/meals'
-    | '/new_/life_/sleep'
-    | '/new_/life_/weight'
-    | '/new_/profile_/followers'
-    | '/new_/profile_/following'
-    | '/new_/settings_/about'
-    | '/new_/settings_/accessibility'
-    | '/new_/settings_/accounts'
-    | '/new_/settings_/control'
-    | '/new_/settings_/invites'
-    | '/new_/settings_/language'
-    | '/new_/settings_/library'
-    | '/new_/settings_/life'
-    | '/new_/settings_/profile'
-    | '/new_/settings_/security'
-    | '/new_/utilities_/$tool'
-    | '/new_/profile_/monologue/$postId'
+    | '/life_/cleaning'
+    | '/life_/meals'
+    | '/life_/sleep'
+    | '/life_/weight'
+    | '/new/$'
+    | '/old/cleaning'
+    | '/old/clock'
+    | '/old/control'
+    | '/old/items'
+    | '/old/library'
+    | '/old/meals'
+    | '/old/monologue'
+    | '/old/people'
+    | '/old/quotes'
+    | '/old/routine'
+    | '/old/sleep'
+    | '/profile_/followers'
+    | '/profile_/following'
+    | '/settings_/about'
+    | '/settings_/accessibility'
+    | '/settings_/accounts'
+    | '/settings_/control'
+    | '/settings_/invites'
+    | '/settings_/language'
+    | '/settings_/library'
+    | '/settings_/life'
+    | '/settings_/profile'
+    | '/settings_/security'
+    | '/utilities_/$tool'
+    | '/new/'
+    | '/old/'
+    | '/old/health/sleep'
+    | '/old/health/weight'
+    | '/old/library_/$bookId'
+    | '/old/library_/magazines'
+    | '/old/people_/$id'
+    | '/old/people_/me'
+    | '/old/settings/accounts'
+    | '/old/settings/cleaning'
+    | '/old/settings/invites'
+    | '/old/settings/language'
+    | '/old/settings/library'
+    | '/old/settings/profile'
+    | '/old/settings/routine'
+    | '/old/settings/security'
+    | '/old/settings/shelf'
+    | '/old/settings/sleep'
+    | '/profile_/monologue/$postId'
+    | '/old/health/'
+    | '/old/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  CleaningRoute: typeof CleaningRoute
-  ClockRoute: typeof ClockRoute
-  ControlRoute: typeof ControlRoute
   ItemsRoute: typeof ItemsRoute
   LibraryRoute: typeof LibraryRoute
+  LifeRoute: typeof LifeRoute
   LoginRoute: typeof LoginRoute
-  MealsRoute: typeof MealsRoute
-  MonologueRoute: typeof MonologueRoute
-  NewRoute: typeof NewRoute
-  PeopleRoute: typeof PeopleRoute
+  NotificationsRoute: typeof NotificationsRoute
+  ProfileRoute: typeof ProfileRoute
   QuotesRoute: typeof QuotesRoute
-  RoutineRoute: typeof RoutineRoute
-  SleepRoute: typeof SleepRoute
-  HealthSleepRoute: typeof HealthSleepRoute
-  HealthWeightRoute: typeof HealthWeightRoute
+  SearchRoute: typeof SearchRoute
+  SettingsRoute: typeof SettingsRoute
+  UtilitiesRoute: typeof UtilitiesRoute
   IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
-  LibraryMagazinesRoute: typeof LibraryMagazinesRoute
-  NewItemsRoute: typeof NewItemsRoute
-  NewLibraryRoute: typeof NewLibraryRoute
-  NewLifeRoute: typeof NewLifeRoute
-  NewNotificationsRoute: typeof NewNotificationsRoute
-  NewProfileRoute: typeof NewProfileRoute
-  NewQuotesRoute: typeof NewQuotesRoute
-  NewSearchRoute: typeof NewSearchRoute
-  NewSettingsRoute: typeof NewSettingsRoute
-  NewUtilitiesRoute: typeof NewUtilitiesRoute
-  PeopleIdRoute: typeof PeopleIdRoute
-  PeopleMeRoute: typeof PeopleMeRoute
+  LifeCleaningRoute: typeof LifeCleaningRoute
+  LifeMealsRoute: typeof LifeMealsRoute
+  LifeSleepRoute: typeof LifeSleepRoute
+  LifeWeightRoute: typeof LifeWeightRoute
+  NewSplatRoute: typeof NewSplatRoute
+  OldCleaningRoute: typeof OldCleaningRoute
+  OldClockRoute: typeof OldClockRoute
+  OldControlRoute: typeof OldControlRoute
+  OldItemsRoute: typeof OldItemsRoute
+  OldLibraryRoute: typeof OldLibraryRoute
+  OldMealsRoute: typeof OldMealsRoute
+  OldMonologueRoute: typeof OldMonologueRoute
+  OldPeopleRoute: typeof OldPeopleRoute
+  OldQuotesRoute: typeof OldQuotesRoute
+  OldRoutineRoute: typeof OldRoutineRoute
+  OldSleepRoute: typeof OldSleepRoute
+  ProfileFollowersRoute: typeof ProfileFollowersRoute
+  ProfileFollowingRoute: typeof ProfileFollowingRoute
+  SettingsAboutRoute: typeof SettingsAboutRoute
+  SettingsAccessibilityRoute: typeof SettingsAccessibilityRoute
   SettingsAccountsRoute: typeof SettingsAccountsRoute
-  SettingsCleaningRoute: typeof SettingsCleaningRoute
+  SettingsControlRoute: typeof SettingsControlRoute
   SettingsInvitesRoute: typeof SettingsInvitesRoute
   SettingsLanguageRoute: typeof SettingsLanguageRoute
   SettingsLibraryRoute: typeof SettingsLibraryRoute
+  SettingsLifeRoute: typeof SettingsLifeRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
-  SettingsRoutineRoute: typeof SettingsRoutineRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
-  SettingsShelfRoute: typeof SettingsShelfRoute
-  SettingsSleepRoute: typeof SettingsSleepRoute
-  HealthIndexRoute: typeof HealthIndexRoute
-  SettingsIndexRoute: typeof SettingsIndexRoute
-  NewLibraryBookIdRoute: typeof NewLibraryBookIdRoute
-  NewLifeCleaningRoute: typeof NewLifeCleaningRoute
-  NewLifeMealsRoute: typeof NewLifeMealsRoute
-  NewLifeSleepRoute: typeof NewLifeSleepRoute
-  NewLifeWeightRoute: typeof NewLifeWeightRoute
-  NewProfileFollowersRoute: typeof NewProfileFollowersRoute
-  NewProfileFollowingRoute: typeof NewProfileFollowingRoute
-  NewSettingsAboutRoute: typeof NewSettingsAboutRoute
-  NewSettingsAccessibilityRoute: typeof NewSettingsAccessibilityRoute
-  NewSettingsAccountsRoute: typeof NewSettingsAccountsRoute
-  NewSettingsControlRoute: typeof NewSettingsControlRoute
-  NewSettingsInvitesRoute: typeof NewSettingsInvitesRoute
-  NewSettingsLanguageRoute: typeof NewSettingsLanguageRoute
-  NewSettingsLibraryRoute: typeof NewSettingsLibraryRoute
-  NewSettingsLifeRoute: typeof NewSettingsLifeRoute
-  NewSettingsProfileRoute: typeof NewSettingsProfileRoute
-  NewSettingsSecurityRoute: typeof NewSettingsSecurityRoute
-  NewUtilitiesToolRoute: typeof NewUtilitiesToolRoute
-  NewProfileMonologuePostIdRoute: typeof NewProfileMonologuePostIdRoute
+  UtilitiesToolRoute: typeof UtilitiesToolRoute
+  NewIndexRoute: typeof NewIndexRoute
+  OldIndexRoute: typeof OldIndexRoute
+  OldHealthSleepRoute: typeof OldHealthSleepRoute
+  OldHealthWeightRoute: typeof OldHealthWeightRoute
+  OldLibraryBookIdRoute: typeof OldLibraryBookIdRoute
+  OldLibraryMagazinesRoute: typeof OldLibraryMagazinesRoute
+  OldPeopleIdRoute: typeof OldPeopleIdRoute
+  OldPeopleMeRoute: typeof OldPeopleMeRoute
+  OldSettingsAccountsRoute: typeof OldSettingsAccountsRoute
+  OldSettingsCleaningRoute: typeof OldSettingsCleaningRoute
+  OldSettingsInvitesRoute: typeof OldSettingsInvitesRoute
+  OldSettingsLanguageRoute: typeof OldSettingsLanguageRoute
+  OldSettingsLibraryRoute: typeof OldSettingsLibraryRoute
+  OldSettingsProfileRoute: typeof OldSettingsProfileRoute
+  OldSettingsRoutineRoute: typeof OldSettingsRoutineRoute
+  OldSettingsSecurityRoute: typeof OldSettingsSecurityRoute
+  OldSettingsShelfRoute: typeof OldSettingsShelfRoute
+  OldSettingsSleepRoute: typeof OldSettingsSleepRoute
+  ProfileMonologuePostIdRoute: typeof ProfileMonologuePostIdRoute
+  OldHealthIndexRoute: typeof OldHealthIndexRoute
+  OldSettingsIndexRoute: typeof OldSettingsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -832,27 +856,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cleaning': {
-      id: '/cleaning'
-      path: '/cleaning'
-      fullPath: '/cleaning'
-      preLoaderRoute: typeof CleaningRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/clock': {
-      id: '/clock'
-      path: '/clock'
-      fullPath: '/clock'
-      preLoaderRoute: typeof ClockRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/control': {
-      id: '/control'
-      path: '/control'
-      fullPath: '/control'
-      preLoaderRoute: typeof ControlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/items': {
@@ -869,6 +872,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/life': {
+      id: '/life'
+      path: '/life'
+      fullPath: '/life'
+      preLoaderRoute: typeof LifeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -876,32 +886,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/meals': {
-      id: '/meals'
-      path: '/meals'
-      fullPath: '/meals'
-      preLoaderRoute: typeof MealsRouteImport
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/monologue': {
-      id: '/monologue'
-      path: '/monologue'
-      fullPath: '/monologue'
-      preLoaderRoute: typeof MonologueRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/new': {
-      id: '/new'
-      path: '/new'
-      fullPath: '/new'
-      preLoaderRoute: typeof NewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/people': {
-      id: '/people'
-      path: '/people'
-      fullPath: '/people'
-      preLoaderRoute: typeof PeopleRouteImport
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quotes': {
@@ -911,39 +907,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuotesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/routine': {
-      id: '/routine'
-      path: '/routine'
-      fullPath: '/routine'
-      preLoaderRoute: typeof RoutineRouteImport
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sleep': {
-      id: '/sleep'
-      path: '/sleep'
-      fullPath: '/sleep'
-      preLoaderRoute: typeof SleepRouteImport
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/health/': {
-      id: '/health/'
-      path: '/health'
-      fullPath: '/health/'
-      preLoaderRoute: typeof HealthIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/health/sleep': {
-      id: '/health/sleep'
-      path: '/health/sleep'
-      fullPath: '/health/sleep'
-      preLoaderRoute: typeof HealthSleepRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/health/weight': {
-      id: '/health/weight'
-      path: '/health/weight'
-      fullPath: '/health/weight'
-      preLoaderRoute: typeof HealthWeightRouteImport
+    '/utilities': {
+      id: '/utilities'
+      path: '/utilities'
+      fullPath: '/utilities'
+      preLoaderRoute: typeof UtilitiesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/i/$id': {
@@ -960,298 +942,354 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryBookIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/library_/magazines': {
-      id: '/library_/magazines'
-      path: '/library/magazines'
-      fullPath: '/library/magazines'
-      preLoaderRoute: typeof LibraryMagazinesRouteImport
+    '/life_/cleaning': {
+      id: '/life_/cleaning'
+      path: '/life/cleaning'
+      fullPath: '/life/cleaning'
+      preLoaderRoute: typeof LifeCleaningRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/items': {
-      id: '/new_/items'
-      path: '/new/items'
-      fullPath: '/new/items'
-      preLoaderRoute: typeof NewItemsRouteImport
+    '/life_/meals': {
+      id: '/life_/meals'
+      path: '/life/meals'
+      fullPath: '/life/meals'
+      preLoaderRoute: typeof LifeMealsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/library': {
-      id: '/new_/library'
-      path: '/new/library'
-      fullPath: '/new/library'
-      preLoaderRoute: typeof NewLibraryRouteImport
+    '/life_/sleep': {
+      id: '/life_/sleep'
+      path: '/life/sleep'
+      fullPath: '/life/sleep'
+      preLoaderRoute: typeof LifeSleepRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/life': {
-      id: '/new_/life'
-      path: '/new/life'
-      fullPath: '/new/life'
-      preLoaderRoute: typeof NewLifeRouteImport
+    '/life_/weight': {
+      id: '/life_/weight'
+      path: '/life/weight'
+      fullPath: '/life/weight'
+      preLoaderRoute: typeof LifeWeightRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/notifications': {
-      id: '/new_/notifications'
-      path: '/new/notifications'
-      fullPath: '/new/notifications'
-      preLoaderRoute: typeof NewNotificationsRouteImport
+    '/new/': {
+      id: '/new/'
+      path: '/new'
+      fullPath: '/new/'
+      preLoaderRoute: typeof NewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/profile': {
-      id: '/new_/profile'
-      path: '/new/profile'
-      fullPath: '/new/profile'
-      preLoaderRoute: typeof NewProfileRouteImport
+    '/new/$': {
+      id: '/new/$'
+      path: '/new/$'
+      fullPath: '/new/$'
+      preLoaderRoute: typeof NewSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/quotes': {
-      id: '/new_/quotes'
-      path: '/new/quotes'
-      fullPath: '/new/quotes'
-      preLoaderRoute: typeof NewQuotesRouteImport
+    '/old/': {
+      id: '/old/'
+      path: '/old'
+      fullPath: '/old/'
+      preLoaderRoute: typeof OldIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/search': {
-      id: '/new_/search'
-      path: '/new/search'
-      fullPath: '/new/search'
-      preLoaderRoute: typeof NewSearchRouteImport
+    '/old/cleaning': {
+      id: '/old/cleaning'
+      path: '/old/cleaning'
+      fullPath: '/old/cleaning'
+      preLoaderRoute: typeof OldCleaningRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/settings': {
-      id: '/new_/settings'
-      path: '/new/settings'
-      fullPath: '/new/settings'
-      preLoaderRoute: typeof NewSettingsRouteImport
+    '/old/clock': {
+      id: '/old/clock'
+      path: '/old/clock'
+      fullPath: '/old/clock'
+      preLoaderRoute: typeof OldClockRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/utilities': {
-      id: '/new_/utilities'
-      path: '/new/utilities'
-      fullPath: '/new/utilities'
-      preLoaderRoute: typeof NewUtilitiesRouteImport
+    '/old/control': {
+      id: '/old/control'
+      path: '/old/control'
+      fullPath: '/old/control'
+      preLoaderRoute: typeof OldControlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/people_/$id': {
-      id: '/people_/$id'
-      path: '/people/$id'
-      fullPath: '/people/$id'
-      preLoaderRoute: typeof PeopleIdRouteImport
+    '/old/items': {
+      id: '/old/items'
+      path: '/old/items'
+      fullPath: '/old/items'
+      preLoaderRoute: typeof OldItemsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/people_/me': {
-      id: '/people_/me'
-      path: '/people/me'
-      fullPath: '/people/me'
-      preLoaderRoute: typeof PeopleMeRouteImport
+    '/old/library': {
+      id: '/old/library'
+      path: '/old/library'
+      fullPath: '/old/library'
+      preLoaderRoute: typeof OldLibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/': {
-      id: '/settings/'
-      path: '/settings'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof SettingsIndexRouteImport
+    '/old/meals': {
+      id: '/old/meals'
+      path: '/old/meals'
+      fullPath: '/old/meals'
+      preLoaderRoute: typeof OldMealsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/accounts': {
-      id: '/settings/accounts'
+    '/old/monologue': {
+      id: '/old/monologue'
+      path: '/old/monologue'
+      fullPath: '/old/monologue'
+      preLoaderRoute: typeof OldMonologueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/old/people': {
+      id: '/old/people'
+      path: '/old/people'
+      fullPath: '/old/people'
+      preLoaderRoute: typeof OldPeopleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/old/quotes': {
+      id: '/old/quotes'
+      path: '/old/quotes'
+      fullPath: '/old/quotes'
+      preLoaderRoute: typeof OldQuotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/old/routine': {
+      id: '/old/routine'
+      path: '/old/routine'
+      fullPath: '/old/routine'
+      preLoaderRoute: typeof OldRoutineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/old/sleep': {
+      id: '/old/sleep'
+      path: '/old/sleep'
+      fullPath: '/old/sleep'
+      preLoaderRoute: typeof OldSleepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile_/followers': {
+      id: '/profile_/followers'
+      path: '/profile/followers'
+      fullPath: '/profile/followers'
+      preLoaderRoute: typeof ProfileFollowersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile_/following': {
+      id: '/profile_/following'
+      path: '/profile/following'
+      fullPath: '/profile/following'
+      preLoaderRoute: typeof ProfileFollowingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings_/about': {
+      id: '/settings_/about'
+      path: '/settings/about'
+      fullPath: '/settings/about'
+      preLoaderRoute: typeof SettingsAboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings_/accessibility': {
+      id: '/settings_/accessibility'
+      path: '/settings/accessibility'
+      fullPath: '/settings/accessibility'
+      preLoaderRoute: typeof SettingsAccessibilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings_/accounts': {
+      id: '/settings_/accounts'
       path: '/settings/accounts'
       fullPath: '/settings/accounts'
       preLoaderRoute: typeof SettingsAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/cleaning': {
-      id: '/settings/cleaning'
-      path: '/settings/cleaning'
-      fullPath: '/settings/cleaning'
-      preLoaderRoute: typeof SettingsCleaningRouteImport
+    '/settings_/control': {
+      id: '/settings_/control'
+      path: '/settings/control'
+      fullPath: '/settings/control'
+      preLoaderRoute: typeof SettingsControlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/invites': {
-      id: '/settings/invites'
+    '/settings_/invites': {
+      id: '/settings_/invites'
       path: '/settings/invites'
       fullPath: '/settings/invites'
       preLoaderRoute: typeof SettingsInvitesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/language': {
-      id: '/settings/language'
+    '/settings_/language': {
+      id: '/settings_/language'
       path: '/settings/language'
       fullPath: '/settings/language'
       preLoaderRoute: typeof SettingsLanguageRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/library': {
-      id: '/settings/library'
+    '/settings_/library': {
+      id: '/settings_/library'
       path: '/settings/library'
       fullPath: '/settings/library'
       preLoaderRoute: typeof SettingsLibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/profile': {
-      id: '/settings/profile'
+    '/settings_/life': {
+      id: '/settings_/life'
+      path: '/settings/life'
+      fullPath: '/settings/life'
+      preLoaderRoute: typeof SettingsLifeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings_/profile': {
+      id: '/settings_/profile'
       path: '/settings/profile'
       fullPath: '/settings/profile'
       preLoaderRoute: typeof SettingsProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/routine': {
-      id: '/settings/routine'
-      path: '/settings/routine'
-      fullPath: '/settings/routine'
-      preLoaderRoute: typeof SettingsRoutineRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings/security': {
-      id: '/settings/security'
+    '/settings_/security': {
+      id: '/settings_/security'
       path: '/settings/security'
       fullPath: '/settings/security'
       preLoaderRoute: typeof SettingsSecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/shelf': {
-      id: '/settings/shelf'
-      path: '/settings/shelf'
-      fullPath: '/settings/shelf'
-      preLoaderRoute: typeof SettingsShelfRouteImport
+    '/utilities_/$tool': {
+      id: '/utilities_/$tool'
+      path: '/utilities/$tool'
+      fullPath: '/utilities/$tool'
+      preLoaderRoute: typeof UtilitiesToolRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/settings/sleep': {
-      id: '/settings/sleep'
-      path: '/settings/sleep'
-      fullPath: '/settings/sleep'
-      preLoaderRoute: typeof SettingsSleepRouteImport
+    '/old/health/': {
+      id: '/old/health/'
+      path: '/old/health'
+      fullPath: '/old/health/'
+      preLoaderRoute: typeof OldHealthIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/library_/$bookId': {
-      id: '/new_/library_/$bookId'
-      path: '/new/library/$bookId'
-      fullPath: '/new/library/$bookId'
-      preLoaderRoute: typeof NewLibraryBookIdRouteImport
+    '/old/health/sleep': {
+      id: '/old/health/sleep'
+      path: '/old/health/sleep'
+      fullPath: '/old/health/sleep'
+      preLoaderRoute: typeof OldHealthSleepRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/life_/cleaning': {
-      id: '/new_/life_/cleaning'
-      path: '/new/life/cleaning'
-      fullPath: '/new/life/cleaning'
-      preLoaderRoute: typeof NewLifeCleaningRouteImport
+    '/old/health/weight': {
+      id: '/old/health/weight'
+      path: '/old/health/weight'
+      fullPath: '/old/health/weight'
+      preLoaderRoute: typeof OldHealthWeightRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/life_/meals': {
-      id: '/new_/life_/meals'
-      path: '/new/life/meals'
-      fullPath: '/new/life/meals'
-      preLoaderRoute: typeof NewLifeMealsRouteImport
+    '/old/library_/$bookId': {
+      id: '/old/library_/$bookId'
+      path: '/old/library/$bookId'
+      fullPath: '/old/library/$bookId'
+      preLoaderRoute: typeof OldLibraryBookIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/life_/sleep': {
-      id: '/new_/life_/sleep'
-      path: '/new/life/sleep'
-      fullPath: '/new/life/sleep'
-      preLoaderRoute: typeof NewLifeSleepRouteImport
+    '/old/library_/magazines': {
+      id: '/old/library_/magazines'
+      path: '/old/library/magazines'
+      fullPath: '/old/library/magazines'
+      preLoaderRoute: typeof OldLibraryMagazinesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/life_/weight': {
-      id: '/new_/life_/weight'
-      path: '/new/life/weight'
-      fullPath: '/new/life/weight'
-      preLoaderRoute: typeof NewLifeWeightRouteImport
+    '/old/people_/$id': {
+      id: '/old/people_/$id'
+      path: '/old/people/$id'
+      fullPath: '/old/people/$id'
+      preLoaderRoute: typeof OldPeopleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/profile_/followers': {
-      id: '/new_/profile_/followers'
-      path: '/new/profile/followers'
-      fullPath: '/new/profile/followers'
-      preLoaderRoute: typeof NewProfileFollowersRouteImport
+    '/old/people_/me': {
+      id: '/old/people_/me'
+      path: '/old/people/me'
+      fullPath: '/old/people/me'
+      preLoaderRoute: typeof OldPeopleMeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/profile_/following': {
-      id: '/new_/profile_/following'
-      path: '/new/profile/following'
-      fullPath: '/new/profile/following'
-      preLoaderRoute: typeof NewProfileFollowingRouteImport
+    '/old/settings/': {
+      id: '/old/settings/'
+      path: '/old/settings'
+      fullPath: '/old/settings/'
+      preLoaderRoute: typeof OldSettingsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/settings_/about': {
-      id: '/new_/settings_/about'
-      path: '/new/settings/about'
-      fullPath: '/new/settings/about'
-      preLoaderRoute: typeof NewSettingsAboutRouteImport
+    '/old/settings/accounts': {
+      id: '/old/settings/accounts'
+      path: '/old/settings/accounts'
+      fullPath: '/old/settings/accounts'
+      preLoaderRoute: typeof OldSettingsAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/settings_/accessibility': {
-      id: '/new_/settings_/accessibility'
-      path: '/new/settings/accessibility'
-      fullPath: '/new/settings/accessibility'
-      preLoaderRoute: typeof NewSettingsAccessibilityRouteImport
+    '/old/settings/cleaning': {
+      id: '/old/settings/cleaning'
+      path: '/old/settings/cleaning'
+      fullPath: '/old/settings/cleaning'
+      preLoaderRoute: typeof OldSettingsCleaningRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/settings_/accounts': {
-      id: '/new_/settings_/accounts'
-      path: '/new/settings/accounts'
-      fullPath: '/new/settings/accounts'
-      preLoaderRoute: typeof NewSettingsAccountsRouteImport
+    '/old/settings/invites': {
+      id: '/old/settings/invites'
+      path: '/old/settings/invites'
+      fullPath: '/old/settings/invites'
+      preLoaderRoute: typeof OldSettingsInvitesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/settings_/control': {
-      id: '/new_/settings_/control'
-      path: '/new/settings/control'
-      fullPath: '/new/settings/control'
-      preLoaderRoute: typeof NewSettingsControlRouteImport
+    '/old/settings/language': {
+      id: '/old/settings/language'
+      path: '/old/settings/language'
+      fullPath: '/old/settings/language'
+      preLoaderRoute: typeof OldSettingsLanguageRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/settings_/invites': {
-      id: '/new_/settings_/invites'
-      path: '/new/settings/invites'
-      fullPath: '/new/settings/invites'
-      preLoaderRoute: typeof NewSettingsInvitesRouteImport
+    '/old/settings/library': {
+      id: '/old/settings/library'
+      path: '/old/settings/library'
+      fullPath: '/old/settings/library'
+      preLoaderRoute: typeof OldSettingsLibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/settings_/language': {
-      id: '/new_/settings_/language'
-      path: '/new/settings/language'
-      fullPath: '/new/settings/language'
-      preLoaderRoute: typeof NewSettingsLanguageRouteImport
+    '/old/settings/profile': {
+      id: '/old/settings/profile'
+      path: '/old/settings/profile'
+      fullPath: '/old/settings/profile'
+      preLoaderRoute: typeof OldSettingsProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/settings_/library': {
-      id: '/new_/settings_/library'
-      path: '/new/settings/library'
-      fullPath: '/new/settings/library'
-      preLoaderRoute: typeof NewSettingsLibraryRouteImport
+    '/old/settings/routine': {
+      id: '/old/settings/routine'
+      path: '/old/settings/routine'
+      fullPath: '/old/settings/routine'
+      preLoaderRoute: typeof OldSettingsRoutineRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/settings_/life': {
-      id: '/new_/settings_/life'
-      path: '/new/settings/life'
-      fullPath: '/new/settings/life'
-      preLoaderRoute: typeof NewSettingsLifeRouteImport
+    '/old/settings/security': {
+      id: '/old/settings/security'
+      path: '/old/settings/security'
+      fullPath: '/old/settings/security'
+      preLoaderRoute: typeof OldSettingsSecurityRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/settings_/profile': {
-      id: '/new_/settings_/profile'
-      path: '/new/settings/profile'
-      fullPath: '/new/settings/profile'
-      preLoaderRoute: typeof NewSettingsProfileRouteImport
+    '/old/settings/shelf': {
+      id: '/old/settings/shelf'
+      path: '/old/settings/shelf'
+      fullPath: '/old/settings/shelf'
+      preLoaderRoute: typeof OldSettingsShelfRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/settings_/security': {
-      id: '/new_/settings_/security'
-      path: '/new/settings/security'
-      fullPath: '/new/settings/security'
-      preLoaderRoute: typeof NewSettingsSecurityRouteImport
+    '/old/settings/sleep': {
+      id: '/old/settings/sleep'
+      path: '/old/settings/sleep'
+      fullPath: '/old/settings/sleep'
+      preLoaderRoute: typeof OldSettingsSleepRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/new_/utilities_/$tool': {
-      id: '/new_/utilities_/$tool'
-      path: '/new/utilities/$tool'
-      fullPath: '/new/utilities/$tool'
-      preLoaderRoute: typeof NewUtilitiesToolRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/new_/profile_/monologue/$postId': {
-      id: '/new_/profile_/monologue/$postId'
-      path: '/new/profile/monologue/$postId'
-      fullPath: '/new/profile/monologue/$postId'
-      preLoaderRoute: typeof NewProfileMonologuePostIdRouteImport
+    '/profile_/monologue/$postId': {
+      id: '/profile_/monologue/$postId'
+      path: '/profile/monologue/$postId'
+      fullPath: '/profile/monologue/$postId'
+      preLoaderRoute: typeof ProfileMonologuePostIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -1259,66 +1297,68 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  CleaningRoute: CleaningRoute,
-  ClockRoute: ClockRoute,
-  ControlRoute: ControlRoute,
   ItemsRoute: ItemsRoute,
   LibraryRoute: LibraryRoute,
+  LifeRoute: LifeRoute,
   LoginRoute: LoginRoute,
-  MealsRoute: MealsRoute,
-  MonologueRoute: MonologueRoute,
-  NewRoute: NewRoute,
-  PeopleRoute: PeopleRoute,
+  NotificationsRoute: NotificationsRoute,
+  ProfileRoute: ProfileRoute,
   QuotesRoute: QuotesRoute,
-  RoutineRoute: RoutineRoute,
-  SleepRoute: SleepRoute,
-  HealthSleepRoute: HealthSleepRoute,
-  HealthWeightRoute: HealthWeightRoute,
+  SearchRoute: SearchRoute,
+  SettingsRoute: SettingsRoute,
+  UtilitiesRoute: UtilitiesRoute,
   IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
-  LibraryMagazinesRoute: LibraryMagazinesRoute,
-  NewItemsRoute: NewItemsRoute,
-  NewLibraryRoute: NewLibraryRoute,
-  NewLifeRoute: NewLifeRoute,
-  NewNotificationsRoute: NewNotificationsRoute,
-  NewProfileRoute: NewProfileRoute,
-  NewQuotesRoute: NewQuotesRoute,
-  NewSearchRoute: NewSearchRoute,
-  NewSettingsRoute: NewSettingsRoute,
-  NewUtilitiesRoute: NewUtilitiesRoute,
-  PeopleIdRoute: PeopleIdRoute,
-  PeopleMeRoute: PeopleMeRoute,
+  LifeCleaningRoute: LifeCleaningRoute,
+  LifeMealsRoute: LifeMealsRoute,
+  LifeSleepRoute: LifeSleepRoute,
+  LifeWeightRoute: LifeWeightRoute,
+  NewSplatRoute: NewSplatRoute,
+  OldCleaningRoute: OldCleaningRoute,
+  OldClockRoute: OldClockRoute,
+  OldControlRoute: OldControlRoute,
+  OldItemsRoute: OldItemsRoute,
+  OldLibraryRoute: OldLibraryRoute,
+  OldMealsRoute: OldMealsRoute,
+  OldMonologueRoute: OldMonologueRoute,
+  OldPeopleRoute: OldPeopleRoute,
+  OldQuotesRoute: OldQuotesRoute,
+  OldRoutineRoute: OldRoutineRoute,
+  OldSleepRoute: OldSleepRoute,
+  ProfileFollowersRoute: ProfileFollowersRoute,
+  ProfileFollowingRoute: ProfileFollowingRoute,
+  SettingsAboutRoute: SettingsAboutRoute,
+  SettingsAccessibilityRoute: SettingsAccessibilityRoute,
   SettingsAccountsRoute: SettingsAccountsRoute,
-  SettingsCleaningRoute: SettingsCleaningRoute,
+  SettingsControlRoute: SettingsControlRoute,
   SettingsInvitesRoute: SettingsInvitesRoute,
   SettingsLanguageRoute: SettingsLanguageRoute,
   SettingsLibraryRoute: SettingsLibraryRoute,
+  SettingsLifeRoute: SettingsLifeRoute,
   SettingsProfileRoute: SettingsProfileRoute,
-  SettingsRoutineRoute: SettingsRoutineRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,
-  SettingsShelfRoute: SettingsShelfRoute,
-  SettingsSleepRoute: SettingsSleepRoute,
-  HealthIndexRoute: HealthIndexRoute,
-  SettingsIndexRoute: SettingsIndexRoute,
-  NewLibraryBookIdRoute: NewLibraryBookIdRoute,
-  NewLifeCleaningRoute: NewLifeCleaningRoute,
-  NewLifeMealsRoute: NewLifeMealsRoute,
-  NewLifeSleepRoute: NewLifeSleepRoute,
-  NewLifeWeightRoute: NewLifeWeightRoute,
-  NewProfileFollowersRoute: NewProfileFollowersRoute,
-  NewProfileFollowingRoute: NewProfileFollowingRoute,
-  NewSettingsAboutRoute: NewSettingsAboutRoute,
-  NewSettingsAccessibilityRoute: NewSettingsAccessibilityRoute,
-  NewSettingsAccountsRoute: NewSettingsAccountsRoute,
-  NewSettingsControlRoute: NewSettingsControlRoute,
-  NewSettingsInvitesRoute: NewSettingsInvitesRoute,
-  NewSettingsLanguageRoute: NewSettingsLanguageRoute,
-  NewSettingsLibraryRoute: NewSettingsLibraryRoute,
-  NewSettingsLifeRoute: NewSettingsLifeRoute,
-  NewSettingsProfileRoute: NewSettingsProfileRoute,
-  NewSettingsSecurityRoute: NewSettingsSecurityRoute,
-  NewUtilitiesToolRoute: NewUtilitiesToolRoute,
-  NewProfileMonologuePostIdRoute: NewProfileMonologuePostIdRoute,
+  UtilitiesToolRoute: UtilitiesToolRoute,
+  NewIndexRoute: NewIndexRoute,
+  OldIndexRoute: OldIndexRoute,
+  OldHealthSleepRoute: OldHealthSleepRoute,
+  OldHealthWeightRoute: OldHealthWeightRoute,
+  OldLibraryBookIdRoute: OldLibraryBookIdRoute,
+  OldLibraryMagazinesRoute: OldLibraryMagazinesRoute,
+  OldPeopleIdRoute: OldPeopleIdRoute,
+  OldPeopleMeRoute: OldPeopleMeRoute,
+  OldSettingsAccountsRoute: OldSettingsAccountsRoute,
+  OldSettingsCleaningRoute: OldSettingsCleaningRoute,
+  OldSettingsInvitesRoute: OldSettingsInvitesRoute,
+  OldSettingsLanguageRoute: OldSettingsLanguageRoute,
+  OldSettingsLibraryRoute: OldSettingsLibraryRoute,
+  OldSettingsProfileRoute: OldSettingsProfileRoute,
+  OldSettingsRoutineRoute: OldSettingsRoutineRoute,
+  OldSettingsSecurityRoute: OldSettingsSecurityRoute,
+  OldSettingsShelfRoute: OldSettingsShelfRoute,
+  OldSettingsSleepRoute: OldSettingsSleepRoute,
+  ProfileMonologuePostIdRoute: ProfileMonologuePostIdRoute,
+  OldHealthIndexRoute: OldHealthIndexRoute,
+  OldSettingsIndexRoute: OldSettingsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

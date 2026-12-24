@@ -134,7 +134,7 @@ async function passkeyLogin(page: Page) {
   await page.waitForURL((url) => url.pathname === '/')
   // Inside the app (no reload): the tab keeps what the passkey gave.
   await page.evaluate(() => {
-    history.pushState({}, '', '/settings/security')
+    history.pushState({}, '', '/old/settings/security')
     dispatchEvent(new PopStateEvent('popstate'))
   })
 }
@@ -163,7 +163,7 @@ test('after one password entry, a passkey login alone opens the keys', async ({
 
   // Sign out (the keys kept on this device are erased), then a passkey
   // login alone opens them.
-  await page.goto('/settings/security')
+  await page.goto('/old/settings/security')
   await page.getByRole('button', { name: 'ログアウト' }).click()
   await page.waitForURL('**/login')
   await passkeyLogin(page)

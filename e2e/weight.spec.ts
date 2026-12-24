@@ -19,9 +19,9 @@ test('a weight is recorded once a day, shown over time, and deleted after asking
   await sleep.weights.record({ day: localDay(yesterday), kg: 62.4 })
 
   // 健康 leads to the weight, opened with the password there.
-  await page.goto('/health')
+  await page.goto('/old/health')
   await page.getByRole('main').getByRole('link', { name: /体重/ }).click()
-  await expect(page).toHaveURL(/\/health\/weight$/)
+  await expect(page).toHaveURL(/\/old\/health\/weight$/)
   await owner.unlock(page)
   await expect(
     page.getByRole('heading', { name: '体重', level: 1 }),
@@ -75,7 +75,7 @@ test("another user signing in never sees the first user's weights", async ({
   sleep,
 }) => {
   await sleep.weights.record({ day: '2026-12-01', kg: 62.4 })
-  await owner.enter(page, '/health/weight')
+  await owner.enter(page, '/old/health/weight')
   const list = page.getByRole('region', { name: '体重の記録' })
   await expect(list).toContainText('62.40 kg')
 

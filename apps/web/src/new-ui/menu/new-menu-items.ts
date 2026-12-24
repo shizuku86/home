@@ -12,15 +12,15 @@ import {
 
 /** The new UI's menu, from the top (docs/new-ui.md). */
 export const newMenuItems = [
-  { to: '/new', name: 'home', icon: House },
-  { to: '/new/search', name: 'search', icon: Search },
-  { to: '/new/notifications', name: 'notifications', icon: Bell },
-  { to: '/new/life', name: 'life', icon: Sun },
-  { to: '/new/library', name: 'library', icon: BookOpen },
-  { to: '/new/items', name: 'items', icon: Package },
-  { to: '/new/quotes', name: 'quotes', icon: Quote },
-  { to: '/new/utilities', name: 'utilities', icon: Wrench },
-  { to: '/new/settings', name: 'settings', icon: Settings },
+  { to: '/', name: 'home', icon: House },
+  { to: '/search', name: 'search', icon: Search },
+  { to: '/notifications', name: 'notifications', icon: Bell },
+  { to: '/life', name: 'life', icon: Sun },
+  { to: '/library', name: 'library', icon: BookOpen },
+  { to: '/items', name: 'items', icon: Package },
+  { to: '/quotes', name: 'quotes', icon: Quote },
+  { to: '/utilities', name: 'utilities', icon: Wrench },
+  { to: '/settings', name: 'settings', icon: Settings },
 ] as const
 
 export type NewMenuItem = (typeof newMenuItems)[number]
@@ -30,6 +30,6 @@ export type NewMenuItem = (typeof newMenuItems)[number]
  * with the pages under them.
  */
 export function isMenuItemOpen(to: string, pathname: string) {
-  if (to === '/new') return pathname === '/new'
+  if (to === '/') return pathname === '/'
   return pathname === to || pathname.startsWith(`${to}/`)
 }

@@ -6,7 +6,7 @@ for (const width of [390, 1280]) {
     owner,
   }) => {
     await page.setViewportSize({ width, height: 800 })
-    await owner.enter(page, '/library')
+    await owner.enter(page, '/old/library')
     // The list is read first: the link jumps to it.
     await expect(page.getByText('0冊のタイトルを登録中')).toBeVisible()
     const navigation = page.getByRole('navigation', {
@@ -19,19 +19,19 @@ for (const width of [390, 1280]) {
       navigation.getByRole('link', { name: '蔵書', exact: true }),
     ).toHaveAttribute('aria-current', 'page')
     await libraryNavigation.getByRole('link', { name: '蔵書一覧' }).click()
-    await expect(page).toHaveURL(/\/library#registered-books$/)
+    await expect(page).toHaveURL(/\/old\/library#registered-books$/)
     await expect(
       page.getByRole('heading', { name: '登録済み' }),
     ).toBeInViewport()
     await libraryNavigation.getByRole('link', { name: '本を登録' }).click()
     await expect(page.getByLabel('ISBN・価格コードを読み取る')).toBeInViewport()
     // A book that is not there.
-    await page.goto('/library/test-book')
+    await page.goto('/old/library/test-book')
     await expect(
       navigation.getByRole('link', { name: '蔵書', exact: true }),
     ).toHaveAttribute('aria-current', 'page')
     await libraryNavigation.getByRole('link', { name: '蔵書一覧' }).click()
-    await expect(page).toHaveURL(/\/library#registered-books$/)
+    await expect(page).toHaveURL(/\/old\/library#registered-books$/)
     await navigation.getByRole('link', { name: '日用品・食品' }).click()
     await expect(
       page.getByRole('heading', { name: '日用品・食品' }),
@@ -46,7 +46,7 @@ for (const width of [390, 1280]) {
       ),
     ).toBe(true)
     await navigation.getByRole('link', { name: 'ホーム', exact: true }).click()
-    await expect(page).toHaveURL(/\/$/)
+    await expect(page).toHaveURL(/\/old$/)
 
     // The icon at the top right opens the profile, settings and sign-out.
     const account = page.getByRole('button', { name: 'アカウント' })
@@ -66,21 +66,21 @@ for (const width of [390, 1280]) {
     await expect(menu).toHaveCount(0)
     await account.click()
     await menu.getByRole('link', { name: '設定' }).click()
-    await expect(page).toHaveURL(/\/settings$/)
+    await expect(page).toHaveURL(/\/old\/settings$/)
     await expect(menu).toHaveCount(0)
     // Security lives under the settings.
     await page
       .getByRole('main')
       .getByRole('link', { name: /セキュリティ/ })
       .click()
-    await expect(page).toHaveURL(/\/settings\/security$/)
+    await expect(page).toHaveURL(/\/old\/settings\/security$/)
     await expect(
       page
         .getByRole('navigation', { name: '設定ナビゲーション' })
         .getByRole('link', { name: 'セキュリティ' }),
     ).toHaveAttribute('aria-current', 'page')
     await page.getByRole('link', { name: '設定へ戻る' }).click()
-    await expect(page).toHaveURL(/\/settings$/)
+    await expect(page).toHaveURL(/\/old\/settings$/)
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -99,7 +99,7 @@ test('private navigation is hidden without a session', async ({
   backend,
 }) => {
   expect(backend).toBeDefined()
-  await page.goto('/library')
+  await page.goto('/old/library')
   await expect(page.getByRole('link', { name: 'ログインへ' })).toBeVisible()
   await expect(page.getByRole('navigation')).toHaveCount(0)
 })

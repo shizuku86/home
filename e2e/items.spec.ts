@@ -8,9 +8,9 @@ test('items can be created, edited, acknowledged and deleted from the web', asyn
   owner,
 }) => {
   // The keys are opened once; then the page is reached from the menu.
-  await owner.enter(page, '/items')
+  await owner.enter(page, '/old/items')
   await expect(page.getByText('該当する品目はありません。')).toBeVisible()
-  await page.goto('/')
+  await page.goto('/old')
   await page
     .getByRole('navigation', { name: 'メインナビゲーション' })
     .getByRole('link', { name: '日用品・食品' })
@@ -56,7 +56,7 @@ test('items can be created, edited, acknowledged and deleted from the web', asyn
 
 test('items require login', async ({ page, backend }) => {
   expect(backend).toBeDefined()
-  await page.goto('/items')
+  await page.goto('/old/items')
   await expect(page.getByRole('link', { name: 'ログインへ' })).toBeVisible()
   await expect(page.getByRole('button', { name: '品目を登録' })).toHaveCount(0)
 })

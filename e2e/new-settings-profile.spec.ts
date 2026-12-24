@@ -10,7 +10,7 @@ test('プロフィール: edits the name, the self-introduction and the icon in 
   // The profile is not sealed: no keys to open.
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new/settings/profile')
+  await page.goto('/settings/profile')
   const right = page.getByTestId('new-right')
   await expect(right.getByText('自己紹介はまだありません。')).toBeVisible()
   await right.getByRole('button', { name: 'プロフィールを編集' }).click()
@@ -84,7 +84,7 @@ test('アカウント: プロフィール edits that account in the same window'
   owner,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/settings/accounts')
+  await owner.enter(page, '/settings/accounts')
   const right = page.getByTestId('new-right')
   const list = right.getByRole('list', { name: 'アカウントの一覧' })
   const main = list.getByRole('listitem').first()

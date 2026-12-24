@@ -24,7 +24,7 @@ export function UtilitiesPage({ open }: { open?: Utility }) {
   return (
     <NewFrame
       split
-      back={open ? '/new/utilities' : undefined}
+      back={open ? '/utilities' : undefined}
       title={alone ? say(open.name) : title}
       aside={
         open ? (
@@ -55,7 +55,7 @@ function UtilitiesList({ open }: { open?: Utility }) {
       {utilities.map(({ name, icon: Icon }) => (
         <li key={name}>
           <Link
-            to="/new/utilities/$tool"
+            to="/utilities/$tool"
             params={{ tool: name }}
             aria-current={name === open?.name ? 'page' : undefined}
             className={cn(

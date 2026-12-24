@@ -10,13 +10,13 @@ export function BackLink({
   children,
 }: {
   to:
-    | '/'
-    | '/library'
-    | '/people'
-    | '/routine'
-    | '/cleaning'
-    | '/settings'
-    | '/settings/accounts'
+    | '/old'
+    | '/old/library'
+    | '/old/people'
+    | '/old/routine'
+    | '/old/cleaning'
+    | '/old/settings'
+    | '/old/settings/accounts'
   children: React.ReactNode
 }) {
   return (

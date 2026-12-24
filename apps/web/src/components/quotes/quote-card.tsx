@@ -74,7 +74,7 @@ export function QuoteCard({
             <Link
               className="underline underline-offset-4"
               params={{ bookId: source.bookId }}
-              to="/library/$bookId"
+              to="/old/library/$bookId"
             >
               {say('quote.open-book')}
             </Link>

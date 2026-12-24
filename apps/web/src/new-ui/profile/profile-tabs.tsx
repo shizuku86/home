@@ -19,7 +19,7 @@ export function ProfileTabs({ open }: { open: ProfileTab }) {
       {profileTabs.map((tab) => (
         <Link
           key={tab}
-          to="/new/profile"
+          to="/profile"
           search={{ tab }}
           replace
           aria-current={tab === open ? 'page' : undefined}

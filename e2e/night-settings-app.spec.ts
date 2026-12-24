@@ -11,7 +11,7 @@ test('the night settings are saved and handed to the Windows app', async ({
   owner,
 }) => {
   const app = await FakeApp.install(page)
-  await owner.enter(page, '/settings/sleep')
+  await owner.enter(page, '/old/settings/sleep')
   const form = page.getByRole('region', { name: 'PCの夜の制限' })
   const monday = form.getByRole('checkbox', { name: '月曜日' })
   await expect(monday).not.toBeChecked()

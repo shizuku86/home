@@ -18,7 +18,7 @@ for (const width of [390, 1280]) {
       return route.fulfill({ status: 500, json: { error: 'temporary' } })
     })
     const records = () => sleep.list()
-    await owner.enter(page, '/health/sleep')
+    await owner.enter(page, '/old/health/sleep')
     // The sleep page is under 健康.
     await expect(
       page
@@ -122,8 +122,8 @@ test('sleep page asks anonymous visitors to log in', async ({
 }) => {
   expect(backend).toBeDefined()
   // The old address still opens the sleep page.
-  await page.goto('/sleep')
-  await expect(page).toHaveURL(/\/health\/sleep$/)
+  await page.goto('/old/sleep')
+  await expect(page).toHaveURL(/\/old\/health\/sleep$/)
   await expect(
     page.getByRole('heading', { name: 'ログインが必要です' }),
   ).toBeVisible()
@@ -135,7 +135,7 @@ test('a sleep is recorded from おやすみ and its length', async ({
   owner,
   sleep,
 }) => {
-  await owner.enter(page, '/health/sleep')
+  await owner.enter(page, '/old/health/sleep')
   const open = page.getByRole('button', {
     name: '睡眠時間で記録する',
   })
@@ -174,7 +174,7 @@ test('a record longer than a day can still be edited', async ({
     wokeAt: new Date(2026, 10, 3, 4).toISOString(),
   }
   await sleep.add(record)
-  await owner.enter(page, '/health/sleep')
+  await owner.enter(page, '/old/health/sleep')
   await page.getByRole('button', { name: /の睡眠記録を編集/ }).click()
   const form = page.getByRole('region', { name: '記録を編集' })
   await expect(form.getByLabel('睡眠時間（時間）')).toHaveValue('30')
@@ -203,7 +203,7 @@ test('a sleep can be marked a nap, and deleted after asking', async ({
     wokeAt: new Date(2026, 10, 2, 7).toISOString(),
   })
   await sleep.add(nap)
-  await owner.enter(page, '/health/sleep')
+  await owner.enter(page, '/old/health/sleep')
   const napCard = page.locator('article', { hasText: '0時間40分' })
   const napBox = napCard.getByRole('checkbox', { name: /昼寝/ })
   await expect(napBox).not.toBeChecked()
@@ -264,7 +264,7 @@ test('naps alone are still shown by day in the analysis', async ({
     wokeAt: new Date(start.getTime() + 40 * 60_000).toISOString(),
     nap: true,
   })
-  await owner.enter(page, '/health/sleep')
+  await owner.enter(page, '/old/health/sleep')
   await expect(page.getByTestId('sleep-naps')).toContainText(
     'この期間の昼寝: 1回・合わせて0時間40分',
   )

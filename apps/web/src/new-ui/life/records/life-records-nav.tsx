@@ -16,10 +16,10 @@ const say = textOf(newLifeRecordsText)
 
 /** The records' own pages, each opened from here. */
 const records = [
-  { to: '/new/life/weight', name: 'weight', icon: Scale },
-  { to: '/new/life/sleep', name: 'sleep', icon: BedDouble },
-  { to: '/new/life/meals', name: 'meals', icon: Utensils },
-  { to: '/new/life/cleaning', name: 'cleaning', icon: Sparkles },
+  { to: '/life/weight', name: 'weight', icon: Scale },
+  { to: '/life/sleep', name: 'sleep', icon: BedDouble },
+  { to: '/life/meals', name: 'meals', icon: Utensils },
+  { to: '/life/cleaning', name: 'cleaning', icon: Sparkles },
 ] as const
 
 /**

@@ -19,7 +19,7 @@ const say = textOf(appText)
 /** Every page under 設定, in the order shown. */
 export const settingsPages = [
   {
-    to: '/settings/profile',
+    to: '/old/settings/profile',
     get label() {
       return say('settings-pages.label')
     },
@@ -29,7 +29,7 @@ export const settingsPages = [
     icon: UserRound,
   },
   {
-    to: '/settings/accounts',
+    to: '/old/settings/accounts',
     get label() {
       return say('account-menu.aria-label')
     },
@@ -39,7 +39,7 @@ export const settingsPages = [
     icon: UsersRound,
   },
   {
-    to: '/settings/library',
+    to: '/old/settings/library',
     get label() {
       return say('settings-pages.label-2')
     },
@@ -49,7 +49,7 @@ export const settingsPages = [
     icon: BookOpen,
   },
   {
-    to: '/settings/shelf',
+    to: '/old/settings/shelf',
     get label() {
       return say('settings-pages.label-3')
     },
@@ -59,7 +59,7 @@ export const settingsPages = [
     icon: LibraryBig,
   },
   {
-    to: '/settings/sleep',
+    to: '/old/settings/sleep',
     get label() {
       return say('health-pages.label')
     },
@@ -69,7 +69,7 @@ export const settingsPages = [
     icon: Moon,
   },
   {
-    to: '/settings/routine',
+    to: '/old/settings/routine',
     get label() {
       return say('settings-pages.label-4')
     },
@@ -79,7 +79,7 @@ export const settingsPages = [
     icon: Sunrise,
   },
   {
-    to: '/settings/cleaning',
+    to: '/old/settings/cleaning',
     get label() {
       return say('settings-pages.label-5')
     },
@@ -89,7 +89,7 @@ export const settingsPages = [
     icon: Sparkles,
   },
   {
-    to: '/people/me',
+    to: '/old/people/me',
     get label() {
       return say('settings-pages.label-6')
     },
@@ -99,7 +99,7 @@ export const settingsPages = [
     icon: Eye,
   },
   {
-    to: '/settings/language',
+    to: '/old/settings/language',
     get label() {
       return say('settings-pages.label-7')
     },
@@ -109,7 +109,7 @@ export const settingsPages = [
     icon: Languages,
   },
   {
-    to: '/settings/security',
+    to: '/old/settings/security',
     get label() {
       return say('settings-pages.label-8')
     },
@@ -119,7 +119,7 @@ export const settingsPages = [
     icon: ShieldCheck,
   },
   {
-    to: '/settings/invites',
+    to: '/old/settings/invites',
     get label() {
       return say('settings-pages.label-9')
     },

@@ -15,9 +15,9 @@ test('生活 is reached from the day, and its steps are changed', async ({
     { id: 'dress', kind: 'check', label: '着替える' },
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   await page.getByRole('link', { name: '手順を変える' }).click()
-  await expect(page).toHaveURL(/\/new\/settings\/life$/)
+  await expect(page).toHaveURL(/\/settings\/life$/)
 
   const steps = page.getByRole('region', { name: '朝の手順' })
   const row = (n: number) =>
@@ -54,7 +54,7 @@ test('the chores are changed, with an empty name refused', async ({
   sleep,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await owner.enter(page, '/new/settings/life')
+  await owner.enter(page, '/settings/life')
   const chores = page.getByRole('region', { name: '掃除の項目' })
   const row = (n: number) =>
     chores.getByRole('listitem', { name: `${n}番目の項目`, exact: true })
@@ -81,7 +81,7 @@ test('the sleep settings are kept as soon as they change', async ({
   owner,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/settings/life')
+  await owner.enter(page, '/settings/life')
   const sleepPart = page.getByRole('region', { name: '睡眠', exact: true })
   const dayStart = sleepPart.getByLabel('一日の区切り')
   await dayStart.selectOption('4')
@@ -112,7 +112,7 @@ test('the night restriction refuses a short phrase and keeps a good one', async 
   owner,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/settings/life')
+  await owner.enter(page, '/settings/life')
   const night = page.getByRole('region', { name: 'PCの夜の制限' })
   await night.getByRole('checkbox', { name: '月曜日' }).check()
   await night.getByLabel('緊急解除の文').fill('短い')

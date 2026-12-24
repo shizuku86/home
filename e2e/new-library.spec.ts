@@ -21,7 +21,7 @@ for (const width of [390, 1280]) {
   }) => {
     const [first] = await library.addAll([book(1), book(2), book(3)])
     await page.setViewportSize({ width, height: 900 })
-    await owner.enter(page, '/new/library')
+    await owner.enter(page, '/library')
     const covers = page.getByRole('list', { name: '本の一覧' })
     await expect(covers.getByRole('listitem')).toHaveCount(3)
     await expect(page.getByRole('banner').getByText('3冊')).toBeVisible()
@@ -48,7 +48,7 @@ for (const width of [390, 1280]) {
       ).toBeVisible()
       await expect(
         panel.getByRole('link', { name: '詳細を開く' }),
-      ).toHaveAttribute('href', `/new/library/${encodeBookId(first)}`)
+      ).toHaveAttribute('href', `/library/${encodeBookId(first)}`)
       await panel.getByRole('button', { name: '右の列を閉じる' }).click()
       await expect(panel).toHaveCount(0)
     } else
@@ -66,7 +66,7 @@ for (const width of [390, 1280]) {
     owner,
   }) => {
     await page.setViewportSize({ width, height: 900 })
-    await owner.enter(page, '/new/library')
+    await owner.enter(page, '/library')
     await expect(page.getByText('まだ本はありません。')).toBeVisible()
     await page
       .getByRole('main')
@@ -92,7 +92,7 @@ test('the search box stands right of 蔵書 in the middle, and narrows the cover
     titled(2, '犬の本', '乙書房'),
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   const covers = page.getByRole('list', { name: '本の一覧' })
   await expect(covers.getByRole('listitem')).toHaveCount(2)
   const header = page.getByRole('banner')
@@ -141,7 +141,7 @@ test('a phone has the search box on the line of 蔵書, and 本を登録 above t
     titled(2, '犬の本', '乙書房'),
   ])
   await page.setViewportSize({ width: 390, height: 844 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   await expect(
     page.getByRole('main').getByRole('button', { name: '本を登録' }),
   ).toBeVisible()
@@ -184,7 +184,7 @@ test('a series shows once, as on the current page, and opens into its volumes', 
     { ...book(3), title: '単発の本', rating: 3.7, readingStatus: 'finished' },
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   const covers = page.getByRole('list', { name: '本の一覧' })
   await expect(covers.getByRole('listitem')).toHaveCount(2)
   // The score, as stars with the number.
@@ -216,7 +216,7 @@ test('絞り込み opens a window whose choices narrow the covers at once', asyn
     titled(3, '鳥の本', '甲書房'),
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   const covers = page.getByRole('list', { name: '本の一覧' })
   await expect(covers.getByRole('listitem')).toHaveCount(3)
   // At the top right of the middle, 並び替え beside it.
@@ -273,7 +273,7 @@ test('並び替え opens a window of orders; choosing one sorts and closes', asy
     titled(3, 'い', '甲書房'),
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   const covers = page.getByRole('list', { name: '本の一覧' })
   await expect(covers.getByRole('listitem')).toHaveCount(3)
   await page.getByRole('button', { name: /^並び替え：/ }).click()
@@ -301,7 +301,7 @@ test('the line over the books: まとめ方 at its left, 書影/表 then 絞り�
     { ...book(3), title: '単発の本' },
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   const covers = page.getByRole('list', { name: '本の一覧' })
   await expect(covers.getByRole('listitem')).toHaveCount(2)
   const grouping = page.getByRole('radiogroup', { name: 'まとめ方' })
@@ -349,7 +349,7 @@ test('表 shows the books as a table, a series as one row', async ({
     },
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   await page
     .getByRole('radiogroup', { name: '表示' })
     .getByText('表', { exact: true })
@@ -400,14 +400,14 @@ test('a book pressed shows on the right under 本を登録, its cover large and 
     },
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   const right = page.getByTestId('new-right')
   await page
     .getByRole('list', { name: '本の一覧' })
     .getByRole('link', { name: '吾輩は猫である' })
     .click()
   // The page stays: the book shows on the right.
-  await expect(page).toHaveURL(/\/new\/library/)
+  await expect(page).toHaveURL(/\/library/)
   const detail = right.getByRole('region', { name: '本の詳細' })
   await expect(
     detail.getByRole('heading', { name: '吾輩は猫である', level: 2 }),
@@ -434,7 +434,7 @@ test('a book pressed shows on the right under 本を登録, its cover large and 
   // at the foot of the column.
   await expect(
     detail.getByRole('link', { name: '詳細を開く' }),
-  ).toHaveAttribute('href', `/new/library/${encodeBookId(id)}`)
+  ).toHaveAttribute('href', `/library/${encodeBookId(id)}`)
   await detail.getByRole('button', { name: '閉じる' }).click()
   await expect(detail).toHaveCount(0)
 })
@@ -446,7 +446,7 @@ test('the right column changes the reading status, the rating and the tags at on
 }) => {
   await library.addAll([{ ...book(1), title: '積んだ本', tags: ['名作'] }])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   await page
     .getByRole('list', { name: '本の一覧' })
     .getByRole('link', { name: '積んだ本' })
@@ -506,7 +506,7 @@ test('編集する opens a window that changes the book only when saved', async 
 }) => {
   await library.addAll([{ ...book(1), title: '古い題', tags: ['名作'] }])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   const covers = page.getByRole('list', { name: '本の一覧' })
   await covers.getByRole('link', { name: '古い題' }).click()
   const detail = page
@@ -546,7 +546,7 @@ test('この本を削除 asks in a window of its own, then the book is gone', as
     { ...book(2), title: '残す本' },
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   const covers = page.getByRole('list', { name: '本の一覧' })
   await covers.getByRole('link', { name: '消す本' }).click()
   const detail = page
@@ -577,7 +577,7 @@ test('絞り込み narrows the covers by score', async ({
     { ...book(3), title: '未評価の本' },
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   const covers = page.getByRole('list', { name: '本の一覧' })
   await expect(covers.getByRole('listitem')).toHaveCount(3)
   await page.getByRole('button', { name: '絞り込み' }).click()
@@ -633,7 +633,7 @@ test('本を登録 opens a window that looks the book up and adds it', async ({
   )
   await library.add({ ...book(1), title: 'すでにある本' })
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   const covers = page.getByRole('list', { name: '本の一覧' })
   await expect(covers.getByRole('listitem')).toHaveCount(1)
   await page
@@ -697,7 +697,7 @@ test('a form left half filled is there when the window opens again', async ({
   )
   await library.add(book(1))
   await page.setViewportSize({ width: 390, height: 844 })
-  await owner.enter(page, '/new/library')
+  await owner.enter(page, '/library')
   // Narrower, 本を登録 is above the covers.
   await page.getByRole('main').getByRole('button', { name: '本を登録' }).click()
   const dialog = page.getByRole('dialog', { name: '本を登録' })

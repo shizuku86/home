@@ -7,7 +7,7 @@ test('the book barcode reader is a modal window that Esc and 閉じる close', a
   page,
   owner,
 }) => {
-  await owner.enter(page, '/library')
+  await owner.enter(page, '/old/library')
   await page.getByRole('button', { name: 'カメラで読む' }).click()
   const reader = page.getByRole('dialog', { name: '書籍バーコードを読み取る' })
   await expect(reader).toBeVisible()
@@ -28,7 +28,7 @@ test('the magazine barcode reader is a modal window too', async ({
   page,
   owner,
 }) => {
-  await owner.enter(page, '/library/magazines')
+  await owner.enter(page, '/old/library/magazines')
   await page.getByRole('button', { name: 'カメラで読む' }).click()
   const reader = page.getByRole('dialog', {
     name: '雑誌のバーコードを読み取る',

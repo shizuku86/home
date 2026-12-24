@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test'
 const againstProduction = !process.env.E2E_BASE_URL
 
 test('public pages are available', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/old')
   await expect(page.locator('main')).toBeVisible()
 
   await page.goto('/login')

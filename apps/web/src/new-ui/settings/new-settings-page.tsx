@@ -24,7 +24,7 @@ export function NewSettingsPage({ open }: { open?: NewSettingsItemName }) {
   return (
     <NewFrame
       split
-      back={item ? '/new/settings' : undefined}
+      back={item ? '/settings' : undefined}
       title={
         item ? (
           <>

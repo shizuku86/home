@@ -44,7 +44,7 @@ test('the new settings list 言語, セキュリティ and 制御', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new/settings')
+  await page.goto('/settings')
   const list = page.getByRole('list', { name: '設定の項目' })
   await expect(list.getByRole('link')).toHaveText([
     /^アクセシビリティ/,
@@ -59,13 +59,13 @@ test('the new settings list 言語, セキュリティ and 制御', async ({
     /^このサイトについて/,
   ])
   await list.getByRole('link', { name: /^言語/ }).click()
-  await expect(page).toHaveURL(/\/new\/settings\/language$/)
+  await expect(page).toHaveURL(/\/settings\/language$/)
   const right = page.getByTestId('new-right')
   const japanese = right.getByRole('radio', { name: '日本語' })
   await expect(japanese).toBeChecked()
   // Choosing the language shown changes nothing.
   await right.getByText('日本語', { exact: true }).click()
-  await expect(page).toHaveURL(/\/new\/settings\/language$/)
+  await expect(page).toHaveURL(/\/settings\/language$/)
   await expect(japanese).toBeChecked()
 })
 
@@ -75,7 +75,7 @@ test('制御 holds and frees the devices from the settings', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new/settings/control')
+  await page.goto('/settings/control')
   const right = page.getByTestId('new-right')
   const state = right.getByTestId('control-state')
   await expect(state).toHaveText('いまは制御していません。')
@@ -99,7 +99,7 @@ test('セキュリティ: this device, the recovery key and the passkeys', async
     { id: 'pk2', name: 'iPhone' },
   ])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/settings/security')
+  await owner.enter(page, '/settings/security')
   const right = page.getByTestId('new-right')
 
   // This device: asked each time, or not.
@@ -158,7 +158,7 @@ test('セキュリティ: a forgotten password is got past with the kept key', a
   owner,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/settings/security')
+  await owner.enter(page, '/settings/security')
   const right = page.getByTestId('new-right')
   // A key made and kept; this device asks each time from now on.
   await right

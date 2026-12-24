@@ -146,7 +146,7 @@ async function mockServer(page: Page) {
 }
 
 async function open(page: Page) {
-  await page.goto('/settings/accounts')
+  await page.goto('/old/settings/accounts')
   await page.getByLabel('パスワード', { exact: true }).fill(password)
   await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(

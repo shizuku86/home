@@ -1,4 +1,4 @@
-# 新しい UI の名言集（/new/quotes）。ほかの言葉は quotes.lang を使います。
+# 新しい UI の名言集（/quotes）。ほかの言葉は quotes.lang を使います。
 
 empty = まだ名言はありません。上の欄に、言った人と言葉を書いて投稿します。
 more = さらに {count} 件を見る

@@ -14,12 +14,12 @@ test('chores are checked day by day, today and a day before', async ({
   const today = new Date()
   const yesterday = new Date(today)
   yesterday.setDate(today.getDate() - 1)
-  await page.goto('/')
+  await page.goto('/old')
   await page
     .getByRole('navigation', { name: 'メインナビゲーション' })
     .getByRole('link', { name: '掃除' })
     .click()
-  await expect(page).toHaveURL(/\/cleaning$/)
+  await expect(page).toHaveURL(/\/old\/cleaning$/)
   await owner.unlock(page)
   await expect(
     page.getByRole('heading', { name: '掃除', level: 1 }),
@@ -63,10 +63,10 @@ test('the chores are changed, with an empty name refused', async ({
   owner,
   sleep,
 }) => {
-  await page.goto('/cleaning')
+  await page.goto('/old/cleaning')
   await owner.unlock(page)
   await page.getByRole('link', { name: '項目を変える' }).click()
-  await expect(page).toHaveURL(/\/settings\/cleaning$/)
+  await expect(page).toHaveURL(/\/old\/settings\/cleaning$/)
   await expect(
     page.getByRole('heading', { name: '掃除の項目', level: 1 }),
   ).toBeVisible()

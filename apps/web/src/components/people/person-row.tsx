@@ -65,7 +65,7 @@ export function PersonRow({
         {person.following === 'accepted' && (
           <>
             <Button size="sm" asChild>
-              <Link to="/people/$id" params={{ id: person.id }}>
+              <Link to="/old/people/$id" params={{ id: person.id }}>
                 {say('person-row.link')}
               </Link>
             </Button>

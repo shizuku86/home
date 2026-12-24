@@ -24,7 +24,7 @@ for (const width of [390, 1280]) {
       recordedOn: '2026-10-27',
       timesEaten: 0,
     })
-    await owner.enter(page, '/meals')
+    await owner.enter(page, '/old/meals')
     await expect(
       page.getByRole('navigation').getByRole('link', { name: '食事・自炊' }),
     ).toHaveAttribute('aria-current', 'page')
@@ -65,7 +65,7 @@ test('a meal gets photos, encrypted before they are sent', async ({
   owner,
   backend,
 }) => {
-  await owner.enter(page, '/meals')
+  await owner.enter(page, '/old/meals')
   await page.getByRole('button', { name: '食事を登録' }).click()
   await page.getByLabel('食べた内容・料理名').fill('ラーメン')
   await page.getByLabel('金額（円）').fill('900')
@@ -92,7 +92,7 @@ test('a photo that failed is sent again without a second record', async ({
   owner,
   backend,
 }) => {
-  await owner.enter(page, '/meals')
+  await owner.enter(page, '/old/meals')
   // The first upload fails; the next goes through.
   let uploads = 0
   await page.route('**/api/v1/blobs/*', (route) =>

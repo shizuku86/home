@@ -18,7 +18,7 @@ test('the clock shows the time to the second, and the stopwatch counts', async (
 }) => {
   // The time and the stopwatch read nothing of the account: no keys asked.
   owner.signInBrowser()
-  await page.goto('/clock')
+  await page.goto('/old/clock')
   const navigation = page.getByRole('navigation', {
     name: 'メインナビゲーション',
   })
@@ -62,7 +62,7 @@ test('a timer is kept for every device and rings on any page', async ({
   page,
   owner,
 }) => {
-  await owner.enter(page, '/clock?tab=timer')
+  await owner.enter(page, '/old/clock?tab=timer')
   await page.getByLabel('秒').fill('2')
   await page.getByLabel('名前（任意）').fill('お茶')
   await page.getByRole('button', { name: '開始' }).click()
@@ -103,7 +103,7 @@ test('a timer stopped on another device does not ring here', async ({
   page,
   owner,
 }) => {
-  await owner.enter(page, '/clock?tab=timer')
+  await owner.enter(page, '/old/clock?tab=timer')
   await page.getByLabel('秒').fill('3')
   await page.getByLabel('名前（任意）').fill('洗濯')
   await page.getByRole('button', { name: '開始' }).click()
@@ -124,7 +124,7 @@ test('an alarm rings at its time, snoozes, and a one-time one turns off', async 
 }) => {
   // Monday 2026-12-14, half a minute before seven, on this device's clock.
   await page.clock.install({ time: new Date(2026, 11, 14, 6, 59, 30) })
-  await owner.enter(page, '/clock?tab=alarm')
+  await owner.enter(page, '/old/clock?tab=alarm')
   await page.getByRole('button', { name: 'アラームを追加' }).click()
   const edit = page.getByRole('dialog', { name: 'アラームを追加' })
   await edit.getByLabel('時刻').fill('07:00')
@@ -160,7 +160,7 @@ test('in the Windows app, the app rings: the page hands it the clock and saves w
     (await app.last('clock_changed'))?.snapshot as
       { timers: { id: string; name: string }[] } | undefined
 
-  await owner.enter(page, '/clock?tab=timer')
+  await owner.enter(page, '/old/clock?tab=timer')
   await page.getByLabel('秒').fill('1')
   await page.getByLabel('名前（任意）').fill('お茶')
   await page.getByRole('button', { name: '開始' }).click()
@@ -198,7 +198,7 @@ test('the wake alarm is kept in the vault and handed to the Windows app', async 
   owner,
 }) => {
   const app = await FakeApp.install(page)
-  await owner.enter(page, '/clock?tab=alarm')
+  await owner.enter(page, '/old/clock?tab=alarm')
   const wake = page.getByRole('group', { name: '起床アラーム' })
   await expect(wake).toContainText('夜の制限の起床時刻に鳴ります')
   await expect(wake.getByRole('checkbox', { name: /鳴らす/ })).not.toBeChecked()

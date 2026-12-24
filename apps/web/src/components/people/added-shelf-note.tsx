@@ -15,7 +15,7 @@ export function AddedShelfNote() {
         {say('added-shelf-note.p')}
       </p>
       <Button className="mt-3" size="sm" variant="ghost" asChild>
-        <Link to="/settings/shelf">{say('added-shelf-note.link')}</Link>
+        <Link to="/old/settings/shelf">{say('added-shelf-note.link')}</Link>
       </Button>
     </section>
   )

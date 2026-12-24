@@ -55,7 +55,7 @@ test('the library keeps its list when coming back while it is read again', async
     isbn: isbn('978410101002'),
     title: '保持される蔵書',
   })
-  await owner.enter(page, '/library')
+  await owner.enter(page, '/old/library')
   await expect(
     page.getByRole('heading', { name: '保持される蔵書' }),
   ).toBeVisible()
@@ -65,7 +65,7 @@ test('the library keeps its list when coming back while it is read again', async
   await navigation
     .getByRole('link', { name: '食事・自炊', exact: true })
     .click()
-  await expect(page).toHaveURL(/\/meals$/)
+  await expect(page).toHaveURL(/\/old\/meals$/)
   await expect(
     page.getByRole('heading', { name: '食事・自炊記録' }),
   ).toBeVisible()
@@ -127,7 +127,7 @@ test('library registration only asks for the essentials after a lookup', async (
     rating: 4,
   })
 
-  await owner.enter(page, '/library?sort=rating&layout=table')
+  await owner.enter(page, '/old/library?sort=rating&layout=table')
   const scan = page.getByLabel('ISBN・価格コードを読み取る')
   await scan.fill('9784101010014')
   await scan.press('Enter')
@@ -216,7 +216,7 @@ test('a barcode reader can scan the ISBN and price code back to back', async ({
     })
   })
 
-  await owner.enter(page, '/library')
+  await owner.enter(page, '/old/library')
   const scan = page.getByLabel('ISBN・価格コードを読み取る')
   await scan.click()
   // A reader types each code followed by Enter, faster than the lookup.
@@ -268,7 +268,7 @@ test('library cover preview opens full size and closes', async ({
       authors: [{ name: '夏目漱石', role: '著者' }],
     }),
   )
-  await owner.enter(page, '/library')
+  await owner.enter(page, '/old/library')
   const scan = page.getByLabel('ISBN・価格コードを読み取る')
   await scan.fill('9784101010014')
   await scan.press('Enter')
@@ -289,7 +289,7 @@ for (const failure of [400, 500, 'network'] as const) {
     owner,
     library,
   }) => {
-    await owner.enter(page, '/library')
+    await owner.enter(page, '/old/library')
     await failWrites(page, failure)
     const scan = page.getByLabel('ISBN・価格コードを読み取る')
     const title = page.getByLabel('タイトル *', { exact: true })
@@ -347,7 +347,7 @@ test('a conflict on saving is sorted out without the user', async ({
   owner,
   library,
 }) => {
-  await owner.enter(page, '/library')
+  await owner.enter(page, '/old/library')
   // Another tab wrote first: the records are read again and written over.
   await failWrites(page, 409)
   const scan = page.getByLabel('ISBN・価格コードを読み取る')
@@ -386,10 +386,13 @@ for (const { entry, price } of detailCases) {
     })
     const short = encodeBookId(book.id)
     if (entry === 'list') {
-      await owner.enter(page, '/library')
+      await owner.enter(page, '/old/library')
       await page.getByRole('link', { name: book.title }).click()
     } else {
-      await owner.enter(page, `/library/${entry === 'full' ? book.id : short}`)
+      await owner.enter(
+        page,
+        `/old/library/${entry === 'full' ? book.id : short}`,
+      )
     }
     await expect(page).toHaveURL(
       new RegExp(`/library/${entry === 'full' ? book.id : short}$`),
@@ -431,7 +434,7 @@ for (const { entry, price } of detailCases) {
       copies: [{ purchasePrice: price ?? null }],
     })
     await page.getByRole('link', { name: '蔵書へ戻る' }).click()
-    await expect(page).toHaveURL(/\/library$/)
+    await expect(page).toHaveURL(/\/old\/library$/)
     await expect(
       page.getByRole('heading', { name: '保存後の蔵書' }),
     ).toBeVisible()
@@ -454,7 +457,7 @@ for (const { entry, price } of detailCases) {
     )
     await expect(confirm).toBeVisible()
     await confirm.getByRole('button', { name: '削除する' }).click()
-    await expect(page).toHaveURL(/\/library$/)
+    await expect(page).toHaveURL(/\/old\/library$/)
     expect(await library.book(book.id)).toBeUndefined()
     expect(pageErrors).toEqual([])
   })
@@ -490,7 +493,7 @@ test('series authors and old 191 price codes are reused', async ({
     }),
   )
 
-  await owner.enter(page, '/library')
+  await owner.enter(page, '/old/library')
   const scan = page.getByLabel('ISBN・価格コードを読み取る')
   await scan.fill('9784091294265')
   await scan.press('Enter')

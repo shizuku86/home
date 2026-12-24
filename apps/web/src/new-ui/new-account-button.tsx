@@ -50,7 +50,7 @@ export function NewAccountButton({
       )}
     >
       <Link
-        to="/new/profile"
+        to="/profile"
         aria-label={say('account.label', { name })}
         className={cn(
           'flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-n-accent',

@@ -18,6 +18,7 @@ import {
 import { cn } from '#/lib/utils'
 import { newButtonLook } from '../../new-button-look'
 import { NewDialog } from '../../new-dialog'
+import { NewSleepAnalysis } from './sleep-analysis'
 import { SleepDialog } from './sleep-dialog'
 
 import { textOf } from '#/lib/text/text'
@@ -99,6 +100,12 @@ export function SleepPage() {
           {say('sleep.add')}
         </button>
       </div>
+      {today && (
+        <NewSleepAnalysis
+          dayStartHour={today.settings.dayStartHour}
+          revision={list.revision}
+        />
+      )}
       <p
         role={list.error ? 'alert' : 'status'}
         className={cn(

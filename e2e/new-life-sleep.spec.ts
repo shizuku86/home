@@ -17,7 +17,9 @@ test('睡眠: opened from 生活, added and edited in a window, a nap, deleted a
     .click()
   await expect(page).toHaveURL(/\/new\/life\/sleep$/)
   const main = page.getByRole('main')
-  await expect(main.getByText('記録はありません。')).toBeVisible()
+  await expect(
+    main.getByText('記録はありません。', { exact: true }),
+  ).toBeVisible()
 
   // Added from おやすみ and its length; おはよう follows.
   await main.getByRole('button', { name: '睡眠を追加' }).click()
@@ -72,7 +74,9 @@ test('睡眠: opened from 生活, added and edited in a window, a nap, deleted a
   const asking = page.getByRole('dialog', { name: /の睡眠を削除しますか？$/ })
   await asking.getByRole('button', { name: '削除する' }).click()
   await expect(asking).toHaveCount(0)
-  await expect(main.getByText('記録はありません。')).toBeVisible()
+  await expect(
+    main.getByText('記録はありません。', { exact: true }),
+  ).toBeVisible()
   expect(await sleep.list()).toEqual([])
 
   await page.getByRole('link', { name: '生活に戻る' }).click()
@@ -104,4 +108,58 @@ test('a phone finds 睡眠 under the day', async ({ page, owner }) => {
     .getByRole('link', { name: /睡眠/ })
     .click()
   await expect(page).toHaveURL(/\/new\/life\/sleep$/)
+})
+
+test('分析: the averages, the naps apart, and a bar per day', async ({
+  page,
+  owner,
+  sleep,
+}) => {
+  // Two nights ago 23:00 to yesterday 07:00, and a nap yesterday.
+  const at = (daysAgo: number, hour: number) => {
+    const date = new Date()
+    date.setDate(date.getDate() - daysAgo)
+    date.setHours(hour, 0, 0, 0)
+    return date.toISOString()
+  }
+  await sleep.add({ sleptAt: at(2, 23), wokeAt: at(1, 7) })
+  await sleep.add({ sleptAt: at(1, 13), wokeAt: at(1, 14), nap: true })
+  await owner.enter(page, '/new/life/sleep')
+  const analysis = page.getByRole('region', { name: '分析' })
+  await expect(analysis).toContainText('平均睡眠時間8時間00分')
+  await expect(analysis).toContainText('平均の就寝23:00')
+  await expect(analysis).toContainText('平均の起床7:00')
+  await expect(analysis).toContainText('記録した日1/7日')
+  await expect(analysis.getByTestId('sleep-naps')).toContainText(
+    '1回・合わせて1時間00分',
+  )
+  await expect(
+    analysis.getByRole('img', { name: '日ごとの睡眠時間' }),
+  ).toBeVisible()
+  // A day pressed is said above the chart.
+  await analysis
+    .getByRole('img', { name: /8時間00分（23:00〜7:00）・昼寝 1時間00分/ })
+    .click()
+  await expect(analysis.locator('figcaption')).toContainText(
+    '8時間00分（23:00〜7:00）・昼寝 1時間00分',
+  )
+  // Over 30 days, the same night counts on 1 day of 30.
+  await analysis
+    .getByRole('radiogroup', { name: '期間' })
+    .getByText('30日', { exact: true })
+    .click()
+  await expect(analysis).toContainText('記録した日1/30日')
+
+  // Deleting the night reads the analysis again.
+  await page
+    .getByRole('list', { name: '睡眠の一覧' })
+    .getByRole('listitem')
+    .last()
+    .getByRole('button', { name: '削除' })
+    .click()
+  await page
+    .getByRole('dialog', { name: /の睡眠を削除しますか？$/ })
+    .getByRole('button', { name: '削除する' })
+    .click()
+  await expect(analysis).toContainText('記録した日0/30日')
 })

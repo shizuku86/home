@@ -90,6 +90,9 @@ for (const width of [390, 1000])
     owner.signInBrowser()
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/new')
+    // On a phone, the accounts are at the top of the menu its icon opens.
+    if (width < 640)
+      await page.getByRole('button', { name: 'メニューを開く' }).click()
     await page
       .getByRole('button', { name: 'アカウントを切り替える' })
       .locator('visible=true')

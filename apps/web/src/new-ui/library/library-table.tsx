@@ -10,6 +10,7 @@ import { encodeBookId } from '../../../../shared/book-url-id'
 import { volumeRange } from '../../../../shared/series-groups'
 import type { ListEntry } from '../../../../shared/series-groups'
 import { NewRatingStars, NewRatingSummary } from './new-rating'
+import { useNewRightPanel } from '../new-right-panel'
 import { pickBook } from './pick-book'
 
 import { textOf } from '#/lib/text/text'
@@ -18,8 +19,9 @@ import newLibraryText from '#/text/new-library.gen'
 const say = textOf(newLibraryText)
 
 /**
- * A book's link: to its page, or where the right column stands, its
- * details there (`pickBook`).
+ * A book's link: its details in the right column (`pickBook`), slid in
+ * from the right where the column is not beside the page; its page with
+ * Ctrl, ⌘ or Shift.
  */
 export function BookLink({
   book,
@@ -32,12 +34,13 @@ export function BookLink({
   className?: string
   children: React.ReactNode
 }) {
+  const panel = useNewRightPanel()
   return (
     <Link
-      to="/library/$bookId"
+      to="/new/library/$bookId"
       params={{ bookId: encodeBookId(book.id) }}
       className={className}
-      onClick={(event) => pickBook(event, book, onPick)}
+      onClick={(event) => pickBook(event, book, onPick, panel.open)}
     >
       {children}
     </Link>

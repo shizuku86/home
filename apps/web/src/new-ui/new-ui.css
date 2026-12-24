@@ -43,3 +43,27 @@
 html:has(.new-ui) {
   scrollbar-gutter: stable;
 }
+
+/* The columns slid in on a phone (new-sheet.tsx). */
+@keyframes n-sheet-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes n-sheet-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+.n-sheet-left[open] {
+  animation: n-sheet-from-left 180ms ease-out;
+}
+.n-sheet-right[open] {
+  animation: n-sheet-from-right 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .n-sheet-left[open],
+  .n-sheet-right[open] {
+    animation: none;
+  }
+}

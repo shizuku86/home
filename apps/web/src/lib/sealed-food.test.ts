@@ -210,16 +210,18 @@ describe('sealed food records', () => {
     )
     expect(await food.list('meals', page)).toHaveLength(1)
     // Of the other kind, it is not found.
-    await expect(food.remove('cooking', 'id1')).rejects.toThrow(
+    await expect(food.remove('cooking', 'id1', seen.updatedAt)).rejects.toThrow(
       '記録が見つかりません',
     )
     const [latest] = await food.list('meals', page)
     await food.remove('meals', 'id1', latest.updatedAt)
     expect(await food.list('meals', page)).toEqual([])
     expect(m.blobs.size).toBe(0)
+    // A time that is not one is refused.
+    await expect(food.remove('cooking', 'id2', 'x')).rejects.toThrow()
     // The cooking stays.
     expect(await food.list('cooking', page)).toHaveLength(1)
-    await expect(food.remove('meals', 'id1')).rejects.toThrow(
+    await expect(food.remove('meals', 'id1', latest.updatedAt)).rejects.toThrow(
       '記録が見つかりません',
     )
   })

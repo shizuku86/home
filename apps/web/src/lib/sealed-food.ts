@@ -114,17 +114,16 @@ export function createSealedFood(deps: SealedFoodDeps) {
   async function remove(
     kind: FoodKind,
     id: string,
-    expectedUpdatedAt?: string,
+    /** The `updatedAt` of the record as it was shown: always compared. */
+    expectedUpdatedAt: string,
   ): Promise<void> {
-    const expected =
-      expectedUpdatedAt === undefined ? null : Date.parse(expectedUpdatedAt)
+    const expected = Date.parse(expectedUpdatedAt)
     if (Number.isNaN(expected)) throw new RecordRefused(invalid())
     await entries.refresh()
     const gone = await entries.change(() => {
       const entry = entries.ofKind(kind, id)
       if (!entry) return refusedPlan(notFound())
-      if (expected !== null && entry.value.updatedAt !== expected)
-        return refusedPlan(changed())
+      if (entry.value.updatedAt !== expected) return refusedPlan(changed())
       return {
         changes: [{ id, kind: entry.kind, expectedVersion: entry.version }],
         result: () => entry.value.photos,

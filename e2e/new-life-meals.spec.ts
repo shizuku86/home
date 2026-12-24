@@ -138,13 +138,11 @@ test('a meal is deleted with its photos, after asking', async ({
   // A photo added on the page, so its bytes are kept on the server.
   await list.getByRole('button', { name: '定食を編集' }).click()
   const edit = page.getByRole('dialog', { name: '記録を編集' })
-  await edit
-    .getByLabel('写真を追加')
-    .setInputFiles({
-      name: 'teishoku.png',
-      mimeType: 'image/png',
-      buffer: pixel,
-    })
+  await edit.getByLabel('写真を追加').setInputFiles({
+    name: 'teishoku.png',
+    mimeType: 'image/png',
+    buffer: pixel,
+  })
   await edit.getByRole('button', { name: '保存する' }).click()
   await expect(edit).toHaveCount(0)
 

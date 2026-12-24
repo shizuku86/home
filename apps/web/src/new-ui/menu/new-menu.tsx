@@ -15,16 +15,19 @@ const say = textOf(newHomeText)
  * as wide as its round mark.
  * - `side`: down the left column; names only when it is wide.
  * - `bar`: across the foot of a phone, icons only.
+ * - `drawer`: down the menu slid in on a phone, every name shown.
  */
-export function NewMenu({ layout }: { layout: 'side' | 'bar' }) {
+export function NewMenu({ layout }: { layout: 'side' | 'bar' | 'drawer' }) {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
   const side = layout === 'side'
+  const drawer = layout === 'drawer'
+  const down = side || drawer
   return (
     <nav
       aria-label={say('menu')}
-      className={cn(side ? 'flex flex-col items-stretch' : 'flex')}
+      className={cn(down ? 'flex flex-col items-stretch' : 'flex')}
     >
       {newMenuItems.map(({ to, name, icon: Icon }) => {
         const open = isMenuItemOpen(to, pathname)
@@ -33,21 +36,22 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' }) {
           <Link
             key={to}
             to={to}
-            aria-label={side ? undefined : label}
+            aria-label={down ? undefined : label}
             aria-current={open ? 'page' : undefined}
             // The router marks the page shown by itself: as `open` says.
             activeOptions={{ exact: to === '/new' }}
             className={cn(
               'group flex items-center focus-visible:outline-none',
-              side
-                ? 'justify-center py-0.5 xl:justify-start'
-                : 'h-14 flex-1 justify-center',
+              side && 'justify-center py-0.5 xl:justify-start',
+              drawer && 'justify-start py-0.5',
+              layout === 'bar' && 'h-14 flex-1 justify-center',
             )}
           >
             <span
               className={cn(
                 'flex items-center gap-3.5 rounded-full group-hover:bg-n-surface group-focus-visible:outline-2 group-focus-visible:outline-n-accent',
-                side ? 'p-3 xl:pr-6' : 'p-2.5',
+                down ? 'p-3 pr-6' : 'p-2.5',
+                side && 'xl:pr-6',
               )}
             >
               <Icon
@@ -56,10 +60,11 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' }) {
                 className="size-[26px] shrink-0"
               />
               {/* The narrow column shows the icon alone; its name is read. */}
-              {side && (
+              {down && (
                 <span
                   className={cn(
-                    'sr-only text-n-xl xl:not-sr-only',
+                    'text-n-xl',
+                    side && 'sr-only xl:not-sr-only',
                     open && 'font-bold',
                   )}
                 >

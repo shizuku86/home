@@ -20,11 +20,13 @@ const say = textOf(newHomeText)
  * - `wide`: a long capsule at the foot of the left column, ⋯ on its right.
  * - `column`: the narrow left column; the icon over ⋯.
  * - `bar`: the bar at the top of a phone; the icon beside ⋯.
+ * - `drawer`: the top of the menu slid in on a phone; as `wide`, the
+ *   accounts listed below it.
  */
 export function NewAccountButton({
   layout,
 }: {
-  layout: 'wide' | 'column' | 'bar'
+  layout: 'wide' | 'column' | 'bar' | 'drawer'
 }) {
   const account = useNewAccount()
   const shown = useShownAccount()
@@ -37,7 +39,7 @@ export function NewAccountButton({
   }, [])
   if (!shown) return null
   const { persona: acting, name, icon } = shown
-  const wide = layout === 'wide'
+  const wide = layout === 'wide' || layout === 'drawer'
   return (
     <div
       ref={root}
@@ -95,7 +97,13 @@ export function NewAccountButton({
           personas={account.personas}
           current={acting?.id}
           root={root}
-          placement={wide ? 'above-wide' : layout === 'bar' ? 'below' : 'above'}
+          placement={
+            layout === 'wide'
+              ? 'above-wide'
+              : layout === 'bar' || layout === 'drawer'
+                ? 'below'
+                : 'above'
+          }
           onChoose={(persona) => {
             account.choose(persona.first ? undefined : persona.id)
             close(true)

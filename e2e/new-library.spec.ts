@@ -40,10 +40,18 @@ for (const width of [390, 1280]) {
       ),
     ).toBe(true)
     await covers.getByRole('link', { name: '本 1' }).click()
-    if (width < 1024)
-      // Narrow, there is no right column: the book's page opens.
-      await expect(page).toHaveURL(`/library/${encodeBookId(first)}`)
-    else
+    if (width < 1024) {
+      // Narrow, the right column slides in from the right with the book.
+      const panel = page.getByRole('dialog', { name: '右の列' })
+      await expect(
+        panel.getByRole('heading', { name: '本 1', level: 2 }),
+      ).toBeVisible()
+      await expect(
+        panel.getByRole('link', { name: '詳細を開く' }),
+      ).toHaveAttribute('href', `/new/library/${encodeBookId(first)}`)
+      await panel.getByRole('button', { name: '右の列を閉じる' }).click()
+      await expect(panel).toHaveCount(0)
+    } else
       await expect(
         page
           .getByTestId('new-right')

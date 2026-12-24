@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 
-import { generateTexts } from '../../../scripts/text-files'
+import { generateTexts } from '../../../scripts/text-files.ts'
 
 /**
  * Writes the text modules from the repository's `text/` before a build,

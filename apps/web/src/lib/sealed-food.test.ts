@@ -187,6 +187,45 @@ describe('sealed food records', () => {
     await food.removePhoto('meals', 'id1', removed)
   })
 
+  it('deletes a record with its photos, unless it changed unseen', async () => {
+    const { food, m, tick } = foodOver()
+    await food.create('meals', meal)
+    await food.create('cooking', {
+      content: 'カレー',
+      amount: 1000,
+      recordedOn: '2026-12-01',
+      recipe: '煮る',
+      timesEaten: 2,
+    })
+    const image = new Blob([png], { type: 'image/png' })
+    await food.addPhoto('meals', 'id1', image)
+    await food.addPhoto('meals', 'id1', image)
+    expect(m.blobs.size).toBe(2)
+    const [seen] = await food.list('meals', page)
+    // Another tab edits it after it was read: not deleted.
+    tick()
+    await food.update('meals', 'id1', { amount: 900 })
+    await expect(food.remove('meals', 'id1', seen.updatedAt)).rejects.toThrow(
+      'ほかの画面',
+    )
+    expect(await food.list('meals', page)).toHaveLength(1)
+    // Of the other kind, it is not found.
+    await expect(food.remove('cooking', 'id1', seen.updatedAt)).rejects.toThrow(
+      '記録が見つかりません',
+    )
+    const [latest] = await food.list('meals', page)
+    await food.remove('meals', 'id1', latest.updatedAt)
+    expect(await food.list('meals', page)).toEqual([])
+    expect(m.blobs.size).toBe(0)
+    // A time that is not one is refused.
+    await expect(food.remove('cooking', 'id2', 'x')).rejects.toThrow()
+    // The cooking stays.
+    expect(await food.list('cooking', page)).toHaveLength(1)
+    await expect(food.remove('meals', 'id1', latest.updatedAt)).rejects.toThrow(
+      '記録が見つかりません',
+    )
+  })
+
   it('plans again when another tab changed the record first', async () => {
     const { food, m } = foodOver()
     await food.create('meals', {

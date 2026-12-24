@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 
 import type { FoodKind, FoodRecord } from '#/components/meals/food-record'
 import { PhotoImage } from '#/components/photos/photo-image'
 import { saveFoodRecord } from '#/components/meals/save-food-record'
 import { authClient } from '#/lib/auth-client'
 import { foodPhotoUrl, foodRoute } from '#/lib/food'
+import type { FoodView } from '#/lib/food/food-types'
 import { spaceCall } from '#/lib/sealed-space/space-call'
 import type { ListPage } from '#/lib/sealed-records/list-page'
 import {
@@ -16,6 +17,7 @@ import {
 import { cn } from '#/lib/utils'
 import { newButtonLook } from '../../new-button-look'
 import { NewChoice } from '../../new-choice'
+import { NewDialog } from '../../new-dialog'
 import { MealDialog } from './meal-dialog'
 
 import { textOf } from '#/lib/text/text'
@@ -46,8 +48,13 @@ export function MealsPage() {
     key: string
     record?: FoodRecord
   }>()
+  /** The record asked about before it is deleted. */
+  const [deleting, setDeleting] = useState<FoodView>()
   // Nothing typed for one account is left open for the next.
-  useEffect(() => setEditor(undefined), [userId])
+  useEffect(() => {
+    setEditor(undefined)
+    setDeleting(undefined)
+  }, [userId])
   const { records, offset, busy } = list
   const cooking = kind === 'cooking'
   return (
@@ -134,6 +141,10 @@ export function MealsPage() {
                 list.clearMessages()
                 setEditor({ key: record.id, record })
               }}
+              onDelete={() => {
+                list.clearMessages()
+                setDeleting(record)
+              }}
             />
           ))}
         </ul>
@@ -206,6 +217,66 @@ export function MealsPage() {
           }
         />
       )}
+      {deleting && (
+        <NewDialog
+          title={say('meals.delete-title', { content: deleting.content })}
+          closable={!busy}
+          onClose={() => setDeleting(undefined)}
+          footer={
+            <button
+              type="button"
+              disabled={busy}
+              className={newButtonLook(
+                'primary',
+                'h-9 bg-n-danger px-4 text-n-sm hover:bg-n-danger',
+              )}
+              onClick={() =>
+                void list
+                  .run(
+                    () =>
+                      spaceCall(foodRoute, (food) =>
+                        // A change made elsewhere since the list was read
+                        // is not deleted unseen.
+                        food.remove(kind, deleting.id, deleting.updatedAt),
+                      ),
+                    {
+                      done: say('meals.deleted'),
+                      failed: say('meals.delete-failed'),
+                    },
+                  )
+                  .then((deleted) => {
+                    if (!deleted) return
+                    setDeleting(undefined)
+                    // The last record of a later page: the page before.
+                    if (records.length === 1 && offset > 0)
+                      list.setOffset((value) =>
+                        Math.max(0, value - recordPageSize),
+                      )
+                    else list.reload()
+                  })
+              }
+            >
+              {busy ? say('meals.deleting') : say('meals.delete-confirm')}
+            </button>
+          }
+        >
+          <p className="text-n-sm">
+            {say('meals.delete-when', { day: deleting.recordedOn })}
+          </p>
+          <p className="mt-1 text-n-sm">
+            {deleting.photos.length
+              ? say('meals.delete-body-photos', {
+                  count: deleting.photos.length,
+                })
+              : say('meals.delete-body')}
+          </p>
+          {list.error && (
+            <p role="alert" className="mt-2 text-n-sm text-n-danger">
+              {list.error}
+            </p>
+          )}
+        </NewDialog>
+      )}
     </div>
   )
 }
@@ -216,18 +287,33 @@ function MealRow({
   cooking,
   busy,
   onEdit,
+  onDelete,
 }: {
   record: FoodRecord
   cooking: boolean
   busy: boolean
   onEdit: () => void
+  onDelete: () => void
 }) {
   return (
     <li
       aria-label={record.content}
       className="border-b border-n-line px-4 py-3"
     >
-      <p className="text-n-xs text-n-muted">{record.recordedOn}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-n-xs text-n-muted">{record.recordedOn}</p>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={say('meals.delete-of', { content: record.content })}
+          title={say('meals.delete')}
+          disabled={busy}
+          className="-mt-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-n-muted hover:bg-n-surface hover:text-n-danger focus-visible:outline-2 focus-visible:outline-n-accent disabled:opacity-50"
+          onClick={onDelete}
+        >
+          <Trash2 aria-hidden="true" className="size-4" />
+        </button>
+      </div>
       <p className="mt-0.5 font-bold break-words whitespace-pre-wrap">
         {record.content}
       </p>

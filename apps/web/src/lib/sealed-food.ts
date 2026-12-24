@@ -33,6 +33,7 @@ export interface SealedFoodDeps {
 
 const invalid = () => say('sealed-sleep-settings.record-refused')
 const notFound = () => say('sealed-food.not-found')
+const changed = () => say('sealed-food.changed')
 
 export function createSealedFood(deps: SealedFoodDeps) {
   const now = deps.now ?? (() => Date.now())
@@ -105,10 +106,37 @@ export function createSealedFood(deps: SealedFoodDeps) {
     })
   }
 
+  /**
+   * Deletes a record and its photos, unless it changed since
+   * `expectedUpdatedAt` (another tab edited it): what was not seen is not
+   * deleted. The photos' bytes go last, once no record lists them.
+   */
+  async function remove(
+    kind: FoodKind,
+    id: string,
+    /** The `updatedAt` of the record as it was shown: always compared. */
+    expectedUpdatedAt: string,
+  ): Promise<void> {
+    const expected = Date.parse(expectedUpdatedAt)
+    if (Number.isNaN(expected)) throw new RecordRefused(invalid())
+    await entries.refresh()
+    const gone = await entries.change(() => {
+      const entry = entries.ofKind(kind, id)
+      if (!entry) return refusedPlan(notFound())
+      if (entry.value.updatedAt !== expected) return refusedPlan(changed())
+      return {
+        changes: [{ id, kind: entry.kind, expectedVersion: entry.version }],
+        result: () => entry.value.photos,
+      }
+    })
+    await photos.forget(gone)
+  }
+
   return {
     list,
     create,
     update,
+    remove,
     addPhoto: (kind: FoodKind, id: string, image: Blob): Promise<PhotoView> =>
       photos.add((r) => entries.ofKind(kind, r), id, image),
     removePhoto: (kind: FoodKind, id: string, photoId: string) =>

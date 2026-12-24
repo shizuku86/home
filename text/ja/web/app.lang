@@ -113,6 +113,7 @@ library-route.not-opened = 蔵書を開けませんでした。ページを再�
 
 # sealed-food
 sealed-food.not-found = 記録が見つかりません。一覧を更新してください。
+sealed-food.changed = ほかの画面でこの記録が変わりました。一覧を更新して、確かめてから削除してください。
 
 # food
 food.locked = パスワードを入力すると、食事・自炊の記録を表示できます。

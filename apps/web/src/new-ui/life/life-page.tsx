@@ -209,7 +209,7 @@ function LifeDay({
         </p>
       )}
       <Link
-        to="/settings/routine"
+        to="/new/settings/life"
         className="mx-4 mt-6 inline-block text-n-sm text-n-accent hover:underline"
       >
         {say('steps')}

@@ -121,7 +121,7 @@ export function CleaningRow({
         {said}
       </p>
       <Link
-        to="/settings/cleaning"
+        to="/new/settings/life"
         className="px-2 text-n-sm text-n-accent hover:underline"
       >
         {say('cleaning-edit')}

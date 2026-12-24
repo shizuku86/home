@@ -44,11 +44,7 @@ export function CleaningRow({
 }) {
   const records = cleaning.records
   const state = cleaningOf(cleaning, day)
-  // The chore being saved: its box shows the change until it is read back.
-  const [saving, setSaving] = useState<{ id: string; checked: boolean }>()
   if (!records || !state) return null
-  const done = records.days.find((d) => d.day === day)?.done ?? {}
-  const said = cleaning.error || cleaning.notice
   return (
     <Row
       label={say('cleaning')}
@@ -60,7 +56,39 @@ export function CleaningRow({
       }
       mark={<Sparkles aria-hidden="true" className="size-5" />}
     >
-      <ul aria-label={say('cleaning-list')} className="grid gap-1">
+      <ChoreChecks cleaning={cleaning} day={day} label={say('cleaning-list')} />
+      <Link
+        to="/new/settings/life"
+        className="px-2 text-n-sm text-n-accent hover:underline"
+      >
+        {say('cleaning-edit')}
+      </Link>
+    </Row>
+  )
+}
+
+/**
+ * The chores of `day`, each checked once done, and what the last change
+ * said: 生活's row and the cleaning page both use it.
+ */
+export function ChoreChecks({
+  cleaning,
+  day,
+  label,
+}: {
+  cleaning: Cleaning
+  day: string
+  label: string
+}) {
+  // The chore being saved: its box shows the change until it is read back.
+  const [saving, setSaving] = useState<{ id: string; checked: boolean }>()
+  const records = cleaning.records
+  if (!records) return null
+  const done = records.days.find((d) => d.day === day)?.done ?? {}
+  const said = cleaning.error || cleaning.notice
+  return (
+    <>
+      <ul aria-label={label} className="grid gap-1">
         {records.chores.map((chore) => {
           const at = done[chore.id]
           const checked = saving?.id === chore.id ? saving.checked : Boolean(at)
@@ -120,12 +148,6 @@ export function CleaningRow({
       >
         {said}
       </p>
-      <Link
-        to="/settings/cleaning"
-        className="px-2 text-n-sm text-n-accent hover:underline"
-      >
-        {say('cleaning-edit')}
-      </Link>
-    </Row>
+    </>
   )
 }

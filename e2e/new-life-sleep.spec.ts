@@ -149,6 +149,18 @@ test('分析: the averages, the naps apart, and a bar per day', async ({
     .getByText('30日', { exact: true })
     .click()
   await expect(analysis).toContainText('記録した日1/30日')
+  // The same days as a table, the newest first.
+  await analysis
+    .getByRole('radiogroup', { name: '表示' })
+    .getByText('表', { exact: true })
+    .click()
+  const table = analysis.getByRole('table', { name: '日ごとの睡眠' })
+  await expect(
+    table.getByRole('row').filter({ hasText: '8時間00分' }),
+  ).toContainText('23:00')
+  await expect(
+    analysis.getByRole('img', { name: '日ごとの睡眠時間' }),
+  ).toHaveCount(0)
 
   // Deleting the night reads the analysis again.
   await page

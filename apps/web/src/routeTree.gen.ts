@@ -52,6 +52,7 @@ import { Route as SettingsSecurityRouteImport } from './routes/settings.security
 import { Route as SettingsShelfRouteImport } from './routes/settings.shelf'
 import { Route as SettingsSleepRouteImport } from './routes/settings.sleep'
 import { Route as NewLibraryBookIdRouteImport } from './routes/new_.library_.$bookId'
+import { Route as NewLifeCleaningRouteImport } from './routes/new_.life_.cleaning'
 import { Route as NewLifeMealsRouteImport } from './routes/new_.life_.meals'
 import { Route as NewLifeSleepRouteImport } from './routes/new_.life_.sleep'
 import { Route as NewLifeWeightRouteImport } from './routes/new_.life_.weight'
@@ -64,6 +65,7 @@ import { Route as NewSettingsControlRouteImport } from './routes/new_.settings_.
 import { Route as NewSettingsInvitesRouteImport } from './routes/new_.settings_.invites'
 import { Route as NewSettingsLanguageRouteImport } from './routes/new_.settings_.language'
 import { Route as NewSettingsLibraryRouteImport } from './routes/new_.settings_.library'
+import { Route as NewSettingsLifeRouteImport } from './routes/new_.settings_.life'
 import { Route as NewSettingsProfileRouteImport } from './routes/new_.settings_.profile'
 import { Route as NewSettingsSecurityRouteImport } from './routes/new_.settings_.security'
 import { Route as NewUtilitiesToolRouteImport } from './routes/new_.utilities_.$tool'
@@ -284,6 +286,11 @@ const NewLibraryBookIdRoute = NewLibraryBookIdRouteImport.update({
   path: '/new/library/$bookId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewLifeCleaningRoute = NewLifeCleaningRouteImport.update({
+  id: '/new_/life_/cleaning',
+  path: '/new/life/cleaning',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewLifeMealsRoute = NewLifeMealsRouteImport.update({
   id: '/new_/life_/meals',
   path: '/new/life/meals',
@@ -343,6 +350,11 @@ const NewSettingsLanguageRoute = NewSettingsLanguageRouteImport.update({
 const NewSettingsLibraryRoute = NewSettingsLibraryRouteImport.update({
   id: '/new_/settings_/library',
   path: '/new/settings/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewSettingsLifeRoute = NewSettingsLifeRouteImport.update({
+  id: '/new_/settings_/life',
+  path: '/new/settings/life',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewSettingsProfileRoute = NewSettingsProfileRouteImport.update({
@@ -411,6 +423,7 @@ export interface FileRoutesByFullPath {
   '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/new/library/$bookId': typeof NewLibraryBookIdRoute
+  '/new/life/cleaning': typeof NewLifeCleaningRoute
   '/new/life/meals': typeof NewLifeMealsRoute
   '/new/life/sleep': typeof NewLifeSleepRoute
   '/new/life/weight': typeof NewLifeWeightRoute
@@ -423,6 +436,7 @@ export interface FileRoutesByFullPath {
   '/new/settings/invites': typeof NewSettingsInvitesRoute
   '/new/settings/language': typeof NewSettingsLanguageRoute
   '/new/settings/library': typeof NewSettingsLibraryRoute
+  '/new/settings/life': typeof NewSettingsLifeRoute
   '/new/settings/profile': typeof NewSettingsProfileRoute
   '/new/settings/security': typeof NewSettingsSecurityRoute
   '/new/utilities/$tool': typeof NewUtilitiesToolRoute
@@ -472,6 +486,7 @@ export interface FileRoutesByTo {
   '/health': typeof HealthIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/new/library/$bookId': typeof NewLibraryBookIdRoute
+  '/new/life/cleaning': typeof NewLifeCleaningRoute
   '/new/life/meals': typeof NewLifeMealsRoute
   '/new/life/sleep': typeof NewLifeSleepRoute
   '/new/life/weight': typeof NewLifeWeightRoute
@@ -484,6 +499,7 @@ export interface FileRoutesByTo {
   '/new/settings/invites': typeof NewSettingsInvitesRoute
   '/new/settings/language': typeof NewSettingsLanguageRoute
   '/new/settings/library': typeof NewSettingsLibraryRoute
+  '/new/settings/life': typeof NewSettingsLifeRoute
   '/new/settings/profile': typeof NewSettingsProfileRoute
   '/new/settings/security': typeof NewSettingsSecurityRoute
   '/new/utilities/$tool': typeof NewUtilitiesToolRoute
@@ -534,6 +550,7 @@ export interface FileRoutesById {
   '/health/': typeof HealthIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/new_/library_/$bookId': typeof NewLibraryBookIdRoute
+  '/new_/life_/cleaning': typeof NewLifeCleaningRoute
   '/new_/life_/meals': typeof NewLifeMealsRoute
   '/new_/life_/sleep': typeof NewLifeSleepRoute
   '/new_/life_/weight': typeof NewLifeWeightRoute
@@ -546,6 +563,7 @@ export interface FileRoutesById {
   '/new_/settings_/invites': typeof NewSettingsInvitesRoute
   '/new_/settings_/language': typeof NewSettingsLanguageRoute
   '/new_/settings_/library': typeof NewSettingsLibraryRoute
+  '/new_/settings_/life': typeof NewSettingsLifeRoute
   '/new_/settings_/profile': typeof NewSettingsProfileRoute
   '/new_/settings_/security': typeof NewSettingsSecurityRoute
   '/new_/utilities_/$tool': typeof NewUtilitiesToolRoute
@@ -597,6 +615,7 @@ export interface FileRouteTypes {
     | '/health/'
     | '/settings/'
     | '/new/library/$bookId'
+    | '/new/life/cleaning'
     | '/new/life/meals'
     | '/new/life/sleep'
     | '/new/life/weight'
@@ -609,6 +628,7 @@ export interface FileRouteTypes {
     | '/new/settings/invites'
     | '/new/settings/language'
     | '/new/settings/library'
+    | '/new/settings/life'
     | '/new/settings/profile'
     | '/new/settings/security'
     | '/new/utilities/$tool'
@@ -658,6 +678,7 @@ export interface FileRouteTypes {
     | '/health'
     | '/settings'
     | '/new/library/$bookId'
+    | '/new/life/cleaning'
     | '/new/life/meals'
     | '/new/life/sleep'
     | '/new/life/weight'
@@ -670,6 +691,7 @@ export interface FileRouteTypes {
     | '/new/settings/invites'
     | '/new/settings/language'
     | '/new/settings/library'
+    | '/new/settings/life'
     | '/new/settings/profile'
     | '/new/settings/security'
     | '/new/utilities/$tool'
@@ -719,6 +741,7 @@ export interface FileRouteTypes {
     | '/health/'
     | '/settings/'
     | '/new_/library_/$bookId'
+    | '/new_/life_/cleaning'
     | '/new_/life_/meals'
     | '/new_/life_/sleep'
     | '/new_/life_/weight'
@@ -731,6 +754,7 @@ export interface FileRouteTypes {
     | '/new_/settings_/invites'
     | '/new_/settings_/language'
     | '/new_/settings_/library'
+    | '/new_/settings_/life'
     | '/new_/settings_/profile'
     | '/new_/settings_/security'
     | '/new_/utilities_/$tool'
@@ -781,6 +805,7 @@ export interface RootRouteChildren {
   HealthIndexRoute: typeof HealthIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
   NewLibraryBookIdRoute: typeof NewLibraryBookIdRoute
+  NewLifeCleaningRoute: typeof NewLifeCleaningRoute
   NewLifeMealsRoute: typeof NewLifeMealsRoute
   NewLifeSleepRoute: typeof NewLifeSleepRoute
   NewLifeWeightRoute: typeof NewLifeWeightRoute
@@ -793,6 +818,7 @@ export interface RootRouteChildren {
   NewSettingsInvitesRoute: typeof NewSettingsInvitesRoute
   NewSettingsLanguageRoute: typeof NewSettingsLanguageRoute
   NewSettingsLibraryRoute: typeof NewSettingsLibraryRoute
+  NewSettingsLifeRoute: typeof NewSettingsLifeRoute
   NewSettingsProfileRoute: typeof NewSettingsProfileRoute
   NewSettingsSecurityRoute: typeof NewSettingsSecurityRoute
   NewUtilitiesToolRoute: typeof NewUtilitiesToolRoute
@@ -1102,6 +1128,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewLibraryBookIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/life_/cleaning': {
+      id: '/new_/life_/cleaning'
+      path: '/new/life/cleaning'
+      fullPath: '/new/life/cleaning'
+      preLoaderRoute: typeof NewLifeCleaningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/new_/life_/meals': {
       id: '/new_/life_/meals'
       path: '/new/life/meals'
@@ -1186,6 +1219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewSettingsLibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/settings_/life': {
+      id: '/new_/settings_/life'
+      path: '/new/settings/life'
+      fullPath: '/new/settings/life'
+      preLoaderRoute: typeof NewSettingsLifeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/new_/settings_/profile': {
       id: '/new_/settings_/profile'
       path: '/new/settings/profile'
@@ -1261,6 +1301,7 @@ const rootRouteChildren: RootRouteChildren = {
   HealthIndexRoute: HealthIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
   NewLibraryBookIdRoute: NewLibraryBookIdRoute,
+  NewLifeCleaningRoute: NewLifeCleaningRoute,
   NewLifeMealsRoute: NewLifeMealsRoute,
   NewLifeSleepRoute: NewLifeSleepRoute,
   NewLifeWeightRoute: NewLifeWeightRoute,
@@ -1273,6 +1314,7 @@ const rootRouteChildren: RootRouteChildren = {
   NewSettingsInvitesRoute: NewSettingsInvitesRoute,
   NewSettingsLanguageRoute: NewSettingsLanguageRoute,
   NewSettingsLibraryRoute: NewSettingsLibraryRoute,
+  NewSettingsLifeRoute: NewSettingsLifeRoute,
   NewSettingsProfileRoute: NewSettingsProfileRoute,
   NewSettingsSecurityRoute: NewSettingsSecurityRoute,
   NewUtilitiesToolRoute: NewUtilitiesToolRoute,

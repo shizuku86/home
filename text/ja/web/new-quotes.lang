@@ -1,0 +1,18 @@
+# 新しい UI の名言集（/new/quotes）。ほかの言葉は quotes.lang を使います。
+
+empty = まだ名言はありません。上の欄に、言った人と言葉を書いて投稿します。
+more = さらに {count} 件を見る
+post = 投稿する
+posting = 投稿中…
+posted = 投稿しました。
+composer.speaker = 言った人（わからなければ空のまま）
+composer.text = 心に残った言葉
+composer.full = 出典・会話も書く
+form.title = 名言を投稿
+quote.label = 「{start}」
+quote.more-label = 「{start}」のメニュー
+delete = 削除する
+delete.title = 「{name}」を削除しますか？
+delete.body = 削除した名言は元に戻せません。
+delete.confirm = 削除する
+delete.working = 削除中…

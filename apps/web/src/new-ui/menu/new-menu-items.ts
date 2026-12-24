@@ -3,6 +3,7 @@ import {
   BookOpen,
   House,
   Package,
+  Quote,
   Search,
   Settings,
   Sun,
@@ -17,6 +18,7 @@ export const newMenuItems = [
   { to: '/new/life', name: 'life', icon: Sun },
   { to: '/new/library', name: 'library', icon: BookOpen },
   { to: '/new/items', name: 'items', icon: Package },
+  { to: '/new/quotes', name: 'quotes', icon: Quote },
   { to: '/new/utilities', name: 'utilities', icon: Wrench },
   { to: '/new/settings', name: 'settings', icon: Settings },
 ] as const

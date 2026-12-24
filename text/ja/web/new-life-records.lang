@@ -139,6 +139,16 @@ meals.prev = 前へ
 meals.next = 次へ
 meals.page = {page}ページ目
 meals.saved = 保存しました。
+meals.delete = 削除
+meals.delete-of = {content}を削除
+meals.delete-title = 「{content}」を削除しますか？
+meals.delete-when = {day}の記録です。
+meals.delete-body = この操作は元に戻せません。
+meals.delete-body-photos = 写真{count}枚も一緒に消え、元に戻せません。
+meals.delete-confirm = 削除する
+meals.deleting = 削除中…
+meals.deleted = 削除しました。
+meals.delete-failed = 削除できませんでした。
 meals.save-failed = 保存できませんでした。
 
 meals.form.add-meals = 食事を記録

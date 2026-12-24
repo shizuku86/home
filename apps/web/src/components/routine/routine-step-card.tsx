@@ -105,7 +105,10 @@ export function RoutineStepCard({
           (doneAt ? (
             <p className="text-sm">
               {say('routine-step-card.p-3', { clock: clock(doneAt) })}
-              <Link className="underline underline-offset-4" to="/health/sleep">
+              <Link
+                className="underline underline-offset-4"
+                to="/old/health/sleep"
+              >
                 {say('routine-step-card.link')}
               </Link>
               {say('routine-step-card.p-4')}
@@ -124,7 +127,7 @@ export function RoutineStepCard({
               {say('routine-step-card.p-5', { kgText: kgText(weight.kg) })}
               <Link
                 className="underline underline-offset-4"
-                to="/health/weight"
+                to="/old/health/weight"
               >
                 {say('routine-step-card.link-2')}
               </Link>

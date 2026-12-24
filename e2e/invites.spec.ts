@@ -110,7 +110,7 @@ test('a short link is all it takes to sign up', async ({ browser }) => {
   await ownerContext.grantPermissions(['clipboard-read', 'clipboard-write'])
   await connect(ownerContext, server, { user: 'owner' })
   const owner = await ownerContext.newPage()
-  await owner.goto('/settings/invites')
+  await owner.goto('/old/settings/invites')
   await owner.getByRole('button', { name: '招待リンクを作る' }).click()
   const url = (await owner.getByTestId('invite-url').textContent())!
   expect(url).toMatch(/\/i\/[a-z0-9]{10}$/)
@@ -160,7 +160,7 @@ test('a used or unknown link says so', async ({ page, context }) => {
 test('only the operator can make a link', async ({ page, context }) => {
   const server = fakeServer()
   await connect(context, server, { user: 'friend' })
-  await page.goto('/settings/invites')
+  await page.goto('/old/settings/invites')
   await page.getByRole('button', { name: '招待リンクを作る' }).click()
   await expect(page.getByRole('alert')).toHaveText(
     '招待できるのは管理者だけです。',

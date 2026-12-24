@@ -101,7 +101,7 @@ async function mockServer(page: Page, people: Person[]) {
 }
 
 async function open(page: Page) {
-  await page.goto('/people')
+  await page.goto('/old/people')
   await page.getByLabel('パスワード', { exact: true }).fill(password)
   await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'みんな' })).toBeVisible()
@@ -184,7 +184,7 @@ test('a shelf not shared yet says so', async ({ page }) => {
   await page.route('**/api/v1/audiences', (route) =>
     route.fulfill({ json: { audiences: [] } }),
   )
-  await page.goto('/people/friend')
+  await page.goto('/old/people/friend')
   await page.getByLabel('パスワード', { exact: true }).fill(password)
   await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(
@@ -218,7 +218,7 @@ test('sets whether new books are public, and shows the own shelf', async ({
   ).toBeChecked()
 
   await page.getByRole('link', { name: 'フォロワーからの見え方を確認' }).click()
-  await expect(page).toHaveURL(/\/people\/me$/)
+  await expect(page).toHaveURL(/\/old\/people\/me$/)
   await expect(
     page.getByRole('heading', { name: 'ほかの人から見たあなた' }),
   ).toBeVisible()
@@ -234,7 +234,7 @@ test('another person’s page shows nothing of the last one', async ({
   await page.route('**/api/v1/audiences', (route) =>
     route.fulfill({ json: { audiences: [] } }),
   )
-  await page.goto('/people/alice')
+  await page.goto('/old/people/alice')
   await page.getByLabel('パスワード', { exact: true }).fill(password)
   await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(
@@ -243,7 +243,7 @@ test('another person’s page shows nothing of the last one', async ({
   // Bob's shelf never answers: the page must not keep Alice's.
   await page.route('**/api/v1/audiences', () => undefined)
   await page.evaluate(() => {
-    history.pushState({}, '', '/people/bob')
+    history.pushState({}, '', '/old/people/bob')
     dispatchEvent(new PopStateEvent('popstate'))
   })
   await expect(

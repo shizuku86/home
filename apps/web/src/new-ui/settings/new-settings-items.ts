@@ -13,18 +13,18 @@ import { SecuritySettings } from './security-settings'
 export const newSettingsItems = [
   {
     name: 'accessibility',
-    to: '/new/settings/accessibility',
+    to: '/settings/accessibility',
     Detail: TextSizeChoice,
   },
-  { name: 'language', to: '/new/settings/language', Detail: LanguageSettings },
-  { name: 'profile', to: '/new/settings/profile', Detail: ProfileSettings },
-  { name: 'accounts', to: '/new/settings/accounts', Detail: AccountsSettings },
-  { name: 'invites', to: '/new/settings/invites', Detail: InviteSettings },
-  { name: 'library', to: '/new/settings/library', Detail: LibrarySettings },
-  { name: 'life', to: '/new/settings/life', Detail: LifeSettings },
-  { name: 'security', to: '/new/settings/security', Detail: SecuritySettings },
-  { name: 'control', to: '/new/settings/control', Detail: ControlSettings },
-  { name: 'about', to: '/new/settings/about', Detail: AboutSite },
+  { name: 'language', to: '/settings/language', Detail: LanguageSettings },
+  { name: 'profile', to: '/settings/profile', Detail: ProfileSettings },
+  { name: 'accounts', to: '/settings/accounts', Detail: AccountsSettings },
+  { name: 'invites', to: '/settings/invites', Detail: InviteSettings },
+  { name: 'library', to: '/settings/library', Detail: LibrarySettings },
+  { name: 'life', to: '/settings/life', Detail: LifeSettings },
+  { name: 'security', to: '/settings/security', Detail: SecuritySettings },
+  { name: 'control', to: '/settings/control', Detail: ControlSettings },
+  { name: 'about', to: '/settings/about', Detail: AboutSite },
 ] as const
 
 export type NewSettingsItemName = (typeof newSettingsItems)[number]['name']

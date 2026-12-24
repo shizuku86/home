@@ -16,7 +16,7 @@ export function FollowTabs({ open }: { open: FollowList }) {
       {followLists.map((list) => (
         <Link
           key={list}
-          to={`/new/profile/${list}`}
+          to={`/profile/${list}`}
           replace
           aria-current={list === open ? 'page' : undefined}
           className={cn(

@@ -4,15 +4,15 @@ import { isMenuItemOpen } from './new-menu-items'
 
 describe('isMenuItemOpen', () => {
   it('opens the home on the home only', () => {
-    expect(isMenuItemOpen('/new', '/new')).toBe(true)
-    expect(isMenuItemOpen('/new', '/new/library')).toBe(false)
-    expect(isMenuItemOpen('/new', '/new/profile')).toBe(false)
+    expect(isMenuItemOpen('/', '/')).toBe(true)
+    expect(isMenuItemOpen('/', '/library')).toBe(false)
+    expect(isMenuItemOpen('/', '/profile')).toBe(false)
   })
 
   it('opens an item on its page and the pages under it', () => {
-    expect(isMenuItemOpen('/new/library', '/new/library')).toBe(true)
-    expect(isMenuItemOpen('/new/library', '/new/library/abc')).toBe(true)
-    expect(isMenuItemOpen('/new/library', '/new/library-old')).toBe(false)
-    expect(isMenuItemOpen('/new/search', '/new/library')).toBe(false)
+    expect(isMenuItemOpen('/library', '/library')).toBe(true)
+    expect(isMenuItemOpen('/library', '/library/abc')).toBe(true)
+    expect(isMenuItemOpen('/library', '/library-old')).toBe(false)
+    expect(isMenuItemOpen('/search', '/library')).toBe(false)
   })
 })

@@ -18,7 +18,7 @@ test("changes queued for one user never reach the next user's vault", async ({
     await released
     await route.fallback()
   })
-  await owner.enter(page, '/library')
+  await owner.enter(page, '/old/library')
   await expect.poll(() => held).toBe(1)
 
   // Another user signs in on this browser meanwhile.

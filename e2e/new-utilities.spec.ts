@@ -11,12 +11,12 @@ test('the tools are opened from the menu, over the settings', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize(wide)
-  await page.goto('/new')
+  await page.goto('/')
   await page
     .getByTestId('new-left')
     .getByRole('link', { name: 'ユーティリティ' })
     .click()
-  await expect(page).toHaveURL(/\/new\/utilities$/)
+  await expect(page).toHaveURL(/\/utilities$/)
   const list = page.getByRole('list', { name: 'ユーティリティの一覧' })
   await expect(list.getByRole('link')).toHaveCount(6)
   for (const name of [
@@ -37,8 +37,8 @@ test('the tools are opened from the menu, over the settings', async ({
     )
   }
   // One there is not opens the list.
-  await page.goto('/new/utilities/nothing')
-  await expect(page).toHaveURL(/\/new\/utilities$/)
+  await page.goto('/utilities/nothing')
+  await expect(page).toHaveURL(/\/utilities$/)
 })
 
 test('the calculator is pressed or typed into, and keeps its formula', async ({
@@ -47,7 +47,7 @@ test('the calculator is pressed or typed into, and keeps its formula', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize(wide)
-  await page.goto('/new/utilities')
+  await page.goto('/utilities')
   const list = page.getByRole('list', { name: 'ユーティリティの一覧' })
   await list.getByRole('link', { name: '電卓' }).click()
   const shown = page.getByTestId('calculator-formula')
@@ -88,7 +88,7 @@ test('the stopwatch keeps counting on another page', async ({
 }) => {
   owner.signInBrowser()
   await page.setViewportSize(wide)
-  await page.goto('/new/utilities/stopwatch')
+  await page.goto('/utilities/stopwatch')
   const time = page.getByTestId('stopwatch-time')
   await expect(time).toHaveText('00:00.00')
   await page.getByRole('button', { name: '開始' }).click()
@@ -105,7 +105,7 @@ test('the stopwatch keeps counting on another page', async ({
 })
 
 test('a timer rings on any page of the new UI', async ({ page, owner }) => {
-  await owner.enter(page, '/new/utilities/timer')
+  await owner.enter(page, '/utilities/timer')
   await page.setViewportSize(wide)
   await page.getByLabel('秒').fill('2')
   await page.getByLabel('名前（任意）').fill('お茶')
@@ -138,7 +138,7 @@ test('units, dates and letters are worked out as they are typed', async ({
   owner.signInBrowser()
   // On a phone: the tool alone, with ← back to the list.
   await page.setViewportSize({ width: 390, height: 800 })
-  await page.goto('/new/utilities/units')
+  await page.goto('/utilities/units')
   await page.getByLabel('種類').selectOption('温度')
   await page.getByLabel('数', { exact: true }).fill('１００')
   await expect(
@@ -185,7 +185,7 @@ test('a key held on one timer ringing does not answer the next', async ({
       })),
     },
   }))
-  await owner.enter(page, '/new/utilities/timer')
+  await owner.enter(page, '/utilities/timer')
   const alert = page.getByRole('dialog', { name: 'タイマー' })
   await expect(alert).toContainText('お茶')
   await page.waitForTimeout(500)
@@ -208,7 +208,7 @@ test('what is typed while a timer is being saved stays', async ({
   page,
   owner,
 }) => {
-  await owner.enter(page, '/new/utilities/timer')
+  await owner.enter(page, '/utilities/timer')
   await page.getByLabel('分', { exact: true }).fill('5')
   await page.getByLabel('名前（任意）').fill('お茶')
   // Every write waits, also those making the records' places after the first

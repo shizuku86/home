@@ -211,7 +211,7 @@ function BookDetail({
           details scroll. */}
       <div className="sticky bottom-0 mt-4 bg-n-bg pt-2 pb-1">
         <Link
-          to="/new/library/$bookId"
+          to="/library/$bookId"
           params={{ bookId: encodeBookId(book.id) }}
           className={newButtonLook('primary', 'h-10 w-full gap-1 text-n-sm')}
         >

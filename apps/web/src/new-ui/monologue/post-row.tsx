@@ -25,7 +25,7 @@ const say = textOf(newMonologueText)
 const profile = textOf(newProfileText)
 
 /** Where a post's thread opens. */
-export const threadPath = '/new/profile/monologue/$postId'
+export const threadPath = '/profile/monologue/$postId'
 
 /**
  * One post, as Twitter shows a post:

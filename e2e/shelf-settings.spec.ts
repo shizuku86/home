@@ -21,7 +21,7 @@ test('an account shows only its rated books, opened as it chose', async ({
   library,
 }) => {
   await library.addAll([book(1, 4), book(2, null)])
-  await owner.enter(page, '/people/me')
+  await owner.enter(page, '/old/people/me')
   const list = page.getByRole('main')
   await expect(list.getByText('見せる本 1', { exact: true })).toBeVisible({
     timeout: 20_000,
@@ -30,7 +30,7 @@ test('an account shows only its rated books, opened as it chose', async ({
   // Opened as the viewer's own defaults until the owner chooses.
   await expect(page.getByRole('radio', { name: '書影' })).toBeChecked()
 
-  await page.goto('/settings/shelf')
+  await page.goto('/old/settings/shelf')
   const section = page.getByRole('region').first()
   const ratedOnly = section.getByRole('switch', {
     name: '評価した本だけ見せる',
@@ -65,7 +65,7 @@ test('an account shows only its rated books, opened as it chose', async ({
     }),
   ).toBeChecked()
 
-  await page.goto('/people/me')
+  await page.goto('/old/people/me')
   await expect(list.getByText('見せる本 1', { exact: true })).toBeVisible({
     timeout: 20_000,
   })

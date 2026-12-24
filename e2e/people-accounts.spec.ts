@@ -160,7 +160,7 @@ test('follows as the account chosen, and as the main one again', async ({
   page,
 }) => {
   const server = await mockServer(page)
-  await page.goto('/people')
+  await page.goto('/old/people')
   await page.getByLabel('パスワード', { exact: true }).fill(password)
   await page.getByRole('button', { name: '続ける', exact: true }).click()
 
@@ -209,7 +209,7 @@ test('an account chosen in the tab that cannot be confirmed acts as none', async
   await page.addInitScript((id) => {
     sessionStorage.setItem('shizuku86:acting-account:me', JSON.stringify(id))
   }, work)
-  await page.goto('/people')
+  await page.goto('/old/people')
   await page.getByLabel('パスワード', { exact: true }).fill(password)
   await page.getByRole('button', { name: '続ける', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText(

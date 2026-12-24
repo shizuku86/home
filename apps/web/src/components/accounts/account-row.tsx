@@ -61,7 +61,7 @@ export function AccountRow({
         <Button size="sm" variant="outline" asChild>
           <Link
             search={persona.first ? {} : { account: persona.id }}
-            to="/settings/profile"
+            to="/old/settings/profile"
           >
             {say('account-row.link')}
           </Link>

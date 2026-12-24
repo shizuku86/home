@@ -99,7 +99,7 @@ export function FollowUnlockDialog({ onClose }: { onClose: () => void }) {
       <div className="mt-6 border-t border-n-line py-4">
         <p className="text-n-sm text-n-muted">{say('unlock.elsewhere')}</p>
         <Link
-          to="/people"
+          to="/old/people"
           className={newButtonLook('secondary', 'mt-3 h-9 px-4 text-n-sm')}
         >
           {say('unlock.link')}

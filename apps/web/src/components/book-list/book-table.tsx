@@ -68,7 +68,7 @@ export function BookTable({
   const open = (book: ListedBook) => {
     if (shared) return
     void navigate({
-      to: '/library/$bookId',
+      to: '/old/library/$bookId',
       params: { bookId: encodeBookId(book.id) },
     })
   }

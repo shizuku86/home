@@ -17,12 +17,12 @@ test('掃除 is opened from 生活 and a chore is checked today', async ({
   sleep,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   await page
     .getByTestId('new-right')
     .getByRole('link', { name: /^掃除/ })
     .click()
-  await expect(page).toHaveURL(/\/new\/life\/cleaning$/)
+  await expect(page).toHaveURL(/\/life\/cleaning$/)
   const chores = (await sleep.cleaning.chores()).length
   await expect(page.getByTestId('cleaning-progress')).toHaveText(
     `0 / ${chores} 済み`,
@@ -47,7 +47,7 @@ test('a day before is chosen from the table and checked there', async ({
   const [first] = await sleep.cleaning.chores()
   await sleep.cleaning.mark({ day: dayOf(2), choreId: first.id, done: true })
   await page.setViewportSize({ width: 390, height: 844 })
-  await owner.enter(page, '/new/life/cleaning')
+  await owner.enter(page, '/life/cleaning')
   const table = page.getByRole('region', { name: 'この2週間' })
   await expect(table.getByRole('row').nth(3)).toContainText('1 /')
   await table.getByRole('row').nth(2).getByRole('button').click()

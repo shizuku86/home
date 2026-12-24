@@ -19,7 +19,7 @@ export function BookLink({
   return (
     <Link
       className={className}
-      to="/library/$bookId"
+      to="/old/library/$bookId"
       params={{ bookId: encodeBookId(book.id) }}
       onClick={onClick}
     >

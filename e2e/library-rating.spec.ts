@@ -39,7 +39,7 @@ async function openBook(
   if (readingNote) await library.edit(book.id, { readingNote })
   await library.add(naruto(2))
   await library.add(naruto(3))
-  await owner.enter(page, `/library/${book.id}`)
+  await owner.enter(page, `/old/library/${book.id}`)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   return book.id
 }
@@ -423,10 +423,10 @@ test("a late answer for the last user never covers the new one's page", async ({
   library,
 }) => {
   const book = await library.add(naruto(1))
-  await owner.enter(page, '/library')
+  await owner.enter(page, '/old/library')
   await expect(page.getByText('NARUTO 巻ノ1').first()).toBeVisible()
   const release = await holdReads(page)
-  await page.goto(`/library/${book.id}`)
+  await page.goto(`/old/library/${book.id}`)
   await switchUser(page, owner)
   release()
   await page.waitForTimeout(500)
@@ -523,7 +523,7 @@ test('a note shows as written, and leaving saves what was not yet saved', async 
       readingNote: '## 前に書いたこと\n\n- [x] 読み終えた',
     })
   ).id
-  await owner.enter(page, `/library/${id}`)
+  await owner.enter(page, `/old/library/${id}`)
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await expect(note.locator('h2')).toHaveText('前に書いたこと')
   await expect(note.locator('input[type="checkbox"]')).toBeChecked()
@@ -533,7 +533,7 @@ test('a note shows as written, and leaving saves what was not yet saved', async 
   await page.keyboard.press('End')
   await page.keyboard.type('（追記）')
   await page.getByRole('link', { name: '蔵書へ戻る' }).first().click()
-  await expect(page).toHaveURL(/\/library$/)
+  await expect(page).toHaveURL(/\/old\/library$/)
   await expect
     .poll(async () => (await library.book(id))?.readingNote)
     .toContain('前に書いたこと（追記）')
@@ -576,7 +576,7 @@ test('a note saved elsewhere meanwhile is never overwritten unasked', async ({
 }) => {
   const book = await library.add(naruto(1))
   await library.edit(book.id, { readingNote: '前の内容' })
-  await owner.enter(page, `/library/${book.id}`)
+  await owner.enter(page, `/old/library/${book.id}`)
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await expect(note).toHaveText('前の内容')
   // Another device saves its note meanwhile.
@@ -607,7 +607,7 @@ test('the other choice takes the note saved elsewhere', async ({
 }) => {
   const book = await library.add(naruto(1))
   await library.edit(book.id, { readingNote: '前の内容' })
-  await owner.enter(page, `/library/${book.id}`)
+  await owner.enter(page, `/old/library/${book.id}`)
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await expect(note).toHaveText('前の内容')
   await library.edit(book.id, {
@@ -656,7 +656,7 @@ test('what is typed while choosing is kept through a reload', async ({
 }) => {
   const book = await library.add(naruto(1))
   await library.edit(book.id, { readingNote: '前の内容' })
-  await owner.enter(page, `/library/${book.id}`)
+  await owner.enter(page, `/old/library/${book.id}`)
   const note = page.getByRole('textbox', { name: '読書メモ' })
   await expect(note).toHaveText('前の内容')
   await library.edit(book.id, {
@@ -693,7 +693,7 @@ test('a slow sign-in check shows a wait, not the sign-in page', async ({
     await route.fallback()
   })
   await page.goto('data:text/html,<p>another page</p>')
-  await page.goto(`/library/${id}`)
+  await page.goto(`/old/library/${id}`)
   await expect(page.getByText('確認中…')).toBeVisible()
   await page.waitForTimeout(500)
   await expect(page.getByText('ログインが必要です')).toHaveCount(0)

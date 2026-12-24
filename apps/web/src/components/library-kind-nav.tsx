@@ -20,13 +20,13 @@ export function LibraryKindNav({
   const options = [
     {
       kind: 'books',
-      to: '/library',
+      to: '/old/library',
       label: say('library-kind-nav.label'),
       icon: <BookOpen />,
     },
     {
       kind: 'magazines',
-      to: '/library/magazines',
+      to: '/old/library/magazines',
       label: say('app-navigation.link-3'),
       icon: <Newspaper />,
     },

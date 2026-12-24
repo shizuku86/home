@@ -19,12 +19,12 @@ test('a morning is done step by step, おはよう and the weight from their rec
   await page.route('https://www.youtube-nocookie.com/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<p>player</p>' }),
   )
-  await page.goto('/')
+  await page.goto('/old')
   await page
     .getByRole('navigation', { name: 'メインナビゲーション' })
     .getByRole('link', { name: '朝の習慣' })
     .click()
-  await expect(page).toHaveURL(/\/routine$/)
+  await expect(page).toHaveURL(/\/old\/routine$/)
   await owner.unlock(page)
   await expect(
     page.getByRole('heading', { name: '朝の習慣', level: 1 }),
@@ -115,10 +115,10 @@ test('the steps are changed, with what cannot be kept refused', async ({
     { id: 'weight', kind: 'weight', label: '体重を測る' },
     { id: 'dress', kind: 'check', label: '着替える' },
   ])
-  await page.goto('/routine')
+  await page.goto('/old/routine')
   await owner.unlock(page)
   await page.getByRole('link', { name: '手順を変える' }).click()
-  await expect(page).toHaveURL(/\/settings\/routine$/)
+  await expect(page).toHaveURL(/\/old\/settings\/routine$/)
   await expect(
     page.getByRole('heading', { name: '朝の習慣の手順', level: 1 }),
   ).toBeVisible()

@@ -36,6 +36,7 @@ import { forgetListView } from '#/lib/library-view-memory'
 import { settingsPages } from '#/lib/settings-pages'
 import { clearTools } from '#/lib/utilities/tool-state'
 import { inNewUi } from '#/new-ui/new-ui-paths'
+import { NewSleepPrompt } from '#/new-ui/sleep/new-sleep-prompt'
 import { NewRingingDialog } from '#/new-ui/utilities/new-ringing-dialog'
 import { cn } from '#/lib/utils'
 import { textOf } from '#/lib/text/text'
@@ -46,78 +47,78 @@ import appText from '#/text/app.gen'
 const say = textOf(appText)
 const destinations = [
   {
-    to: '/',
+    to: '/old',
     get label() {
       return say('app-navigation.label')
     },
     icon: Home,
   },
   {
-    to: '/routine',
+    to: '/old/routine',
     get label() {
       return say('settings-pages.label-4')
     },
     icon: Sunrise,
   },
   {
-    to: '/monologue',
+    to: '/old/monologue',
     get label() {
       return say('app-navigation.label-2')
     },
     icon: MessageCircle,
   },
-  { to: '/quotes', label: textOf(quotesText)('title'), icon: Quote },
+  { to: '/old/quotes', label: textOf(quotesText)('title'), icon: Quote },
   {
-    to: '/cleaning',
+    to: '/old/cleaning',
     get label() {
       return say('settings-pages.label-5')
     },
     icon: Sparkles,
   },
   {
-    to: '/library',
+    to: '/old/library',
     get label() {
       return say('app-navigation.label-3')
     },
     icon: BookOpen,
   },
   {
-    to: '/people',
+    to: '/old/people',
     get label() {
       return say('app-navigation.label-4')
     },
     icon: Users,
   },
   {
-    to: '/health',
+    to: '/old/health',
     get label() {
       return say('app-navigation.label-5')
     },
     icon: HeartPulse,
   },
   {
-    to: '/meals',
+    to: '/old/meals',
     get label() {
       return say('app-navigation.label-6')
     },
     icon: Utensils,
   },
   {
-    to: '/items',
+    to: '/old/items',
     get label() {
       return say('app-navigation.label-7')
     },
     icon: Package,
   },
   {
-    to: '/clock',
+    to: '/old/clock',
     get label() {
       return say('app-navigation.label-8')
     },
     icon: Clock,
   },
   {
-    to: '/control',
+    to: '/old/control',
     get label() {
       return say('app-navigation.label-9')
     },
@@ -130,10 +131,12 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
-  const inLibrary = pathname === '/library' || pathname.startsWith('/library/')
-  const inHealth = pathname === '/health' || pathname.startsWith('/health/')
+  const inLibrary =
+    pathname === '/old/library' || pathname.startsWith('/old/library/')
+  const inHealth =
+    pathname === '/old/health' || pathname.startsWith('/old/health/')
   const inSettings =
-    pathname === '/settings' || pathname.startsWith('/settings/')
+    pathname === '/old/settings' || pathname.startsWith('/old/settings/')
   // The list's sort and filters last only while the user stays in the
   // library; leaving it starts the next visit from the defaults.
   useEffect(() => {
@@ -174,13 +177,25 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
       {iosControl}
     </>
   )
-  // The new UI (試作) has a frame of its own (docs/new-ui.md); the
-  // alarms and timers ring there too.
+  // The new UI has a frame of its own (docs/new-ui.md); the alarms and
+  // timers ring there too, and sleep comes first there as here.
   if (!session.data || pathname === '/login' || inNewUi(pathname))
     return (
       <>
         {bridge || (session.data && inNewUi(pathname)) ? watcher : iosControl}
-        {children}
+        {session.data && inNewUi(pathname) ? (
+          <NewSleepPrompt user={session.data.user.id}>
+            {(closed) => (
+              // Out of reach while closed: no click, key or screen reader
+              // gets in (the card above fades it).
+              <div className="contents" inert={closed} data-testid="new-body">
+                {children}
+              </div>
+            )}
+          </NewSleepPrompt>
+        ) : (
+          children
+        )}
       </>
     )
 
@@ -195,7 +210,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
       <header className="flex h-14 items-center justify-between gap-4 border-b px-5">
         <Link
           className="text-sm font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring"
-          to="/"
+          to="/old"
         >
           home.shizuku86.com
         </Link>
@@ -222,7 +237,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
                   <Link
                     key={to}
                     to={to}
-                    activeOptions={{ exact: to === '/' }}
+                    activeOptions={{ exact: to === '/old' }}
                     activeProps={{
                       className: 'bg-accent text-accent-foreground',
                       'aria-current': 'page',
@@ -248,7 +263,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
                   </p>
                   <div className="flex flex-wrap gap-1 lg:flex-col">
                     <Link
-                      to="/library"
+                      to="/old/library"
                       hash="registered-books"
                       // Keeps the list's sort and filters when already on it.
                       search={true}
@@ -258,7 +273,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
                       {say('app-navigation.link')}
                     </Link>
                     <Link
-                      to="/library"
+                      to="/old/library"
                       hash="book-registration"
                       // Keeps the list's sort and filters when already on it.
                       search={true}
@@ -267,7 +282,10 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
                       <Plus aria-hidden="true" className="size-4" />
                       {say('app-navigation.link-2')}
                     </Link>
-                    <Link to="/library/magazines" className={subLinkClassName}>
+                    <Link
+                      to="/old/library/magazines"
+                      className={subLinkClassName}
+                    >
                       <Newspaper aria-hidden="true" className="size-4" />
                       {say('app-navigation.link-3')}
                     </Link>
@@ -278,7 +296,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
                 <SubNavigation
                   label={say('app-navigation.label-5')}
                   top={{
-                    to: '/health',
+                    to: '/old/health',
                     label: say('app-navigation.label-10'),
                     icon: HeartPulse,
                   }}
@@ -289,7 +307,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
                 <SubNavigation
                   label={say('account-menu.link-2')}
                   top={{
-                    to: '/settings',
+                    to: '/old/settings',
                     label: say('app-navigation.label-11'),
                     icon: Settings,
                   }}

@@ -88,7 +88,7 @@ test('the list shows every book as it scrolls, with filters and sort', async ({
     page,
     owner,
     library,
-    '/library?layout=card&group=book',
+    '/old/library?layout=card&group=book',
   )
   const cards = page.getByTestId('book-list').locator('article')
   // The first visit may wait for the dev server to compile the page.
@@ -167,7 +167,7 @@ test('status-first sorts put 積読 or 読書中 on top', async ({
     page,
     owner,
     library,
-    '/library?layout=card&group=book',
+    '/old/library?layout=card&group=book',
   )
   const cards = page.getByTestId('book-list').locator('article')
   await page.getByLabel('並び順').selectOption('unreadFirst')
@@ -186,7 +186,7 @@ test('a card or a table row opens the book', async ({
     page,
     owner,
     library,
-    '/library?layout=card&group=book',
+    '/old/library?layout=card&group=book',
   )
   const card = page.getByTestId('book-list').locator('article').first()
   // The old text link is gone; the Amazon link is a larger button instead.
@@ -196,7 +196,7 @@ test('a card or a table row opens the book', async ({
   await card.click({ position: { x: 200, y: 100 } })
   await expect(page).toHaveURL(pageOf(ids[1]))
 
-  await page.goto('/library?layout=card&group=book')
+  await page.goto('/old/library?layout=card&group=book')
   await page.getByRole('radio', { name: '表', exact: true }).click()
   await expect(page).toHaveURL(/layout=table/)
   const rows = page.getByTestId('book-table').locator('tbody tr')
@@ -217,7 +217,7 @@ test('the table scrollbar and back link stay on screen', async ({
   library,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
-  const ids = await enter(page, owner, library, '/library?layout=table')
+  const ids = await enter(page, owner, library, '/old/library?layout=table')
   const frame = page.getByTestId('book-table-frame')
   await frame.scrollIntoViewIfNeeded()
   const box = await frame.evaluate((element) => {
@@ -244,7 +244,7 @@ test('a copy of the table scrollbar follows the bottom of the screen', async ({
 }) => {
   // Narrow enough for the table to scroll sideways, wide enough for cards.
   await page.setViewportSize({ width: 700, height: 600 })
-  const ids = await enter(page, owner, library, '/library?layout=table')
+  const ids = await enter(page, owner, library, '/old/library?layout=table')
   const frame = page.getByTestId('book-table-frame')
   const bar = page.getByTestId('book-table-scrollbar')
   await expect(frame).toBeVisible({ timeout: 20_000 })
@@ -282,7 +282,7 @@ test('finds new copies whose price is not filled in', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(page, owner, library, '/old/library?layout=card')
   await expect(page.getByText('70冊のタイトルを登録中')).toBeVisible({
     timeout: 20_000,
   })
@@ -315,7 +315,7 @@ test('no price and an unknown price are not a price still to enter', async ({
     page,
     owner,
     library,
-    '/library?layout=table&group=book',
+    '/old/library?layout=table&group=book',
     [
       book(10, { copies: [copy('none')] }),
       book(12, { copies: [copy('unknown')] }),
@@ -389,7 +389,7 @@ test('series collapse into one entry and open again', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(page, owner, library, '/old/library?layout=card')
   await expect(page.getByText('70冊のタイトルを登録中')).toBeVisible({
     timeout: 20_000,
   })
@@ -424,7 +424,7 @@ test('filters by a score range and unrated books', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(page, owner, library, '/old/library?layout=card')
   await expect(page.getByText('70冊のタイトルを登録中')).toBeVisible({
     timeout: 20_000,
   })
@@ -445,7 +445,7 @@ test('sort and filters survive opening a book until the library is left', async 
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(page, owner, library, '/old/library?layout=card')
   await expect(page.getByText('70冊のタイトルを登録中')).toBeVisible({
     timeout: 20_000,
   })
@@ -454,7 +454,7 @@ test('sort and filters survive opening a book until the library is left', async 
   await expect(page).toHaveURL(/sort=added/)
 
   await page.getByTestId('book-list').getByRole('link').first().click()
-  await expect(page).toHaveURL(/\/library\/[\w-]{22}$/)
+  await expect(page).toHaveURL(/\/old\/library\/[\w-]{22}$/)
   await page.getByRole('link', { name: '蔵書へ戻る' }).first().click()
   await expect(page.getByLabel('並び順')).toHaveValue('added')
   await expect(page).toHaveURL(/group=series/)
@@ -462,7 +462,7 @@ test('sort and filters survive opening a book until the library is left', async 
   // Leaving the library forgets them.
   await page.getByRole('link', { name: 'ホーム', exact: true }).first().click()
   await expect(page).not.toHaveURL(/library/)
-  await page.goto('/library?layout=card')
+  await page.goto('/old/library?layout=card')
   await expect(page.getByLabel('並び順')).toHaveValue('series')
   await expect(page).not.toHaveURL(/sort=/)
   await expect(page.getByRole('radio', { name: '1冊ずつ' })).toBeChecked()
@@ -474,7 +474,7 @@ test('on phones the table only scrolls sideways and stops at its edges', async (
   library,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 })
-  const ids = await enter(page, owner, library, '/library?layout=table')
+  const ids = await enter(page, owner, library, '/old/library?layout=table')
   const frame = page.getByTestId('book-table-frame')
   await expect(frame).toBeVisible({ timeout: 20_000 })
   const style = await frame.evaluate((element) => ({
@@ -500,7 +500,7 @@ test('the column a sort uses comes right after the title', async ({
   const headings = page
     .getByTestId('book-table')
     .locator('thead th:not(:first-child)')
-  const ids = await enter(page, owner, library, '/library?layout=table')
+  const ids = await enter(page, owner, library, '/old/library?layout=table')
   await expect(headings.first()).toHaveText('タイトル', { timeout: 20_000 })
   await expect(headings.nth(1)).toHaveText('シリーズ・巻')
   await expect(headings.nth(2)).toHaveText('レーベル')
@@ -535,7 +535,7 @@ test('covers are the default, and no layout overflows a phone', async ({
   library,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 })
-  const ids = await enter(page, owner, library, '/library')
+  const ids = await enter(page, owner, library, '/old/library')
   await expect(page.getByTestId('cover-grid')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByRole('radio', { name: '書影' })).toBeChecked()
   await page.getByRole('radio', { name: '表', exact: true }).click()
@@ -562,7 +562,7 @@ test('totals of new purchases and a random pick to read next', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(page, owner, library, '/old/library?layout=card')
   // The total is always shown above the list.
   const total = page.getByTestId('purchase-total')
   await expect(total).toContainText('新品で買った本の合計 5,000円（70冊）')
@@ -589,7 +589,7 @@ test('totals of new purchases and a random pick to read next', async ({
   await page.getByRole('button', { name: 'もう一度引く' }).click()
   await expect(picked).toHaveCount(1)
   await picked.click()
-  await expect(page).toHaveURL(/\/library\/[\w-]{22}$/)
+  await expect(page).toHaveURL(/\/old\/library\/[\w-]{22}$/)
 })
 
 test('the cover view shows books as a wall of covers', async ({
@@ -597,7 +597,7 @@ test('the cover view shows books as a wall of covers', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(page, owner, library, '/old/library?layout=card')
   await page.getByRole('radio', { name: '書影', exact: true }).click()
   await expect(page).toHaveURL(/layout=cover/)
   const grid = page.getByTestId('cover-grid')
@@ -610,7 +610,7 @@ test('Japanese input in the search box is not doubled', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(page, owner, library, '/old/library?layout=card')
   const search = page.getByLabel('蔵書を検索')
   await search.click()
   // Simulate an IME: compose かな, update it, then commit the conversion.
@@ -643,7 +643,7 @@ test('with reduced motion the draw shows its books at once', async ({
   library,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(page, owner, library, '/old/library?layout=card')
   await page.getByRole('button', { name: '読む本を選ぶ' }).click()
   // No spinning: every slot is settled on the first render.
   await expect(page.getByTestId('picked-book')).toHaveCount(3, {
@@ -667,7 +667,7 @@ test('books chosen together get one setting at once', async ({
     page,
     owner,
     library,
-    '/library?layout=card&group=book',
+    '/old/library?layout=card&group=book',
   )
   const cards = page.getByTestId('book-list').locator('article')
   await expect(cards).toHaveCount(30, { timeout: 20_000 })
@@ -679,7 +679,7 @@ test('books chosen together get one setting at once', async ({
   await page.getByRole('checkbox', { name: '本 03を選択' }).check()
   await expect(bar.getByTestId('selected-count')).toHaveText('2冊を選択中')
   // The rest of a card still opens the book.
-  await expect(page).toHaveURL(/\/library\?/)
+  await expect(page).toHaveURL(/\/old\/library\?/)
 
   await bar.getByRole('button', { name: 'まとめて設定' }).click()
   const edit = page.getByRole('dialog', { name: 'まとめて設定' })
@@ -746,7 +746,7 @@ test('a series or every shown book is chosen at once', async ({
     page,
     owner,
     library,
-    '/library?layout=table&group=series',
+    '/old/library?layout=table&group=series',
   )
   await expect(page.getByTestId('series-row')).toHaveCount(1, {
     timeout: 20_000,
@@ -767,7 +767,7 @@ test('a window scrolls only inside, and closes from outside it', async ({
   library,
 }) => {
   await page.setViewportSize({ width: 390, height: 800 })
-  const ids = await enter(page, owner, library, '/library')
+  const ids = await enter(page, owner, library, '/old/library')
   await expect(page.getByTestId('cover-grid')).toBeVisible({ timeout: 20_000 })
   await openFilters(page)
   const dialog = filters(page)
@@ -796,7 +796,7 @@ test('windows close from their own button, never from a second press', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card')
+  const ids = await enter(page, owner, library, '/old/library?layout=card')
   await expect(page.getByTestId('book-list').locator('article')).toHaveCount(
     30,
     { timeout: 20_000 },
@@ -828,7 +828,7 @@ test('emptying a setting on chosen books asks first', async ({
   owner,
   library,
 }) => {
-  const ids = await enter(page, owner, library, '/library?layout=card', [
+  const ids = await enter(page, owner, library, '/old/library?layout=card', [
     book(1, { publisher: '出版社' }),
   ])
   await page.getByRole('checkbox', { name: '本 01を選択' }).check({
@@ -873,7 +873,7 @@ test('the cover filter finds covers still to be checked', async ({
   ])
   // openBD's cover, judged good by hand.
   await library.edit(ids[3], { coverApproved: true })
-  await owner.enter(page, '/library?layout=table')
+  await owner.enter(page, '/old/library?layout=table')
   await openFilters(page)
   const cover = filters(page).getByRole('group', { name: '書影' })
   await cover.getByLabel('要確認').check()
@@ -899,7 +899,7 @@ test('coming back shows the list again and keeps the choice', async ({
     page,
     owner,
     library,
-    '/library?layout=card&group=book',
+    '/old/library?layout=card&group=book',
   )
   const cards = page.getByTestId('book-list').locator('article')
   await expect(cards).toHaveCount(30, { timeout: 20_000 })
@@ -925,10 +925,10 @@ test('suggestions come from the list, with nothing asked of the server', async (
     const path = new URL(request.url()).pathname
     if (path.startsWith('/api/v1/books/')) asked.push(path)
   })
-  const ids = await enter(page, owner, library, '/library')
+  const ids = await enter(page, owner, library, '/old/library')
   await expect(page.getByTestId('cover-grid')).toBeVisible({ timeout: 20_000 })
   await page.getByTestId('cover-grid').getByRole('link').first().click()
-  await expect(page).toHaveURL(/\/library\/[\w-]{22}$/)
+  await expect(page).toHaveURL(/\/old\/library\/[\w-]{22}$/)
   await page.waitForTimeout(500)
   expect(asked).toEqual([])
 })
@@ -938,11 +938,11 @@ test('waiting shows a turning circle beside what is awaited', async ({
   owner,
   library,
 }) => {
-  await enter(page, owner, library, '/library', [book(1)])
+  await enter(page, owner, library, '/old/library', [book(1)])
   await expect(page.getByText('本 01').first()).toBeVisible()
   const release = await holdReads(page)
   await page.goto('data:text/html,<p>another page</p>')
-  await page.goto('/library')
+  await page.goto('/old/library')
   const waiting = page
     .getByRole('status')
     .filter({ hasText: '蔵書を読み込み中…' })
@@ -957,7 +957,7 @@ test('the Amazon page filter finds links to another product', async ({
   owner,
   library,
 }) => {
-  await enter(page, owner, library, '/library?layout=table', [
+  await enter(page, owner, library, '/old/library?layout=table', [
     book(1, {
       isbn: '9784088850764',
       amazonProductUrl: 'https://www.amazon.co.jp/dp/4088850769/',
@@ -983,7 +983,7 @@ test('nothing of the books is kept in the browser, and signing out hides them', 
   owner,
   library,
 }) => {
-  await enter(page, owner, library, '/library?layout=card')
+  await enter(page, owner, library, '/old/library?layout=card')
   await expect(page.getByTestId('book-list').locator('article')).toHaveCount(
     30,
     { timeout: 20_000 },
@@ -1008,7 +1008,7 @@ test('each user keeps how the lists open, books and magazines apart', async ({
   owner,
   library,
 }) => {
-  await enter(page, owner, library, '/library', [book(1), book(2), book(3)])
+  await enter(page, owner, library, '/old/library', [book(1), book(2), book(3)])
   // Until chosen: one by one, as covers, in series order.
   await expect(page.getByRole('radio', { name: '1冊ずつ' })).toBeChecked()
   await expect(page.getByRole('radio', { name: '書影' })).toBeChecked()
@@ -1027,18 +1027,18 @@ test('each user keeps how the lists open, books and magazines apart', async ({
   await expect(page).not.toHaveURL(/sort=|group=|layout=/)
 
   // Kept with the account: the list opens that way again.
-  await page.goto('/library')
+  await page.goto('/old/library')
   await expect(page.getByLabel('並び順')).toHaveValue('title')
   await expect(page.getByRole('radio', { name: 'シリーズごと' })).toBeChecked()
   await expect(
     page.getByRole('radio', { name: '表', exact: true }),
   ).toBeChecked()
   // The address still wins over them.
-  await page.goto('/library?layout=card')
+  await page.goto('/old/library?layout=card')
   await expect(page.getByRole('radio', { name: 'カード' })).toBeChecked()
 
   // The settings page shows them, and the magazines keep their own.
-  await page.goto('/settings/library')
+  await page.goto('/old/settings/library')
   const books = page.getByRole('region', { name: '本' })
   const magazines = page.getByRole('region', { name: '雑誌' })
   await expect(books.getByLabel('並び順')).toHaveValue('title')

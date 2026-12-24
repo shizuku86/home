@@ -16,12 +16,12 @@ for (const width of [390, 1280]) {
       source: { title: '', author: '', url: '', bookId: null },
       where: '',
     })
-    await page.goto('/')
+    await page.goto('/old')
     await page
       .getByRole('navigation', { name: 'メインナビゲーション' })
       .getByRole('link', { name: '名言集' })
       .click()
-    await expect(page).toHaveURL(/\/quotes$/)
+    await expect(page).toHaveURL(/\/old\/quotes$/)
     await owner.unlock(page)
     await page.setViewportSize({ width, height: 800 })
     await expect(page.getByText('前からある名言')).toBeVisible()
@@ -99,7 +99,7 @@ test('a quote from a book of the library links back to it', async ({
     title: '人生の短さについて',
     authors: [{ name: 'セネカ', role: '著者' }],
   })
-  await owner.enter(page, '/quotes')
+  await owner.enter(page, '/old/quotes')
   await page.getByRole('button', { name: '名言を記録する' }).click()
   const dialog = page.getByRole('dialog', { name: '名言を記録' })
   await dialog

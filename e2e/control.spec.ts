@@ -19,12 +19,12 @@ test('制御する and 解除する hold and free the devices', async ({
   owner,
 }) => {
   void owner
-  await page.goto('/')
+  await page.goto('/old')
   await page
     .getByRole('navigation', { name: 'メインナビゲーション' })
     .getByRole('link', { name: '制御' })
     .click()
-  await expect(page).toHaveURL(/\/control$/)
+  await expect(page).toHaveURL(/\/old\/control$/)
   const state = page.getByTestId('control-state')
   await expect(state).toHaveText('いまは制御していません。')
 
@@ -50,7 +50,7 @@ test('in the Windows app, the page hands over the hold and frees it when asked',
     (await app.last('control_changed'))?.state as
       HandedControl | null | undefined
 
-  await page.goto('/control')
+  await page.goto('/old/control')
   await expect.poll(async () => (await handed())?.controlled).toBe(false)
 
   await page.getByRole('button', { name: '制御する' }).click()
@@ -112,7 +112,7 @@ test('in the iOS app, the page hands over the hold', async ({
   const handed = await installIos(page)
   const last = async () => (await handed()).at(-1)
 
-  await page.goto('/control')
+  await page.goto('/old/control')
   await expect.poll(last).toBe(false)
   await page.getByRole('button', { name: '制御する' }).click()
   await expect.poll(last).toBe(true)
@@ -122,7 +122,7 @@ test('in the iOS app, the page hands over the hold', async ({
   // Signed out for sure: the app is told nothing is held.
   await page.getByRole('button', { name: '制御する' }).click()
   await expect.poll(last).toBe(true)
-  await page.goto('/settings/security')
+  await page.goto('/old/settings/security')
   await page.getByRole('button', { name: 'ログアウト' }).click()
   await page.waitForURL('**/login')
   await expect.poll(last).toBe(null)
@@ -138,7 +138,7 @@ test('in the iOS app, a session not read yet or not readable frees nothing', asy
   await page.route('**/api/auth/get-session*', (route) =>
     route.fulfill({ status: 500, json: {} }),
   )
-  await page.goto('/control')
+  await page.goto('/old/control')
   await page.waitForTimeout(2000)
   expect(await handed()).not.toContain(null)
 })
@@ -154,6 +154,6 @@ test('in the iOS app, the page registers the device for notifications', async ({
       request.url().endsWith('/api/v1/control/devices') &&
       request.method() === 'PUT',
   )
-  await page.goto('/control')
+  await page.goto('/old/control')
   expect((await registered).postDataJSON()).toEqual({ token: 'ab'.repeat(32) })
 })

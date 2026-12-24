@@ -51,7 +51,7 @@ async function mockServer(page: Page) {
 
 test('sets a name, a self-introduction and an icon', async ({ page }) => {
   const server = await mockServer(page)
-  await page.goto('/settings/profile')
+  await page.goto('/old/settings/profile')
   await expect(
     page.getByRole('heading', { name: 'プロフィール' }),
   ).toBeVisible()
@@ -108,7 +108,7 @@ test('the account menu reads the profile again when opened', async ({
     (response) =>
       response.url().endsWith('/profiles/me') && response.status() === 500,
   )
-  await page.goto('/')
+  await page.goto('/old')
   await failed
   await expect(page.getByRole('button', { name: 'アカウント' })).toBeVisible()
   fail = false
@@ -119,7 +119,7 @@ test('the account menu reads the profile again when opened', async ({
 
 test('refuses an empty name and a long self-introduction', async ({ page }) => {
   await mockServer(page)
-  await page.goto('/settings/profile')
+  await page.goto('/old/settings/profile')
   await page.getByLabel('表示名').fill('   ')
   await expect(page.getByRole('button', { name: '保存する' })).toBeDisabled()
   await page.getByLabel('表示名').fill('しずく')

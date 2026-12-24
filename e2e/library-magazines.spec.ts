@@ -11,7 +11,7 @@ test('books and magazines are two pages, switched by 種類', async ({
   library,
 }) => {
   await library.add({ isbn: isbn('978410101001'), title: '登録済みの本' })
-  await owner.enter(page, '/library')
+  await owner.enter(page, '/old/library')
   const kinds = page.getByRole('navigation', { name: '蔵書の種類' })
   await expect(kinds.getByRole('link', { name: '本' })).toHaveAttribute(
     'aria-current',
@@ -22,7 +22,7 @@ test('books and magazines are two pages, switched by 種類', async ({
   ).toBeVisible()
 
   await kinds.getByRole('link', { name: '雑誌' }).click()
-  await expect(page).toHaveURL(/\/library\/magazines$/)
+  await expect(page).toHaveURL(/\/old\/library\/magazines$/)
   await expect(
     page.getByRole('heading', { name: '雑誌', level: 1 }),
   ).toBeVisible()
@@ -50,6 +50,6 @@ test('books and magazines are two pages, switched by 種類', async ({
     .getByRole('navigation', { name: '蔵書の種類' })
     .getByRole('link', { name: '本' })
     .click()
-  await expect(page).toHaveURL(/\/library$/)
+  await expect(page).toHaveURL(/\/old\/library$/)
   await expect(page.getByText('月刊テスト')).toHaveCount(0)
 })

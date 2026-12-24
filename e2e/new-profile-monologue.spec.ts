@@ -27,7 +27,7 @@ for (const width of [390, 1280]) {
     const monologue = await monologueOf(owner)
     await monologue.post({ text: '前からある投稿' })
     await page.setViewportSize({ width, height: 900 })
-    await owner.enter(page, '/new/profile')
+    await owner.enter(page, '/profile')
     const posts = page.getByRole('region', { name: 'これまでの投稿' })
     await expect(posts.getByRole('article')).toHaveCount(1)
     await expect(posts.getByText('前からある投稿')).toBeVisible()
@@ -36,7 +36,7 @@ for (const width of [390, 1280]) {
     await expect(page.getByLabel('投稿する内容')).toHaveCount(0)
 
     // Writing, at the top of the home.
-    await page.goto('/new')
+    await page.goto('/')
     const send = page.getByRole('button', { name: '投稿する', exact: true })
     await expect(send).toBeDisabled()
     await page.getByLabel('投稿する内容').fill('今日は早く寝る\n明日も書く')
@@ -70,7 +70,7 @@ for (const width of [390, 1280]) {
 
     // Pressing the post opens its thread.
     await first.getByText('明日も書く').click()
-    await expect(page).toHaveURL(/\/new\/profile\/monologue\/[\w-]+$/)
+    await expect(page).toHaveURL(/\/profile\/monologue\/[\w-]+$/)
     const main = page.getByRole('main')
     const answers = main.getByRole('region', { name: '返信' })
     await expect(answers.getByRole('article')).toHaveCount(1)
@@ -117,9 +117,9 @@ for (const width of [390, 1280]) {
 
     // Deleting the first post leaves its answers, marked as such.
     // On a phone the frame has no ←: the browser's back goes there.
-    if (width < 640) await page.goto('/new/profile')
+    if (width < 640) await page.goto('/profile')
     else await page.getByRole('link', { name: 'プロフィールに戻る' }).click()
-    await expect(page).toHaveURL(/\/new\/profile$/)
+    await expect(page).toHaveURL(/\/profile$/)
     await choose(page, posts.getByRole('article').first(), '削除')
     await page.getByRole('button', { name: '削除する' }).click()
     await expect(posts.getByText('明日も書く')).toHaveCount(0)
@@ -143,7 +143,7 @@ test('a post of photos, chosen and taken out before it is sent', async ({
   owner,
   backend,
 }) => {
-  await owner.enter(page, '/new')
+  await owner.enter(page, '/')
   const add = page.getByLabel(/^写真を追加/)
   await add.setInputFiles([
     { name: 'a.png', mimeType: 'image/png', buffer: pixel },
@@ -164,10 +164,10 @@ test('a post of photos, chosen and taken out before it is sent', async ({
 })
 
 test('a thread that is not there says so', async ({ page, owner }) => {
-  await owner.enter(page, '/new/profile/monologue/nope')
+  await owner.enter(page, '/profile/monologue/nope')
   await expect(page.getByText('この投稿は見つかりません。')).toBeVisible()
   await page.getByRole('link', { name: 'プロフィールのひとりごとへ' }).click()
-  await expect(page).toHaveURL(/\/new\/profile$/)
+  await expect(page).toHaveURL(/\/profile$/)
 })
 
 test('posts are liked and bookmarked, and listed on their tabs', async ({
@@ -177,7 +177,7 @@ test('posts are liked and bookmarked, and listed on their tabs', async ({
   const monologue = await monologueOf(owner)
   await monologue.post({ text: '一つめ' })
   await monologue.post({ text: '二つめ' })
-  await owner.enter(page, '/new/profile')
+  await owner.enter(page, '/profile')
   const article = (text: string) =>
     page.getByRole('main').getByRole('article').filter({ hasText: text })
   const like = (text: string) =>

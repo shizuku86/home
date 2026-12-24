@@ -35,12 +35,12 @@ const frameStart =
 
 /** The pages ← goes back to, and how it is read. */
 const backLabels = {
-  '/new': 'back-home',
-  '/new/settings': 'back-settings',
-  '/new/utilities': 'back-utilities',
-  '/new/profile': 'back-profile',
-  '/new/life': 'back-life',
-  '/new/library': 'back-library',
+  '/': 'back-home',
+  '/settings': 'back-settings',
+  '/utilities': 'back-utilities',
+  '/profile': 'back-profile',
+  '/life': 'back-life',
+  '/library': 'back-library',
 } as const
 
 /**
@@ -149,7 +149,7 @@ export function NewFrame({
           >
             <div className="flex flex-col gap-2">
               <Link
-                to="/new"
+                to="/"
                 className="rounded-full py-2 text-center text-n-body font-bold tracking-tight hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent xl:self-start xl:px-3 xl:text-left xl:text-n-xl"
               >
                 {say('brand')}

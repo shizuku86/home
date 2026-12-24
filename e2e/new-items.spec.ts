@@ -7,7 +7,7 @@ test('日用品: registers an item in a window, edits it, uses it up and deletes
   owner,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/items')
+  await owner.enter(page, '/items')
   const main = page.getByRole('main')
   await expect(main.getByText('該当する品目はありません。')).toBeVisible()
 

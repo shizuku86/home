@@ -7,7 +7,7 @@ test('アカウント: adds one, changes its ID and who sees it, and deletes it'
   owner,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/settings/accounts')
+  await owner.enter(page, '/settings/accounts')
   const right = page.getByTestId('new-right')
   const list = right.getByRole('list', { name: 'アカウントの一覧' })
   await expect(list.getByRole('listitem')).toHaveCount(1)
@@ -71,7 +71,7 @@ test('招待: a link is made in a window, listed, and taken back after asking', 
   owner.signInBrowser()
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/new/settings/invites')
+  await page.goto('/settings/invites')
   const right = page.getByTestId('new-right')
   await expect(right.getByText('未使用のリンクはありません。')).toBeVisible()
 

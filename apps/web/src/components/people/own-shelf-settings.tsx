@@ -52,13 +52,15 @@ export function OwnShelfSettings() {
       <FormAlert className="mt-1" message={error} />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="outline" asChild>
-          <Link to="/people/me">{say('own-shelf-settings.link')}</Link>
+          <Link to="/old/people/me">{say('own-shelf-settings.link')}</Link>
         </Button>
         <Button size="sm" variant="ghost" asChild>
-          <Link to="/settings/shelf">{say('added-shelf-note.link')}</Link>
+          <Link to="/old/settings/shelf">{say('added-shelf-note.link')}</Link>
         </Button>
         <Button size="sm" variant="ghost" asChild>
-          <Link to="/settings/profile">{say('own-shelf-settings.link-2')}</Link>
+          <Link to="/old/settings/profile">
+            {say('own-shelf-settings.link-2')}
+          </Link>
         </Button>
       </div>
     </section>

@@ -104,7 +104,7 @@ export function LifePage() {
         route={sleepRoute}
         name={say('title')}
         opening={say('opening')}
-        current="/routine"
+        current="/old/routine"
       >
         {records && day && states ? (
           <LifeDay
@@ -209,7 +209,7 @@ function LifeDay({
         </p>
       )}
       <Link
-        to="/new/settings/life"
+        to="/settings/life"
         className="mx-4 mt-6 inline-block text-n-sm text-n-accent hover:underline"
       >
         {say('steps')}
@@ -304,7 +304,7 @@ function SleepPress({
         {morning
           ? say('woke', { clock: clock(doneAt) })
           : say('slept', { clock: clock(doneAt) })}{' '}
-        <Link to="/health/sleep" className="text-n-accent hover:underline">
+        <Link to="/life/sleep" className="text-n-accent hover:underline">
           {say('fix')}
         </Link>
       </p>

@@ -37,7 +37,7 @@ export function BookLink({
   const panel = useNewRightPanel()
   return (
     <Link
-      to="/new/library/$bookId"
+      to="/library/$bookId"
       params={{ bookId: encodeBookId(book.id) }}
       className={className}
       onClick={(event) => pickBook(event, book, onPick, panel.open)}

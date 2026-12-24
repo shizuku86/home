@@ -207,7 +207,7 @@ function Compose() {
         error={open.error}
         notice={open.notice}
         link={
-          <Link to="/new/profile" className="text-n-accent hover:underline">
+          <Link to="/profile" className="text-n-accent hover:underline">
             {say('compose.see')}
           </Link>
         }
@@ -241,7 +241,7 @@ function Thread({ postId }: { postId: string }) {
       <div className="px-4 py-12 text-center">
         <p className="leading-[1.8] text-n-muted">{say('thread.missing')}</p>
         <Link
-          to="/new/profile"
+          to="/profile"
           className={newButtonLook('secondary', 'mt-4 h-9 px-4 text-n-sm')}
         >
           {say('thread.back')}
@@ -269,7 +269,7 @@ function Thread({ postId }: { postId: string }) {
           void navigate(
             parent
               ? { to: threadPath, params: { postId: parent.id }, replace: true }
-              : { to: '/new/profile', replace: true },
+              : { to: '/profile', replace: true },
           )
         }
       />
@@ -317,7 +317,7 @@ function Gate({ children }: { children: React.ReactNode }) {
       route={monologueRoute}
       name={say('section')}
       opening={say('opening')}
-      current="/monologue"
+      current="/old/monologue"
     >
       {children}
     </NewSpaceGate>

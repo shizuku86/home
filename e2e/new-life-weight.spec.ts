@@ -16,12 +16,12 @@ test('体重: opened from 生活, recorded, shown over time, and deleted after a
   await sleep.weights.record({ day: localDay(yesterday), kg: 62.4 })
 
   await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   const records = page
     .getByTestId('new-right')
     .getByRole('navigation', { name: '記録' })
   await records.getByRole('link', { name: /体重/ }).click()
-  await expect(page).toHaveURL(/\/new\/life\/weight$/)
+  await expect(page).toHaveURL(/\/life\/weight$/)
   const main = page.getByRole('main')
 
   // Today's weight, recorded.
@@ -59,16 +59,16 @@ test('体重: opened from 生活, recorded, shown over time, and deleted after a
 
   // ← goes back to 生活.
   await page.getByRole('link', { name: '生活に戻る' }).click()
-  await expect(page).toHaveURL(/\/new\/life$/)
+  await expect(page).toHaveURL(/\/life$/)
 })
 
 test('a phone finds the records under the day', async ({ page, owner }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await owner.enter(page, '/new/life')
+  await owner.enter(page, '/life')
   await page
     .getByRole('main')
     .getByRole('navigation', { name: '記録' })
     .getByRole('link', { name: /体重/ })
     .click()
-  await expect(page).toHaveURL(/\/new\/life\/weight$/)
+  await expect(page).toHaveURL(/\/life\/weight$/)
 })

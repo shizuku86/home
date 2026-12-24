@@ -39,7 +39,7 @@ export function FollowRow({
           <div className="min-w-0 leading-tight">
             {person.following === 'accepted' ? (
               <Link
-                to="/people/$id"
+                to="/old/people/$id"
                 params={{ id: person.id }}
                 className="block truncate font-bold hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-n-accent"
               >

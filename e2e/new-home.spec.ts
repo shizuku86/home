@@ -410,6 +410,22 @@ test('on a phone the menu is across the foot', async ({ page, owner }) => {
     .getByRole('navigation', { name: 'メニュー' })
     .locator('visible=true')
   await expect(menu.getByRole('link')).toHaveCount(9)
+  // Nine fit side by side on a narrow phone, none over the next.
+  await page.setViewportSize({ width: 360, height: 800 })
+  const boxes = await menu
+    .getByRole('link')
+    .evaluateAll((links) =>
+      links.map((link) => link.firstElementChild!.getBoundingClientRect()),
+    )
+  for (const [index, box] of boxes.entries()) {
+    expect(box.right).toBeLessThanOrEqual(
+      index + 1 < boxes.length ? boxes[index + 1].left + 0.5 : 360,
+    )
+  }
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360)
+  await page.setViewportSize({ width: 390, height: 800 })
   await menu.getByRole('link', { name: '通知' }).click()
   await expect(page).toHaveURL(/\/new\/notifications$/)
   await expect(

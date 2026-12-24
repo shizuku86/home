@@ -50,8 +50,8 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' | 'drawer' }) {
             <span
               className={cn(
                 'flex items-center gap-3.5 rounded-full group-hover:bg-n-surface group-focus-visible:outline-2 group-focus-visible:outline-n-accent',
-                // Nine across a phone: each keeps to its share.
-                down ? 'p-3 pr-6' : 'p-2',
+                // Nine across a phone of 360px: each keeps to its share.
+                down ? 'p-3 pr-6' : 'p-1.5',
                 side && 'xl:pr-6',
               )}
             >

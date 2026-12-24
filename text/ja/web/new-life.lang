@@ -53,7 +53,7 @@ meals-more = 写真・自炊・ほかの日の食事
 cleaning = 掃除
 cleaning-count = {count} / {total}
 cleaning-list = 今日の掃除
-cleaning-edit = 掃除の項目を変える（いまの画面）
+cleaning-edit = 掃除の項目を変える
 
 # 下のリンク
-steps = 手順を変える（いまの画面）
+steps = 手順を変える

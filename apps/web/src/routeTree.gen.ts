@@ -64,6 +64,7 @@ import { Route as NewSettingsControlRouteImport } from './routes/new_.settings_.
 import { Route as NewSettingsInvitesRouteImport } from './routes/new_.settings_.invites'
 import { Route as NewSettingsLanguageRouteImport } from './routes/new_.settings_.language'
 import { Route as NewSettingsLibraryRouteImport } from './routes/new_.settings_.library'
+import { Route as NewSettingsLifeRouteImport } from './routes/new_.settings_.life'
 import { Route as NewSettingsProfileRouteImport } from './routes/new_.settings_.profile'
 import { Route as NewSettingsSecurityRouteImport } from './routes/new_.settings_.security'
 import { Route as NewUtilitiesToolRouteImport } from './routes/new_.utilities_.$tool'
@@ -345,6 +346,11 @@ const NewSettingsLibraryRoute = NewSettingsLibraryRouteImport.update({
   path: '/new/settings/library',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewSettingsLifeRoute = NewSettingsLifeRouteImport.update({
+  id: '/new_/settings_/life',
+  path: '/new/settings/life',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewSettingsProfileRoute = NewSettingsProfileRouteImport.update({
   id: '/new_/settings_/profile',
   path: '/new/settings/profile',
@@ -423,6 +429,7 @@ export interface FileRoutesByFullPath {
   '/new/settings/invites': typeof NewSettingsInvitesRoute
   '/new/settings/language': typeof NewSettingsLanguageRoute
   '/new/settings/library': typeof NewSettingsLibraryRoute
+  '/new/settings/life': typeof NewSettingsLifeRoute
   '/new/settings/profile': typeof NewSettingsProfileRoute
   '/new/settings/security': typeof NewSettingsSecurityRoute
   '/new/utilities/$tool': typeof NewUtilitiesToolRoute
@@ -484,6 +491,7 @@ export interface FileRoutesByTo {
   '/new/settings/invites': typeof NewSettingsInvitesRoute
   '/new/settings/language': typeof NewSettingsLanguageRoute
   '/new/settings/library': typeof NewSettingsLibraryRoute
+  '/new/settings/life': typeof NewSettingsLifeRoute
   '/new/settings/profile': typeof NewSettingsProfileRoute
   '/new/settings/security': typeof NewSettingsSecurityRoute
   '/new/utilities/$tool': typeof NewUtilitiesToolRoute
@@ -546,6 +554,7 @@ export interface FileRoutesById {
   '/new_/settings_/invites': typeof NewSettingsInvitesRoute
   '/new_/settings_/language': typeof NewSettingsLanguageRoute
   '/new_/settings_/library': typeof NewSettingsLibraryRoute
+  '/new_/settings_/life': typeof NewSettingsLifeRoute
   '/new_/settings_/profile': typeof NewSettingsProfileRoute
   '/new_/settings_/security': typeof NewSettingsSecurityRoute
   '/new_/utilities_/$tool': typeof NewUtilitiesToolRoute
@@ -609,6 +618,7 @@ export interface FileRouteTypes {
     | '/new/settings/invites'
     | '/new/settings/language'
     | '/new/settings/library'
+    | '/new/settings/life'
     | '/new/settings/profile'
     | '/new/settings/security'
     | '/new/utilities/$tool'
@@ -670,6 +680,7 @@ export interface FileRouteTypes {
     | '/new/settings/invites'
     | '/new/settings/language'
     | '/new/settings/library'
+    | '/new/settings/life'
     | '/new/settings/profile'
     | '/new/settings/security'
     | '/new/utilities/$tool'
@@ -731,6 +742,7 @@ export interface FileRouteTypes {
     | '/new_/settings_/invites'
     | '/new_/settings_/language'
     | '/new_/settings_/library'
+    | '/new_/settings_/life'
     | '/new_/settings_/profile'
     | '/new_/settings_/security'
     | '/new_/utilities_/$tool'
@@ -793,6 +805,7 @@ export interface RootRouteChildren {
   NewSettingsInvitesRoute: typeof NewSettingsInvitesRoute
   NewSettingsLanguageRoute: typeof NewSettingsLanguageRoute
   NewSettingsLibraryRoute: typeof NewSettingsLibraryRoute
+  NewSettingsLifeRoute: typeof NewSettingsLifeRoute
   NewSettingsProfileRoute: typeof NewSettingsProfileRoute
   NewSettingsSecurityRoute: typeof NewSettingsSecurityRoute
   NewUtilitiesToolRoute: typeof NewUtilitiesToolRoute
@@ -1186,6 +1199,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewSettingsLibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/new_/settings_/life': {
+      id: '/new_/settings_/life'
+      path: '/new/settings/life'
+      fullPath: '/new/settings/life'
+      preLoaderRoute: typeof NewSettingsLifeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/new_/settings_/profile': {
       id: '/new_/settings_/profile'
       path: '/new/settings/profile'
@@ -1273,6 +1293,7 @@ const rootRouteChildren: RootRouteChildren = {
   NewSettingsInvitesRoute: NewSettingsInvitesRoute,
   NewSettingsLanguageRoute: NewSettingsLanguageRoute,
   NewSettingsLibraryRoute: NewSettingsLibraryRoute,
+  NewSettingsLifeRoute: NewSettingsLifeRoute,
   NewSettingsProfileRoute: NewSettingsProfileRoute,
   NewSettingsSecurityRoute: NewSettingsSecurityRoute,
   NewUtilitiesToolRoute: NewUtilitiesToolRoute,

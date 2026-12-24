@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 
 import { useShownWidth } from '#/components/charts/use-shown-width'
 import { clockOf, dayLabel } from '#/components/sleep-analysis/day-label'
+import { napsText } from '#/components/sleep-analysis/naps-text'
 import { columnsOf } from '#/components/sleep-analysis/sleep-columns'
 import type { Column } from '#/components/sleep-analysis/sleep-columns'
 import { useOwnSleeps } from '#/components/sleep-analysis/use-own-sleeps'
@@ -82,7 +83,10 @@ export function NewSleepAnalysis({
   )
 }
 
+type Shown = 'chart' | 'table'
+
 function Summary({ columns }: { columns: Column[] }) {
+  const [shown, setShown] = useState<Shown>('chart')
   const nights = columns.flatMap((column) => column.nights)
   const slept = columns.filter((column) => column.hours !== null)
   const naps = columns.flatMap((column) => column.naps)
@@ -144,8 +148,24 @@ function Summary({ columns }: { columns: Column[] }) {
           {say('sleep.analysis.marks', { marks: marked })}
         </p>
       )}
-      {(nights.length > 0 || naps.length > 0) && (
-        <Chart columns={columns} average={average} />
+      {(nights.length > 0 || naps.length > 0 || marked) && (
+        <>
+          <NewChoice<Shown>
+            className="mt-3"
+            legend={say('sleep.analysis.shown')}
+            options={[
+              { value: 'chart', label: say('sleep.analysis.shown-chart') },
+              { value: 'table', label: say('sleep.analysis.shown-table') },
+            ]}
+            value={shown}
+            onChange={setShown}
+          />
+          {shown === 'chart' ? (
+            <Chart columns={columns} average={average} />
+          ) : (
+            <Table columns={columns} />
+          )}
+        </>
       )}
     </>
   )
@@ -350,5 +370,72 @@ function Chart({ columns, average }: { columns: Column[]; average?: number }) {
         {say('sleep.analysis.chart-hint')}
       </p>
     </figure>
+  )
+}
+
+/** The days of the period as a table, the newest first. */
+function Table({ columns }: { columns: Column[] }) {
+  const join = say('sleep.analysis.join')
+  const heads = [
+    say('sleep.analysis.th-day'),
+    say('sleep.analysis.th-hours'),
+    say('sleep.analysis.th-slept'),
+    say('sleep.analysis.th-woke'),
+    say('sleep.analysis.th-naps'),
+    say('sleep.analysis.th-marks'),
+  ]
+  return (
+    <div
+      data-no-swipe
+      className="relative mt-3 w-0 min-w-full overflow-x-auto rounded-md border border-n-line"
+    >
+      <table
+        aria-label={say('sleep.analysis.table')}
+        className="w-full text-left text-n-sm tabular-nums"
+      >
+        <thead className="bg-n-surface text-n-xs text-n-muted">
+          <tr>
+            {heads.map((head) => (
+              <th
+                key={head}
+                scope="col"
+                className="px-3 py-2 font-bold whitespace-nowrap"
+              >
+                {head}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {[...columns].reverse().map((column) => (
+            <tr key={column.day} className="border-t border-n-line">
+              <th
+                scope="row"
+                className="px-3 py-2 font-normal whitespace-nowrap"
+              >
+                {dayLabel(column.day)}
+              </th>
+              <td className="px-3 py-2 whitespace-nowrap">
+                {column.hours === null
+                  ? say('sleep.analysis.no-record')
+                  : hoursText(column.hours)}
+              </td>
+              <td className="px-3 py-2 whitespace-nowrap">
+                {column.nights.map((n) => clockOf(n.sleptAt)).join(join)}
+              </td>
+              <td className="px-3 py-2 whitespace-nowrap">
+                {column.nights.map((n) => clockOf(n.wokeAt)).join(join)}
+              </td>
+              <td className="px-3 py-2 whitespace-nowrap">
+                {napsText(column)}
+              </td>
+              <td className="px-3 py-2 whitespace-nowrap">
+                {marksText(column.marks)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

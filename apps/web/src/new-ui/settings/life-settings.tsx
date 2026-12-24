@@ -660,7 +660,7 @@ function SleepSharing() {
   const { sleepVisibility, setSleepVisibility, canShare } = useSealedLibrary()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<Notice>()
-  if (!canShare || !sleepVisibility) return null
+  if (!canShare) return null
   async function choose(next: 'public' | 'private') {
     if (next === sleepVisibility) return
     setBusy(true)

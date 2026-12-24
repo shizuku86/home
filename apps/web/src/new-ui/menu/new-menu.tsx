@@ -44,13 +44,14 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' | 'drawer' }) {
               'group flex items-center focus-visible:outline-none',
               side && 'justify-center py-0.5 xl:justify-start',
               drawer && 'justify-start py-0.5',
-              layout === 'bar' && 'h-14 flex-1 justify-center',
+              layout === 'bar' && 'h-14 min-w-0 flex-1 justify-center',
             )}
           >
             <span
               className={cn(
                 'flex items-center gap-3.5 rounded-full group-hover:bg-n-surface group-focus-visible:outline-2 group-focus-visible:outline-n-accent',
-                down ? 'p-3 pr-6' : 'p-2.5',
+                // Nine across a phone: each keeps to its share.
+                down ? 'p-3 pr-6' : 'p-2',
                 side && 'xl:pr-6',
               )}
             >

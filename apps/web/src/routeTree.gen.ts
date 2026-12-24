@@ -34,6 +34,7 @@ import { Route as NewLibraryRouteImport } from './routes/new_.library'
 import { Route as NewLifeRouteImport } from './routes/new_.life'
 import { Route as NewNotificationsRouteImport } from './routes/new_.notifications'
 import { Route as NewProfileRouteImport } from './routes/new_.profile'
+import { Route as NewQuotesRouteImport } from './routes/new_.quotes'
 import { Route as NewSearchRouteImport } from './routes/new_.search'
 import { Route as NewSettingsRouteImport } from './routes/new_.settings'
 import { Route as NewUtilitiesRouteImport } from './routes/new_.utilities'
@@ -191,6 +192,11 @@ const NewNotificationsRoute = NewNotificationsRouteImport.update({
 const NewProfileRoute = NewProfileRouteImport.update({
   id: '/new_/profile',
   path: '/new/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewQuotesRoute = NewQuotesRouteImport.update({
+  id: '/new_/quotes',
+  path: '/new/quotes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewSearchRoute = NewSearchRouteImport.update({
@@ -386,6 +392,7 @@ export interface FileRoutesByFullPath {
   '/new/life': typeof NewLifeRoute
   '/new/notifications': typeof NewNotificationsRoute
   '/new/profile': typeof NewProfileRoute
+  '/new/quotes': typeof NewQuotesRoute
   '/new/search': typeof NewSearchRoute
   '/new/settings': typeof NewSettingsRoute
   '/new/utilities': typeof NewUtilitiesRoute
@@ -446,6 +453,7 @@ export interface FileRoutesByTo {
   '/new/life': typeof NewLifeRoute
   '/new/notifications': typeof NewNotificationsRoute
   '/new/profile': typeof NewProfileRoute
+  '/new/quotes': typeof NewQuotesRoute
   '/new/search': typeof NewSearchRoute
   '/new/settings': typeof NewSettingsRoute
   '/new/utilities': typeof NewUtilitiesRoute
@@ -507,6 +515,7 @@ export interface FileRoutesById {
   '/new_/life': typeof NewLifeRoute
   '/new_/notifications': typeof NewNotificationsRoute
   '/new_/profile': typeof NewProfileRoute
+  '/new_/quotes': typeof NewQuotesRoute
   '/new_/search': typeof NewSearchRoute
   '/new_/settings': typeof NewSettingsRoute
   '/new_/utilities': typeof NewUtilitiesRoute
@@ -569,6 +578,7 @@ export interface FileRouteTypes {
     | '/new/life'
     | '/new/notifications'
     | '/new/profile'
+    | '/new/quotes'
     | '/new/search'
     | '/new/settings'
     | '/new/utilities'
@@ -629,6 +639,7 @@ export interface FileRouteTypes {
     | '/new/life'
     | '/new/notifications'
     | '/new/profile'
+    | '/new/quotes'
     | '/new/search'
     | '/new/settings'
     | '/new/utilities'
@@ -689,6 +700,7 @@ export interface FileRouteTypes {
     | '/new_/life'
     | '/new_/notifications'
     | '/new_/profile'
+    | '/new_/quotes'
     | '/new_/search'
     | '/new_/settings'
     | '/new_/utilities'
@@ -750,6 +762,7 @@ export interface RootRouteChildren {
   NewLifeRoute: typeof NewLifeRoute
   NewNotificationsRoute: typeof NewNotificationsRoute
   NewProfileRoute: typeof NewProfileRoute
+  NewQuotesRoute: typeof NewQuotesRoute
   NewSearchRoute: typeof NewSearchRoute
   NewSettingsRoute: typeof NewSettingsRoute
   NewUtilitiesRoute: typeof NewUtilitiesRoute
@@ -961,6 +974,13 @@ declare module '@tanstack/react-router' {
       path: '/new/profile'
       fullPath: '/new/profile'
       preLoaderRoute: typeof NewProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new_/quotes': {
+      id: '/new_/quotes'
+      path: '/new/quotes'
+      fullPath: '/new/quotes'
+      preLoaderRoute: typeof NewQuotesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/new_/search': {
@@ -1222,6 +1242,7 @@ const rootRouteChildren: RootRouteChildren = {
   NewLifeRoute: NewLifeRoute,
   NewNotificationsRoute: NewNotificationsRoute,
   NewProfileRoute: NewProfileRoute,
+  NewQuotesRoute: NewQuotesRoute,
   NewSearchRoute: NewSearchRoute,
   NewSettingsRoute: NewSettingsRoute,
   NewUtilitiesRoute: NewUtilitiesRoute,

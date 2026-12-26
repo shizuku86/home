@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures'
+import { isbn } from './support/isbn'
 import { quotesOf } from './support/quotes'
 
 // 名言集 in the new UI: words kept as if their speakers had posted them,
@@ -102,6 +103,64 @@ for (const width of [390, 1440]) {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width)
+  })
+}
+
+for (const width of [390, 1440]) {
+  test(`a book of the library is picked as the source at ${width}px`, async ({
+    page,
+    owner,
+    library,
+  }) => {
+    const [bookId] = await library.addAll([
+      {
+        isbn: isbn('978400002001'),
+        title: '夜と霧',
+        authors: [{ name: 'フランクル', role: '著者' }],
+        copies: [{ quantity: 1, acquisitionCondition: 'new' }],
+      },
+      {
+        isbn: isbn('978400002002'),
+        title: '別の本',
+        authors: [{ name: '別の人', role: '著者' }],
+        copies: [{ quantity: 1, acquisitionCondition: 'new' }],
+      },
+    ])
+    await page.setViewportSize({ width, height: 900 })
+    await owner.enter(page, '/quotes')
+    await page
+      .getByPlaceholder('心に残った言葉')
+      .fill('それでも人生にイエスと言う')
+    await page.getByRole('button', { name: '出典・会話も書く' }).click()
+    const form = page.getByRole('dialog', { name: '名言を投稿' })
+    const search = form.getByLabel('蔵書から選ぶ')
+    await search.fill('フランクル')
+    await expect(form.getByRole('button', { name: /を選ぶ$/ })).toHaveCount(1)
+    await search.fill('まだない本')
+    await expect(form.getByText('当てはまる本はありません。')).toBeVisible()
+    await search.fill('夜と')
+    await form.getByRole('button', { name: '「夜と霧」を選ぶ' }).click()
+    // Picked: the title and author are filled in, and it can be undone.
+    await expect(form.getByTestId('quote-book')).toContainText(
+      '蔵書の「夜と霧」から',
+    )
+    await expect(form.getByLabel('題名')).toHaveValue('夜と霧')
+    await expect(form.getByLabel('著者・作者')).toHaveValue('フランクル')
+    await expect(form.getByLabel('蔵書から選ぶ')).toHaveCount(0)
+    await form.getByRole('button', { name: '蔵書から外す' }).click()
+    await expect(form.getByLabel('蔵書から選ぶ')).toBeVisible()
+    await form.getByLabel('蔵書から選ぶ').fill('霧')
+    await form.getByRole('button', { name: '「夜と霧」を選ぶ' }).click()
+    await form.getByRole('button', { name: '投稿する' }).click()
+    await expect(form).toHaveCount(0)
+    // Kept with the book: its page opens from the quote.
+    const posted = page.getByRole('article', {
+      name: '「それでも人生にイエスと言う」',
+    })
+    await expect(posted.getByTestId('quote-source')).toContainText('夜と霧')
+    await expect(
+      posted.getByRole('link', { name: '蔵書で見る' }),
+    ).toHaveAttribute('href', `/library/${bookId}`)
   })
 }
 

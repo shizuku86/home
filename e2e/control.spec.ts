@@ -248,3 +248,30 @@ for (const order of ['covered, then ringing', 'ringing, then covered']) {
     await expect(cover.getByRole('button', { name: '解除する' })).toBeEnabled()
   })
 }
+
+test('in the iOS app, a cover closed by the browser opens again under the ringing timer', async ({
+  page,
+  owner,
+}) => {
+  await page.clock.install({ time: new Date(2026, 11, 14, 9, 0, 0) })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await installIos(page)
+  await owner.enter(page, '/utilities/timer')
+  await page.getByLabel('秒').fill('30')
+  await page.getByRole('button', { name: '開始' }).click()
+  const cover = page.getByTestId('app-control-cover')
+  const ringing = page.getByRole('dialog', { name: 'タイマー' })
+  await owner.expect(owner.api('/control', 'PUT', { controlled: true }))
+  await page.clock.runFor(3500)
+  await expect(cover).toBeVisible()
+  await page.clock.fastForward('00:31')
+  await expect(ringing).toBeVisible()
+  // The browser closes the cover: it opens again by itself.
+  await cover.evaluate((dialog: HTMLDialogElement) => dialog.close())
+  await page.clock.runFor(100)
+  await expect(cover).toBeVisible()
+  await page.clock.runFor(500)
+  await ringing.getByRole('button', { name: '止める' }).click()
+  await expect(ringing).toHaveCount(0)
+  await expect(cover).toBeVisible()
+})

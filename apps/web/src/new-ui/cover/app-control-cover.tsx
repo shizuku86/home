@@ -63,7 +63,10 @@ function Cover({ user, control }: { user: string; control: Control }) {
       onClose={() => {
         setTimeout(() => {
           const dialog = ref.current
-          if (dialog?.isConnected && !dialog.open) dialog.showModal()
+          if (!dialog?.isConnected || dialog.open) return
+          dialog.showModal()
+          // On top again: a ringing alarm's window goes over it again.
+          noteCoverOpened()
         })
       }}
     >

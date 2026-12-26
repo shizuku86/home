@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 
 import { appBridge } from '#/lib/app-bridge'
@@ -21,10 +20,9 @@ import { useNow } from '#/lib/clock/use-now'
 import { useKeyring } from '#/lib/keys/keyring-context'
 import { currentLanguage } from '#/lib/text/language'
 import { cn } from '#/lib/utils'
-import { KeysSetup } from '../settings/key-states'
+import { KeysRecovery, KeysSetup } from '../settings/key-states'
 import { NewUnlockForm } from '../keys/new-unlock-form'
 import { NewButton } from '../new-button'
-import { newButtonLook } from '../new-button-look'
 import { newFieldLook } from '../new-field-look'
 
 import { textOf } from '#/lib/text/text'
@@ -63,16 +61,7 @@ export function TimerTool() {
     <div className="px-4 py-8">
       <h3 className="text-n-lg font-bold">{sayKeys('title', { name })}</h3>
       {keyring.status === 'not-set-up' ? <KeysSetup /> : <NewUnlockForm />}
-      <div className="mt-6 border-t border-n-line pt-4">
-        <p className="text-n-sm text-n-muted">{sayKeys('elsewhere')}</p>
-        <Link
-          to="/old/clock"
-          search={{ tab: 'timer' }}
-          className={newButtonLook('secondary', cn('mt-3', small))}
-        >
-          {sayKeys('elsewhere-link', { name })}
-        </Link>
-      </div>
+      {keyring.status === 'locked' && <KeysRecovery />}
     </div>
   )
 }

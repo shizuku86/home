@@ -23,7 +23,6 @@ function NewCleaning() {
         route={sleepRoute}
         name={say('cleaning.title')}
         opening={say('cleaning.opening')}
-        current="/old/routine"
       >
         <CleaningPage />
       </NewSpaceGate>

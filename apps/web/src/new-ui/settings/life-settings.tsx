@@ -63,7 +63,6 @@ export function LifeSettings() {
       route={sleepRoute}
       name={say('life')}
       opening={say('life.opening')}
-      current="/old/routine"
     >
       <RoutineSection />
       <ChoresSection />

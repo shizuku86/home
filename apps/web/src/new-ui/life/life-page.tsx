@@ -104,7 +104,6 @@ export function LifePage() {
         route={sleepRoute}
         name={say('title')}
         opening={say('opening')}
-        current="/old/routine"
       >
         {records && day && states ? (
           <LifeDay

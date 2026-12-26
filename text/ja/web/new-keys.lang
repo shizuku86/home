@@ -6,5 +6,3 @@ note = この端末で初めて使うときだけ必要です。
 field = パスワード
 send = 続ける
 sending = 確認しています…
-elsewhere = パスワードを忘れたときは、旧版の画面で開いてください。
-elsewhere-link = 旧版の{name}へ

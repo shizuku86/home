@@ -317,7 +317,6 @@ function Gate({ children }: { children: React.ReactNode }) {
       route={monologueRoute}
       name={say('section')}
       opening={say('opening')}
-      current="/old/monologue"
     >
       {children}
     </NewSpaceGate>

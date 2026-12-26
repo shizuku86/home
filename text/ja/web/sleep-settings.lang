@@ -20,7 +20,6 @@ sleep-sharing.text-3 = 非公開にしましたが、フォロワーの画面か
 sleep-sharing.description = フォローを許可した人だけが、あなたの睡眠時間と、おやすみ・おはようの時刻（直近100回分）を見られます。運営者を含め、ほかの人には見えません。
 sleep-sharing.title = 睡眠記録をフォロワーに公開する
 sleep-sharing.p = 読み込んでいます…
-sleep-sharing.link = フォロワーからの見え方を確認
 
 # use-sleep-settings
 use-sleep-settings.text = 保存しました。

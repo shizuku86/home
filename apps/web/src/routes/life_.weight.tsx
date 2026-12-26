@@ -23,7 +23,6 @@ function NewWeight() {
         route={sleepRoute}
         name={say('weight.title')}
         opening={say('weight.opening')}
-        current="/old/routine"
       >
         <WeightPage />
       </NewSpaceGate>

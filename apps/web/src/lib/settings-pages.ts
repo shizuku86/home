@@ -2,7 +2,6 @@ import {
   BookOpen,
   Languages,
   LibraryBig,
-  Eye,
   Moon,
   Sunrise,
   ShieldCheck,
@@ -87,16 +86,6 @@ export const settingsPages = [
       return say('settings-pages.description-7')
     },
     icon: Sparkles,
-  },
-  {
-    to: '/old/people/me',
-    get label() {
-      return say('settings-pages.label-6')
-    },
-    get description() {
-      return say('settings-pages.description-8')
-    },
-    icon: Eye,
   },
   {
     to: '/old/settings/language',

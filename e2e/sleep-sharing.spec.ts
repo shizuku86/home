@@ -1,17 +1,7 @@
 import { expect, test } from './support/fixtures'
 
 // Who sees the sleep records, set on the sleep settings page, against the
-// real API: they are private unless chosen, for each account.
-
-test('sleep records are private unless chosen', async ({ page, owner }) => {
-  await owner.enter(page, '/old/people/me')
-  await expect(page.getByText('睡眠記録は非公開です。')).toBeVisible()
-  await page.getByRole('link', { name: '睡眠の設定' }).click()
-  await expect(page).toHaveURL(/\/old\/settings\/sleep$/)
-  await expect(
-    page.getByRole('switch', { name: '睡眠記録をフォロワーに公開する' }),
-  ).not.toBeChecked()
-})
+// real API: each account shares them only when chosen.
 
 test('shares the sleep records with an added account only when chosen', async ({
   page,

@@ -1,10 +1,8 @@
-import { Link } from '@tanstack/react-router'
-
 import { useKeyring } from '#/lib/keys/keyring-context'
 import type { Person } from '#/lib/shelf/person'
 import { NewUnlockForm } from '../keys/new-unlock-form'
+import { KeysRecovery } from '../settings/key-states'
 import { NewButton } from '../new-button'
-import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
 
 import { textOf } from '#/lib/text/text'
@@ -96,15 +94,7 @@ export function FollowUnlockDialog({ onClose }: { onClose: () => void }) {
     <NewDialog title={say('unlock.title')} onClose={onClose}>
       {/* Kept while the store is made after unlocking. */}
       {(status === 'locked' || status === 'unlocked') && <NewUnlockForm />}
-      <div className="mt-6 border-t border-n-line py-4">
-        <p className="text-n-sm text-n-muted">{say('unlock.elsewhere')}</p>
-        <Link
-          to="/old/people"
-          className={newButtonLook('secondary', 'mt-3 h-9 px-4 text-n-sm')}
-        >
-          {say('unlock.link')}
-        </Link>
-      </div>
+      {status === 'locked' && <KeysRecovery />}
     </NewDialog>
   )
 }

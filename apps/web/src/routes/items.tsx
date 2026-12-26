@@ -23,7 +23,6 @@ function NewItems() {
         route={itemsRoute}
         name={say('title')}
         opening={say('opening')}
-        current="/old/items"
       >
         <ItemsPage />
       </NewSpaceGate>

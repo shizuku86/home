@@ -36,7 +36,6 @@ export function QuotesPage() {
         route={quotesRoute}
         name={old('title')}
         opening={old('opening')}
-        current="/old/quotes"
       >
         <Quotes />
       </NewSpaceGate>

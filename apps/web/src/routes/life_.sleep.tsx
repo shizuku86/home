@@ -23,7 +23,6 @@ function NewSleep() {
         route={sleepRoute}
         name={say('sleep.title')}
         opening={say('sleep.opening')}
-        current="/old/routine"
       >
         <SleepPage />
       </NewSpaceGate>

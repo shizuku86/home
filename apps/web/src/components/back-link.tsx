@@ -12,7 +12,6 @@ export function BackLink({
   to:
     | '/old'
     | '/old/library'
-    | '/old/people'
     | '/old/routine'
     | '/old/cleaning'
     | '/old/settings'

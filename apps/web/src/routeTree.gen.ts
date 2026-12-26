@@ -36,7 +36,6 @@ import { Route as OldItemsRouteImport } from './routes/old.items'
 import { Route as OldLibraryRouteImport } from './routes/old.library'
 import { Route as OldMealsRouteImport } from './routes/old.meals'
 import { Route as OldMonologueRouteImport } from './routes/old.monologue'
-import { Route as OldPeopleRouteImport } from './routes/old.people'
 import { Route as OldQuotesRouteImport } from './routes/old.quotes'
 import { Route as OldRoutineRouteImport } from './routes/old.routine'
 import { Route as OldSleepRouteImport } from './routes/old.sleep'
@@ -58,8 +57,6 @@ import { Route as OldHealthSleepRouteImport } from './routes/old.health.sleep'
 import { Route as OldHealthWeightRouteImport } from './routes/old.health.weight'
 import { Route as OldLibraryBookIdRouteImport } from './routes/old.library_.$bookId'
 import { Route as OldLibraryMagazinesRouteImport } from './routes/old.library_.magazines'
-import { Route as OldPeopleIdRouteImport } from './routes/old.people_.$id'
-import { Route as OldPeopleMeRouteImport } from './routes/old.people_.me'
 import { Route as OldSettingsIndexRouteImport } from './routes/old.settings.index'
 import { Route as OldSettingsAccountsRouteImport } from './routes/old.settings.accounts'
 import { Route as OldSettingsCleaningRouteImport } from './routes/old.settings.cleaning'
@@ -208,11 +205,6 @@ const OldMonologueRoute = OldMonologueRouteImport.update({
   path: '/old/monologue',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OldPeopleRoute = OldPeopleRouteImport.update({
-  id: '/old/people',
-  path: '/old/people',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const OldQuotesRoute = OldQuotesRouteImport.update({
   id: '/old/quotes',
   path: '/old/quotes',
@@ -318,16 +310,6 @@ const OldLibraryMagazinesRoute = OldLibraryMagazinesRouteImport.update({
   path: '/old/library/magazines',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OldPeopleIdRoute = OldPeopleIdRouteImport.update({
-  id: '/old/people_/$id',
-  path: '/old/people/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OldPeopleMeRoute = OldPeopleMeRouteImport.update({
-  id: '/old/people_/me',
-  path: '/old/people/me',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const OldSettingsIndexRoute = OldSettingsIndexRouteImport.update({
   id: '/old/settings/',
   path: '/old/settings/',
@@ -415,7 +397,6 @@ export interface FileRoutesByFullPath {
   '/old/library': typeof OldLibraryRoute
   '/old/meals': typeof OldMealsRoute
   '/old/monologue': typeof OldMonologueRoute
-  '/old/people': typeof OldPeopleRoute
   '/old/quotes': typeof OldQuotesRoute
   '/old/routine': typeof OldRoutineRoute
   '/old/sleep': typeof OldSleepRoute
@@ -438,8 +419,6 @@ export interface FileRoutesByFullPath {
   '/old/health/weight': typeof OldHealthWeightRoute
   '/old/library/$bookId': typeof OldLibraryBookIdRoute
   '/old/library/magazines': typeof OldLibraryMagazinesRoute
-  '/old/people/$id': typeof OldPeopleIdRoute
-  '/old/people/me': typeof OldPeopleMeRoute
   '/old/settings/accounts': typeof OldSettingsAccountsRoute
   '/old/settings/cleaning': typeof OldSettingsCleaningRoute
   '/old/settings/invites': typeof OldSettingsInvitesRoute
@@ -480,7 +459,6 @@ export interface FileRoutesByTo {
   '/old/library': typeof OldLibraryRoute
   '/old/meals': typeof OldMealsRoute
   '/old/monologue': typeof OldMonologueRoute
-  '/old/people': typeof OldPeopleRoute
   '/old/quotes': typeof OldQuotesRoute
   '/old/routine': typeof OldRoutineRoute
   '/old/sleep': typeof OldSleepRoute
@@ -503,8 +481,6 @@ export interface FileRoutesByTo {
   '/old/health/weight': typeof OldHealthWeightRoute
   '/old/library/$bookId': typeof OldLibraryBookIdRoute
   '/old/library/magazines': typeof OldLibraryMagazinesRoute
-  '/old/people/$id': typeof OldPeopleIdRoute
-  '/old/people/me': typeof OldPeopleMeRoute
   '/old/settings/accounts': typeof OldSettingsAccountsRoute
   '/old/settings/cleaning': typeof OldSettingsCleaningRoute
   '/old/settings/invites': typeof OldSettingsInvitesRoute
@@ -546,7 +522,6 @@ export interface FileRoutesById {
   '/old/library': typeof OldLibraryRoute
   '/old/meals': typeof OldMealsRoute
   '/old/monologue': typeof OldMonologueRoute
-  '/old/people': typeof OldPeopleRoute
   '/old/quotes': typeof OldQuotesRoute
   '/old/routine': typeof OldRoutineRoute
   '/old/sleep': typeof OldSleepRoute
@@ -569,8 +544,6 @@ export interface FileRoutesById {
   '/old/health/weight': typeof OldHealthWeightRoute
   '/old/library_/$bookId': typeof OldLibraryBookIdRoute
   '/old/library_/magazines': typeof OldLibraryMagazinesRoute
-  '/old/people_/$id': typeof OldPeopleIdRoute
-  '/old/people_/me': typeof OldPeopleMeRoute
   '/old/settings/accounts': typeof OldSettingsAccountsRoute
   '/old/settings/cleaning': typeof OldSettingsCleaningRoute
   '/old/settings/invites': typeof OldSettingsInvitesRoute
@@ -613,7 +586,6 @@ export interface FileRouteTypes {
     | '/old/library'
     | '/old/meals'
     | '/old/monologue'
-    | '/old/people'
     | '/old/quotes'
     | '/old/routine'
     | '/old/sleep'
@@ -636,8 +608,6 @@ export interface FileRouteTypes {
     | '/old/health/weight'
     | '/old/library/$bookId'
     | '/old/library/magazines'
-    | '/old/people/$id'
-    | '/old/people/me'
     | '/old/settings/accounts'
     | '/old/settings/cleaning'
     | '/old/settings/invites'
@@ -678,7 +648,6 @@ export interface FileRouteTypes {
     | '/old/library'
     | '/old/meals'
     | '/old/monologue'
-    | '/old/people'
     | '/old/quotes'
     | '/old/routine'
     | '/old/sleep'
@@ -701,8 +670,6 @@ export interface FileRouteTypes {
     | '/old/health/weight'
     | '/old/library/$bookId'
     | '/old/library/magazines'
-    | '/old/people/$id'
-    | '/old/people/me'
     | '/old/settings/accounts'
     | '/old/settings/cleaning'
     | '/old/settings/invites'
@@ -743,7 +710,6 @@ export interface FileRouteTypes {
     | '/old/library'
     | '/old/meals'
     | '/old/monologue'
-    | '/old/people'
     | '/old/quotes'
     | '/old/routine'
     | '/old/sleep'
@@ -766,8 +732,6 @@ export interface FileRouteTypes {
     | '/old/health/weight'
     | '/old/library_/$bookId'
     | '/old/library_/magazines'
-    | '/old/people_/$id'
-    | '/old/people_/me'
     | '/old/settings/accounts'
     | '/old/settings/cleaning'
     | '/old/settings/invites'
@@ -809,7 +773,6 @@ export interface RootRouteChildren {
   OldLibraryRoute: typeof OldLibraryRoute
   OldMealsRoute: typeof OldMealsRoute
   OldMonologueRoute: typeof OldMonologueRoute
-  OldPeopleRoute: typeof OldPeopleRoute
   OldQuotesRoute: typeof OldQuotesRoute
   OldRoutineRoute: typeof OldRoutineRoute
   OldSleepRoute: typeof OldSleepRoute
@@ -832,8 +795,6 @@ export interface RootRouteChildren {
   OldHealthWeightRoute: typeof OldHealthWeightRoute
   OldLibraryBookIdRoute: typeof OldLibraryBookIdRoute
   OldLibraryMagazinesRoute: typeof OldLibraryMagazinesRoute
-  OldPeopleIdRoute: typeof OldPeopleIdRoute
-  OldPeopleMeRoute: typeof OldPeopleMeRoute
   OldSettingsAccountsRoute: typeof OldSettingsAccountsRoute
   OldSettingsCleaningRoute: typeof OldSettingsCleaningRoute
   OldSettingsInvitesRoute: typeof OldSettingsInvitesRoute
@@ -1040,13 +1001,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OldMonologueRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/old/people': {
-      id: '/old/people'
-      path: '/old/people'
-      fullPath: '/old/people'
-      preLoaderRoute: typeof OldPeopleRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/old/quotes': {
       id: '/old/quotes'
       path: '/old/quotes'
@@ -1194,20 +1148,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OldLibraryMagazinesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/old/people_/$id': {
-      id: '/old/people_/$id'
-      path: '/old/people/$id'
-      fullPath: '/old/people/$id'
-      preLoaderRoute: typeof OldPeopleIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/old/people_/me': {
-      id: '/old/people_/me'
-      path: '/old/people/me'
-      fullPath: '/old/people/me'
-      preLoaderRoute: typeof OldPeopleMeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/old/settings/': {
       id: '/old/settings/'
       path: '/old/settings'
@@ -1321,7 +1261,6 @@ const rootRouteChildren: RootRouteChildren = {
   OldLibraryRoute: OldLibraryRoute,
   OldMealsRoute: OldMealsRoute,
   OldMonologueRoute: OldMonologueRoute,
-  OldPeopleRoute: OldPeopleRoute,
   OldQuotesRoute: OldQuotesRoute,
   OldRoutineRoute: OldRoutineRoute,
   OldSleepRoute: OldSleepRoute,
@@ -1344,8 +1283,6 @@ const rootRouteChildren: RootRouteChildren = {
   OldHealthWeightRoute: OldHealthWeightRoute,
   OldLibraryBookIdRoute: OldLibraryBookIdRoute,
   OldLibraryMagazinesRoute: OldLibraryMagazinesRoute,
-  OldPeopleIdRoute: OldPeopleIdRoute,
-  OldPeopleMeRoute: OldPeopleMeRoute,
   OldSettingsAccountsRoute: OldSettingsAccountsRoute,
   OldSettingsCleaningRoute: OldSettingsCleaningRoute,
   OldSettingsInvitesRoute: OldSettingsInvitesRoute,

@@ -18,11 +18,13 @@ test('the tools are opened from the menu, over the settings', async ({
     .click()
   await expect(page).toHaveURL(/\/utilities$/)
   const list = page.getByRole('list', { name: 'ユーティリティの一覧' })
-  await expect(list.getByRole('link')).toHaveCount(6)
+  await expect(list.getByRole('link')).toHaveCount(8)
   for (const name of [
-    '電卓',
+    '時計',
+    'アラーム',
     'タイマー',
     'ストップウォッチ',
+    '電卓',
     '単位の変換',
     '日付の計算',
     '文字数',

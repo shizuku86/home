@@ -1,10 +1,14 @@
 # 新しいユーティリティ。電卓やタイマーなどの小さな道具を並べます。
-# ストップウォッチとタイマーの多くの言葉は、時計のページと同じ clock.lang にあります。
+# 時計・アラーム・ストップウォッチ・タイマーの多くの言葉は、旧版の時計のページと同じ clock.lang にあります。
 
 title = ユーティリティ
 list = ユーティリティの一覧
 choose = 一覧から選ぶと、ここで使えます。
 
+clock = 時計
+clock.about = 秒までの時刻と日付
+alarm = アラーム
+alarm.about = 曜日ごとに繰り返す・起床アラーム
 calculator = 電卓
 calculator.about = かっこ・％・計算の履歴
 timer = タイマー
@@ -42,6 +46,10 @@ calc.history-clear = 履歴を消す
 
 # タイマー
 timer.opening = タイマーを開いています…
+
+# アラーム
+alarm.opening = アラームを開いています…
+alarm.delete = 削除する
 
 # 単位の変換
 units.measure = 種類

@@ -322,6 +322,7 @@ test('the menu down the left column opens each page', async ({
     'ホーム',
     '探す',
     '通知',
+    'カレンダー',
     '生活',
     '蔵書',
     '日用品',

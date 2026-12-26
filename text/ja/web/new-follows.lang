@@ -10,7 +10,6 @@ handle = @{handle}
 follows-you = フォローされています
 reading = 読み込んでいます…
 reload = もう一度読み込む
-find = みんなのページで人を探す
 
 # 許可を待っている人（フォロワーでは自分が答える側、フォロー中では相手の答えを待つ側）
 waiting.followers = フォローのお願い
@@ -46,7 +45,5 @@ manage.remove-note = フォロワーから外すと、この人はあなたの�
 
 # パスワードを聞くダイアログ
 unlock.title = パスワードを入力すると、続けられます
-unlock.elsewhere = パスワードを忘れたときや、初めて使うときは、旧版の画面で開いてください。
-unlock.link = 旧版の「みんな」へ
 
 keys-changed = この人の登録情報が変わっています。安全のため、いまは続けられません。

@@ -71,7 +71,6 @@ function NewLibrary() {
         route={libraryRoute}
         name={say('title')}
         opening={say('opening')}
-        current="/old/library"
       >
         <LibraryCovers
           view={view}

@@ -14,7 +14,6 @@ import {
   ShieldBan,
   Sparkles,
   Sunrise,
-  Users,
   Utensils,
 } from 'lucide-react'
 
@@ -81,13 +80,6 @@ const destinations = [
       return say('app-navigation.label-3')
     },
     icon: BookOpen,
-  },
-  {
-    to: '/old/people',
-    get label() {
-      return say('app-navigation.label-4')
-    },
-    icon: Users,
   },
   {
     to: '/old/health',

@@ -2,7 +2,7 @@ import { expect, test } from './support/fixtures'
 import { isbn } from './support/isbn'
 
 // How each account shows its shelf to others, set on 本棚の見せ方 against
-// the real API and seen as followers see it (/people/me).
+// the real API.
 
 const book = (index: number, rating: number | null) => ({
   isbn: isbn(`978400001${String(index).padStart(3, '0')}`),
@@ -15,22 +15,13 @@ const book = (index: number, rating: number | null) => ({
   visibility: 'public',
 })
 
-test('an account shows only its rated books, opened as it chose', async ({
+test('an account chooses how its shelf is shown, and keeps it', async ({
   page,
   owner,
   library,
 }) => {
   await library.addAll([book(1, 4), book(2, null)])
-  await owner.enter(page, '/old/people/me')
-  const list = page.getByRole('main')
-  await expect(list.getByText('見せる本 1', { exact: true })).toBeVisible({
-    timeout: 20_000,
-  })
-  await expect(list.getByText('見せる本 2', { exact: true })).toBeVisible()
-  // Opened as the viewer's own defaults until the owner chooses.
-  await expect(page.getByRole('radio', { name: '書影' })).toBeChecked()
-
-  await page.goto('/old/settings/shelf')
+  await owner.enter(page, '/old/settings/shelf')
   const section = page.getByRole('region').first()
   const ratedOnly = section.getByRole('switch', {
     name: '評価した本だけ見せる',
@@ -63,14 +54,5 @@ test('an account shows only its rated books, opened as it chose', async ({
     page.getByRole('region').first().getByRole('switch', {
       name: '評価した本だけ見せる',
     }),
-  ).toBeChecked()
-
-  await page.goto('/old/people/me')
-  await expect(list.getByText('見せる本 1', { exact: true })).toBeVisible({
-    timeout: 20_000,
-  })
-  await expect(list.getByText('見せる本 2', { exact: true })).toHaveCount(0)
-  await expect(
-    page.getByRole('radio', { name: '表', exact: true }),
   ).toBeChecked()
 })

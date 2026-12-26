@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { KeyUnlock } from '#/components/key-forms/key-unlock'
 import { StatusMessage } from '#/components/status-message'
@@ -60,12 +59,6 @@ export function SleepSharing() {
           </p>
         ))}
       <StatusMessage message={message} size="xs" />
-      <Link
-        className="text-xs underline underline-offset-4"
-        to="/old/people/me"
-      >
-        {say('sleep-sharing.link')}
-      </Link>
     </div>
   )
 }

@@ -49,10 +49,8 @@ test('the counts open the lists, and the tabs switch them', async ({
   await expect(rows).toHaveCount(1)
   await expect(rows).toContainText('Alice')
   await expect(rows).toContainText(/@[a-z0-9_]{3,20}/)
-  await expect(rows.getByRole('link', { name: 'Alice' })).toHaveAttribute(
-    'href',
-    `/old/people/${alice.id}`,
-  )
+  // みんな is gone: a name leads nowhere.
+  await expect(rows.getByRole('link', { name: 'Alice' })).toHaveCount(0)
   const tabs = page.getByRole('navigation', { name: 'フォローの一覧' })
   await tabs.getByRole('link', { name: 'フォロワー' }).click()
   await expect(page).toHaveURL(/\/profile\/followers$/)

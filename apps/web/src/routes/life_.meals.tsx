@@ -23,7 +23,6 @@ function NewMeals() {
         route={foodRoute}
         name={say('meals.title')}
         opening={say('meals.opening')}
-        current="/old/meals"
       >
         <MealsPage />
       </NewSpaceGate>

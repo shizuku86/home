@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import { Ellipsis } from 'lucide-react'
 import type { Store } from '@shizuku86/e2ee'
 
@@ -183,11 +182,6 @@ function People({ list, user }: { list: FollowList; user: string }) {
           </p>
         </div>
       )}
-      <p className="px-4 py-6 text-center">
-        <Link to="/old/people" className="text-n-accent hover:underline">
-          {say('find')}
-        </Link>
-      </p>
       {target && (
         <FollowManageDialog
           person={target}

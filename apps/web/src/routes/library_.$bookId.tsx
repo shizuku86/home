@@ -27,7 +27,6 @@ function NewBookPage() {
         route={libraryRoute}
         name={sayLibrary('title')}
         opening={sayLibrary('opening')}
-        current="/old/library"
       >
         <NewBookDetail key={bookId} bookId={bookId} />
       </NewSpaceGate>

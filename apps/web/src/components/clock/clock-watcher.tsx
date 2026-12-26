@@ -15,6 +15,7 @@ import { giveUp } from '#/lib/clock/ring-actions'
 import { lastRung, markRung } from '#/lib/clock/rung-alarms'
 import { useClockData } from '#/lib/clock/use-clock-data'
 import { useClockRereads } from '#/lib/clock/use-clock-rereads'
+import { useCoverCount } from '#/lib/cover/cover-count'
 import { useNow } from '#/lib/clock/use-now'
 import { useKeyring } from '#/lib/keys/keyring-context'
 
@@ -61,6 +62,7 @@ export function ClockWatcher({
   const { open, user, clock, change, reread } = useClockData()
   const { readVault } = useKeyring()
   const { ringing, snoozed } = useClock()
+  const covers = useCoverCount()
   const busy = open && (clock.timers.length > 0 || clock.alarms.length > 0)
   const now = useNow(busy || ringing.length ? 'second' : 'still')
   const checking = useRef(new Set<string>())
@@ -185,5 +187,6 @@ export function ClockWatcher({
       updateClock((state) => ({ ...state, ringing: [] }))
   }, [open])
 
-  return <RingingWindow ring={open ? first : undefined} />
+  // Opened again over a cover that has just opened (lib/cover/cover-count).
+  return <RingingWindow key={covers} ring={open ? first : undefined} />
 }

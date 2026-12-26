@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ShieldBan } from 'lucide-react'
 
 import { authClient } from '#/lib/auth-client'
+import { noteCoverOpened } from '#/lib/cover/cover-count'
 import type { Control } from '#/lib/control/control-api'
 import { releaseControlOf, useControl } from '#/lib/control/control-store'
 import { errorText } from '#/lib/error-text'
@@ -34,17 +35,18 @@ function Cover({ user, control }: { user: string; control: Control }) {
   const [releasing, setReleasing] = useState(false)
   const [error, setError] = useState('')
 
-  // Over everything (the top layer), with the page behind it out of reach
-  // and still.
+  // Over everything (the top layer), with the page behind it out of reach.
+  // A ringing alarm's window alone stands over it, whichever opened first
+  // (stopping an alarm is not using the app; once stopped, the cover is
+  // there again): told here, it opens again on top. The page's scrolling
+  // is left alone: the cover fills the screen, and that window holds and
+  // gives back the scrolling itself.
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
     dialog.showModal()
-    const root = document.documentElement
-    const previous = root.style.overflow
-    root.style.overflow = 'hidden'
+    noteCoverOpened()
     return () => {
-      root.style.overflow = previous
       if (dialog.open) dialog.close()
     }
   }, [])

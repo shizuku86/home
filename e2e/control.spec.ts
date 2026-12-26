@@ -216,3 +216,35 @@ test('in the iOS app, the page registers the device for notifications', async ({
   await page.goto('/old/control')
   expect((await registered).postDataJSON()).toEqual({ token: 'ab'.repeat(32) })
 })
+
+for (const order of ['covered, then ringing', 'ringing, then covered']) {
+  test(`in the iOS app, a ringing timer stands over the cover (${order})`, async ({
+    page,
+    owner,
+  }) => {
+    await page.clock.install({ time: new Date(2026, 11, 14, 9, 0, 0) })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await installIos(page)
+    await owner.enter(page, '/utilities/timer')
+    await page.getByLabel('秒').fill('30')
+    await page.getByRole('button', { name: '開始' }).click()
+    const cover = page.getByTestId('app-control-cover')
+    const ringing = page.getByRole('dialog', { name: 'タイマー' })
+    const hold = async () => {
+      await owner.expect(owner.api('/control', 'PUT', { controlled: true }))
+      await page.clock.runFor(3500)
+      await expect(cover).toBeVisible()
+    }
+    if (order === 'covered, then ringing') await hold()
+    await page.clock.fastForward('00:31')
+    await expect(ringing).toBeVisible()
+    if (order === 'ringing, then covered') await hold()
+    // The window takes nothing for a moment after opening.
+    await page.clock.runFor(500)
+    await ringing.getByRole('button', { name: '止める' }).click()
+    await expect(ringing).toHaveCount(0)
+    // Stopped, the cover is there again.
+    await expect(cover).toBeVisible()
+    await expect(cover.getByRole('button', { name: '解除する' })).toBeEnabled()
+  })
+}

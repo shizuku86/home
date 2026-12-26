@@ -1,0 +1,72 @@
+# カレンダーの文言です。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+title = カレンダー
+opening = 予定を開いています…
+locked = パスワードを入力すると、カレンダーを表示できます。
+not-opened = カレンダーを開けませんでした。ページを再読み込みしてください。
+
+# 月の表
+month = {year}年{month}月
+month.previous = 前の月
+month.next = 次の月
+month.today = 今日
+month.grid = {year}年{month}月の予定
+month.more = 他{count}件
+month.has-events = 予定{count}件
+
+# 選んだ日
+day.heading = {month}月{day}日（{weekday}）
+day.empty = 予定はありません。
+day.all-day = 終日
+day.until = 〜{date}
+
+# 予定の行
+row.time = {start}〜{end}
+row.open = {title}を開く
+
+# 追加・変更のダイアログ
+add = 予定を追加
+form.add = 予定を追加
+form.edit = 予定を変える
+form.title = タイトル
+form.all-day = 終日
+form.start = 開始
+form.end = 終了
+form.start-date = 開始日
+form.start-time = 開始時刻
+form.end-date = 終了日
+form.end-time = 終了時刻
+form.repeat = 繰り返し
+form.until = 繰り返しの終わり（任意）
+form.until-note = 空なら、ずっと繰り返します。
+form.location = 場所（任意）
+form.memo = メモ（任意）
+form.repeat-note = 繰り返しの予定を変えると、すべての回が変わります。
+form.end-before = 終了が開始より前です。
+form.save = 保存する
+form.saving = 保存中…
+form.delete = 削除する
+repeat.none = しない
+repeat.daily = 毎日
+repeat.weekly = 毎週
+repeat.monthly = 毎月
+repeat.yearly = 毎年
+
+# 削除の確認
+delete.title = 「{title}」を削除しますか？
+delete.body = 削除した予定は戻せません。
+delete.body-repeat = 繰り返しの予定は、すべての回が消えます。削除した予定は戻せません。
+delete.confirm = 削除する
+delete.working = 削除中…
+
+# 保存の知らせ
+saved = 予定を保存しました。
+save-failed = 保存できませんでした。通信を確かめてください。
+deleted = 予定を削除しました。
+delete-failed = 削除できませんでした。通信を確かめてください。
+
+# 受け付けない入力
+refused.invalid = 入力内容を確認してください（タイトルは必ず入れ、終了は開始より後にします）。
+refused.not-found = 予定が見つかりません。ページを再読み込みしてください。
+refused.changed = 別の画面で予定が変わりました。ページを再読み込みしてください。

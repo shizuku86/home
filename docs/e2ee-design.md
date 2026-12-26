@@ -566,6 +566,14 @@ unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-set
 - 蔵書から選んだ本は `bookId` と、選んだときの題名・著者を持つ。蔵書（別の範囲）は名言から書き換えない。
 - ほかの人には渡さない。
 
+### 5.1.14 カレンダー
+
+- 自分だけが見る予定（`/calendar`、docs/calendar.md）。専用の範囲（`calendar`）を作り、1件の予定を1件のデータ
+  （種類 `calendarEvent` = 18）として `{schema: 1, title, allDay, start, end, location, memo, repeat, until, createdAt, updatedAt}`
+  の形で置く（`apps/web/src/lib/calendar/`）。`start`・`end` は終日なら日付、そうでなければ端末の時計の時刻
+  （`2026-12-26T10:00`）。`repeat` は `none`・`daily`・`weekly`・`monthly`・`yearly`、`until` は繰り返しの最後の日か `null`。
+- ほかの人には渡さない。
+
 ### 5.1.7 平文の仕組みの削除（2026-12-07）
 
 - 利用者は開発者本人だけで、本・持ち物・食事・睡眠はすべて移行済みだったため、平文の API、

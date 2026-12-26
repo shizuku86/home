@@ -17,6 +17,7 @@ sheet.close = {name}を閉じる
 menu.home = ホーム
 menu.search = 探す
 menu.notifications = 通知
+menu.calendar = カレンダー
 menu.life = 生活
 menu.library = 蔵書
 menu.items = 日用品

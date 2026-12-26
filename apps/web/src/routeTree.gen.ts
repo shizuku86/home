@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as ItemsRouteImport } from './routes/items'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LifeRouteImport } from './routes/life'
@@ -73,6 +74,11 @@ import { Route as ProfileMonologuePostIdRouteImport } from './routes/profile_.mo
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ItemsRoute = ItemsRouteImport.update({
@@ -373,6 +379,7 @@ const ProfileMonologuePostIdRoute = ProfileMonologuePostIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/calendar': typeof CalendarRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
   '/life': typeof LifeRoute
@@ -435,6 +442,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/calendar': typeof CalendarRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
   '/life': typeof LifeRoute
@@ -498,6 +506,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/calendar': typeof CalendarRoute
   '/items': typeof ItemsRoute
   '/library': typeof LibraryRoute
   '/life': typeof LifeRoute
@@ -562,6 +571,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/calendar'
     | '/items'
     | '/library'
     | '/life'
@@ -624,6 +634,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/calendar'
     | '/items'
     | '/library'
     | '/life'
@@ -686,6 +697,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/calendar'
     | '/items'
     | '/library'
     | '/life'
@@ -749,6 +761,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CalendarRoute: typeof CalendarRoute
   ItemsRoute: typeof ItemsRoute
   LibraryRoute: typeof LibraryRoute
   LifeRoute: typeof LifeRoute
@@ -817,6 +830,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/items': {
@@ -1237,6 +1257,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CalendarRoute: CalendarRoute,
   ItemsRoute: ItemsRoute,
   LibraryRoute: LibraryRoute,
   LifeRoute: LifeRoute,

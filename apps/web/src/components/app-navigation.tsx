@@ -34,6 +34,7 @@ import { healthPages } from '#/lib/health-pages'
 import { forgetListView } from '#/lib/library-view-memory'
 import { settingsPages } from '#/lib/settings-pages'
 import { clearTools } from '#/lib/utilities/tool-state'
+import { AppControlCover } from '#/new-ui/cover/app-control-cover'
 import { inNewUi } from '#/new-ui/new-ui-paths'
 import { NewSleepPrompt } from '#/new-ui/sleep/new-sleep-prompt'
 import { NewRingingDialog } from '#/new-ui/utilities/new-ringing-dialog'
@@ -138,11 +139,13 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   const userId = session.data?.user.id
   const bridge = appBridge()
   // In the iOS app, the devices' hold and the sleep records are handed
-  // over (the app shields itself for both).
+  // over (the app shields itself for both), and while held the app itself
+  // is covered too.
   const ios = bridge ? undefined : iosBridge()
   const iosControl = ios && (
     <>
       <ControlToApp bridge={ios} />
+      <AppControlCover />
       <SleepToApp bridge={ios} />
       <PushToServer bridge={ios} />
     </>

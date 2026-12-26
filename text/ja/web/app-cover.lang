@@ -1,0 +1,11 @@
+# アプリ（iPhone・iPad）の中で、制御しているあいだ画面を覆う「制限の画面」の文言です。
+# Windows アプリの覆う画面（text/ja/windows/overlay.lang）と同じ言葉にしています。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+title = 制限の画面
+control.heading = 制御しています
+control.note = ほかの画面は使えません。
+control.on = 制御する
+control.release = 解除する
+control.releasing = 解除しています…
+control.failed = 解除できませんでした。通信を確かめて、もう一度押してください。

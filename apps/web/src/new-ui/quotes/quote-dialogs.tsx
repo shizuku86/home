@@ -6,6 +6,7 @@ import {
   draftOf,
   fieldsOfDraft,
 } from '#/components/quotes/quote-draft'
+import { authorsOf } from '#/components/quotes/book-picker'
 import type { QuoteDraft } from '#/components/quotes/quote-draft'
 import { quoteFieldsOf, urlOf } from '#/lib/quotes/quote-fields'
 import type { Quote } from '#/lib/quotes/quote-types'
@@ -14,6 +15,7 @@ import type { SealedQuotes } from '#/lib/quotes/sealed-quotes'
 import { cn } from '#/lib/utils'
 import { NewButton } from '../new-button'
 import { NewDialog } from '../new-dialog'
+import { QuoteBookPicker } from './quote-book-picker'
 import { newFieldLook } from '../new-field-look'
 
 import { textOf } from '#/lib/text/text'
@@ -171,6 +173,33 @@ export function QuoteFormDialog({
         </div>
         <div className="grid gap-3">
           <p className="text-n-sm font-bold">{old('dialog.source')}</p>
+          {draft.bookId ? (
+            <div
+              data-testid="quote-book"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-n-line bg-n-surface px-3 py-2"
+            >
+              <span className="min-w-0 text-n-sm">
+                {old('dialog.book-picked', { title: draft.title })}
+              </span>
+              <NewButton
+                look="secondary"
+                className="h-8 px-3 text-n-sm"
+                onClick={() => set({ bookId: null })}
+              >
+                {old('dialog.book-unpick')}
+              </NewButton>
+            </div>
+          ) : (
+            <QuoteBookPicker
+              onPick={(book) =>
+                set({
+                  bookId: book.id,
+                  title: book.title,
+                  author: authorsOf(book),
+                })
+              }
+            />
+          )}
           <label className="grid gap-1 text-n-xs font-bold text-n-muted">
             {old('dialog.source-title')}
             <input
@@ -217,11 +246,6 @@ export function QuoteFormDialog({
               onChange={(event) => set({ where: event.target.value })}
             />
           </label>
-          {draft.bookId && (
-            <p className="text-n-xs text-n-muted">
-              {old('dialog.book-picked', { title: draft.title })}
-            </p>
-          )}
         </div>
       </fieldset>
     </NewDialog>

@@ -42,8 +42,13 @@ function* startDays(event: CalendarEvent, from: number, last: number) {
     return
   }
   const [y, m, d] = dayPart(event.start).split('-').map(Number)
-  for (let i = 0; ; i++) {
-    const months = event.repeat === 'monthly' ? i : i * 12
+  // Straight to the month (or year) of `from`, if it is after the first.
+  const since = new Date(Math.max(from, first) * 86_400_000)
+  const monthsAfter =
+    (since.getUTCFullYear() - y) * 12 + since.getUTCMonth() - (m - 1)
+  const step = event.repeat === 'monthly' ? 1 : 12
+  for (let i = Math.floor(monthsAfter / step); ; i++) {
+    const months = i * step
     const year = y + Math.floor((m - 1 + months) / 12)
     const month = (m - 1 + months) % 12
     const at = Date.UTC(year, month, 1) / 86_400_000

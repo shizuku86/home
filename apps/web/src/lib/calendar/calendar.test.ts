@@ -127,6 +127,26 @@ describe('occurrences', () => {
     ])
   })
 
+  it('counts from the days asked for, not from the first time', () => {
+    const monthly = eventOf({
+      allDay: true,
+      start: '2020-01-15',
+      end: '2020-01-15',
+      repeat: 'monthly',
+    })
+    expect(startsIn(monthly, '2026-12-01', '2026-12-31')).toEqual([
+      '2026-12-15',
+    ])
+    const yearly = eventOf({
+      allDay: true,
+      start: '2020-12-31',
+      end: '2021-01-01',
+      repeat: 'yearly',
+    })
+    // The one of 2025 goes over into 2026.
+    expect(startsIn(yearly, '2026-01-01', '2026-01-31')).toEqual(['2025-12-31'])
+  })
+
   it('finds an event that started before the days but goes over them', () => {
     const trip = eventOf({
       allDay: true,

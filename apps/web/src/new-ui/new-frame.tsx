@@ -1,4 +1,4 @@
-import { Link, useRouterState } from '@tanstack/react-router'
+import { Link, useRouter, useRouterState } from '@tanstack/react-router'
 import { ArrowLeft, PanelRight } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -8,6 +8,7 @@ import { SignInRequired } from '#/components/sign-in-required'
 import { cn } from '#/lib/utils'
 import { useActingAccount } from '#/lib/acting-account'
 import { authClient } from '#/lib/auth-client'
+import { backWay, noteSeen } from './back-history'
 import { NewAccountButton } from './new-account-button'
 import { NewAccountContext } from './new-account-context'
 import { NewMenu } from './menu/new-menu'
@@ -104,6 +105,12 @@ export function NewFrame({
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
+  const historyIndex = useRouterState({
+    select: (state) => state.location.state.__TSR_index,
+  })
+  useEffect(() => {
+    noteSeen(historyIndex, pathname)
+  }, [historyIndex, pathname])
   useMenuSwipe(() => {
     setRightOpen(false)
     setMenuOpen(true)
@@ -181,16 +188,7 @@ export function NewFrame({
                   </div>
                 )}
                 {back && (
-                  <Link
-                    to={back}
-                    aria-label={say(backLabels[back])}
-                    className={cn(
-                      '-ml-2 flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent',
-                      split && 'lg:hidden',
-                    )}
-                  >
-                    <ArrowLeft aria-hidden="true" className="size-5" />
-                  </Link>
+                  <BackButton to={back} className={cn(split && 'lg:hidden')} />
                 )}
                 <div className="min-w-0 leading-tight">
                   <h1 className="truncate text-n-xl font-bold">{title}</h1>
@@ -288,5 +286,42 @@ function MenuOpener({ onOpen }: { onOpen: () => void }) {
         className="size-8 bg-n-line text-n-muted"
       />
     </button>
+  )
+}
+
+/**
+ * ← at the top left: back to the page before when that is `to` (as the
+ * browser's own back), or else to `to` in place of this page. Neither
+ * adds a page to the history, so going back never runs on for ever.
+ */
+function BackButton({
+  to,
+  className,
+}: {
+  to: keyof typeof backLabels
+  className?: string
+}) {
+  const router = useRouter()
+  return (
+    <Link
+      to={to}
+      replace
+      aria-label={say(backLabels[to])}
+      className={cn(
+        '-ml-2 flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent',
+        className,
+      )}
+      onClick={(event) => {
+        // A new tab or window is left to the link.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+          return
+        const index = router.state.location.state.__TSR_index
+        if (backWay(index, to) !== 'back') return
+        event.preventDefault()
+        router.history.back()
+      }}
+    >
+      <ArrowLeft aria-hidden="true" className="size-5" />
+    </Link>
   )
 }

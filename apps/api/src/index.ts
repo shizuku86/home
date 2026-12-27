@@ -7,6 +7,7 @@ import { secureHeaders } from 'hono/secure-headers'
 import { createAuth, isOwner } from './auth'
 import { spacesApp } from './spaces'
 import { catalogApp } from './catalog'
+import { consultApp } from './consult'
 import { controlApp } from './control'
 import { followsApp } from './follows'
 import { invitesApp } from './invites'
@@ -92,6 +93,7 @@ app.route('/api/v1/personas', personasApp)
 app.route('/api/v1/public', publicApp)
 app.route('/api/v1/spaces', spacesApp)
 app.route('/api/v1/control', controlApp)
+app.route('/api/v1/consult', consultApp)
 
 const healthRoute = createRoute({
   method: 'get',

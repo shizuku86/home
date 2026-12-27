@@ -40,6 +40,7 @@ const backLabels = {
   '/utilities': 'back-utilities',
   '/profile': 'back-profile',
   '/life': 'back-life',
+  '/life/meals': 'back-meals',
   '/library': 'back-library',
 } as const
 

@@ -157,6 +157,7 @@ meals.form.add-meals = 食事を記録
 meals.form.add-cooking = 自炊を記録
 meals.form.edit = 記録を編集
 meals.form.content = 食べた内容・料理名
+meals.form.content-more = そのほか・メモ（任意）
 meals.form.day = 日付
 meals.form.amount = 金額（円）
 meals.form.cost = 材料費（円）
@@ -225,3 +226,38 @@ cleaning.th-day = 日
 cleaning.th-done = 済み
 cleaning.choose = {day}を選ぶ
 cleaning.not-done = まだ
+
+# 食事のダイアログの「いつもの」
+meals.foods = いつもの
+meals.foods-loading = いつもの食べ物を読んでいます…
+meals.foods-none = いつもの食べ物はまだありません。
+meals.foods-manage = いつもの食べ物を管理
+meals.foods-eaten = 食べたいつもの
+meals.foods-quantity = {name}の量
+meals.foods-no-price = 金額なし
+meals.foods-drop = {name}を外す
+meals.foods-bad-quantity = 量は 0 より大きい数で入れてください（小数は2桁まで）。
+meals.foods-link = いつもの食べ物
+
+# いつもの食べ物
+foods.title = いつもの食べ物
+foods.lead = 毎日のように食べるものを、量と金額ごと登録します。食事を記録するときに選べます。
+foods.add = いつものを追加
+foods.empty = いつもの食べ物はまだありません。
+foods.list = いつもの食べ物の一覧
+foods.no-price = 金額なし
+foods.edit-of = {name}を編集
+foods.delete-of = {name}を削除
+foods.form-add = いつものを追加
+foods.form-edit = いつものを編集
+foods.name = 名前
+foods.name-placeholder = 納豆
+foods.quantity = 量
+foods.unit = 単位
+foods.price = 金額（円・任意）
+foods.note = 例: 納豆 50 g 40 円。食事で量を変えると、金額も同じ割合で変わります。
+foods.bad-quantity = 量は 0 より大きい数で入れてください（小数は2桁まで）。
+foods.bad-price = 金額は 0 以上の整数で入れてください。
+foods.saved = 保存しました。
+foods.delete-title = 「{name}」を削除しますか？
+foods.delete-body = いつもの食べ物から消えます。これまでの食事の記録はそのまま残ります。

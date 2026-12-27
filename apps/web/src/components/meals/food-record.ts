@@ -1,4 +1,5 @@
 import type { FoodKind } from '#/lib/food/food-kinds'
+import type { MealItem } from '#/lib/food/food-items'
 import type { PhotoView } from '#/lib/photos/photo-types'
 
 import { textOf } from '#/lib/text/text'
@@ -14,6 +15,8 @@ export type FoodRecordInput = {
   recordedOn: string
   recipe?: string
   timesEaten?: number
+  /** A meal's いつもの foods (an empty list takes them all out). */
+  items?: MealItem[]
 }
 
 /** A record as the list and the form show it. */

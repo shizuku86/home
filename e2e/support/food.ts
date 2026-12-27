@@ -34,6 +34,11 @@ export class Food {
     return (await this.records.create(kind, record)).id
   }
 
+  /** いつもの食べ物, kept beside the records. */
+  get foods() {
+    return this.records.items
+  }
+
   /** The records of a kind, as the page lists them. */
   list(kind: FoodKind) {
     return this.records.list(kind, { limit: 100, offset: 0 })

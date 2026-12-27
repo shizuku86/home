@@ -1,10 +1,11 @@
 import { isDate, isInt, textOf } from '../sealed-records/request-values'
+import { mealItemsOf } from './food-items'
 import type { StoredFood } from './food-types'
 
 /** The fields a request sets. */
 export type Fields = Pick<
   StoredFood,
-  'content' | 'amount' | 'recordedOn' | 'recipe' | 'timesEaten'
+  'content' | 'amount' | 'recordedOn' | 'recipe' | 'timesEaten' | 'items'
 >
 
 /**
@@ -18,7 +19,8 @@ export function fieldsOf(
 ): Partial<Fields> | undefined {
   const out: Partial<Fields> = {}
   const rules: [keyof Fields, (value: unknown) => unknown][] = [
-    ['content', (v) => textOf(v, 1, 5000)],
+    // Empty only beside いつもの foods (`eatenSomething`).
+    ['content', (v) => textOf(v, 0, 5000)],
     ['amount', (v) => (isInt(v, 0, 100_000_000) ? v : undefined)],
     ['recordedOn', (v) => (isDate(v) ? v : undefined)],
     ...(cooking
@@ -28,6 +30,12 @@ export function fieldsOf(
         ] as [keyof Fields, (value: unknown) => unknown][])
       : []),
   ]
+  // A meal's foods may be left out, always; an empty list is none.
+  if (!cooking && body.items !== undefined) {
+    const items = mealItemsOf(body.items)
+    if (!items) return undefined
+    out.items = items
+  }
   for (const [key, rule] of rules) {
     if (!(key in body) || body[key] === undefined) {
       if (partial) continue
@@ -39,3 +47,7 @@ export function fieldsOf(
   }
   return out
 }
+
+/** Whether a record says what was eaten: words, or いつもの foods. */
+export const eatenSomething = (record: Partial<Fields>) =>
+  !!record.content?.trim() || !!record.items?.length

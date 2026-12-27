@@ -5,12 +5,13 @@
 // photos, and the server keeps bytes it cannot read.
 
 import { FoodEntries, rewrite } from './food/food-entries'
-import { fieldsOf } from './food/food-fields'
+import { eatenSomething, fieldsOf } from './food/food-fields'
 import type { Fields } from './food/food-fields'
 import { codeOf } from './food/food-kinds'
 import type { FoodKind } from './food/food-kinds'
 import type { FoodStore, FoodView, StoredFood } from './food/food-types'
 import { foodViewOf } from './food/food-view'
+import { createSealedFoodItems } from './food/sealed-food-items'
 import { RecordPhotos } from './photos/record-photos'
 import type { PhotoCipher, PhotoView, SealedBlobs } from './photos/photo-types'
 import { pageOf } from './sealed-records/list-page'
@@ -59,7 +60,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
   async function create(kind: FoodKind, input: object): Promise<FoodView> {
     const cooking = kind === 'cooking'
     const fields = fieldsOf(cooking, input as Record<string, unknown>, false)
-    if (!fields) throw new RecordRefused(invalid())
+    if (!fields || !eatenSomething(fields)) throw new RecordRefused(invalid())
     const id = newId()
     await entries.refresh()
     return entries.change(() => {
@@ -99,6 +100,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
         ...fields,
         updatedAt: nextUpdated(now(), entry.value.updatedAt),
       }
+      if (!eatenSomething(record)) return refusedPlan(invalid())
       return {
         changes: [rewrite(id, entry, record)],
         result: () => foodViewOf(id, record, cooking),
@@ -133,6 +135,12 @@ export function createSealedFood(deps: SealedFoodDeps) {
   }
 
   return {
+    /** いつもの食べ物, kept beside the meals. */
+    items: createSealedFoodItems({
+      store: deps.store,
+      audienceId: deps.audienceId,
+      now,
+    }),
     list,
     create,
     update,

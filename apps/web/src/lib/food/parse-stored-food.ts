@@ -1,4 +1,4 @@
-import { fieldsOf } from './food-fields'
+import { eatenSomething, fieldsOf } from './food-fields'
 import type { Fields } from './food-fields'
 import { FoodTampered } from './food-tampered'
 import type { StoredFood } from './food-types'
@@ -12,6 +12,7 @@ export function parseStoredFood(json: string, cooking: boolean): StoredFood {
   if (
     value.schema !== 1 ||
     !fields ||
+    !eatenSomething(fields) ||
     !photos ||
     typeof value.createdAt !== 'number' ||
     typeof value.updatedAt !== 'number'

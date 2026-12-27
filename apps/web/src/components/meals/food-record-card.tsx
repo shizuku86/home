@@ -2,6 +2,7 @@ import { Button } from '#/components/ui/button'
 import { yen } from './food-record'
 import type { FoodRecord } from './food-record'
 import { foodPhotoUrl } from '#/lib/food'
+import { mealText } from '#/lib/food/food-items'
 import { PhotoStrip } from '../photos/photo-strip'
 
 import { textOf } from '#/lib/text/text'
@@ -25,13 +26,13 @@ export function FoodRecordCard({
       {!!record.photos?.length && (
         <PhotoStrip
           photos={record.photos}
-          label={record.content}
+          label={mealText(record)}
           open={foodPhotoUrl}
         />
       )}
       <p className="text-sm text-muted-foreground">{record.recordedOn}</p>
       <h3 className="mt-2 whitespace-pre-wrap break-words text-lg font-semibold">
-        {record.content}
+        {mealText(record)}
       </h3>
       <p className="mt-3">
         {say('food-record-card.p', {
@@ -68,7 +69,7 @@ export function FoodRecordCard({
         disabled={busy}
         onClick={onEdit}
         aria-label={say('food-record-card.aria-label', {
-          content: record.content,
+          content: mealText(record),
         })}
       >
         {say('food-record-card.button')}

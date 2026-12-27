@@ -1,0 +1,169 @@
+import { expect, test } from './support/fixtures'
+import { Food } from './support/food'
+
+// いつもの食べ物: foods eaten again and again (納豆 50g), kept once and
+// chosen when a meal is recorded, against the real API (encrypted with the
+// owner's keys).
+
+const natto = { name: '納豆', quantity: 50, unit: 'g', price: 40 }
+const rice = { name: 'ご飯', quantity: 150, unit: 'g', price: null }
+
+for (const width of [390, 1440]) {
+  test(`いつもの食べ物 are added, changed and deleted at ${width}px`, async ({
+    page,
+    owner,
+  }) => {
+    const food = await Food.of(owner)
+    await page.setViewportSize({ width, height: 900 })
+    await owner.enter(page, '/life/meals')
+    const main = page.getByRole('main')
+    await main.getByRole('link', { name: 'いつもの食べ物' }).click()
+    await expect(page).toHaveURL(/\/life\/foods$/)
+    await expect(
+      main.getByText('いつもの食べ物はまだありません。'),
+    ).toBeVisible()
+
+    // Added: a quantity of 0 is not kept.
+    await main.getByRole('button', { name: 'いつものを追加' }).click()
+    const add = page.getByRole('dialog', { name: 'いつものを追加' })
+    await add.getByLabel('名前').fill('納豆')
+    await add.getByLabel('量').fill('0')
+    await expect(add.getByRole('alert')).toBeVisible()
+    await expect(add.getByRole('button', { name: '保存する' })).toBeDisabled()
+    await add.getByLabel('量').fill('50')
+    await expect(add.getByLabel('単位')).toHaveValue('g')
+    await add.getByLabel('金額（円・任意）').fill('40')
+    await add.getByRole('button', { name: '保存する' }).click()
+    await expect(add).toHaveCount(0)
+    const list = main.getByRole('list', { name: 'いつもの食べ物の一覧' })
+    await expect(list.getByRole('listitem', { name: '納豆' })).toContainText(
+      '50g ・ 40円',
+    )
+
+    // Without a price.
+    await main.getByRole('button', { name: 'いつものを追加' }).click()
+    await add.getByLabel('名前').fill('ご飯')
+    await add.getByLabel('量').fill('150')
+    await add.getByRole('button', { name: '保存する' }).click()
+    await expect(add).toHaveCount(0)
+    await expect(list.getByRole('listitem', { name: 'ご飯' })).toContainText(
+      '金額なし',
+    )
+
+    // Changed, then deleted (asked first).
+    await list.getByRole('button', { name: '納豆を編集' }).click()
+    const edit = page.getByRole('dialog', { name: 'いつものを編集' })
+    await expect(edit.getByLabel('量')).toHaveValue('50')
+    await edit.getByLabel('金額（円・任意）').fill('45')
+    await edit.getByRole('button', { name: '保存する' }).click()
+    await expect(edit).toHaveCount(0)
+    await expect(list.getByRole('listitem', { name: '納豆' })).toContainText(
+      '45円',
+    )
+    await list.getByRole('button', { name: 'ご飯を削除' }).click()
+    const ask = page.getByRole('dialog', { name: '「ご飯」を削除しますか？' })
+    await ask.getByRole('button', { name: '削除する' }).click()
+    await expect(ask).toHaveCount(0)
+    await expect(list.getByRole('listitem')).toHaveCount(1)
+
+    expect(
+      (await food.foods.list()).map((f) => [f.name, f.quantity, f.price]),
+    ).toEqual([['納豆', 50, 45]])
+  })
+}
+
+test('a meal is recorded from いつもの, its amounts and price in step', async ({
+  page,
+  owner,
+}) => {
+  const food = await Food.of(owner)
+  await food.foods.add('00000000-0000-4000-8000-000000000001', natto)
+  await food.foods.add('00000000-0000-4000-8000-000000000002', rice)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await owner.enter(page, '/life/meals')
+  const main = page.getByRole('main')
+  await main.getByRole('button', { name: '食事を記録' }).click()
+  const add = page.getByRole('dialog', { name: '食事を記録' })
+  const foods = add.getByRole('group', { name: 'いつもの' })
+  await foods.getByText('納豆 50g').click()
+  await expect(foods.getByRole('checkbox', { name: '納豆 50g' })).toBeChecked()
+  const eaten = add.getByRole('list', { name: '食べたいつもの' })
+  await expect(eaten.getByRole('textbox', { name: '納豆の量' })).toHaveValue(
+    '50',
+  )
+  await expect(add.getByLabel('金額（円）')).toHaveValue('40')
+  // Twice as much: twice the price.
+  await eaten.getByRole('textbox', { name: '納豆の量' }).fill('100')
+  await expect(eaten).toContainText('80円')
+  await expect(add.getByLabel('金額（円）')).toHaveValue('80')
+  await foods.getByText('ご飯 150g').click()
+  await expect(eaten).toContainText('金額なし')
+  // Nothing more need be written beside them.
+  await expect(add.getByLabel('そのほか・メモ（任意）')).toHaveValue('')
+  await add.getByRole('button', { name: '保存する' }).click()
+  await expect(add).toHaveCount(0)
+  const list = main.getByRole('list', { name: '食事の一覧' })
+  const meal = list.getByRole('listitem', { name: '納豆 100g、ご飯 150g' })
+  await expect(meal).toContainText('80円')
+  const [kept] = await food.list('meals')
+  expect(kept).toMatchObject({
+    content: '',
+    amount: 80,
+    items: [
+      { name: '納豆', quantity: 100, unit: 'g', price: 80 },
+      { name: 'ご飯', quantity: 150, unit: 'g', price: null },
+    ],
+  })
+
+  // Edited: one taken out, a note written.
+  await meal.getByRole('button', { name: '納豆 100g、ご飯 150gを編集' }).click()
+  const edit = page.getByRole('dialog', { name: '記録を編集' })
+  await expect(edit.getByRole('checkbox', { name: 'ご飯 150g' })).toBeChecked()
+  await edit.getByText('ご飯 150g').click()
+  await edit.getByLabel('そのほか・メモ（任意）').fill('みそ汁')
+  await edit.getByRole('button', { name: '保存する' }).click()
+  await expect(edit).toHaveCount(0)
+  await expect(
+    list.getByRole('listitem', { name: '納豆 100g\nみそ汁' }),
+  ).toBeVisible()
+})
+
+test('from 生活, a meal of いつもの in two presses; deleting the food keeps the meal', async ({
+  page,
+  owner,
+}) => {
+  const food = await Food.of(owner)
+  const kept = await food.foods.add(
+    '00000000-0000-4000-8000-000000000001',
+    natto,
+  )
+  await page.setViewportSize({ width: 390, height: 900 })
+  await owner.enter(page, '/life')
+  const meals = page
+    .getByRole('list', { name: '今日の生活' })
+    .getByRole('listitem', { name: '食事', exact: true })
+  await meals.getByRole('button', { name: '食事を記録' }).click()
+  const add = page.getByRole('dialog', { name: '食事を記録' })
+  await add.getByText('納豆 50g').click()
+  await add.getByRole('button', { name: '記録する' }).click()
+  await expect(add).toHaveCount(0)
+  await expect(
+    meals.getByRole('list', { name: '今日の食事' }).getByRole('listitem'),
+  ).toHaveText(['納豆 50g40円'])
+
+  // The food goes; the meal keeps what it was, and can let it go.
+  await food.foods.remove(kept)
+  // The keys are open in this tab: no password asked again.
+  await page.goto('/life/meals')
+  const main = page.getByRole('main')
+  await main.getByRole('button', { name: '納豆 50gを編集' }).click()
+  const edit = page.getByRole('dialog', { name: '記録を編集' })
+  await expect(edit.getByText('いつもの食べ物はまだありません。')).toBeVisible()
+  await expect(edit.getByRole('textbox', { name: '納豆の量' })).toHaveValue(
+    '50',
+  )
+  await edit.getByRole('button', { name: '納豆を外す' }).click()
+  await expect(edit.getByRole('list', { name: '食べたいつもの' })).toHaveCount(
+    0,
+  )
+})

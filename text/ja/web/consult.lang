@@ -1,0 +1,84 @@
+# 生活の「AI に相談」。選んだ記録を AI に送って、食事や生活のことを相談します。
+
+title = AI に相談
+about = 食事・体重・睡眠などの記録をもとに相談
+opening = 記録を開いています…
+checking = 確認しています…
+check-failed = 相談を使えるか確認できませんでした。ページを読み直してください。
+none = AI への相談は、まだ準備ができていません。
+
+# consent（使い始める前の説明）
+consent.title = 使い始める前に
+consent.lead = 記録はふだん、運営者にも読めないように暗号化しています。AI に相談するときだけ、あなたが選んだ記録と相談の文章を、暗号化を解いて送ります。
+consent.where = 送り先は、選んだ AI の会社（Claude は Anthropic、ChatGPT は OpenAI）です。このサイトのサーバーを通りますが、サーバーには保存しません。
+consent.kept = AI の会社は、不正利用の確認などのために、送った内容を30日ほど保管することがあります。ここから送った内容は、AI の学習には使われません。
+consent.choose = 送る記録は、種類と期間を毎回自分で選びます。何も選ばなければ、相談の文章だけを送ります。
+consent.gone = 相談の内容は残りません。ページを閉じるか、ほかのページへ移ると消えます。
+consent.doctor = 答えは間違うことがあります。診断や治療の代わりにはなりません。体の具合が悪いときは、医師などに相談してください。
+consent.start = 同意して使い始める
+consent.stop = 同意を取り消す
+consent.unsaved = この端末に同意を残せませんでした。次に開いたとき、もう一度お聞きします。
+
+# setup（送るものを選ぶ）
+setup.title = AI に送る記録
+setup.kinds = 記録の種類
+setup.period = 期間
+setup.period-7 = 7日
+setup.period-30 = 30日
+setup.period-90 = 90日
+setup.service = 相談する AI
+setup.claude = Claude
+setup.openai = ChatGPT
+setup.preview = 送る記録を見る
+setup.reading = 記録を読んでいます…
+setup.read-failed = 記録を読めませんでした。もう一度お試しください。
+setup.nothing = 記録は送りません。相談の文章だけを送ります。
+setup.size = {count} 文字を送ります。
+setup.too-long = 記録が多すぎて送れません（{count} 文字、上限は {limit} 文字）。期間を短くするか、種類を減らしてください。
+setup.fixed = 相談の途中では変えられません。変えるときは、新しい相談を始めてください。
+preview.title = AI に送る記録
+preview.lead = 相談の文章と一緒に、この内容をそのまま送ります。
+
+# 記録の種類
+kind.meals = 食事
+kind.cooking = 自炊
+kind.weight = 体重
+kind.sleep = 睡眠
+kind.routine = 朝の手順
+kind.cleaning = 掃除
+kind.note = 写真と、自炊のレシピの本文は送りません。
+
+# conversation（相談）
+talk.title = 相談
+talk.empty = 例: 最近の食事で足りていないものはありますか？ ／ 睡眠を整えるには何から始めるとよいですか？
+talk.you = あなた
+talk.label = 相談したいこと
+talk.send = 送る
+talk.stop = 止める
+talk.new = 新しい相談を始める
+talk.waiting = 考えています…
+talk.left = 今日はあと {left} 回相談できます。
+talk.no-left = 今日の相談の回数を使い切りました。日本時間の午前0時を過ぎると、また相談できます。
+talk.full = この相談はここまでです。続けるときは、新しい相談を始めてください。
+talk.stopped = 途中で止めました。
+talk.cut = 答えが長くなったため、途中で終わりました。
+talk.broken = 途中で通信が切れました。
+talk.refused = この相談には答えられませんでした。書き方を変えてお試しください。
+talk.failed = AI につながりませんでした。少し待ってから、もう一度お試しください。
+talk.user-changed = ログインしている人が変わりました。ページを読み直してください。
+
+# records（AI に送る記録の書き方。ここも AI がそのまま読みます）
+records.head = 記録の期間: {from} 〜 {to}
+records.section = 【{name}】
+records.none = この期間の記録はありません。
+records.yen = {yen}円
+records.list-separator = 、
+records.nutrient = {name} {amount}{unit}
+records.times-eaten = 食べた回数 {count}回
+records.sleep = {slept} に寝て {woke} に起きた（{hours}）
+records.slept-only = {slept} に寝た（起きた時刻の記録なし）
+records.woke-only = {woke} に起きた（寝た時刻の記録なし）
+records.nap = 昼寝
+records.checks = 済み: {done}
+records.not-done = 済んでいない: {pending}
+records.nothing = なし

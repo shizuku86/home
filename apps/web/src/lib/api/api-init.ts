@@ -19,6 +19,8 @@ export interface ApiInit {
   contentType?: string
   /** `no-store` unless the response never changes. */
   cache?: RequestCache
+  /** Ends the request, and the reading of its answer, when aborted. */
+  signal?: AbortSignal
 }
 
 /** The fetch options of a request to the API: the session, and `init`. */
@@ -42,5 +44,6 @@ export function apiRequestInit(init: ApiInit = {}): RequestInit {
     cache: init.cache ?? 'no-store',
     headers,
     body,
+    signal: init.signal,
   }
 }

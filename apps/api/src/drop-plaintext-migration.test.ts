@@ -38,6 +38,7 @@ it('leaves only the tables in use, rows or not', () => {
     'account',
     'audience',
     'audience_member',
+    'consult_usage',
     'device_control',
     'follow',
     'inbox_item',

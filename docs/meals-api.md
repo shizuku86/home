@@ -31,7 +31,7 @@ Web の `/meals` はメインナビゲーション「食事・自炊」から開
 
 - 1件は `name`（1〜100文字）、`quantity`（いつも食べる量。0 より大きく 100000 以下、小数は2桁まで）、`unit`（g・個・杯など、0〜10文字）、`price`（その量の金額。整数円か `null`）です。
 - 飲み物には `ml`（1つの量。0 より大きく 100000 以下、小数は2桁まで）があり、`quantity` はその数、`unit` は空です。`ml` の有無で食べ物と飲み物を見分けます。`price` と `nutrients` は `quantity` の分の合計です。「麦茶 500ml」「麦茶 500ml×2」と表示します。
-- `nutrients`（任意）は、`quantity` の分に含まれる栄養素です。`energy`（kcal）、`protein`・`fat`・`carbohydrate`・`salt`（食塩相当量）・`sugar`（糖質）・`fiber`（g）、`potassium`・`calcium`・`iron`・`vitaminC`・`caffeine`（mg）で、値は 0〜100000、小数は3桁までです。分からないものはキーごと省き、0 とは区別します（`apps/web/src/lib/food/nutrients.ts`）。
+- `nutrients`（任意）は、`quantity` の分に含まれる栄養素です。全170種類で、名前と単位は `apps/web/src/lib/food/nutrients.ts` にあります（糖質は `sugar`、糖類は `totalSugars`）。名前と単位は保存した記録が使うので変えません。食塩相当量とナトリウムのような関係のある値も、別々に入れたまま持ち、互いに計算しません。画面では、基本の12種類（エネルギー〜カフェイン）はいつも欄を出し、ほかは「分類」か「栄養素を探す」で選んだものだけ欄を出します（`nutrient-fields.tsx`）。値は 0〜100000、小数は3桁までです。分からないものはキーごと省き、0 とは区別します。
 - 一覧は食べ物、飲み物の順で、それぞれ名前順です。
 - 食事と同じ範囲（`food`）に、種類 `foodItem` = 19 として暗号化して置きます（`apps/web/src/lib/food/food-items.ts`、`sealed-food-items.ts`）。`sealed-food.ts` の `items.list`・`add`・`update`・`remove` で読み書きします。更新・削除は、読んだときから変わっていれば断ります。
 - 食事の記録は、選んだ食べ物を `items` に写しとして持ちます（`{itemId, name, quantity, unit, price, ml?, nutrients?}` を30件まで）。量を変えると、金額と栄養素も同じ割合で変わります（金額は円未満、栄養素は小数第4位を四捨五入）。いつもの食べ物をあとで変えても消しても、記録した食事はそのままです。

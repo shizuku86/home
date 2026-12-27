@@ -2,11 +2,7 @@ import { useState } from 'react'
 
 import { foodItemFieldsOf, foodItemLimits } from '#/lib/food/food-items'
 import type { FoodItem } from '#/lib/food/food-items'
-import {
-  isNutrientAmount,
-  nutrientKeys,
-  nutrientUnits,
-} from '#/lib/food/nutrients'
+import { basicNutrients, nutrientKeys } from '#/lib/food/nutrients'
 import type { Nutrient } from '#/lib/food/nutrients'
 import type { SealedFoodItems } from '#/lib/food/sealed-food-items'
 import { cn } from '#/lib/utils'
@@ -14,6 +10,8 @@ import { NewButton } from '../../new-button'
 import { NewChoice } from '../../new-choice'
 import { NewDialog } from '../../new-dialog'
 import { newFieldLook } from '../../new-field-look'
+import { NumberField, labelLook } from './number-field'
+import { NutrientFields, wrongNutrient } from './nutrient-fields'
 
 import { textOf } from '#/lib/text/text'
 import newLifeRecordsText from '#/text/new-life-records.gen'
@@ -24,8 +22,6 @@ export type ChangeFoodItems = (
   work: (items: SealedFoodItems) => Promise<unknown>,
   messages: { done: string; failed: string },
 ) => Promise<boolean>
-
-const labelLook = 'grid min-w-0 gap-1 text-n-xs font-bold text-n-muted'
 
 /** What is typed as a number; undefined while nothing is. */
 const typed = (text: string) =>
@@ -80,10 +76,15 @@ export function FoodItemDialog({
   )
   const [working, setWorking] = useState(false)
 
-  const nutrientWrong = (key: Nutrient) => {
-    const value = typed(nutrients[key] ?? '')
-    return value !== undefined && !isNutrientAmount(value)
-  }
+  /** The nutrients beside the basic ones that have a field. */
+  const [chosen, setChosen] = useState(() =>
+    nutrientKeys.filter(
+      (key) =>
+        !basicNutrients.includes(key) && food?.nutrients?.[key] !== undefined,
+    ),
+  )
+  // One no longer chosen keeps what was typed, but is not kept.
+  const asked = [...basicNutrients, ...chosen]
   const quantityWrong = wrongQuantity(drink ? count : quantity)
   const mlWrong = drink && wrongQuantity(ml)
   const priceWrong =
@@ -97,7 +98,7 @@ export function FoodItemDialog({
       ? say('foods.bad-ml')
       : priceWrong
         ? say('foods.bad-price')
-        : nutrientKeys.some(nutrientWrong)
+        : asked.some((key) => wrongNutrient(nutrients[key] ?? ''))
           ? say('foods.bad-nutrient')
           : ''
   const fields =
@@ -108,7 +109,7 @@ export function FoodItemDialog({
           name,
           price: typed(price),
           nutrients: Object.fromEntries(
-            nutrientKeys.map((key) => [key, typed(nutrients[key] ?? '')]),
+            asked.map((key) => [key, typed(nutrients[key] ?? '')]),
           ),
           ...(drink
             ? { quantity: typed(count), unit: '', ml: typed(ml) }
@@ -218,31 +219,18 @@ export function FoodItemDialog({
         <p className="-mt-2 text-n-xs text-n-muted">
           {drink ? say('foods.note-drink') : say('foods.note')}
         </p>
-        <fieldset className="grid gap-2">
-          <legend className="mb-1 text-n-xs font-bold text-n-muted">
-            {say('foods.nutrients')}
-          </legend>
-          <p className="text-n-xs text-n-muted">
-            {say('foods.nutrients-note')}
-          </p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {nutrientKeys.map((key) => (
-              <NumberField
-                key={key}
-                label={say('foods.nutrient-label', {
-                  name: say(`nutrients.${key}`),
-                  unit: nutrientUnits[key],
-                })}
-                wrong={nutrientWrong(key)}
-                className="w-full"
-                value={nutrients[key] ?? ''}
-                onChange={(value) =>
-                  setNutrients((now) => ({ ...now, [key]: value }))
-                }
-              />
-            ))}
-          </div>
-        </fieldset>
+        <NutrientFields
+          values={nutrients}
+          onChange={(key, value) =>
+            setNutrients((now) => ({ ...now, [key]: value }))
+          }
+          chosen={chosen}
+          onChoose={(key, on) =>
+            setChosen((now) =>
+              on ? [...now, key] : now.filter((other) => other !== key),
+            )
+          }
+        />
         {problem && (
           <p role="alert" className="text-n-sm text-n-danger">
             {problem}
@@ -250,36 +238,5 @@ export function FoodItemDialog({
         )}
       </fieldset>
     </NewDialog>
-  )
-}
-
-/** A number typed under its label. */
-function NumberField({
-  label,
-  value,
-  wrong,
-  whole,
-  className,
-  onChange,
-}: {
-  label: string
-  value: string
-  wrong: boolean
-  /** Whether only whole numbers are taken (the price). */
-  whole?: boolean
-  className: string
-  onChange: (value: string) => void
-}) {
-  return (
-    <label className={labelLook}>
-      {label}
-      <input
-        inputMode={whole ? 'numeric' : 'decimal'}
-        aria-invalid={wrong || undefined}
-        className={cn(newFieldLook, className)}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
   )
 }

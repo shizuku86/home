@@ -411,8 +411,15 @@ test('on a phone the menu is across the foot', async ({ page, owner }) => {
   const menu = page
     .getByRole('navigation', { name: 'メニュー' })
     .locator('visible=true')
-  await expect(menu.getByRole('link')).toHaveCount(9)
-  // Nine fit side by side on a narrow phone, none over the next.
+  // Five, from the left; the rest are in the menu slid in from the left.
+  expect(
+    await menu
+      .getByRole('link')
+      .evaluateAll((links) =>
+        links.map((link) => link.getAttribute('aria-label')),
+      ),
+  ).toEqual(['ホーム', '探す', '生活', '通知', 'カレンダー'])
+  // They fit side by side on a narrow phone, none over the next.
   await page.setViewportSize({ width: 360, height: 800 })
   const boxes = await menu
     .getByRole('link')
@@ -433,12 +440,44 @@ test('on a phone the menu is across the foot', async ({ page, owner }) => {
   await expect(
     page.getByRole('heading', { name: '通知', exact: true }),
   ).toBeVisible()
-  await menu.getByRole('link', { name: '設定' }).click()
-  await expect(page).toHaveURL(/\/settings$/)
-  await expect(menu.getByRole('link', { name: '設定' })).toHaveAttribute(
+  await menu.getByRole('link', { name: '生活' }).click()
+  await expect(page).toHaveURL(/\/life$/)
+  await expect(menu.getByRole('link', { name: '生活' })).toHaveAttribute(
     'aria-current',
     'page',
   )
+  // 設定 is only in the menu slid in from the left (new-phone.spec.ts).
+  await expect(menu.getByRole('link', { name: '設定' })).toHaveCount(0)
+})
+
+test('on a phone, ← goes back without adding to the history', async ({
+  page,
+  owner,
+}) => {
+  owner.signInBrowser()
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/life')
+  await page.getByRole('link', { name: /^食事/ }).click()
+  await expect(page).toHaveURL(/\/life\/meals$/)
+  const length = await page.evaluate(() => history.length)
+  // ← steps back to 生活, as the browser's back, again and again.
+  for (let round = 0; round < 3; round++) {
+    await page.getByRole('link', { name: '生活に戻る' }).click()
+    await expect(page).toHaveURL(/\/life$/)
+    await page.goForward()
+    await expect(page).toHaveURL(/\/life\/meals$/)
+  }
+  expect(await page.evaluate(() => history.length)).toBe(length)
+  // Going back from here ends at 生活, and before it the page before.
+  await page.goBack()
+  await expect(page).toHaveURL(/\/life$/)
+  // Opened by itself, ← takes the place of the page: going back after it
+  // does not return to the page left.
+  await page.goto('/life/meals')
+  const fresh = await page.evaluate(() => history.length)
+  await page.getByRole('link', { name: '生活に戻る' }).click()
+  await expect(page).toHaveURL(/\/life$/)
+  expect(await page.evaluate(() => history.length)).toBe(fresh)
 })
 
 test('the home shows the time to the second at the top of the right', async ({

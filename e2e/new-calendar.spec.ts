@@ -128,7 +128,7 @@ test('the calendar is in the menu, and in the bar across a phone', async ({
   const bar = page
     .getByRole('navigation', { name: 'メニュー' })
     .locator('visible=true')
-  // 名言集 makes room for it there; it stays in the menu slid in.
+  // Only five are there; 名言集 stays in the menu slid in.
   await expect(bar.getByRole('link', { name: '名言集' })).toHaveCount(0)
   await bar.getByRole('link', { name: 'カレンダー' }).click()
   await expect(page).toHaveURL(/\/calendar$/)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isMenuItemOpen } from './new-menu-items'
+import { isMenuItemOpen, newBarItems } from './new-menu-items'
 
 describe('isMenuItemOpen', () => {
   it('opens the home on the home only', () => {
@@ -14,5 +14,17 @@ describe('isMenuItemOpen', () => {
     expect(isMenuItemOpen('/library', '/library/abc')).toBe(true)
     expect(isMenuItemOpen('/library', '/library-old')).toBe(false)
     expect(isMenuItemOpen('/search', '/library')).toBe(false)
+  })
+})
+
+describe('newBarItems', () => {
+  it('holds five, from the left: home, search, life, notifications, calendar', () => {
+    expect(newBarItems.map((item) => item.name)).toEqual([
+      'home',
+      'search',
+      'life',
+      'notifications',
+      'calendar',
+    ])
   })
 })

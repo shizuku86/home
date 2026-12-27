@@ -80,63 +80,66 @@ export function TimeGrid({
     })
   return (
     <div role="group" aria-label={label}>
-      <div className="sticky top-14 z-[5] border-b border-n-line bg-n-bg">
-        {onOpenDay && (
-          <div className="grid" style={columns}>
-            <span />
-            {days.map((day) => (
-              <button
-                key={day}
-                type="button"
-                aria-label={say('week.open-day', { day: heading(day) })}
-                aria-current={day === today ? 'date' : undefined}
-                className="flex flex-col items-center gap-0.5 border-l border-n-line py-1 hover:bg-n-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-n-accent"
-                onClick={() => onOpenDay(day)}
+      {/* Only the days' names stay as the page scrolls: many things of the
+          whole day would cover the hours. */}
+      {onOpenDay && (
+        <div
+          className="sticky top-14 z-[5] grid border-b border-n-line bg-n-bg"
+          style={columns}
+        >
+          <span />
+          {days.map((day) => (
+            <button
+              key={day}
+              type="button"
+              aria-label={say('week.open-day', { day: heading(day) })}
+              aria-current={day === today ? 'date' : undefined}
+              className="flex flex-col items-center gap-0.5 border-l border-n-line py-1 hover:bg-n-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-n-accent"
+              onClick={() => onOpenDay(day)}
+            >
+              <span
+                className={cn(
+                  'text-n-xs text-n-muted',
+                  weekdayOf(day) === 0 && 'text-n-danger',
+                )}
               >
-                <span
-                  className={cn(
-                    'text-n-xs text-n-muted',
-                    weekdayOf(day) === 0 && 'text-n-danger',
-                  )}
-                >
-                  {names[weekdayOf(day)]}
-                </span>
-                <span
-                  className={cn(
-                    'grid size-7 place-items-center rounded-full text-n-sm',
-                    day === today && 'bg-n-accent font-bold text-white',
-                  )}
-                >
-                  {Number(day.slice(8, 10))}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-        {untimed.some((one) => one.length) && (
-          <div className="grid border-t border-n-line" style={columns}>
-            <span className="py-1 text-center text-[10px] leading-4 text-n-muted">
-              {say('grid.untimed')}
-            </span>
-            {days.map((day, index) => (
-              <div
-                key={day}
-                className="grid min-w-0 content-start gap-0.5 border-l border-n-line p-0.5"
+                {names[weekdayOf(day)]}
+              </span>
+              <span
+                className={cn(
+                  'grid size-7 place-items-center rounded-full text-n-sm',
+                  day === today && 'bg-n-accent font-bold text-white',
+                )}
               >
-                {untimed[index].map((item) => (
-                  <UntimedChip
-                    key={item.key}
-                    item={item}
-                    day={day}
-                    alone={days.length === 1}
-                    onOpen={onOpen}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+                {Number(day.slice(8, 10))}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {untimed.some((one) => one.length) && (
+        <div className="grid border-b border-n-line" style={columns}>
+          <span className="py-1 text-center text-[10px] leading-4 text-n-muted">
+            {say('grid.untimed')}
+          </span>
+          {days.map((day, index) => (
+            <div
+              key={day}
+              className="grid min-w-0 content-start gap-0.5 border-l border-n-line p-0.5"
+            >
+              {untimed[index].map((item) => (
+                <UntimedChip
+                  key={item.key}
+                  item={item}
+                  day={day}
+                  alone={days.length === 1}
+                  onOpen={onOpen}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
       <div
         className="relative grid"
         style={{ ...columns, height: y(DAY) }}

@@ -18,7 +18,7 @@ import {
 } from '#/lib/calendar/calendar-view'
 import type { CalendarView } from '#/lib/calendar/calendar-view'
 import { recordKinds } from '#/lib/calendar/life-records'
-import type { LifeRecord, RecordKind } from '#/lib/calendar/life-records'
+import type { RecordKind } from '#/lib/calendar/life-records'
 import { occurrencesIn } from '#/lib/calendar/occurrences'
 import { eventItem, itemsOn, recordItem } from '#/lib/calendar/timeline'
 import type { CalendarItem } from '#/lib/calendar/timeline'
@@ -68,7 +68,8 @@ type Open =
   | { what: 'add'; day: string; time?: string }
   | { what: 'edit'; event: CalendarEvent }
   | { what: 'delete'; event: CalendarEvent }
-  | { what: 'record'; record: LifeRecord }
+  /** By its key: shown as it is now, and only while it is there. */
+  | { what: 'record'; key: string }
 
 /** The view last used, and the kinds of records left out, kept here. */
 const VIEW_KEY = 'calendar:view'
@@ -166,8 +167,12 @@ function Calendar() {
     setOpen(
       item.what === 'event'
         ? { what: 'edit', event: item.occurrence.event }
-        : { what: 'record', record: item.record },
+        : { what: 'record', key: item.key },
     )
+  const openRecord =
+    open?.what === 'record'
+      ? life.records.find((record) => record.key === open.key)
+      : undefined
   const title = titleOf(view, chosen, days)
   const failed = error || life.error
   const loading = !events || life.loading
@@ -266,8 +271,8 @@ function Calendar() {
           onOpen={openItem}
         />
       )}
-      {open?.what === 'record' && (
-        <RecordDialog record={open.record} onClose={() => setOpen(undefined)} />
+      {openRecord && (
+        <RecordDialog record={openRecord} onClose={() => setOpen(undefined)} />
       )}
       {open?.what === 'add' && (
         <EventFormDialog

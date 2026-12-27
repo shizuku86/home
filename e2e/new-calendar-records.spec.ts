@@ -164,6 +164,28 @@ for (const width of [390, 1440]) {
   })
 }
 
+test('a day full of things without a time does not cover its hours', async ({
+  page,
+  owner,
+}) => {
+  const food = await Food.of(owner)
+  for (let i = 0; i < 12; i++)
+    await food.add('meals', {
+      content: `食事${i}`,
+      amount: 0,
+      recordedOn: '2026-12-25',
+    })
+  await page.setViewportSize({ width: 390, height: 600 })
+  await owner.enter(page, '/calendar?view=week&day=2026-12-25')
+  const meal = page.getByRole('button', { name: /^食事の記録を開く/ })
+  await expect(meal).toHaveCount(12)
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await expect(meal.last()).not.toBeInViewport()
+  await expect(
+    page.getByRole('button', { name: '12月25日（金）を日の表示で開く' }),
+  ).toBeInViewport()
+})
+
 test('a sleep going on reaches the time now', async ({
   page,
   owner,
@@ -174,4 +196,10 @@ test('a sleep going on reaches the time now', async ({
   await owner.enter(page, '/calendar?view=day')
   await expect(page.getByText('睡眠中（7時間00分）')).toBeVisible()
   await expect(page.getByTestId('now-line')).toBeVisible()
+  // Its window goes on with it.
+  await page.getByRole('button', { name: /^睡眠の記録を開く/ }).click()
+  const record = page.getByRole('dialog', { name: '睡眠' })
+  await expect(record).toContainText('睡眠中（7時間')
+  await page.clock.fastForward('02:00:00')
+  await expect(record).toContainText('睡眠中（9時間')
 })

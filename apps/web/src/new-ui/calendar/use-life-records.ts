@@ -8,6 +8,7 @@ import type { HealthSources } from '#/lib/calendar/life-records'
 import { foodRoute } from '#/lib/food'
 import type { SealedFood } from '#/lib/sealed-food'
 import type { ListPage } from '#/lib/sealed-records/list-page'
+import { sleepRoute } from '#/lib/sleep/sleep-route'
 import { useSleepToday } from '#/lib/sleep/sleep-today'
 import type { SleepEngine } from '#/lib/sleep/sleep-types'
 
@@ -70,9 +71,15 @@ export function useLifeRecords(now: Date) {
     [health.data, food.data, now],
   )
   const error = health.error || food.error
+  // One that stays closed is not waited for: the rest is shown.
+  const healthStatus = sleepRoute.useStatus()
+  const foodStatus = foodRoute.useStatus()
+  const waiting =
+    (!health.data && healthStatus !== 'locked') ||
+    (!food.data && foodStatus !== 'locked')
   return {
     records,
     error,
-    loading: !error && (!health.data || !food.data),
+    loading: !error && waiting,
   }
 }

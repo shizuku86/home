@@ -40,6 +40,8 @@ it('leaves only the tables in use, rows or not', () => {
     'audience_member',
     'device_control',
     'follow',
+    'inbox_item',
+    'inbox_token',
     'invite',
     'key_bundle',
     'owner_index',

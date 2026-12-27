@@ -8,6 +8,8 @@ import { createAuth, isOwner } from './auth'
 import { spacesApp } from './spaces'
 import { catalogApp } from './catalog'
 import { controlApp } from './control'
+import { dropApp } from './inbox/drop-app'
+import { inboxApp } from './inbox/inbox-app'
 import { followsApp } from './follows'
 import { invitesApp } from './invites'
 import { keysApp } from './keys'
@@ -92,6 +94,8 @@ app.route('/api/v1/personas', personasApp)
 app.route('/api/v1/public', publicApp)
 app.route('/api/v1/spaces', spacesApp)
 app.route('/api/v1/control', controlApp)
+app.route('/api/v1/inbox', inboxApp)
+app.route('/api/v1/drop', dropApp)
 
 const healthRoute = createRoute({
   method: 'get',

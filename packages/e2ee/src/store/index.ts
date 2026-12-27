@@ -63,6 +63,17 @@ export function createStore(deps: StoreDeps) {
     members: (audienceId: string) => listMembers(ctx, audienceId),
     pinContact: (personId: string, name: string, key: WirePublicKey) =>
       pinContact(ctx, personId, name, key),
+    /**
+     * Opens what was sealed to this user's receiving key (a sealed box,
+     * crypto_box_seal), such as what came to the inbox; throws when it was
+     * not sealed to it.
+     */
+    openSealed: (sealed: Uint8Array) =>
+      ctx.sodium.crypto_box_seal_open(
+        sealed,
+        ctx.own.receivingPublicKey,
+        ctx.own.receivingSecretKey,
+      ),
   }
 }
 

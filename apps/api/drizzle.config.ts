@@ -8,6 +8,7 @@ export default defineConfig({
     './src/db/control-schema.ts',
     './src/db/push-schema.ts',
     './src/db/consult-schema.ts',
+    './src/db/inbox-schema.ts',
   ],
   out: './migrations',
   dialect: 'sqlite',

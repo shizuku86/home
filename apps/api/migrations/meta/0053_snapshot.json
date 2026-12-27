@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "8c96980d-281b-49ab-af8d-a5a0dca572f0",
+  "id": "fcca4b7d-1f5b-41ee-91d8-869552c9c60a",
   "prevId": "1449ed45-15ba-4220-8ab0-c179682ddcf2",
   "tables": {
     "account": {
@@ -1643,9 +1643,16 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "consult_usage": {
-      "name": "consult_usage",
+    "inbox_item": {
+      "name": "inbox_item",
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
         "user_id": {
           "name": "user_id",
           "type": "text",
@@ -1653,26 +1660,39 @@
           "notNull": true,
           "autoincrement": false
         },
-        "day": {
-          "name": "day",
+        "key_version": {
+          "name": "key_version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sealed": {
+          "name": "sealed",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "count": {
-          "name": "count",
+        "created_at": {
+          "name": "created_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "inbox_item_user_idx": {
+          "name": "inbox_item_user_idx",
+          "columns": ["user_id", "created_at"],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
-        "consult_usage_user_id_user_id_fk": {
-          "name": "consult_usage_user_id_user_id_fk",
-          "tableFrom": "consult_usage",
+        "inbox_item_user_id_user_id_fk": {
+          "name": "inbox_item_user_id_user_id_fk",
+          "tableFrom": "inbox_item",
           "tableTo": "user",
           "columnsFrom": ["user_id"],
           "columnsTo": ["id"],
@@ -1680,12 +1700,54 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "consult_usage_day_user_id_pk": {
-          "columns": ["day", "user_id"],
-          "name": "consult_usage_day_user_id_pk"
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "inbox_token": {
+      "name": "inbox_token",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
         }
       },
+      "indexes": {
+        "inbox_token_hash_unique": {
+          "name": "inbox_token_hash_unique",
+          "columns": ["token_hash"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "inbox_token_user_id_user_id_fk": {
+          "name": "inbox_token_user_id_user_id_fk",
+          "tableFrom": "inbox_token",
+          "tableTo": "user",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
     }

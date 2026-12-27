@@ -1,6 +1,7 @@
 import type { SealedStore } from '../sealed-records/sealed-store'
 import type { FoodKindCode } from './food-kinds'
 import type { PhotoView, StoredPhoto } from '../photos/photo-types'
+import type { FOOD_ITEM_KIND, MealItem } from './food-items'
 
 export interface StoredFood {
   schema: 1
@@ -9,6 +10,8 @@ export interface StoredFood {
   recordedOn: string
   recipe?: string
   timesEaten?: number
+  /** A meal's いつもの foods; with them, `content` may be empty. */
+  items?: MealItem[]
   photos: StoredPhoto[]
   createdAt: number
   updatedAt: number
@@ -25,6 +28,7 @@ export interface FoodView {
   recipe?: string
   timesEaten?: number
   costPerMeal?: number | null
+  items?: MealItem[]
 }
 
-export type FoodStore = SealedStore<FoodKindCode>
+export type FoodStore = SealedStore<FoodKindCode | typeof FOOD_ITEM_KIND>

@@ -49,3 +49,8 @@ meals.p-2 = 一覧を更新して再試行できます。
 meals.p-3 = 記録はありません。
 meals.aria-label = 登録済み自炊
 meals.aria-label-2 = 登録済み食事
+
+# いつもの食べ物
+food-items.refused-invalid = 入力内容を確認してください（名前は必ず入れ、量は 0 より大きい数、金額は 0 以上の整数です）。
+food-items.refused-not-found = いつもの食べ物が見つかりません。ページを再読み込みしてください。
+food-items.refused-changed = 別の画面でいつもの食べ物が変わりました。ページを再読み込みしてください。

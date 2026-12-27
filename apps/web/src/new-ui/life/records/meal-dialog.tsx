@@ -13,6 +13,9 @@ import { foodPhotoUrl } from '#/lib/food'
 import { dateValue } from '#/lib/sleep/moment-input'
 import { photosPerRecord } from '#/lib/photos/photo-rules'
 import { cn } from '#/lib/utils'
+import { MealFoodsField } from './meal-foods-field'
+import { useFoodItems } from './use-food-items'
+import { useMealFoods } from './use-meal-foods'
 import { newButtonLook } from '../../new-button-look'
 import { NewDialog } from '../../new-dialog'
 import { newFieldLook } from '../../new-field-look'
@@ -56,7 +59,20 @@ export function MealDialog({
   const photos = usePhotoChanges(record?.photos ?? [])
   const [content, setContent] = useState(record?.content ?? '')
   const [day, setDay] = useState(record?.recordedOn ?? dateValue(new Date()))
+  const foods = useFoodItems().foods
+  const meal = useMealFoods(record?.items)
   const [amount, setAmount] = useState(record ? String(record.amount) : '')
+  // The price follows the foods chosen until one is typed (or, rewriting
+  // a record, unless its price was not theirs).
+  const [amountTyped, setAmountTyped] = useState(
+    () =>
+      !!record &&
+      record.amount !==
+        (record.items ?? []).reduce((sum, item) => sum + (item.price ?? 0), 0),
+  )
+  const shownAmount =
+    amountTyped || cooking || !meal.rows.length ? amount : String(meal.total)
+  const withFoods = !cooking && meal.rows.length > 0
   const [times, setTimes] = useState(String(record?.timesEaten ?? 0))
   const [recipe, setRecipe] = useState(record?.recipe ?? '')
   const [problem, setProblem] = useState('')
@@ -89,19 +105,22 @@ export function MealDialog({
         className="grid gap-4"
         onSubmit={(event) => {
           event.preventDefault()
-          const price = wholeIn(amount, 0, 100_000_000)
+          const price = wholeIn(shownAmount, 0, 100_000_000)
           const eaten = wholeIn(times, 0, 100_000)
-          const said = !content.trim()
-            ? say('meals.form.no-content')
-            : !day
-              ? say('meals.form.no-day')
-              : price === undefined
-                ? say('meals.form.bad-amount')
-                : cooking && eaten === undefined
-                  ? say('meals.form.bad-times')
-                  : cooking && !recipe.trim()
-                    ? say('meals.form.no-recipe')
-                    : ''
+          const said =
+            withFoods && !meal.items
+              ? say('meals.foods-bad-quantity')
+              : !content.trim() && !withFoods
+                ? say('meals.form.no-content')
+                : !day
+                  ? say('meals.form.no-day')
+                  : price === undefined
+                    ? say('meals.form.bad-amount')
+                    : cooking && eaten === undefined
+                      ? say('meals.form.bad-times')
+                      : cooking && !recipe.trim()
+                        ? say('meals.form.no-recipe')
+                        : ''
           setProblem(said)
           if (said || price === undefined) return
           onSave(
@@ -109,16 +128,21 @@ export function MealDialog({
               content: content.trim(),
               amount: price,
               recordedOn: day,
-              ...(cooking ? { recipe: recipe.trim(), timesEaten: eaten } : {}),
+              ...(cooking
+                ? { recipe: recipe.trim(), timesEaten: eaten }
+                : { items: meal.items ?? [] }),
             },
             photos.changes(),
           )
         }}
       >
         <fieldset disabled={busy} className="grid gap-4">
+          {!cooking && <MealFoodsField foods={foods} meal={meal} />}
           <label className="grid gap-1">
             <span className="text-n-xs font-bold text-n-muted">
-              {say('meals.form.content')}
+              {withFoods
+                ? say('meals.form.content-more')
+                : say('meals.form.content')}
             </span>
             <textarea
               value={content}
@@ -149,9 +173,12 @@ export function MealDialog({
                 inputMode="numeric"
                 min={0}
                 step={1}
-                value={amount}
+                value={shownAmount}
                 className={cn(field, 'h-10 w-32')}
-                onChange={(event) => setAmount(event.target.value)}
+                onChange={(event) => {
+                  setAmountTyped(true)
+                  setAmount(event.target.value)
+                }}
               />
             </label>
             {cooking && (

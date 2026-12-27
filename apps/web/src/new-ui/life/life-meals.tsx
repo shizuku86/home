@@ -4,6 +4,7 @@ import { Utensils } from 'lucide-react'
 
 import { errorText } from '#/lib/error-text'
 import { foodRoute } from '#/lib/food'
+import { mealText } from '#/lib/food/food-items'
 import type { FoodView } from '#/lib/food/food-types'
 import type { SealedFood } from '#/lib/sealed-food'
 import { cn } from '#/lib/utils'
@@ -11,6 +12,9 @@ import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
 import { newFieldLook } from '../new-field-look'
 import { Row } from './life-row'
+import { MealFoodsField } from './records/meal-foods-field'
+import { useFoodItems } from './records/use-food-items'
+import { useMealFoods } from './records/use-meal-foods'
 
 import { textOf } from '#/lib/text/text'
 import newLifeText from '#/text/new-life.gen'
@@ -97,7 +101,7 @@ export function MealsRow({ day }: { day: string }) {
                   className="flex items-baseline justify-between gap-3 px-2 py-1 text-n-sm"
                 >
                   <span className="min-w-0 [overflow-wrap:anywhere] whitespace-pre-line">
-                    {meal.content}
+                    {mealText(meal)}
                   </span>
                   <span className="shrink-0 text-n-muted">
                     {say('meals-yen', { yen: yen(meal.amount) })}
@@ -168,13 +172,23 @@ function MealDialog({
   onSaved: () => Promise<void>
 }) {
   const formId = useId()
+  const foods = useFoodItems().foods
+  const meal = useMealFoods()
   const [content, setContent] = useState('')
   const [amount, setAmount] = useState('')
+  // The price follows the foods chosen until one is typed.
+  const [amountTyped, setAmountTyped] = useState(false)
+  const shownAmount =
+    amountTyped || !meal.rows.length ? amount : String(meal.total)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const yenValue = amount.trim() === '' ? 0 : Number(amount)
+  const yenValue = shownAmount.trim() === '' ? 0 : Number(shownAmount)
+  const withFoods = meal.rows.length > 0
+  const amountOk =
+    Number.isInteger(yenValue) && yenValue >= 0 && yenValue <= 100_000_000
   const valid =
-    content.trim() !== '' &&
+    (content.trim() !== '' || withFoods) &&
+    (!withFoods || !!meal.items) &&
     Number.isInteger(yenValue) &&
     yenValue >= 0 &&
     yenValue <= 100_000_000
@@ -187,6 +201,7 @@ function MealDialog({
         content: content.trim(),
         amount: yenValue,
         recordedOn: day,
+        items: meal.items ?? [],
       })
     } catch (cause) {
       setError(errorText(cause))
@@ -219,14 +234,14 @@ function MealDialog({
           void save()
         }}
       >
+        <MealFoodsField foods={foods} meal={meal} disabled={busy} />
         <label className="block">
           <span className="mb-1 block text-n-xs font-bold">
-            {say('meals-content')}
+            {withFoods ? say('meals-content-more') : say('meals-content')}
           </span>
           <textarea
-            autoFocus
-            required
-            rows={3}
+            required={!withFoods}
+            rows={withFoods ? 2 : 3}
             maxLength={5000}
             disabled={busy}
             className={cn(newFieldLook, 'w-full py-2 text-n-sm')}
@@ -243,11 +258,14 @@ function MealDialog({
             disabled={busy}
             placeholder="0"
             className={cn(newFieldLook, 'h-10 w-40 text-n-sm')}
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
+            value={shownAmount}
+            onChange={(event) => {
+              setAmountTyped(true)
+              setAmount(event.target.value)
+            }}
           />
         </label>
-        {amount.trim() !== '' && !valid && content.trim() !== '' && (
+        {!amountOk && (
           <p role="alert" className="text-n-sm text-n-danger">
             {say('meals-invalid')}
           </p>

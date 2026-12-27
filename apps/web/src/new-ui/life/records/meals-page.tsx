@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { Plus, Trash2 } from 'lucide-react'
 
 import type { FoodKind, FoodRecord } from '#/components/meals/food-record'
@@ -6,6 +7,7 @@ import { PhotoImage } from '#/components/photos/photo-image'
 import { saveFoodRecord } from '#/components/meals/save-food-record'
 import { authClient } from '#/lib/auth-client'
 import { foodPhotoUrl, foodRoute } from '#/lib/food'
+import { mealText } from '#/lib/food/food-items'
 import type { FoodView } from '#/lib/food/food-types'
 import { spaceCall } from '#/lib/sealed-space/space-call'
 import type { ListPage } from '#/lib/sealed-records/list-page'
@@ -61,6 +63,12 @@ export function MealsPage() {
     <div>
       <div className="border-b border-n-line px-4 py-3">
         <p className="text-n-sm text-n-muted">{say('meals.lead')}</p>
+        <Link
+          to="/life/foods"
+          className="mt-1 inline-block text-n-sm text-n-accent hover:underline"
+        >
+          {say('meals.foods-link')}
+        </Link>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <NewChoice<FoodKind>
             legend={say('meals.kind')}
@@ -219,7 +227,7 @@ export function MealsPage() {
       )}
       {deleting && (
         <NewDialog
-          title={say('meals.delete-title', { content: deleting.content })}
+          title={say('meals.delete-title', { content: mealText(deleting) })}
           closable={!busy}
           onClose={() => setDeleting(undefined)}
           footer={
@@ -295,17 +303,15 @@ function MealRow({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const text = mealText(record)
   return (
-    <li
-      aria-label={record.content}
-      className="border-b border-n-line px-4 py-3"
-    >
+    <li aria-label={text} className="border-b border-n-line px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <p className="text-n-xs text-n-muted">{record.recordedOn}</p>
         <button
           type="button"
           aria-haspopup="dialog"
-          aria-label={say('meals.delete-of', { content: record.content })}
+          aria-label={say('meals.delete-of', { content: text })}
           title={say('meals.delete')}
           disabled={busy}
           className="-mt-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-n-muted hover:bg-n-surface hover:text-n-danger focus-visible:outline-2 focus-visible:outline-n-accent disabled:opacity-50"
@@ -314,9 +320,7 @@ function MealRow({
           <Trash2 aria-hidden="true" className="size-4" />
         </button>
       </div>
-      <p className="mt-0.5 font-bold break-words whitespace-pre-wrap">
-        {record.content}
-      </p>
+      <p className="mt-0.5 font-bold break-words whitespace-pre-wrap">{text}</p>
       <p className="mt-1 text-n-sm">
         <span className="text-n-muted">
           {cooking ? say('meals.cost') : say('meals.amount')}
@@ -343,7 +347,7 @@ function MealRow({
       )}
       {!!record.photos?.length && (
         <ul
-          aria-label={say('meals.photos', { content: record.content })}
+          aria-label={say('meals.photos', { content: text })}
           className="mt-2 flex gap-2 overflow-x-auto"
         >
           {record.photos.map((photo, index) => (
@@ -352,7 +356,7 @@ function MealRow({
                 url={photo.url}
                 open={foodPhotoUrl}
                 alt={say('meals.photo', {
-                  content: record.content,
+                  content: text,
                   index: index + 1,
                 })}
                 blank="bg-n-surface"
@@ -365,7 +369,7 @@ function MealRow({
       <button
         type="button"
         aria-haspopup="dialog"
-        aria-label={say('meals.edit-of', { content: record.content })}
+        aria-label={say('meals.edit-of', { content: text })}
         disabled={busy}
         className={newButtonLook('secondary', 'mt-2 h-8 px-3 text-n-xs')}
         onClick={onEdit}

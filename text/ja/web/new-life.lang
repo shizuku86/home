@@ -40,6 +40,7 @@ meals-yen = {yen}円
 meals-add = 食事を記録
 meals-title = 食事を記録
 meals-content = 食べた内容
+meals-content-more = そのほか・メモ（任意）
 meals-amount = 金額（円）
 meals-invalid = 金額は 0 以上の整数で入れてください。
 meals-save = 記録する

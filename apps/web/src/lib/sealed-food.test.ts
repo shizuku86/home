@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { eatenAs, mealText } from './food/food-items'
 import { createSealedFood } from './sealed-food'
 import type { FoodStore, StoredFood } from './food/food-types'
 import { RecordRefused } from './sealed-records/record-refused'
@@ -249,5 +250,113 @@ describe('sealed food records', () => {
       content: 'y',
       amount: 5,
     })
+  })
+})
+
+describe('いつもの食べ物', () => {
+  const natto = { name: ' 納豆 ', quantity: 50, unit: 'g', price: 40 }
+
+  it('keeps foods once, in the order of their names, and changes them', async () => {
+    const { food, tick } = foodOver()
+    const added = await food.items.add('f1', natto)
+    expect(added).toMatchObject({ name: '納豆', quantity: 50, price: 40 })
+    expect(await food.items.add('f1', { ...natto, name: '別' })).toEqual(added)
+    await food.items.add('f2', { name: 'ご飯', quantity: 150, unit: 'g' })
+    expect((await food.items.list()).map((f) => f.name)).toEqual([
+      'ご飯',
+      '納豆',
+    ])
+    tick()
+    const changed = await food.items.update(added, { ...natto, price: 45 })
+    await expect(food.items.update(added, natto)).rejects.toBeInstanceOf(
+      RecordRefused,
+    )
+    await food.items.remove(changed)
+    expect((await food.items.list()).map((f) => f.name)).toEqual(['ご飯'])
+  })
+
+  it('refuses a food without a name, a quantity of 0 or a price in parts', async () => {
+    const { food } = foodOver()
+    for (const wrong of [
+      { ...natto, name: ' ' },
+      { ...natto, quantity: 0 },
+      { ...natto, quantity: 1.005 },
+      { ...natto, price: 1.5 },
+      { ...natto, unit: 'とても長い単位の名前です' },
+    ])
+      await expect(food.items.add('f', wrong)).rejects.toBeInstanceOf(
+        RecordRefused,
+      )
+  })
+
+  it('is not among the meals, nor are the meals among the foods', async () => {
+    const { food } = foodOver()
+    await food.items.add('f1', natto)
+    await food.create('meals', meal)
+    expect(await food.list('meals', page)).toHaveLength(1)
+    expect(await food.items.list()).toHaveLength(1)
+  })
+
+  it('records a meal of foods alone, and keeps its copy of them', async () => {
+    const { food, tick } = foodOver()
+    const kept = await food.items.add('f1', natto)
+    const items = [eatenAs(kept, 100)]
+    expect(items[0]).toEqual({
+      itemId: 'f1',
+      name: '納豆',
+      quantity: 100,
+      unit: 'g',
+      price: 80,
+    })
+    const saved = await food.create('meals', {
+      content: '',
+      amount: 80,
+      recordedOn: '2026-12-01',
+      items,
+    })
+    expect(mealText(saved)).toBe('納豆 100g')
+    tick()
+    await food.items.remove(kept)
+    const [listed] = await food.list('meals', page)
+    expect(listed.items).toEqual(items)
+    // Taking the foods out leaves nothing said: refused.
+    await expect(
+      food.update('meals', saved.id, { items: [] }),
+    ).rejects.toBeInstanceOf(RecordRefused)
+    const noted = await food.update('meals', saved.id, {
+      items: [],
+      content: 'パン',
+    })
+    expect(noted.items).toBeUndefined()
+    expect(mealText(noted)).toBe('パン')
+  })
+
+  it('refuses a meal that says nothing, and foods on a cooking', async () => {
+    const { food } = foodOver()
+    await expect(
+      food.create('meals', { ...meal, content: ' ' }),
+    ).rejects.toBeInstanceOf(RecordRefused)
+    await expect(
+      food.create('meals', { ...meal, content: '', items: [] }),
+    ).rejects.toBeInstanceOf(RecordRefused)
+    const cooked = await food.create('cooking', {
+      ...meal,
+      recipe: '煮る',
+      timesEaten: 2,
+      items: [{ itemId: null, name: 'x', quantity: 1, unit: '', price: null }],
+    })
+    expect(cooked.items).toBeUndefined()
+  })
+
+  it('writes what was eaten with the words after the foods', () => {
+    expect(
+      mealText({
+        content: 'みそ汁',
+        items: [
+          { itemId: null, name: '納豆', quantity: 50, unit: 'g', price: 40 },
+          { itemId: null, name: '卵', quantity: 1.5, unit: '個', price: null },
+        ],
+      }),
+    ).toBe('納豆 50g、卵 1.5個\nみそ汁')
   })
 })

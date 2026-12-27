@@ -61,6 +61,14 @@ dropApp.use('/foods', async (c, next) => {
   c.header('Cache-Control', 'no-store')
   const token = bearerToken(c.req.header('Authorization'))
   if (!token) return c.json({ error: 'Unauthorized' }, 401)
+  // Before the key is looked up, so made-up keys cost the database little.
+  const ip = c.req.header('CF-Connecting-IP') ?? 'unknown'
+  if (
+    !(await c.env.AUTH_RATE_LIMITER.limit({ key: `inbox-ip:${ip}` })).success
+  ) {
+    c.header('Retry-After', '60')
+    return c.json({ error: 'Too many requests' }, 429)
+  }
   const row = await c.env.DB.prepare(
     `SELECT user_id FROM inbox_token WHERE token_hash = ?`,
   )
@@ -100,13 +108,6 @@ dropApp.openapi(
     const userId = c.get('dropUserId')
     const key = await currentKey(c.env.DB, userId)
     if (!key) return c.json({ error: 'Keys not set up' }, 409)
-    const waiting = await c.env.DB.prepare(
-      `SELECT COUNT(*) AS n FROM inbox_item WHERE user_id = ?`,
-    )
-      .bind(userId)
-      .first<{ n: number }>()
-    if ((waiting?.n ?? 0) >= INBOX_LIMIT)
-      return c.json({ error: 'Inbox full' }, 409)
     const now = Date.now()
     const plain = JSON.stringify({
       type: 'food',
@@ -118,12 +119,24 @@ dropApp.openapi(
       fromBase64Url(key.receiving_public),
     )
     const id = crypto.randomUUID()
-    await c.env.DB.prepare(
+    // The count and the insert in one statement: two at once never pass
+    // the limit together.
+    const result = await c.env.DB.prepare(
       `INSERT INTO inbox_item (id, user_id, key_version, sealed, created_at)
-      VALUES (?, ?, ?, ?, ?)`,
+      SELECT ?, ?, ?, ?, ?
+      WHERE (SELECT COUNT(*) FROM inbox_item WHERE user_id = ?) < ?`,
     )
-      .bind(id, userId, key.key_version, toBase64Url(sealed), now)
+      .bind(
+        id,
+        userId,
+        key.key_version,
+        toBase64Url(sealed),
+        now,
+        userId,
+        INBOX_LIMIT,
+      )
       .run()
+    if (!result.meta.changes) return c.json({ error: 'Inbox full' }, 409)
     return c.json({ ok: true as const, id }, 201)
   },
 )

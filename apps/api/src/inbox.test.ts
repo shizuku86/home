@@ -30,7 +30,7 @@ const WEB = 'http://localhost:3000'
 
 let sqlite: ReturnType<typeof sqliteD1>
 let env: Record<string, unknown>
-let limited: boolean
+let limited: (key: string) => boolean
 const keys = new Map<
   string,
   { publicKey: Uint8Array; privateKey: Uint8Array }
@@ -86,12 +86,14 @@ async function opened(user: string) {
 
 beforeEach(async () => {
   sqlite = sqliteD1()
-  limited = false
+  limited = () => false
   env = {
     DB: sqlite.d1,
     AUTH_ALLOWED_EMAIL: 'owner@example.invalid',
     BETTER_AUTH_SECRET: 'test secret',
-    AUTH_RATE_LIMITER: { limit: async () => ({ success: !limited }) },
+    AUTH_RATE_LIMITER: {
+      limit: async ({ key }: { key: string }) => ({ success: !limited(key) }),
+    },
   }
   const sodium = await loadSodium()
   for (const id of ['owner', 'member']) {
@@ -197,11 +199,49 @@ describe('the inbox', () => {
 
   it('refuses too many at once, and a user without keys', async () => {
     const token = await newToken('owner')
-    limited = true
+    // By the user's key.
+    limited = (key) => key === 'inbox:owner'
     expect((await drop(token, natto)).status).toBe(429)
-    limited = false
+    // From one address, before any key is looked up: made-up ones too.
+    const lookups: string[] = []
+    limited = (key) => key.startsWith('inbox-ip:')
+    const d1 = env.DB as D1Database
+    env.DB = new Proxy(d1, {
+      get: (target, name) =>
+        name === 'prepare'
+          ? (sql: string) => {
+              lookups.push(sql)
+              return target.prepare(sql)
+            }
+          : Reflect.get(target, name),
+    })
+    expect((await drop(`hk_${'A'.repeat(43)}`, natto)).status).toBe(429)
+    expect((await drop(token, natto)).status).toBe(429)
+    expect(lookups).toEqual([])
+    env.DB = d1
+    limited = () => false
     sqlite.db.prepare(`DELETE FROM user_key WHERE user_id = 'owner'`).run()
     expect((await drop(token, natto)).status).toBe(409)
+  })
+
+  it('holds 200 at most, however many come at once', async () => {
+    const token = await newToken('owner')
+    const insert = sqlite.db.prepare(
+      `INSERT INTO inbox_item (id, user_id, key_version, sealed, created_at)
+      VALUES (?, 'owner', 1, 'x', 0)`,
+    )
+    for (let i = 0; i < 198; i++) insert.run(`old-${i}`)
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () => drop(token, natto)),
+    )
+    expect(answers.map((answer) => answer.status).sort()).toEqual([
+      201, 201, 409, 409, 409,
+    ])
+    expect(
+      sqlite.db
+        .prepare(`SELECT COUNT(*) AS n FROM inbox_item WHERE user_id = 'owner'`)
+        .get(),
+    ).toEqual({ n: 200 })
   })
 
   it('is emptied by its user only, from the web app only', async () => {

@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 
-import { addDays, dayPart, weekdayOf } from '#/lib/calendar/calendar-days'
-import { isOn } from '#/lib/calendar/occurrences'
-import type { Occurrence } from '#/lib/calendar/occurrences'
+import { dayPart, weekdayOf } from '#/lib/calendar/calendar-days'
+import { DAY, itemsOn, segmentsOn } from '#/lib/calendar/timeline'
+import type { CalendarItem, Segment } from '#/lib/calendar/timeline'
 import { weekdayNames } from '#/lib/text/weekday-names'
 import { cn } from '#/lib/utils'
 
@@ -14,22 +14,16 @@ const say = textOf(calendarText)
 /** Names shown in a day's box before 他N件. */
 const shownInBox = 3
 
-/** The six weeks shown for a month: from the Sunday on or before its 1st. */
-export function gridDays(month: string) {
-  const first = addDays(month, -weekdayOf(month))
-  return Array.from({ length: 42 }, (_, i) => addDays(first, i))
-}
-
 /**
  * A month as on a wall calendar, Sunday first: each day a box with the
  * names of its events (up to three; 他N件 beyond), the day chosen ringed
- * and today filled. A box chooses its day: one of the days, as a radio
+ * and today filled; at its foot, the hours slept that day. A box chooses its day: one of the days, as a radio
  * button (pressed again, it stays chosen).
  */
 export function MonthGrid({
   month,
   days,
-  occurrences,
+  items,
   chosen,
   today,
   onChoose,
@@ -37,7 +31,7 @@ export function MonthGrid({
   /** The 1st of the month shown. */
   month: string
   days: string[]
-  occurrences: Occurrence[]
+  items: CalendarItem[]
   chosen: string
   today: string
   onChoose: (day: string) => void
@@ -46,9 +40,19 @@ export function MonthGrid({
   const byDay = useMemo(
     () =>
       new Map(
-        days.map((day) => [day, occurrences.filter((o) => isOn(o, day))]),
+        days.map((day) => {
+          const here = itemsOn(items, day)
+          const events = here.flatMap((item) =>
+            item.what === 'event' ? [item.occurrence] : [],
+          )
+          const sleeps = segmentsOn(here, day).filter(
+            ({ item }) =>
+              item.what === 'record' && item.record.kind === 'sleep',
+          )
+          return [day, { events, sleeps, records: here.length - events.length }]
+        }),
       ),
-    [days, occurrences],
+    [days, items],
   )
   const [year, monthNumber] = [
     Number(month.slice(0, 4)),
@@ -79,7 +83,7 @@ export function MonthGrid({
       {Array.from({ length: 6 }, (_, week) => (
         <div key={week} className="grid grid-cols-7">
           {days.slice(week * 7, week * 7 + 7).map((day) => {
-            const here = byDay.get(day) ?? []
+            const { events: here, sleeps, records } = byDay.get(day)!
             const outside = day.slice(0, 7) !== month.slice(0, 7)
             const dayNumber = Number(day.slice(8, 10))
             return (
@@ -96,6 +100,10 @@ export function MonthGrid({
                 })}${
                   here.length
                     ? ` ${say('month.has-events', { count: here.length })}`
+                    : ''
+                }${
+                  records
+                    ? ` ${say('month.has-records', { count: records })}`
                     : ''
                 }`}
                 data-day={day}
@@ -138,11 +146,36 @@ export function MonthGrid({
                     {say('month.more', { count: here.length - shownInBox })}
                   </span>
                 )}
+                <SleepStrip sleeps={sleeps} />
               </button>
             )
           })}
         </div>
       ))}
     </div>
+  )
+}
+
+/** The hours slept on a day, on a thin line from midnight to midnight. */
+function SleepStrip({ sleeps }: { sleeps: Segment[] }) {
+  const slept = sleeps.filter(({ from, to }) => to > from)
+  if (!slept.length) return null
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="sleep-strip"
+      className="relative mt-auto block h-1.5 overflow-hidden rounded-full bg-n-line"
+    >
+      {slept.map(({ item, from, to }) => (
+        <span
+          key={item.key}
+          className="absolute inset-y-0 bg-n-sleep"
+          style={{
+            left: `${(from / DAY) * 100}%`,
+            width: `${((to - from) / DAY) * 100}%`,
+          }}
+        />
+      ))}
+    </span>
   )
 }

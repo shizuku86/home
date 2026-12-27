@@ -25,8 +25,11 @@ export interface EventDraft {
   memo: string
 }
 
-/** A new event on the day: 10:00 to 11:00. */
-export const draftOn = (day: string): EventDraft => ({
+/** A new event on the day, an hour long: from 10:00, or the time given. */
+export const draftOn = (day: string, time = '10:00') =>
+  movedStartTime(newDraft(day), time)
+
+const newDraft = (day: string): EventDraft => ({
   title: '',
   allDay: false,
   startDate: day,

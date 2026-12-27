@@ -14,9 +14,48 @@ month.today = 今日
 month.grid = {year}年{month}月の予定
 month.more = 他{count}件
 month.has-events = 予定{count}件
+month.has-records = 記録{count}件
+
+# 表示の切り替え
+view = 表示
+view.month = 月
+view.week = 週
+view.day = 日
+view.list = 一覧
+week.title = {from}〜{to}
+week.title-day = {year}年{month}月{day}日
+week.title-end = {month}月{day}日
+week.previous = 前の週
+week.next = 次の週
+week.open-day = {day}を日の表示で開く
+day.title = {year}年{month}月{day}日（{weekday}）
+day.previous = 前の日
+day.next = 次の日
+grid.untimed = 終日
+list.empty = この月には、予定も記録もありません。
+
+# カレンダーに出す記録（「生活」の記録から読みます）
+records = 記録
+records.loading = 記録を読み込んでいます…
+record.sleep = 睡眠
+record.nap = 昼寝
+record.routine = 朝の習慣
+record.cleaning = 掃除
+record.meal = 食事
+record.weight = 体重
+record.open = {title}の記録を開く
+record.page = 記録のページを開く
+record.ongoing = 睡眠中（{length}）
+record.no-end = おはようの記録がありません
+record.no-start = おやすみの記録がありません
+record.removed = 外した項目
+record.join = 、
+record.yen = {yen}円
+record.checked-later = {at} にチェック
 
 # 選んだ日
 day.heading = {month}月{day}日（{weekday}）
+day.items = {day}の予定と記録
 day.empty = 予定はありません。
 day.all-day = 終日
 day.until = 〜{date}

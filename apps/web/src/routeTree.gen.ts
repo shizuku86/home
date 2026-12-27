@@ -24,6 +24,7 @@ import { Route as UtilitiesRouteImport } from './routes/utilities'
 import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
 import { Route as LifeCleaningRouteImport } from './routes/life_.cleaning'
+import { Route as LifeConsultRouteImport } from './routes/life_.consult'
 import { Route as LifeFoodsRouteImport } from './routes/life_.foods'
 import { Route as LifeMealsRouteImport } from './routes/life_.meals'
 import { Route as LifeSleepRouteImport } from './routes/life_.sleep'
@@ -146,6 +147,11 @@ const LibraryBookIdRoute = LibraryBookIdRouteImport.update({
 const LifeCleaningRoute = LifeCleaningRouteImport.update({
   id: '/life_/cleaning',
   path: '/life/cleaning',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LifeConsultRoute = LifeConsultRouteImport.update({
+  id: '/life_/consult',
+  path: '/life/consult',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LifeFoodsRoute = LifeFoodsRouteImport.update({
@@ -405,6 +411,7 @@ export interface FileRoutesByFullPath {
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/life/cleaning': typeof LifeCleaningRoute
+  '/life/consult': typeof LifeConsultRoute
   '/life/foods': typeof LifeFoodsRoute
   '/life/meals': typeof LifeMealsRoute
   '/life/sleep': typeof LifeSleepRoute
@@ -470,6 +477,7 @@ export interface FileRoutesByTo {
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/life/cleaning': typeof LifeCleaningRoute
+  '/life/consult': typeof LifeConsultRoute
   '/life/foods': typeof LifeFoodsRoute
   '/life/meals': typeof LifeMealsRoute
   '/life/sleep': typeof LifeSleepRoute
@@ -536,6 +544,7 @@ export interface FileRoutesById {
   '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
   '/life_/cleaning': typeof LifeCleaningRoute
+  '/life_/consult': typeof LifeConsultRoute
   '/life_/foods': typeof LifeFoodsRoute
   '/life_/meals': typeof LifeMealsRoute
   '/life_/sleep': typeof LifeSleepRoute
@@ -603,6 +612,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library/$bookId'
     | '/life/cleaning'
+    | '/life/consult'
     | '/life/foods'
     | '/life/meals'
     | '/life/sleep'
@@ -668,6 +678,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library/$bookId'
     | '/life/cleaning'
+    | '/life/consult'
     | '/life/foods'
     | '/life/meals'
     | '/life/sleep'
@@ -733,6 +744,7 @@ export interface FileRouteTypes {
     | '/i/$id'
     | '/library_/$bookId'
     | '/life_/cleaning'
+    | '/life_/consult'
     | '/life_/foods'
     | '/life_/meals'
     | '/life_/sleep'
@@ -799,6 +811,7 @@ export interface RootRouteChildren {
   IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
   LifeCleaningRoute: typeof LifeCleaningRoute
+  LifeConsultRoute: typeof LifeConsultRoute
   LifeFoodsRoute: typeof LifeFoodsRoute
   LifeMealsRoute: typeof LifeMealsRoute
   LifeSleepRoute: typeof LifeSleepRoute
@@ -954,6 +967,13 @@ declare module '@tanstack/react-router' {
       path: '/life/cleaning'
       fullPath: '/life/cleaning'
       preLoaderRoute: typeof LifeCleaningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/life_/consult': {
+      id: '/life_/consult'
+      path: '/life/consult'
+      fullPath: '/life/consult'
+      preLoaderRoute: typeof LifeConsultRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/life_/foods': {
@@ -1311,6 +1331,7 @@ const rootRouteChildren: RootRouteChildren = {
   IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
   LifeCleaningRoute: LifeCleaningRoute,
+  LifeConsultRoute: LifeConsultRoute,
   LifeFoodsRoute: LifeFoodsRoute,
   LifeMealsRoute: LifeMealsRoute,
   LifeSleepRoute: LifeSleepRoute,

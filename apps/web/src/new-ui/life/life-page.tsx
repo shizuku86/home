@@ -20,6 +20,7 @@ import { sleepRoute } from '#/lib/sleep/sleep-route'
 import { notePress } from '#/lib/sleep/sleep-today'
 import { cn } from '#/lib/utils'
 import { kgOf, kgText } from '#/lib/weight/weight-values'
+import { ConsultLink } from '../consult/consult-link'
 import { NewSpaceGate } from '../keys/new-space-gate'
 import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
@@ -88,7 +89,12 @@ export function LifePage() {
   return (
     <NewFrame
       title={say('title')}
-      side={<LifeRecordsNav />}
+      side={
+        <>
+          <LifeRecordsNav />
+          <ConsultLink className="mt-4" />
+        </>
+      }
       subtitle={
         day ? (
           <>
@@ -124,6 +130,7 @@ export function LifePage() {
       </NewSpaceGate>
       {/* Where there is no right column, the records are under the day. */}
       <LifeRecordsNav className="mx-4 my-4 lg:hidden" />
+      <ConsultLink className="mx-4 my-4 lg:hidden" />
     </NewFrame>
   )
 }

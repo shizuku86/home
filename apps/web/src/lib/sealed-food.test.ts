@@ -453,7 +453,9 @@ describe('いつもの食べ物', () => {
   it('has each nutrient once: a basic one, or in one group', () => {
     const keys = [...basicNutrients, ...nutrientGroups.flatMap(nutrientsIn)]
     expect(keys).toEqual(nutrientKeys)
-    expect(new Set(keys).size).toBe(keys.length)
+    // Those of the owner's list (docs/meals-api.md), none missing.
+    expect(new Set(keys).size).toBe(170)
+    expect(basicNutrients).toHaveLength(12)
   })
 
   it('searches a nutrient in hiragana, and without its hyphen', () => {

@@ -20,22 +20,24 @@ for (const width of [390, 1440]) {
     await main.getByRole('link', { name: 'いつもの食べ物' }).click()
     await expect(page).toHaveURL(/\/life\/foods$/)
     await expect(
-      main.getByText('いつもの食べ物はまだありません。'),
+      main.getByText('いつもの食べ物・飲み物はまだありません。'),
     ).toBeVisible()
 
     // Added: a quantity of 0 is not kept.
     await main.getByRole('button', { name: 'いつものを追加' }).click()
     const add = page.getByRole('dialog', { name: 'いつものを追加' })
     await add.getByLabel('名前').fill('納豆')
-    await add.getByLabel('量').fill('0')
+    await add.getByLabel('量', { exact: true }).fill('0')
     await expect(add.getByRole('alert')).toBeVisible()
     await expect(add.getByRole('button', { name: '保存する' })).toBeDisabled()
-    await add.getByLabel('量').fill('50')
+    await add.getByLabel('量', { exact: true }).fill('50')
     await expect(add.getByLabel('単位')).toHaveValue('g')
     await add.getByLabel('金額（円・任意）').fill('40')
     await add.getByRole('button', { name: '保存する' }).click()
     await expect(add).toHaveCount(0)
-    const list = main.getByRole('list', { name: 'いつもの食べ物の一覧' })
+    const list = main.getByRole('list', {
+      name: 'いつもの食べ物・飲み物の一覧',
+    })
     await expect(list.getByRole('listitem', { name: '納豆' })).toContainText(
       '50g ・ 40円',
     )
@@ -43,7 +45,7 @@ for (const width of [390, 1440]) {
     // Without a price.
     await main.getByRole('button', { name: 'いつものを追加' }).click()
     await add.getByLabel('名前').fill('ご飯')
-    await add.getByLabel('量').fill('150')
+    await add.getByLabel('量', { exact: true }).fill('150')
     await add.getByRole('button', { name: '保存する' }).click()
     await expect(add).toHaveCount(0)
     await expect(list.getByRole('listitem', { name: 'ご飯' })).toContainText(
@@ -53,7 +55,7 @@ for (const width of [390, 1440]) {
     // Changed, then deleted (asked first).
     await list.getByRole('button', { name: '納豆を編集' }).click()
     const edit = page.getByRole('dialog', { name: 'いつものを編集' })
-    await expect(edit.getByLabel('量')).toHaveValue('50')
+    await expect(edit.getByLabel('量', { exact: true })).toHaveValue('50')
     await edit.getByLabel('金額（円・任意）').fill('45')
     await edit.getByRole('button', { name: '保存する' }).click()
     await expect(edit).toHaveCount(0)
@@ -87,7 +89,7 @@ test('a meal is recorded from いつもの, its amounts and price in step', asyn
   const foods = add.getByRole('group', { name: 'いつもの' })
   await foods.getByText('納豆 50g').click()
   await expect(foods.getByRole('checkbox', { name: '納豆 50g' })).toBeChecked()
-  const eaten = add.getByRole('list', { name: '食べたいつもの' })
+  const eaten = add.getByRole('list', { name: '選んだいつもの' })
   await expect(eaten.getByRole('textbox', { name: '納豆の量' })).toHaveValue(
     '50',
   )
@@ -128,6 +130,69 @@ test('a meal is recorded from いつもの, its amounts and price in step', asyn
   ).toBeVisible()
 })
 
+for (const width of [390, 1440]) {
+  test(`a drink is kept with its nutrients, and recorded, at ${width}px`, async ({
+    page,
+    owner,
+  }) => {
+    const food = await Food.of(owner)
+    await page.setViewportSize({ width, height: 900 })
+    await owner.enter(page, '/life/foods')
+    const main = page.getByRole('main')
+    await main.getByRole('button', { name: 'いつものを追加' }).click()
+    const add = page.getByRole('dialog', { name: 'いつものを追加' })
+    const save = add.getByRole('button', { name: '保存する' })
+    await add.getByText('飲み物', { exact: true }).click()
+    await expect(add.getByRole('radio', { name: '飲み物' })).toBeChecked()
+    await add.getByLabel('名前').fill('カフェオレ')
+    await expect(add.getByLabel('数', { exact: true })).toHaveValue('1')
+    // Not kept until it says how much one is.
+    await expect(save).toBeDisabled()
+    await add.getByLabel('1つの量（ml）').fill('500')
+    await add.getByLabel('金額（円・任意）').fill('150')
+    await add.getByLabel('エネルギー（kcal）').fill('-1')
+    await expect(add.getByRole('alert')).toBeVisible()
+    await expect(save).toBeDisabled()
+    await add.getByLabel('エネルギー（kcal）').fill('190')
+    await add.getByLabel('食塩相当量（g）').fill('0.5')
+    await add.getByLabel('脂質（g）').fill('0')
+    await save.click()
+    await expect(add).toHaveCount(0)
+    const kept = main.getByRole('listitem', { name: 'カフェオレ' })
+    await expect(kept).toContainText('500ml ・ 150円')
+    await expect(kept).toContainText(
+      'エネルギー 190kcal、脂質 0g、食塩相当量 0.5g',
+    )
+
+    // A nutrient emptied is not known any more.
+    await kept.getByRole('button', { name: 'カフェオレを編集' }).click()
+    const edit = page.getByRole('dialog', { name: 'いつものを編集' })
+    await expect(edit.getByRole('radio', { name: '飲み物' })).toBeChecked()
+    await expect(edit.getByLabel('脂質（g）')).toHaveValue('0')
+    await edit.getByLabel('脂質（g）').fill('')
+    await edit.getByRole('button', { name: '保存する' }).click()
+    await expect(edit).toHaveCount(0)
+    await expect(kept).not.toContainText('脂質')
+
+    // Two of them at a meal: everything twice.
+    await page.goto('/life/meals')
+    await main.getByRole('button', { name: '食事を記録' }).click()
+    const meal = page.getByRole('dialog', { name: '食事を記録' })
+    await meal.getByText('カフェオレ 500ml').click()
+    await meal.getByRole('textbox', { name: 'カフェオレの数' }).fill('2')
+    await expect(meal.getByLabel('金額（円）')).toHaveValue('300')
+    await meal.getByRole('button', { name: '保存する' }).click()
+    await expect(meal).toHaveCount(0)
+    await expect(
+      main.getByRole('listitem', { name: 'カフェオレ 500ml×2' }),
+    ).toContainText('300円')
+    const [recorded] = await food.list('meals')
+    expect(recorded.items).toMatchObject([
+      { quantity: 2, ml: 500, price: 300, nutrients: { energy: 380, salt: 1 } },
+    ])
+  })
+}
+
 test('from 生活, a meal of いつもの in two presses; deleting the food keeps the meal', async ({
   page,
   owner,
@@ -158,12 +223,14 @@ test('from 生活, a meal of いつもの in two presses; deleting the food keep
   const main = page.getByRole('main')
   await main.getByRole('button', { name: '納豆 50gを編集' }).click()
   const edit = page.getByRole('dialog', { name: '記録を編集' })
-  await expect(edit.getByText('いつもの食べ物はまだありません。')).toBeVisible()
+  await expect(
+    edit.getByText('いつもの食べ物・飲み物はまだありません。'),
+  ).toBeVisible()
   await expect(edit.getByRole('textbox', { name: '納豆の量' })).toHaveValue(
     '50',
   )
   await edit.getByRole('button', { name: '納豆を外す' }).click()
-  await expect(edit.getByRole('list', { name: '食べたいつもの' })).toHaveCount(
+  await expect(edit.getByRole('list', { name: '選んだいつもの' })).toHaveCount(
     0,
   )
 })

@@ -1,9 +1,11 @@
 import type { SealedStore } from '../sealed-records/sealed-store'
+import { nutrientsOf, scaledNutrients } from './nutrients'
+import type { Nutrients } from './nutrients'
 
-// いつもの食べ物 (docs/meals.md): a food eaten again and again, such as
-// 納豆 50g, kept once and chosen when a meal is recorded. A meal keeps a
-// copy of what was chosen (`MealItem`), so changing or deleting the food
-// later leaves the meals recorded as they were.
+// いつもの食べ物・飲み物 (docs/meals-api.md): a food or a drink had again and
+// again, such as 納豆 50g or 麦茶 500ml, kept once and chosen when a meal is
+// recorded. A meal keeps a copy of what was chosen (`MealItem`), so changing
+// or deleting the food later leaves the meals recorded as they were.
 
 /** The kind of a reusable food among the food space's encrypted items. */
 export const FOOD_ITEM_KIND = 19
@@ -12,6 +14,7 @@ export const foodItemLimits = {
   name: 100,
   unit: 10,
   quantity: 100_000,
+  ml: 100_000,
   price: 100_000_000,
   /** Foods chosen for one meal. */
   perMeal: 30,
@@ -19,12 +22,16 @@ export const foodItemLimits = {
 
 export interface FoodItemFields {
   name: string
-  /** How much is usually eaten, in `unit`: 50 (g), 1 (個). */
+  /** How much is usually eaten, in `unit`: 50 (g), 1 (個); of a drink, how many. */
   quantity: number
   /** Such as g, ml, 個, 杯; may be empty. */
   unit: string
   /** What that much costs, in yen; null when not known. */
   price: number | null
+  /** Only a drink has it: how much one of it is, in ml. */
+  ml?: number
+  /** What that much has in it; left out when none is known. */
+  nutrients?: Nutrients
 }
 
 export interface StoredFoodItem extends FoodItemFields {
@@ -62,6 +69,13 @@ const isPrice = (value: unknown): value is number | null =>
     value >= 0 &&
     value <= foodItemLimits.price)
 
+/** How much one of a drink is, as `isQuantity`. */
+const isMl = (value: unknown): value is number =>
+  isQuantity(value) && value <= foodItemLimits.ml
+
+export const isDrink = (item: Pick<FoodItemFields, 'ml'>) =>
+  item.ml !== undefined
+
 /** The fields of a food, checked and trimmed; undefined when not keepable. */
 export function foodItemFieldsOf(input: unknown): FoodItemFields | undefined {
   if (!input || typeof input !== 'object') return undefined
@@ -69,16 +83,27 @@ export function foodItemFieldsOf(input: unknown): FoodItemFields | undefined {
   const name = typeof value.name === 'string' ? value.name.trim() : ''
   const unit = typeof value.unit === 'string' ? value.unit.trim() : undefined
   const price = value.price ?? null
+  const ml = value.ml ?? undefined
+  const nutrients = nutrientsOf(value.nutrients)
   if (
     !name ||
     name.length > foodItemLimits.name ||
     unit === undefined ||
     unit.length > foodItemLimits.unit ||
     !isQuantity(value.quantity) ||
-    !isPrice(price)
+    !isPrice(price) ||
+    (ml !== undefined && !isMl(ml)) ||
+    !nutrients
   )
     return undefined
-  return { name, quantity: value.quantity, unit, price }
+  return {
+    name,
+    quantity: value.quantity,
+    unit,
+    price,
+    ...(ml === undefined ? {} : { ml }),
+    ...(Object.keys(nutrients).length ? { nutrients } : {}),
+  }
 }
 
 /** The foods of a meal, checked; undefined when any is not keepable. */
@@ -96,11 +121,18 @@ export function mealItemsOf(value: unknown): MealItem[] | undefined {
   return items
 }
 
-/** 50g, 1個, 2: a quantity with its unit. */
-export const quantityText = (item: Pick<FoodItemFields, 'quantity' | 'unit'>) =>
-  `${item.quantity.toLocaleString('ja-JP', { maximumFractionDigits: 2 })}${item.unit}`
+const amount = (value: number) =>
+  value.toLocaleString('ja-JP', { maximumFractionDigits: 2 })
 
-/** A food as eaten in `quantity`: its price in step with the amount. */
+/** 50g, 1個, 2: a quantity with its unit; of a drink 500ml, 500ml×2. */
+export const quantityText = (
+  item: Pick<FoodItemFields, 'quantity' | 'unit' | 'ml'>,
+) =>
+  item.ml === undefined
+    ? `${amount(item.quantity)}${item.unit}`
+    : `${amount(item.ml)}ml${item.quantity === 1 ? '' : `×${amount(item.quantity)}`}`
+
+/** A food as eaten in `quantity`: its price and nutrients in step with it. */
 export function eatenAs(item: FoodItem | MealItem, quantity: number): MealItem {
   const from = item.quantity
   return {
@@ -110,6 +142,10 @@ export function eatenAs(item: FoodItem | MealItem, quantity: number): MealItem {
     quantity,
     price:
       item.price === null ? null : Math.round((item.price * quantity) / from),
+    ...(item.ml === undefined ? {} : { ml: item.ml }),
+    ...(item.nutrients
+      ? { nutrients: scaledNutrients(item.nutrients, quantity / from) }
+      : {}),
   }
 }
 

@@ -229,35 +229,63 @@ cleaning.not-done = まだ
 
 # 食事のダイアログの「いつもの」
 meals.foods = いつもの
-meals.foods-loading = いつもの食べ物を読んでいます…
-meals.foods-none = いつもの食べ物はまだありません。
-meals.foods-manage = いつもの食べ物を管理
-meals.foods-eaten = 食べたいつもの
+meals.foods-loading = いつもの食べ物・飲み物を読んでいます…
+meals.foods-none = いつもの食べ物・飲み物はまだありません。
+meals.foods-manage = いつもの食べ物・飲み物を管理
+meals.foods-eaten = 選んだいつもの
 meals.foods-quantity = {name}の量
+meals.foods-count = {name}の数
 meals.foods-no-price = 金額なし
 meals.foods-drop = {name}を外す
-meals.foods-bad-quantity = 量は 0 より大きい数で入れてください（小数は2桁まで）。
-meals.foods-link = いつもの食べ物
+meals.foods-bad-quantity = 量と数は 0 より大きい数で入れてください（小数は2桁まで）。
+meals.foods-link = いつもの食べ物・飲み物
 
-# いつもの食べ物
-foods.title = いつもの食べ物
-foods.lead = 毎日のように食べるものを、量と金額ごと登録します。食事を記録するときに選べます。
+# いつもの食べ物・飲み物
+foods.title = いつもの食べ物・飲み物
+foods.lead = 毎日のように食べるもの・飲むものを、量・金額・栄養素ごと登録します。食事を記録するときに選べます。
 foods.add = いつものを追加
-foods.empty = いつもの食べ物はまだありません。
-foods.list = いつもの食べ物の一覧
+foods.empty = いつもの食べ物・飲み物はまだありません。
+foods.list = いつもの食べ物・飲み物の一覧
 foods.no-price = 金額なし
 foods.edit-of = {name}を編集
 foods.delete-of = {name}を削除
 foods.form-add = いつものを追加
 foods.form-edit = いつものを編集
+foods.kind = 種類
+foods.kind-food = 食べ物
+foods.kind-drink = 飲み物
 foods.name = 名前
 foods.name-placeholder = 納豆
+foods.name-placeholder-drink = 麦茶
 foods.quantity = 量
 foods.unit = 単位
+foods.count = 数
+foods.ml = 1つの量（ml）
 foods.price = 金額（円・任意）
-foods.note = 例: 納豆 50 g 40 円。食事で量を変えると、金額も同じ割合で変わります。
+foods.note = 例: 納豆 50 g 40 円。金額と栄養素は、この量の分を入れます。食事で量を変えると、同じ割合で変わります。
+foods.note-drink = 例: 500 ml の麦茶を1本なら、数 1、1つの量 500。金額と栄養素は、入れた数の分の合計です。食事で数を変えると、同じ割合で変わります。
 foods.bad-quantity = 量は 0 より大きい数で入れてください（小数は2桁まで）。
+foods.bad-count = 数は 0 より大きい数で入れてください（小数は2桁まで）。
+foods.bad-ml = 1つの量は 0 より大きい数で入れてください（小数は2桁まで）。
+foods.bad-nutrient = 栄養素は 0 以上の数で入れてください（小数は3桁まで）。
 foods.bad-price = 金額は 0 以上の整数で入れてください。
 foods.saved = 保存しました。
 foods.delete-title = 「{name}」を削除しますか？
-foods.delete-body = いつもの食べ物から消えます。これまでの食事の記録はそのまま残ります。
+foods.delete-body = いつもの食べ物・飲み物から消えます。これまでの食事の記録はそのまま残ります。
+
+# 栄養素（単位はプログラムが付けます）
+foods.nutrients = 栄養素（任意）
+foods.nutrients-note = 分かるものだけ入れてください。空欄は「不明」、0 は「含まない」として残します。
+foods.nutrient-label = {name}（{unit}）
+nutrients.energy = エネルギー
+nutrients.protein = たんぱく質
+nutrients.fat = 脂質
+nutrients.carbohydrate = 炭水化物
+nutrients.salt = 食塩相当量
+nutrients.sugar = 糖質
+nutrients.fiber = 食物繊維
+nutrients.potassium = カリウム
+nutrients.calcium = カルシウム
+nutrients.iron = 鉄
+nutrients.vitaminC = ビタミンC
+nutrients.caffeine = カフェイン

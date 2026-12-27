@@ -1,7 +1,7 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 
 import { cn } from '#/lib/utils'
-import { isMenuItemOpen, newMenuItems } from './new-menu-items'
+import { isMenuItemOpen, newBarItems, newMenuItems } from './new-menu-items'
 
 import { textOf } from '#/lib/text/text'
 import newHomeText from '#/text/new-home.gen'
@@ -14,7 +14,7 @@ const say = textOf(newHomeText)
  * column (right of its name too, and between items), while it looks only
  * as wide as its round mark.
  * - `side`: down the left column; names only when it is wide.
- * - `bar`: across the foot of a phone, icons only.
+ * - `bar`: across the foot of a phone, icons only: five of them.
  * - `drawer`: down the menu slid in on a phone, every name shown.
  */
 export function NewMenu({ layout }: { layout: 'side' | 'bar' | 'drawer' }) {
@@ -29,9 +29,8 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' | 'drawer' }) {
       aria-label={say('menu')}
       className={cn(down ? 'flex flex-col items-stretch' : 'flex')}
     >
-      {newMenuItems
-        .filter((item) => layout !== 'bar' || item.bar)
-        .map(({ to, name, icon: Icon }) => {
+      {(layout === 'bar' ? newBarItems : newMenuItems).map(
+        ({ to, name, icon: Icon }) => {
           const open = isMenuItemOpen(to, pathname)
           const label = say(`menu.${name}`)
           return (
@@ -52,7 +51,7 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' | 'drawer' }) {
               <span
                 className={cn(
                   'flex items-center gap-3.5 rounded-full group-hover:bg-n-surface group-focus-visible:outline-2 group-focus-visible:outline-n-accent',
-                  // Up to nine across a phone of 360px: each keeps to its share.
+                  // Five across a phone: each keeps to its share.
                   down ? 'p-3 pr-6' : 'p-1.5',
                   side && 'xl:pr-6',
                 )}
@@ -77,7 +76,8 @@ export function NewMenu({ layout }: { layout: 'side' | 'bar' | 'drawer' }) {
               </span>
             </Link>
           )
-        })}
+        },
+      )}
     </nav>
   )
 }

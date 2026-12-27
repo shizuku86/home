@@ -11,25 +11,37 @@ import {
   Wrench,
 } from 'lucide-react'
 
-/**
- * The new UI's menu, from the top (docs/new-ui.md). `bar: false` keeps an
- * item out of the bar across the foot of a phone, which holds no more
- * than nine (it is still in the menu slid in from the left).
- */
+/** The new UI's menu, from the top (docs/new-ui.md). */
 export const newMenuItems = [
-  { to: '/', name: 'home', icon: House, bar: true },
-  { to: '/search', name: 'search', icon: Search, bar: true },
-  { to: '/notifications', name: 'notifications', icon: Bell, bar: true },
-  { to: '/calendar', name: 'calendar', icon: CalendarDays, bar: true },
-  { to: '/life', name: 'life', icon: Sun, bar: true },
-  { to: '/library', name: 'library', icon: BookOpen, bar: true },
-  { to: '/items', name: 'items', icon: Package, bar: true },
-  { to: '/quotes', name: 'quotes', icon: Quote, bar: false },
-  { to: '/utilities', name: 'utilities', icon: Wrench, bar: true },
-  { to: '/settings', name: 'settings', icon: Settings, bar: true },
+  { to: '/', name: 'home', icon: House },
+  { to: '/search', name: 'search', icon: Search },
+  { to: '/notifications', name: 'notifications', icon: Bell },
+  { to: '/calendar', name: 'calendar', icon: CalendarDays },
+  { to: '/life', name: 'life', icon: Sun },
+  { to: '/library', name: 'library', icon: BookOpen },
+  { to: '/items', name: 'items', icon: Package },
+  { to: '/quotes', name: 'quotes', icon: Quote },
+  { to: '/utilities', name: 'utilities', icon: Wrench },
+  { to: '/settings', name: 'settings', icon: Settings },
 ] as const
 
 export type NewMenuItem = (typeof newMenuItems)[number]
+
+/**
+ * The bar across the foot of a phone, from the left: five at most. The
+ * rest are in the menu slid in from the left.
+ */
+const barPaths: readonly string[] = [
+  '/',
+  '/search',
+  '/life',
+  '/notifications',
+  '/calendar',
+]
+
+export const newBarItems = newMenuItems
+  .filter((item) => barPaths.includes(item.to))
+  .sort((a, b) => barPaths.indexOf(a.to) - barPaths.indexOf(b.to))
 
 /**
  * Whether the page shown is the item's: the home itself only, the others

@@ -11,6 +11,8 @@ import { codeOf } from './food/food-kinds'
 import type { FoodKind } from './food/food-kinds'
 import type { FoodStore, FoodView, StoredFood } from './food/food-types'
 import { foodViewOf } from './food/food-view'
+import { moveFoodInbox } from './food/food-inbox'
+import type { FoodInbox } from './food/food-inbox'
 import { createSealedFoodItems } from './food/sealed-food-items'
 import { RecordPhotos } from './photos/record-photos'
 import type { PhotoCipher, PhotoView, SealedBlobs } from './photos/photo-types'
@@ -28,6 +30,8 @@ export interface SealedFoodDeps {
   audienceId: string
   blobs: SealedBlobs
   cipher: PhotoCipher
+  /** What an assistant put in for いつもの食べ物 (food-inbox.ts). */
+  inbox?: FoodInbox
   now?: () => number
   newId?: () => string
 }
@@ -134,13 +138,21 @@ export function createSealedFood(deps: SealedFoodDeps) {
     await photos.forget(gone)
   }
 
+  const foodItems = createSealedFoodItems({
+    store: deps.store,
+    audienceId: deps.audienceId,
+    now,
+  })
+  const items = {
+    ...foodItems,
+    /** Moves what came to the inbox into them: how many were added. */
+    moveInbox: async () =>
+      deps.inbox ? moveFoodInbox(foodItems, deps.inbox) : 0,
+  }
+
   return {
     /** いつもの食べ物, kept beside the meals. */
-    items: createSealedFoodItems({
-      store: deps.store,
-      audienceId: deps.audienceId,
-      now,
-    }),
+    items,
     list,
     create,
     update,

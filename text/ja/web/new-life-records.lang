@@ -295,6 +295,8 @@ nutrients.calcium = カルシウム
 nutrients.iron = 鉄
 nutrients.vitaminC = ビタミンC
 nutrients.caffeine = カフェイン
+foods.from-chatgpt = ChatGPT から追加する
+foods.moved = ChatGPT から {count} 件追加しました。
 
 # 基本栄養素
 nutrient-groups.basics = 基本栄養素

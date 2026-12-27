@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import type { Store } from '@shizuku86/e2ee'
 
 import { foodRoute } from './food'
+import { apiFoodInbox } from './food/food-inbox-api'
 import { sealedBlobs } from './photos/sealed-blobs'
 import { usePhotoCipher } from './photos/use-photo-cipher'
 import { createSealedFood } from './sealed-food'
@@ -24,6 +25,7 @@ export function SealedFoodProvider({
         audienceId,
         cipher,
         blobs: sealedBlobs(user),
+        inbox: apiFoodInbox(user, store.openSealed),
       }),
     [cipher],
   )

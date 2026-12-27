@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 
 import { quantityText } from '#/lib/food/food-items'
@@ -39,12 +40,22 @@ type Open =
  * it was eaten at as they were.
  */
 export function FoodItemsPage() {
-  const { foods, busy, change, error, notice } = useFoodItems()
+  const { foods, moved, busy, change, error, notice } = useFoodItems()
+  const said =
+    error || notice || (moved ? say('foods.moved', { count: moved }) : '')
   const [open, setOpen] = useState<Open>()
   return (
     <div>
       <div className="flex items-start justify-between gap-3 border-b border-n-line px-4 py-3">
-        <p className="text-n-sm text-n-muted">{say('foods.lead')}</p>
+        <div className="min-w-0">
+          <p className="text-n-sm text-n-muted">{say('foods.lead')}</p>
+          <Link
+            to="/settings/assistant"
+            className="mt-1 inline-block text-n-sm text-n-accent hover:underline"
+          >
+            {say('foods.from-chatgpt')}
+          </Link>
+        </div>
         <NewButton
           disabled={busy || !foods}
           className="h-9 shrink-0 gap-1 px-4 text-n-sm"
@@ -59,10 +70,10 @@ export function FoodItemsPage() {
         className={cn(
           'px-4 text-n-sm',
           error ? 'text-n-danger' : 'text-n-muted',
-          (error || notice) && 'py-2',
+          said && 'py-2',
         )}
       >
-        {error || notice}
+        {said}
       </p>
       {!foods ? (
         <p role="status" className="px-4 py-6 text-n-sm text-n-muted">

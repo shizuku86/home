@@ -46,6 +46,7 @@ import { Route as ProfileFollowingRouteImport } from './routes/profile_.followin
 import { Route as SettingsAboutRouteImport } from './routes/settings_.about'
 import { Route as SettingsAccessibilityRouteImport } from './routes/settings_.accessibility'
 import { Route as SettingsAccountsRouteImport } from './routes/settings_.accounts'
+import { Route as SettingsAssistantRouteImport } from './routes/settings_.assistant'
 import { Route as SettingsControlRouteImport } from './routes/settings_.control'
 import { Route as SettingsInvitesRouteImport } from './routes/settings_.invites'
 import { Route as SettingsLanguageRouteImport } from './routes/settings_.language'
@@ -257,6 +258,11 @@ const SettingsAccountsRoute = SettingsAccountsRouteImport.update({
   path: '/settings/accounts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsAssistantRoute = SettingsAssistantRouteImport.update({
+  id: '/settings_/assistant',
+  path: '/settings/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsControlRoute = SettingsControlRouteImport.update({
   id: '/settings_/control',
   path: '/settings/control',
@@ -419,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/settings/about': typeof SettingsAboutRoute
   '/settings/accessibility': typeof SettingsAccessibilityRoute
   '/settings/accounts': typeof SettingsAccountsRoute
+  '/settings/assistant': typeof SettingsAssistantRoute
   '/settings/control': typeof SettingsControlRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/language': typeof SettingsLanguageRoute
@@ -483,6 +490,7 @@ export interface FileRoutesByTo {
   '/settings/about': typeof SettingsAboutRoute
   '/settings/accessibility': typeof SettingsAccessibilityRoute
   '/settings/accounts': typeof SettingsAccountsRoute
+  '/settings/assistant': typeof SettingsAssistantRoute
   '/settings/control': typeof SettingsControlRoute
   '/settings/invites': typeof SettingsInvitesRoute
   '/settings/language': typeof SettingsLanguageRoute
@@ -548,6 +556,7 @@ export interface FileRoutesById {
   '/settings_/about': typeof SettingsAboutRoute
   '/settings_/accessibility': typeof SettingsAccessibilityRoute
   '/settings_/accounts': typeof SettingsAccountsRoute
+  '/settings_/assistant': typeof SettingsAssistantRoute
   '/settings_/control': typeof SettingsControlRoute
   '/settings_/invites': typeof SettingsInvitesRoute
   '/settings_/language': typeof SettingsLanguageRoute
@@ -614,6 +623,7 @@ export interface FileRouteTypes {
     | '/settings/about'
     | '/settings/accessibility'
     | '/settings/accounts'
+    | '/settings/assistant'
     | '/settings/control'
     | '/settings/invites'
     | '/settings/language'
@@ -678,6 +688,7 @@ export interface FileRouteTypes {
     | '/settings/about'
     | '/settings/accessibility'
     | '/settings/accounts'
+    | '/settings/assistant'
     | '/settings/control'
     | '/settings/invites'
     | '/settings/language'
@@ -742,6 +753,7 @@ export interface FileRouteTypes {
     | '/settings_/about'
     | '/settings_/accessibility'
     | '/settings_/accounts'
+    | '/settings_/assistant'
     | '/settings_/control'
     | '/settings_/invites'
     | '/settings_/language'
@@ -807,6 +819,7 @@ export interface RootRouteChildren {
   SettingsAboutRoute: typeof SettingsAboutRoute
   SettingsAccessibilityRoute: typeof SettingsAccessibilityRoute
   SettingsAccountsRoute: typeof SettingsAccountsRoute
+  SettingsAssistantRoute: typeof SettingsAssistantRoute
   SettingsControlRoute: typeof SettingsControlRoute
   SettingsInvitesRoute: typeof SettingsInvitesRoute
   SettingsLanguageRoute: typeof SettingsLanguageRoute
@@ -1097,6 +1110,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsAccountsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings_/assistant': {
+      id: '/settings_/assistant'
+      path: '/settings/assistant'
+      fullPath: '/settings/assistant'
+      preLoaderRoute: typeof SettingsAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings_/control': {
       id: '/settings_/control'
       path: '/settings/control'
@@ -1311,6 +1331,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsAboutRoute: SettingsAboutRoute,
   SettingsAccessibilityRoute: SettingsAccessibilityRoute,
   SettingsAccountsRoute: SettingsAccountsRoute,
+  SettingsAssistantRoute: SettingsAssistantRoute,
   SettingsControlRoute: SettingsControlRoute,
   SettingsInvitesRoute: SettingsInvitesRoute,
   SettingsLanguageRoute: SettingsLanguageRoute,

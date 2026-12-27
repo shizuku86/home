@@ -1,5 +1,6 @@
 import { TextSizeChoice } from '../accessibility/text-size-choice'
 import { AboutSite } from './about-site'
+import { AssistantSettings } from './assistant-settings'
 import { AccountsSettings } from './accounts-settings'
 import { ControlSettings } from './control-settings'
 import { InviteSettings } from './invite-settings'
@@ -22,6 +23,11 @@ export const newSettingsItems = [
   { name: 'invites', to: '/settings/invites', Detail: InviteSettings },
   { name: 'library', to: '/settings/library', Detail: LibrarySettings },
   { name: 'life', to: '/settings/life', Detail: LifeSettings },
+  {
+    name: 'assistant',
+    to: '/settings/assistant',
+    Detail: AssistantSettings,
+  },
   { name: 'security', to: '/settings/security', Detail: SecuritySettings },
   { name: 'control', to: '/settings/control', Detail: ControlSettings },
   { name: 'about', to: '/settings/about', Detail: AboutSite },

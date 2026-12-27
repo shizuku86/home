@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { Check, X } from 'lucide-react'
+import { X } from 'lucide-react'
 
 import { isDrink, quantityText } from '#/lib/food/food-items'
 import type { FoodItem } from '#/lib/food/food-items'
 import { cn } from '#/lib/utils'
+import { CheckChip } from '../../check-chip'
 import { newFieldLook } from '../../new-field-look'
 import type { MealFoods } from './use-meal-foods'
 
@@ -44,28 +45,14 @@ export function MealFoodsField({
       ) : (
         <ul className="flex flex-wrap gap-2">
           {foods.map((food) => {
-            const chosen = meal.isChosen(food)
             return (
               <li key={food.id}>
-                <label
-                  className={cn(
-                    'flex h-8 cursor-pointer items-center gap-1 rounded-full border px-3 text-n-sm has-[:disabled]:cursor-default has-[:disabled]:opacity-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-n-accent',
-                    chosen
-                      ? 'border-n-ink bg-n-ink text-n-bg'
-                      : 'border-n-line hover:bg-n-surface',
-                  )}
+                <CheckChip
+                  checked={meal.isChosen(food)}
+                  onChange={(on) => meal.choose(food, on)}
                 >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={chosen}
-                    onChange={(event) =>
-                      meal.choose(food, event.target.checked)
-                    }
-                  />
-                  {chosen && <Check aria-hidden="true" className="size-3.5" />}
                   {food.name} {quantityText(food)}
-                </label>
+                </CheckChip>
               </li>
             )
           })}

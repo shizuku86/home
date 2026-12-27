@@ -92,7 +92,7 @@ export function FoodItemsPage() {
                       })}
                 </span>
                 {food.nutrients && (
-                  <span className="block text-n-xs text-n-muted tabular-nums">
+                  <span className="line-clamp-3 text-n-xs text-n-muted tabular-nums">
                     {nutrientsText(food.nutrients)}
                   </span>
                 )}

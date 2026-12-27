@@ -234,3 +234,50 @@ test('from 生活, a meal of いつもの in two presses; deleting the food keep
     0,
   )
 })
+
+for (const width of [390, 1440]) {
+  test(`other nutrients are chosen from a group or searched at ${width}px`, async ({
+    page,
+    owner,
+  }) => {
+    const food = await Food.of(owner)
+    await food.foods.add('00000000-0000-4000-8000-000000000001', natto)
+    await page.setViewportSize({ width, height: 900 })
+    await owner.enter(page, '/life/foods')
+    const kept = page.getByRole('main').getByRole('listitem', { name: '納豆' })
+    await kept.getByRole('button', { name: '納豆を編集' }).click()
+    const edit = page.getByRole('dialog', { name: 'いつものを編集' })
+    const found = edit.getByRole('list', { name: '栄養素の候補' })
+    await edit.getByLabel('分類').selectOption('必須アミノ酸')
+    await expect(found.getByRole('checkbox')).toHaveCount(9)
+    await found.getByText('ロイシン', { exact: true }).click()
+    await edit.getByLabel('ロイシン（mg）', { exact: true }).fill('600')
+    await edit.getByLabel('栄養素を探す').fill('びたみんk')
+    await expect(found.getByRole('listitem')).toHaveText([
+      'ビタミンK',
+      'ビタミンK1',
+      'ビタミンK2',
+    ])
+    await found.getByText('ビタミンK2', { exact: true }).click()
+    await edit.getByLabel('ビタミンK2（μg）').fill('300.5')
+    await found.getByText('ビタミンK1', { exact: true }).click()
+    await edit.getByLabel('ビタミンK1（μg）').fill('-1')
+    await expect(edit.getByRole('alert')).toBeVisible()
+    // One taken out is neither kept nor in the way.
+    await found.getByText('ビタミンK1', { exact: true }).click()
+    await expect(edit.getByRole('alert')).toHaveCount(0)
+    await edit.getByLabel('栄養素を探す').fill('カルシウム')
+    await expect(edit.getByText('見つかりません。')).toBeVisible()
+    await edit.getByRole('button', { name: '保存する' }).click()
+    await expect(edit).toHaveCount(0)
+    await expect(kept).toContainText('ロイシン 600mg、ビタミンK2 300.5μg')
+    expect((await food.foods.list())[0].nutrients).toEqual({
+      leucine: 600,
+      vitaminK2: 300.5,
+    })
+
+    // Edited again, those it has have their fields.
+    await kept.getByRole('button', { name: '納豆を編集' }).click()
+    await expect(edit.getByLabel('ビタミンK2（μg）')).toHaveValue('300.5')
+  })
+}

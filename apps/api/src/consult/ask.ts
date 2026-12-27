@@ -4,7 +4,7 @@ import { askClaude } from './ask-claude'
 import { askOpenAi } from './ask-openai'
 import { consultErrors } from './consult-app'
 import type { ConsultApp } from './consult-app'
-import { questionSchema } from './consult-types'
+import { consultLimits, questionSchema } from './consult-types'
 import type { Answer, AnswerEvent, Service } from './consult-types'
 import { keyOf } from './read-consult'
 import { countQuestion, dayInJapan, uncountQuestion } from './usage'
@@ -72,6 +72,7 @@ export function routeAsk(consultApp: ConsultApp) {
       const encoder = new TextEncoder()
       const line = (event: AnswerEvent) =>
         encoder.encode(`${JSON.stringify(event)}\n`)
+      let written = 0
       const stream = new ReadableStream<Uint8Array>({
         async pull(controller) {
           if (next.done) {
@@ -79,7 +80,16 @@ export function routeAsk(consultApp: ConsultApp) {
             controller.close()
             return
           }
-          controller.enqueue(line({ type: 'text', text: next.value }))
+          // No longer than the conversation takes back with the next question.
+          const text = next.value.slice(0, consultLimits.answer - written)
+          written += text.length
+          if (text) controller.enqueue(line({ type: 'text', text }))
+          if (text.length < next.value.length) {
+            abort.abort()
+            controller.enqueue(line({ type: 'end', how: 'cut' }))
+            controller.close()
+            return
+          }
           try {
             next = await answer.next()
           } catch (error) {

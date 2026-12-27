@@ -234,6 +234,29 @@ it('tells an answer cut short or declined', async () => {
   ])
 })
 
+it('ends an answer longer than the next question can carry', async () => {
+  serve(() => claudeSays(['あ'.repeat(39_999), 'いう', 'え']))
+  const said = (await lines(await call('POST', question))) as {
+    type: string
+    text?: string
+    how?: string
+  }[]
+  const answer = said.map(({ text }) => text ?? '').join('')
+  expect(answer).toBe(`${'あ'.repeat(39_999)}い`)
+  expect(said.at(-1)).toEqual({ type: 'end', how: 'cut' })
+  // The conversation goes on with it.
+  serve(() => claudeSays(['はい']))
+  const next = await call('POST', {
+    ...question,
+    messages: [
+      ...question.messages,
+      { role: 'assistant', text: answer },
+      { role: 'user', text: 'ほかには？' },
+    ],
+  })
+  expect((await lines(next)).at(-1)).toEqual({ type: 'end', how: 'done' })
+})
+
 it('does not count a question the service did not take, nor log its words', async () => {
   serve(() =>
     Response.json(

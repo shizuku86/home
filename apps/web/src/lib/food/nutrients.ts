@@ -3,26 +3,39 @@
 // which is not 0. A meal's copy has them as eaten, so that a day's can be
 // added up from its meals.
 
-/** Every nutrient and its unit, in the order shown: the label's five first. */
-export const nutrientUnits = {
-  energy: 'kcal',
-  protein: 'g',
-  fat: 'g',
-  carbohydrate: 'g',
-  salt: 'g',
-  sugar: 'g',
-  fiber: 'g',
-  potassium: 'mg',
-  calcium: 'mg',
-  iron: 'mg',
-  vitaminC: 'mg',
-  caffeine: 'mg',
-} as const
+import {
+  basicUnits,
+  groupedUnits,
+  nutrientUnits,
+} from '../../../../shared/nutrient-units'
+
+export { nutrientUnits }
 
 export type Nutrient = keyof typeof nutrientUnits
 export type Nutrients = Partial<Record<Nutrient, number>>
 
+export type NutrientGroup = keyof typeof groupedUnits
+
 export const nutrientKeys = Object.keys(nutrientUnits) as Nutrient[]
+export const basicNutrients = Object.keys(basicUnits) as Nutrient[]
+export const nutrientGroups = Object.keys(groupedUnits) as NutrientGroup[]
+
+/** The nutrients of a group, but for those always asked for. */
+export const nutrientsIn = (group: NutrientGroup) =>
+  Object.keys(groupedUnits[group]) as Nutrient[]
+
+/**
+ * A name as it is searched: タンパク質 also by たんぱく, α-リノレン酸 also
+ * without its hyphen.
+ */
+export const searchedAs = (text: string) =>
+  text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s\-\u2010]/g, '')
+    .replace(/[\u3041-\u3096]/g, (kana) =>
+      String.fromCharCode(kana.charCodeAt(0) + 0x60),
+    )
 
 export const nutrientLimit = 100_000
 

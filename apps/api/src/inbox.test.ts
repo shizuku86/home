@@ -159,7 +159,7 @@ describe('the inbox', () => {
           quantity: 1.004,
           ml: 500,
           price: 99.6,
-          nutrients: { energy: 0.12345 },
+          nutrients: { energy: 0.12345, caffeine: 20, water: 499 },
         })
       ).status,
     ).toBe(201)
@@ -169,7 +169,7 @@ describe('the inbox', () => {
       unit: '',
       ml: 500,
       price: 100,
-      nutrients: { energy: 0.123 },
+      nutrients: { energy: 0.123, caffeine: 20, water: 499 },
     })
     const wrong = await drop(token, { name: '', quantity: -1, extra: 1 })
     expect(wrong.status).toBe(400)

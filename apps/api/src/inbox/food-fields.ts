@@ -1,25 +1,10 @@
 import { z } from '@hono/zod-openapi'
+import { nutrientUnits } from '../../../shared/nutrient-units'
 
 // A food or drink as an assistant puts it in the inbox: the same fields as
-// a いつもの food of the web app (apps/web/src/lib/food/food-items.ts and
-// nutrients.ts), kept to the same limits. Amounts are rounded to what the
+// a いつもの food of the web app (apps/web/src/lib/food/food-items.ts), kept
+// to the same limits, with the same nutrients (apps/shared/nutrient-units.ts). Amounts are rounded to what the
 // web app keeps, so an assistant's 50.004 g is not refused.
-
-/** The nutrients, by the web app's names (nutrients.ts), with their units. */
-export const nutrientUnits = {
-  energy: 'kcal',
-  protein: 'g',
-  fat: 'g',
-  carbohydrate: 'g',
-  salt: 'g',
-  sugar: 'g',
-  fiber: 'g',
-  potassium: 'mg',
-  calcium: 'mg',
-  iron: 'mg',
-  vitaminC: 'mg',
-  caffeine: 'mg',
-} as const
 
 const rounded = (places: number) => (value: number) =>
   Math.round(value * 10 ** places) / 10 ** places

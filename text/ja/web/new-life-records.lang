@@ -276,9 +276,15 @@ foods.delete-body = いつもの食べ物・飲み物から消えます。これ
 # 栄養素（単位はプログラムが付けます）
 foods.nutrients = 栄養素（任意）
 foods.nutrients-note = 分かるものだけ入れてください。空欄は「不明」、0 は「含まない」として残します。
+foods.nutrients-more = ほかの栄養素
+foods.nutrients-more-note = 選ぶと、下に入力欄が出ます。外すと、その栄養素は保存しません。
+foods.nutrients-search = 栄養素を探す
+foods.nutrients-group = 分類
+foods.nutrients-found = 栄養素の候補
+foods.nutrients-not-found = 見つかりません。上に欄のある栄養素は、ここには出ません。
 foods.nutrient-label = {name}（{unit}）
 nutrients.energy = エネルギー
-nutrients.protein = たんぱく質
+nutrients.protein = タンパク質
 nutrients.fat = 脂質
 nutrients.carbohydrate = 炭水化物
 nutrients.salt = 食塩相当量
@@ -291,3 +297,209 @@ nutrients.vitaminC = ビタミンC
 nutrients.caffeine = カフェイン
 foods.from-chatgpt = ChatGPT から追加する
 foods.moved = ChatGPT から {count} 件追加しました。
+
+# 基本栄養素
+nutrient-groups.basics = 基本栄養素
+nutrients.water = 水分
+
+# 炭水化物
+nutrient-groups.carbohydrates = 炭水化物
+nutrients.totalSugars = 糖類
+nutrients.addedSugars = 添加糖類
+nutrients.freeSugars = 遊離糖類
+nutrients.glucose = ブドウ糖
+nutrients.fructose = 果糖
+nutrients.galactose = ガラクトース
+nutrients.sucrose = ショ糖
+nutrients.maltose = 麦芽糖
+nutrients.lactose = 乳糖
+nutrients.starch = デンプン
+nutrients.resistantStarch = レジスタントスターチ
+nutrients.oligosaccharide = オリゴ糖
+nutrients.solubleFiber = 水溶性食物繊維
+nutrients.insolubleFiber = 不溶性食物繊維
+
+# 脂質
+nutrient-groups.fats = 脂質
+nutrients.saturatedFat = 飽和脂肪酸
+nutrients.monounsaturatedFat = 一価不飽和脂肪酸
+nutrients.polyunsaturatedFat = 多価不飽和脂肪酸
+nutrients.transFat = トランス脂肪酸
+nutrients.shortChainFat = 短鎖脂肪酸
+nutrients.mediumChainFat = 中鎖脂肪酸
+nutrients.longChainFat = 長鎖脂肪酸
+nutrients.omega3 = オメガ3脂肪酸
+nutrients.omega6 = オメガ6脂肪酸
+nutrients.omega9 = オメガ9脂肪酸
+nutrients.alphaLinolenicAcid = α-リノレン酸
+nutrients.gammaLinolenicAcid = γ-リノレン酸
+nutrients.linoleicAcid = リノール酸
+nutrients.oleicAcid = オレイン酸
+nutrients.palmiticAcid = パルミチン酸
+nutrients.stearicAcid = ステアリン酸
+nutrients.arachidonicAcid = アラキドン酸
+nutrients.epa = EPA
+nutrients.dha = DHA
+nutrients.dpa = DPA
+nutrients.cholesterol = コレステロール
+nutrients.phospholipid = リン脂質
+
+# 必須アミノ酸
+nutrient-groups.essentialAminoAcids = 必須アミノ酸
+nutrients.valine = バリン
+nutrients.leucine = ロイシン
+nutrients.isoleucine = イソロイシン
+nutrients.lysine = リシン
+nutrients.methionine = メチオニン
+nutrients.phenylalanine = フェニルアラニン
+nutrients.threonine = トレオニン
+nutrients.tryptophan = トリプトファン
+nutrients.histidine = ヒスチジン
+
+# 非必須アミノ酸
+nutrient-groups.otherAminoAcids = 非必須アミノ酸
+nutrients.arginine = アルギニン
+nutrients.alanine = アラニン
+nutrients.asparticAcid = アスパラギン酸
+nutrients.asparagine = アスパラギン
+nutrients.glutamicAcid = グルタミン酸
+nutrients.glutamine = グルタミン
+nutrients.glycine = グリシン
+nutrients.proline = プロリン
+nutrients.serine = セリン
+nutrients.tyrosine = チロシン
+nutrients.cysteine = システイン
+
+# 脂溶性ビタミン
+nutrient-groups.fatSolubleVitamins = 脂溶性ビタミン
+nutrients.vitaminA = ビタミンA
+nutrients.vitaminD = ビタミンD
+nutrients.vitaminE = ビタミンE
+nutrients.vitaminK = ビタミンK
+
+# 水溶性ビタミン
+nutrient-groups.waterSolubleVitamins = 水溶性ビタミン
+nutrients.vitaminB1 = ビタミンB1
+nutrients.vitaminB2 = ビタミンB2
+nutrients.vitaminB3 = ビタミンB3（ナイアシン）
+nutrients.vitaminB5 = ビタミンB5（パントテン酸）
+nutrients.vitaminB6 = ビタミンB6
+nutrients.vitaminB7 = ビタミンB7（ビオチン）
+nutrients.vitaminB9 = ビタミンB9（葉酸）
+nutrients.vitaminB12 = ビタミンB12
+
+# ビタミン関連成分
+nutrient-groups.vitaminForms = ビタミン関連成分
+nutrients.retinol = レチノール
+nutrients.alphaCarotene = α-カロテン
+nutrients.betaCarotene = β-カロテン
+nutrients.betaCryptoxanthin = β-クリプトキサンチン
+nutrients.vitaminD2 = ビタミンD2
+nutrients.vitaminD3 = ビタミンD3
+nutrients.alphaTocopherol = α-トコフェロール
+nutrients.betaTocopherol = β-トコフェロール
+nutrients.gammaTocopherol = γ-トコフェロール
+nutrients.deltaTocopherol = δ-トコフェロール
+nutrients.vitaminK1 = ビタミンK1
+nutrients.vitaminK2 = ビタミンK2
+
+# 多量ミネラル
+nutrient-groups.majorMinerals = 多量ミネラル
+nutrients.sodium = ナトリウム
+nutrients.magnesium = マグネシウム
+nutrients.phosphorus = リン
+nutrients.chlorine = 塩素
+nutrients.sulfur = 硫黄
+
+# 微量ミネラル
+nutrient-groups.traceMinerals = 微量ミネラル
+nutrients.hemeIron = ヘム鉄
+nutrients.nonHemeIron = 非ヘム鉄
+nutrients.zinc = 亜鉛
+nutrients.copper = 銅
+nutrients.manganese = マンガン
+nutrients.iodine = ヨウ素
+nutrients.selenium = セレン
+nutrients.chromium = クロム
+nutrients.molybdenum = モリブデン
+nutrients.fluorine = フッ素
+
+# その他の栄養関連成分
+nutrient-groups.relatedSubstances = その他の栄養関連成分
+nutrients.choline = コリン
+nutrients.inositol = イノシトール
+nutrients.taurine = タウリン
+nutrients.creatine = クレアチン
+nutrients.carnitine = カルニチン
+nutrients.coenzymeQ10 = コエンザイムQ10
+nutrients.alphaLipoicAcid = α-リポ酸
+nutrients.glutathione = グルタチオン
+nutrients.carnosine = カルノシン
+nutrients.anserine = アンセリン
+nutrients.ornithine = オルニチン
+nutrients.citrulline = シトルリン
+nutrients.gaba = GABA
+nutrients.collagen = コラーゲン
+nutrients.betaine = ベタイン
+
+# 植物・動物由来の機能性成分
+nutrient-groups.functionalSubstances = 植物・動物由来の機能性成分
+nutrients.polyphenol = ポリフェノール
+nutrients.flavonoid = フラボノイド
+nutrients.catechin = カテキン
+nutrients.anthocyanin = アントシアニン
+nutrients.isoflavone = イソフラボン
+nutrients.quercetin = ケルセチン
+nutrients.rutin = ルチン
+nutrients.hesperidin = ヘスペリジン
+nutrients.resveratrol = レスベラトロール
+nutrients.chlorogenicAcid = クロロゲン酸
+nutrients.sesamin = セサミン
+nutrients.curcumin = クルクミン
+nutrients.lycopene = リコピン
+nutrients.lutein = ルテイン
+nutrients.zeaxanthin = ゼアキサンチン
+nutrients.astaxanthin = アスタキサンチン
+nutrients.capsaicin = カプサイシン
+nutrients.allicin = アリシン
+nutrients.sulforaphane = スルフォラファン
+nutrients.saponin = サポニン
+nutrients.betaGlucan = β-グルカン
+nutrients.plantSterol = 植物ステロール
+
+# 有機酸
+nutrient-groups.organicAcids = 有機酸
+nutrients.citricAcid = クエン酸
+nutrients.malicAcid = リンゴ酸
+nutrients.aceticAcid = 酢酸
+nutrients.lacticAcid = 乳酸
+nutrients.succinicAcid = コハク酸
+nutrients.tartaricAcid = 酒石酸
+
+# その他の摂取成分
+nutrient-groups.otherSubstances = その他の摂取成分
+nutrients.theobromine = テオブロミン
+nutrients.alcohol = アルコール
+nutrients.purine = プリン体
+nutrients.oxalicAcid = シュウ酸
+nutrients.phyticAcid = フィチン酸
+nutrients.nitrate = 硝酸塩
+nutrients.nitrite = 亜硝酸塩
+nutrients.tannin = タンニン
+
+# 糖アルコール
+nutrient-groups.sugarAlcohols = 糖アルコール
+nutrients.xylitol = キシリトール
+nutrients.erythritol = エリスリトール
+nutrients.sorbitol = ソルビトール
+nutrients.maltitol = マルチトール
+nutrients.mannitol = マンニトール
+nutrients.lactitol = ラクチトール
+
+# 甘味料
+nutrient-groups.sweeteners = 甘味料
+nutrients.aspartame = アスパルテーム
+nutrients.sucralose = スクラロース
+nutrients.acesulfameK = アセスルファムK
+nutrients.saccharin = サッカリン
+nutrients.steviolGlycoside = ステビオール配糖体

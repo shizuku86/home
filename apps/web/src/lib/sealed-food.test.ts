@@ -1,4 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import {
+  basicNutrients,
+  nutrientGroups,
+  nutrientKeys,
+  nutrientsIn,
+  searchedAs,
+} from './food/nutrients'
 
 import { eatenAs, mealText } from './food/food-items'
 import { createSealedFood } from './sealed-food'
@@ -431,5 +438,29 @@ describe('いつもの食べ物', () => {
     expect(mealText({ content: '', items: [eatenAs(kept, 1)] })).toBe(
       'カフェオレ 500ml',
     )
+  })
+
+  it('keeps every nutrient there is, and as eaten', async () => {
+    const { food } = foodOver()
+    const all = Object.fromEntries(nutrientKeys.map((key) => [key, 1.5]))
+    const kept = await food.items.add('a1', { ...latte, nutrients: all })
+    expect((await food.items.list())[0].nutrients).toEqual(all)
+    expect(eatenAs(kept, 2).nutrients).toEqual(
+      Object.fromEntries(nutrientKeys.map((key) => [key, 3])),
+    )
+  })
+
+  it('has each nutrient once: a basic one, or in one group', () => {
+    const keys = [...basicNutrients, ...nutrientGroups.flatMap(nutrientsIn)]
+    expect(keys).toEqual(nutrientKeys)
+    // Those of the owner's list (docs/meals-api.md), none missing.
+    expect(new Set(keys).size).toBe(170)
+    expect(basicNutrients).toHaveLength(12)
+  })
+
+  it('searches a nutrient in hiragana, and without its hyphen', () => {
+    expect(searchedAs('たんぱく')).toBe(searchedAs('タンパク'))
+    expect(searchedAs('α-リノレン酸')).toContain(searchedAs('αリノレン'))
+    expect(searchedAs('ＤＨＡ')).toBe('dha')
   })
 })

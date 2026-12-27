@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { loadSodium } from '@shizuku86/e2ee'
 
-import { nutrientUnits as apiNutrientUnits } from '../../../../api/src/inbox/food-fields'
 import { moveFoodInbox } from './food-inbox'
 import type { FoodInbox, InboxItem } from './food-inbox'
-import { nutrientUnits } from './nutrients'
 
 const base64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))
@@ -98,9 +96,5 @@ describe('moveFoodInbox', () => {
     expect(await moveFoodInbox(items, inbox)).toBe(0)
     expect(added).toEqual([])
     expect(waiting.map((item) => item.id)).toEqual(['theirs'])
-  })
-
-  it('takes the same nutrients as the API puts in', () => {
-    expect(apiNutrientUnits).toEqual(nutrientUnits)
   })
 })

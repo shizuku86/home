@@ -357,6 +357,8 @@ test('a menu item is pressed anywhere across the left column, as on Twitter', as
   await page.goto('/')
   const left = page.getByTestId('new-left')
   const menu = left.getByRole('navigation', { name: 'メニュー' })
+  // Measured once the menu is drawn: before, there is nothing to measure.
+  await expect(menu.getByRole('link', { name: '設定' })).toBeVisible()
   const [column, library] = await Promise.all([
     left.boundingBox(),
     menu.getByRole('link', { name: '蔵書' }).boundingBox(),

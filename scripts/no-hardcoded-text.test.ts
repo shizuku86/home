@@ -30,6 +30,8 @@ const allowed: Partial<Record<string, RegExp>> = {
   'apps/web/src/components/markdown-editor/block-commands.tsx': /keywords: \[/,
   // Patterns for the series and labels a catalog names.
   'apps/shared/book-classification.ts': /^\s*(const \w+ = )?\/.*\/[a-z]*,?$/,
+  // Units as the user writes them, for an assistant to copy (not shown).
+  'apps/api/src/inbox/food-fields.ts': /description: 'Such as g, ml, /,
   // A message for the developer when the impossible happens.
   'apps/windows/night/src/night_file.rs': /\.expect\("/,
 }

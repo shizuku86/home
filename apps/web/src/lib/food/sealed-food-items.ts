@@ -17,6 +17,8 @@ const itemOf = (id: string, item: StoredFoodItem): FoodItem => ({
   quantity: item.quantity,
   unit: item.unit,
   price: item.price,
+  ...(item.ml === undefined ? {} : { ml: item.ml }),
+  ...(item.nutrients ? { nutrients: item.nutrients } : {}),
   createdAt: isoOf(item.createdAt),
   updatedAt: isoOf(item.updatedAt),
 })
@@ -35,7 +37,7 @@ export function createSealedFoodItems(deps: {
   const now = deps.now ?? (() => Date.now())
   const entries = new FoodItemEntries(deps.store, deps.audienceId)
 
-  /** Every food, in the order of their names. */
+  /** Every food in the order of their names, then the drinks. */
   async function list(): Promise<FoodItem[]> {
     await entries.refresh()
     return entries.sorted().map(([id, e]) => itemOf(id, e.value))
@@ -72,9 +74,11 @@ export function createSealedFoodItems(deps: {
       if (!entry) return refusedPlan(say('food-items.refused-not-found'))
       if (isoOf(entry.value.updatedAt) !== seen.updatedAt)
         return refusedPlan(say('food-items.refused-changed'))
+      // Written whole: a nutrient (or the ml) taken out does not stay.
       const next: StoredFoodItem = {
-        ...entry.value,
+        schema: 1,
         ...fields,
+        createdAt: entry.value.createdAt,
         updatedAt: nextUpdated(now(), entry.value.updatedAt),
       }
       return {

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Check, X } from 'lucide-react'
 
-import { quantityText } from '#/lib/food/food-items'
+import { isDrink, quantityText } from '#/lib/food/food-items'
 import type { FoodItem } from '#/lib/food/food-items'
 import { cn } from '#/lib/utils'
 import { newFieldLook } from '../../new-field-look'
@@ -92,7 +92,9 @@ export function MealFoodsField({
                 </span>
                 <label className="flex items-center gap-1 text-n-sm">
                   <span className="sr-only">
-                    {say('meals.foods-quantity', { name: row.base.name })}
+                    {isDrink(row.base)
+                      ? say('meals.foods-count', { name: row.base.name })
+                      : say('meals.foods-quantity', { name: row.base.name })}
                   </span>
                   <input
                     inputMode="decimal"
@@ -106,7 +108,11 @@ export function MealFoodsField({
                       meal.setQuantity(row.key, event.target.value)
                     }
                   />
-                  <span className="w-8 text-n-muted">{row.base.unit}</span>
+                  <span className="min-w-8 whitespace-nowrap text-n-muted">
+                    {isDrink(row.base)
+                      ? `×${quantityText({ ...row.base, quantity: 1 })}`
+                      : row.base.unit}
+                  </span>
                 </label>
                 <span className="w-16 text-right text-n-sm text-n-muted tabular-nums">
                   {item?.price == null

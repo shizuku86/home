@@ -359,4 +359,77 @@ describe('いつもの食べ物', () => {
       }),
     ).toBe('納豆 50g、卵 1.5個\nみそ汁')
   })
+
+  const latte = {
+    name: 'カフェオレ',
+    quantity: 1,
+    unit: '',
+    ml: 500,
+    price: 151,
+    nutrients: { energy: 190, fat: 0, salt: 0.255, sugar: null, other: 3 },
+  }
+
+  it('keeps a drink with its ml and nutrients, after the foods', async () => {
+    const { food, tick } = foodOver()
+    const added = await food.items.add('d1', latte)
+    await food.items.add('f1', natto)
+    const listed = await food.items.list()
+    expect(listed.map((f) => f.name)).toEqual(['納豆', 'カフェオレ'])
+    expect(listed[1]).toEqual(added)
+    // Not known (null) and unknown names are left out; 0 is kept.
+    expect(added.ml).toBe(500)
+    expect(added.nutrients).toEqual({ energy: 190, fat: 0, salt: 0.255 })
+    expect(listed[0]).not.toHaveProperty('ml')
+    expect(listed[0]).not.toHaveProperty('nutrients')
+    // What an edit takes out does not stay.
+    tick()
+    const changed = await food.items.update(added, natto)
+    expect(changed.createdAt).toBe(added.createdAt)
+    for (const again of await food.items.list()) {
+      expect(again).not.toHaveProperty('ml')
+      expect(again).not.toHaveProperty('nutrients')
+    }
+  })
+
+  it('refuses a drink of 0 ml, and a nutrient below 0 or not a number', async () => {
+    const { food } = foodOver()
+    for (const wrong of [
+      { ...latte, ml: 0 },
+      { ...latte, ml: '500' },
+      { ...latte, nutrients: { energy: -1 } },
+      { ...latte, nutrients: { energy: Number.NaN } },
+      { ...latte, nutrients: { salt: 0.0001 } },
+      { ...latte, nutrients: [1] },
+    ])
+      await expect(food.items.add('d', wrong)).rejects.toBeInstanceOf(
+        RecordRefused,
+      )
+  })
+
+  it('records a drink at a meal, its nutrients in step with how many', async () => {
+    const { food } = foodOver()
+    const kept = await food.items.add('d1', latte)
+    await food.create('meals', {
+      content: '',
+      amount: 227,
+      recordedOn: '2026-12-01',
+      items: [eatenAs(kept, 1.5)],
+    })
+    const [listed] = await food.list('meals', page)
+    expect(listed.items).toEqual([
+      {
+        itemId: 'd1',
+        name: 'カフェオレ',
+        quantity: 1.5,
+        unit: '',
+        ml: 500,
+        price: 227,
+        nutrients: { energy: 285, fat: 0, salt: 0.383 },
+      },
+    ])
+    expect(mealText(listed)).toBe('カフェオレ 500ml×1.5')
+    expect(mealText({ content: '', items: [eatenAs(kept, 1)] })).toBe(
+      'カフェオレ 500ml',
+    )
+  })
 })

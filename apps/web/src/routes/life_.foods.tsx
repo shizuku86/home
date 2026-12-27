@@ -15,7 +15,7 @@ export const Route = createFileRoute('/life_/foods')({
   component: NewFoods,
 })
 
-/** いつもの食べ物, opened from 食事 and from a meal's window (docs/meals.md). */
+/** いつもの食べ物・飲み物, opened from 食事 and from a meal's window (docs/meals-api.md). */
 function NewFoods() {
   return (
     <NewFrame back="/life/meals" title={say('foods.title')}>

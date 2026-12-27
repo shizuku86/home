@@ -1,7 +1,7 @@
 import { SealedEntries } from '../sealed-records/sealed-entries'
 import type { SealedChange } from '../sealed-records/sealed-entries'
 import { FoodTampered } from './food-tampered'
-import { FOOD_ITEM_KIND, foodItemFieldsOf } from './food-items'
+import { FOOD_ITEM_KIND, foodItemFieldsOf, isDrink } from './food-items'
 import type { FoodItemStore, StoredFoodItem } from './food-items'
 
 /** One stored food, refused when it is not one this page wrote. */
@@ -37,11 +37,13 @@ export class FoodItemEntries extends SealedEntries<
     })
   }
 
-  /** In the order of their names. */
+  /** The foods in the order of their names, then the drinks. */
   sorted() {
     return this.live().sort(
       ([a, x], [b, y]) =>
-        x.value.name.localeCompare(y.value.name, 'ja') || (a < b ? -1 : 1),
+        Number(isDrink(x.value)) - Number(isDrink(y.value)) ||
+        x.value.name.localeCompare(y.value.name, 'ja') ||
+        (a < b ? -1 : 1),
     )
   }
 

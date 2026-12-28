@@ -251,6 +251,35 @@ meals.nutrients-no-source = 出典の記載なし
 meals.nutrients-note = 分かっている分だけの合計です。ここに無い栄養素は「不明」で、0 とは限りません。直すときは、記録の「編集」から食べ物ごとに変えられます。
 meals.foods-link = いつもの食べ物・飲み物
 
+# 栄養素（1日の合計とグラフ）
+meals.nutrition-link = 1日の栄養素・グラフ
+nutrition.title = 栄養素
+nutrition.lead = 食事に記録した食べ物・飲み物の栄養素を、日ごとに合計します。
+nutrition.day = 日付
+nutrition.day-total = 1日の合計
+nutrition.day-title = {day}の合計
+nutrition.day-none = この日の食事の記録はありません。
+nutrition.day-unknown = この日に食べた {foods} 品は、どれも栄養素が分かりません。食事の記録の「編集」から入れられます。
+nutrition.day-note = 食べた {foods} 品のうち、分かっている分だけの合計です。「◯品中◯品の分」と付いた栄養素は、ほかの食べ物の分が不明なので、実際にはもっと多いことがあります。ここに無い栄養素は「不明」です。
+nutrition.of-foods = {foods}品中{known}品の分
+nutrition.trend = 日ごとの移り変わり
+nutrition.period = 期間
+nutrition.period-7 = 7日
+nutrition.period-30 = 30日
+nutrition.nutrient = 栄養素
+nutrition.shown = 表示
+nutrition.shown-chart = グラフ
+nutrition.shown-table = 表
+nutrition.none-in-period = この期間に、この栄養素が分かる記録はありません。
+nutrition.chart = 日ごとの{name}
+nutrition.average = 平均 {amount}
+nutrition.partial = {amount}（{foods}品中{known}品の分）
+nutrition.partial-key = 色の薄い棒は、この栄養素が分からない食べ物がある日です。実際にはこれより多いことがあります。平均には入れていません。
+nutrition.no-record = 記録なし
+nutrition.unknown = 不明
+nutrition.hint = 棒にカーソルを合わせるか、押すと、その日の量が出ます。
+nutrition.th-day = 日
+
 # いつもの食べ物・飲み物
 foods.title = いつもの食べ物・飲み物
 foods.lead = 毎日のように食べるもの・飲むものを、量・金額・栄養素ごと登録します。食事を記録するときに選べます。

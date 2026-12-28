@@ -1,13 +1,7 @@
 import { mealNutrients, mealText, quantityText } from '#/lib/food/food-items'
 import type { MealItem } from '#/lib/food/food-items'
-import {
-  basicNutrients,
-  nutrientGroups,
-  nutrientsIn,
-} from '#/lib/food/nutrients'
-import type { Nutrient } from '#/lib/food/nutrients'
 import { NewDialog } from '../../new-dialog'
-import { nutrientAmount } from './nutrients-line'
+import { NutrientList } from './nutrient-list'
 
 import { textOf } from '#/lib/text/text'
 import newLifeRecordsText from '#/text/new-life-records.gen'
@@ -26,14 +20,6 @@ export function MealNutrientsDialog({
   onClose: () => void
 }) {
   const items = meal.items ?? []
-  const total = mealNutrients(items)
-  const groups: { title: string; keys: Nutrient[] }[] = [
-    { title: say('meals.nutrients-basic'), keys: basicNutrients },
-    ...nutrientGroups.map((group) => ({
-      title: say(`nutrient-groups.${group}`),
-      keys: nutrientsIn(group),
-    })),
-  ]
   return (
     <NewDialog
       title={say('meals.nutrients')}
@@ -41,27 +27,7 @@ export function MealNutrientsDialog({
       onClose={onClose}
     >
       <div className="grid gap-5">
-        {groups.map(({ title, keys }) => {
-          const known = keys.filter((key) => total[key] !== undefined)
-          return known.length ? (
-            <section key={title} aria-label={title}>
-              <h3 className="text-n-xs font-bold text-n-muted">{title}</h3>
-              <dl className="mt-1 grid gap-x-6 text-n-sm sm:grid-cols-2">
-                {known.map((key) => (
-                  <div
-                    key={key}
-                    className="flex justify-between gap-3 border-b border-n-line py-1"
-                  >
-                    <dt>{say(`nutrients.${key}`)}</dt>
-                    <dd className="tabular-nums">
-                      {nutrientAmount(key, total[key] ?? 0)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ) : null
-        })}
+        <NutrientList total={mealNutrients(items)} />
         <section aria-label={say('meals.nutrients-sources')}>
           <h3 className="text-n-xs font-bold text-n-muted">
             {say('meals.nutrients-sources')}

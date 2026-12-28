@@ -18,9 +18,9 @@ const yen = (value: number) => value.toLocaleString('ja-JP')
 
 /**
  * いつもの: each reusable food a checkbox (納豆 50g); those checked are
- * listed under them with how much was eaten, its price in step. A food
- * chosen before and since deleted stays listed, with × to take it out, as
- * does one added for this meal alone. Each has its own window, with its
+ * listed under them with how much was eaten, its price in step, beside
+ * those added for this meal alone and those chosen before and since
+ * deleted. Each has × to take it out of the meal, and its own window, with its
  * nutrients (`MealFoodDialog`, which the form's owner shows).
  */
 export function MealFoodsField({
@@ -33,7 +33,6 @@ export function MealFoodsField({
   meal: MealFoods
   disabled?: boolean
 }) {
-  const kept = new Set(foods?.map((food) => food.id))
   return (
     <fieldset className="grid gap-2" disabled={disabled}>
       <legend className="mb-1 text-n-xs font-bold text-n-muted">
@@ -80,7 +79,6 @@ export function MealFoodsField({
         <ul aria-label={say('meals.foods-eaten')} className="grid gap-2">
           {meal.rows.map((row, index) => {
             const item = meal.items?.[index]
-            const gone = !('id' in row.base) && !kept.has(row.key)
             return (
               <li
                 key={row.key}
@@ -129,18 +127,16 @@ export function MealFoodsField({
                 >
                   {say('meals.food-details')}
                 </NewButton>
-                {gone && (
-                  <button
-                    type="button"
-                    aria-label={say('meals.foods-drop', {
-                      name: row.base.name,
-                    })}
-                    className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent"
-                    onClick={() => meal.drop(row.key)}
-                  >
-                    <X aria-hidden="true" className="size-4" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  aria-label={say('meals.foods-drop', {
+                    name: row.base.name,
+                  })}
+                  className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent"
+                  onClick={() => meal.drop(row.key)}
+                >
+                  <X aria-hidden="true" className="size-4" />
+                </button>
               </li>
             )
           })}

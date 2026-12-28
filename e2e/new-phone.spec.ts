@@ -181,6 +181,37 @@ test('the pages stand as levels: a page, its category, the home, the menu', asyn
   await expect(heading('ホーム')).toBeVisible()
 })
 
+test('pages pressed in quick succession keep the levels', async ({
+  page,
+  owner,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await owner.enter(page, '/')
+  const bar = page.getByRole('navigation', { name: 'メニュー' })
+  const heading = (name: string) =>
+    page.getByRole('heading', { level: 1, name, exact: true })
+  const press = (...links: string[]) =>
+    page.evaluate((all) => {
+      for (const link of all) document.querySelector<HTMLElement>(link)?.click()
+    }, links)
+  await expect(bar).toBeVisible()
+  await press('nav a[href="/life"]', 'nav a[href="/calendar"]')
+  await expect(heading('カレンダー')).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/:\d+\/$/)
+  await expect(heading('ホーム')).toBeVisible()
+
+  // ← pressed twice is one level.
+  await bar.getByRole('link', { name: '生活' }).click()
+  await page.getByRole('link', { name: '写真・自炊・ほかの日の食事' }).click()
+  await expect(heading('食事')).toBeVisible()
+  await page.waitForTimeout(400)
+  await press('header a[href="/life"]', 'header a[href="/life"]')
+  await expect(heading('生活')).toBeVisible()
+  await page.waitForTimeout(500)
+  await expect(page).toHaveURL(/\/life$/)
+})
+
 test('a page opened with nothing before it still goes up by levels', async ({
   page,
   owner,

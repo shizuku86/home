@@ -44,16 +44,45 @@ export function upNow(router: AnyRouter) {
   return to === undefined ? undefined : { to, before: to === before }
 }
 
-/** On a phone, one level up; false at the home, above which is the menu. */
+/** The change of page being made; the next begins once it is done. */
+let moving: Promise<void> | undefined
+
+/**
+ * Makes one change of page at a time: each works out its way from where
+ * the one before it ended, not from a history on the move.
+ */
+function inTurn(change: () => Promise<void>) {
+  const before = moving
+  const turn = (async () => {
+    await before
+    await change()
+  })()
+  const ended = turn
+    .catch(() => undefined)
+    .then(() => {
+      if (moving === ended) moving = undefined
+    })
+  moving = ended
+  return turn
+}
+
+/**
+ * On a phone, one level up; false at the home, above which is the menu.
+ * Pressed again while the page is changing, it does nothing more: a double
+ * press is one level.
+ */
 export function goUp(router: AnyRouter): boolean {
+  if (moving) return true
   const up = upNow(router)
   if (!up) return false
-  void slide('up', async () => {
-    const shown = drawn(router)
-    if (up.before) await goBack(router, 1)
-    else await router.navigate({ to: up.to, replace: true })
-    await shown
-  })
+  void inTurn(() =>
+    slide('up', async () => {
+      const shown = drawn(router)
+      if (up.before) await goBack(router, 1)
+      else await router.navigate({ to: up.to, replace: true })
+      await shown
+    }),
+  )
   return true
 }
 
@@ -69,24 +98,21 @@ export function keepLevels(router: AnyRouter) {
   router.history.subscribe(note)
 
   const navigate = router.navigate
-  const open: typeof navigate = async (options) => {
-    const { replace, reloadDocument, href } = options as {
-      replace?: boolean
-      reloadDocument?: boolean
-      href?: string
-    }
+  const open = async (options: Parameters<typeof navigate>[0]) => {
     const from = router.history.location.pathname
-    if (replace || reloadDocument || href || !isPhone() || !inNewUi(from))
-      return navigate(options)
+    // Worked out on the page it was asked on.
     const next = router.buildLocation(options as never)
     const to = next.pathname
-    if (to === from || !inNewUi(to)) return navigate(options)
+    if (to === from || !inNewUi(from) || !inNewUi(to)) return navigate(options)
     const move = moveTo(seenUpTo(indexOf(router)), to)
     await slide(slideOf(from, to), async () => {
       const shown = drawn(router)
       if (move.back && !(await goBack(router, move.back))) return
+      const { state, mask } = options as { state?: unknown; mask?: unknown }
       // As it was left there, unless something of it is asked for.
-      if (!(move.there && !next.searchStr && !next.hash)) {
+      const asLeft =
+        move.there && !next.searchStr && !next.hash && !state && !mask
+      if (!asLeft) {
         let first = move.replace
         for (const page of move.through) {
           router.history[first ? 'replace' : 'push'](page)
@@ -96,7 +122,6 @@ export function keepLevels(router: AnyRouter) {
         }
         await navigate({
           ...options,
-          // The way was worked out from the page it was asked on.
           from: undefined,
           to,
           params: undefined,
@@ -108,5 +133,14 @@ export function keepLevels(router: AnyRouter) {
       await shown
     })
   }
-  router.navigate = open
+  router.navigate = async (options) => {
+    const { replace, reloadDocument, href } = options as {
+      replace?: boolean
+      reloadDocument?: boolean
+      href?: string
+    }
+    return replace || reloadDocument || href || !isPhone()
+      ? navigate(options)
+      : inTurn(() => open(options as never))
+  }
 }

@@ -30,7 +30,6 @@ import {
 } from '#/lib/routine/routine-steps'
 import { morningPreset } from '#/lib/routine/morning-preset'
 import { nextMorning } from '#/lib/routine/morning-screens'
-import { routineChanged } from '#/lib/routine/routine-changed'
 import type { RoutineStep, RoutineStepKind } from '#/lib/routine/routine-types'
 import { videoIdOfUrl, watchUrl } from '#/lib/routine/youtube'
 import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
@@ -277,6 +276,8 @@ function stepsOfDraft(
 function RoutineSection() {
   const routine = useRoutine()
   const { records, busy } = routine
+  // Shown at once while it is saved; a failed save puts it back.
+  const [covering, setCovering] = useState<boolean>()
   return (
     <SettingsSection
       title={say('life.routine')}
@@ -286,9 +287,10 @@ function RoutineSection() {
         <Check
           title={sayMorning('settings.cover')}
           description={sayMorning('settings.cover-note')}
-          checked={!!records.coverFrom}
+          checked={covering ?? !!records.coverFrom}
           disabled={busy}
-          onChange={(cover) =>
+          onChange={(cover) => {
+            setCovering(cover)
             void routine
               .change(
                 (engine) =>
@@ -304,8 +306,11 @@ function RoutineSection() {
                   failed: say('life.failed'),
                 },
               )
-              .then((saved) => saved && routineChanged())
-          }
+              .then((saved) => {
+                setCovering(undefined)
+                if (saved) routine.tellOthers()
+              })
+          }}
         />
       )}
       {records ? (

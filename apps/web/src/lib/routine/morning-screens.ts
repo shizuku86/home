@@ -139,7 +139,10 @@ export const nextMorning = (now: Date, dayStartHour: number) =>
 
 /** What the iOS app shields itself by (`morning_changed`), ms. */
 export interface AppMorning {
-  /** Shielded until then; null while it is not. */
+  /**
+   * Shielded until then; null while it is not. While おはよう is asked too:
+   * the other apps are not a way around pressing it.
+   */
   until: number | null
   /**
    * An おはよう from then on, pressed on any device, starts a morning; null

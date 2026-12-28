@@ -13,7 +13,6 @@ import {
   secondsLeft,
 } from '#/lib/routine/morning-screens'
 import type { MorningStage } from '#/lib/routine/morning-screens'
-import { routineChanged } from '#/lib/routine/routine-changed'
 import type { MorningRecords, StepState } from '#/lib/routine/routine-morning'
 import { embedUrl } from '#/lib/routine/youtube'
 import { goodMorning } from '#/lib/sleep/presses'
@@ -226,7 +225,7 @@ function Screen({
       { failed: say('failed') },
     )
     // The page under the cover shows what was done.
-    if (saved && last) routineChanged()
+    if (saved && last) routine.tellOthers()
   }
   return (
     <>

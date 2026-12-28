@@ -5,7 +5,6 @@ import type { useRoutine } from '#/components/routine/use-routine'
 import { morningPreset } from '#/lib/routine/morning-preset'
 import { nextMorning, screensOf } from '#/lib/routine/morning-screens'
 import type { MorningRecords } from '#/lib/routine/routine-morning'
-import { routineChanged } from '#/lib/routine/routine-changed'
 import { secondsText } from '../morning/seconds-text'
 import { NewButton } from '../new-button'
 import { NewDialog } from '../new-dialog'
@@ -48,7 +47,7 @@ export function MorningCard({
     )
     if (!begun) return
     setOpen(false)
-    routineChanged()
+    routine.tellOthers()
   }
   return (
     <section

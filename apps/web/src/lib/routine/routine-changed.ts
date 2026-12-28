@@ -11,7 +11,10 @@ export function onRoutineChanged(listener: () => void) {
   }
 }
 
-/** The plan was changed, or a morning finished: read again. */
-export function routineChanged() {
-  for (const listener of listeners) listener()
+/**
+ * The plan was changed, or a morning finished: every part but the one that
+ * did it (`own`, its listener), which has read it already, reads again.
+ */
+export function routineChanged(own: () => void) {
+  for (const listener of listeners) if (listener !== own) listener()
 }

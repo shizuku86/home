@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 
-import { onRoutineChanged } from '#/lib/routine/routine-changed'
+import { onRoutineChanged, routineChanged } from '#/lib/routine/routine-changed'
 import { useHealthRecords } from '#/components/records/use-health-records'
 import type { MorningRecords } from '#/lib/routine/routine-morning'
 import type { SleepEngine } from '#/lib/sleep/sleep-types'
@@ -30,6 +30,9 @@ export function useRoutine() {
   const { data, reload, ...rest } = useHealthRecords({ pick, load })
   // The morning's covering screen and the page under it each read these
   // records: a change in one is read again in the other.
-  useEffect(() => onRoutineChanged(() => void reload()), [reload])
-  return { records: data, reload, ...rest }
+  const readAgain = useCallback(() => void reload(), [reload])
+  useEffect(() => onRoutineChanged(readAgain), [readAgain])
+  /** After a change here that the other parts of the page show too. */
+  const tellOthers = useCallback(() => routineChanged(readAgain), [readAgain])
+  return { records: data, reload, tellOthers, ...rest }
 }

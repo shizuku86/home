@@ -231,7 +231,7 @@ test('the screens and their seconds are changed in 設定, and it is stopped the
   await owner.enter(page, '/settings/life')
   const steps = page.getByRole('region', { name: '朝の手順' })
   const row = (n: number) =>
-    steps.getByRole('listitem', { name: `${n}番目の手順` })
+    steps.getByRole('listitem', { name: `${n}番目の手順`, exact: true })
   const joined = '前の手順と同じ画面に出す'
   const seconds = 'この画面にかける最低の秒数'
   // おはよう has no screen of its own here, and the first joins nothing.

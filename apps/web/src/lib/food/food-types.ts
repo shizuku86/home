@@ -4,6 +4,11 @@ import type { PhotoView, StoredPhoto } from '../photos/photo-types'
 import type { MealKind } from './meal-kinds'
 import type { FOOD_ITEM_KIND, MealItem } from './food-items'
 
+/** A gum was chewed from when it was recorded until `endedAt` (ms), if said. */
+export interface GumTime {
+  endedAt?: number
+}
+
 export interface StoredFood {
   schema: 1
   content: string
@@ -15,6 +20,8 @@ export interface StoredFood {
   mealKind?: MealKind
   /** A meal's いつもの foods; with them, `content` may be empty. */
   items?: MealItem[]
+  /** Only a piece of gum has it (lib/gum/gum.ts). */
+  gum?: GumTime
   photos: StoredPhoto[]
   createdAt: number
   updatedAt: number
@@ -33,6 +40,7 @@ export interface FoodView {
   costPerMeal?: number | null
   mealKind?: MealKind
   items?: MealItem[]
+  gum?: GumTime
 }
 
 export type FoodStore = SealedStore<FoodKindCode | typeof FOOD_ITEM_KIND>

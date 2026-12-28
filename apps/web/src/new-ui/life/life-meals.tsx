@@ -5,6 +5,7 @@ import { Trash2, Utensils } from 'lucide-react'
 import { errorText } from '#/lib/error-text'
 import { foodRoute } from '#/lib/food'
 import { mealText } from '#/lib/food/food-items'
+import { foodChanged, onFoodChanged } from '#/lib/food/food-changed'
 import type { FoodView } from '#/lib/food/food-types'
 import { inDayOrder, mealKindName } from '#/lib/food/meal-kinds'
 import type { MealKind } from '#/lib/food/meal-kinds'
@@ -99,6 +100,9 @@ export function MealsRow({ day }: { day: string }) {
     setDeleting(undefined)
     void read()
   }, [read])
+  // ガム on the same page shows and changes the same records.
+  const readAgain = useCallback(() => void read(), [read])
+  useEffect(() => onFoodChanged(readAgain), [readAgain])
   return (
     <Row
       label={say('meals')}
@@ -181,6 +185,7 @@ export function MealsRow({ day }: { day: string }) {
               onDeleted={async () => {
                 setDeleting(undefined)
                 setNotice(sayRecords('meals.deleted'))
+                foodChanged(readAgain)
                 await read()
               }}
             />

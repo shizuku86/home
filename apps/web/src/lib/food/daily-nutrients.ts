@@ -18,15 +18,24 @@ export interface DayNutrients {
   known: Partial<Record<Nutrient, number>>
 }
 
+/**
+ * A gum whose nutrients nobody wrote: next to nothing, so it is left out
+ * rather than making each day it is chewed on one not fully known.
+ */
+const isPlainGum = (meal: Pick<FoodView, 'items' | 'gum'>) =>
+  !!meal.gum && !meal.items?.some((item) => item.nutrients)
+
 /** Each of the `count` days up to `to`, the oldest first. */
 export function dailyNutrients(
-  meals: Pick<FoodView, 'recordedOn' | 'items'>[],
+  meals: Pick<FoodView, 'recordedOn' | 'items' | 'gum'>[],
   to: string,
   count: number,
 ): DayNutrients[] {
   return Array.from({ length: count }, (_, index) => {
     const day = addDays(to, index - count + 1)
-    const eaten = meals.filter((meal) => meal.recordedOn === day)
+    const eaten = meals.filter(
+      (meal) => meal.recordedOn === day && !isPlainGum(meal),
+    )
     const items = eaten.flatMap((meal) => meal.items ?? [])
     const known: DayNutrients['known'] = {}
     for (const item of items)

@@ -20,6 +20,7 @@ import { sleepRoute } from '#/lib/sleep/sleep-route'
 import { notePress } from '#/lib/sleep/sleep-today'
 import { cn } from '#/lib/utils'
 import { ConsultLink } from '../consult/consult-link'
+import { GumRow } from '../gum/gum-row'
 import { NewSpaceGate } from '../keys/new-space-gate'
 import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
@@ -192,6 +193,7 @@ function LifeDay({
           />
         ))}
         <MealsRow day={day} />
+        <GumRow />
         <CleaningRow cleaning={cleaning} day={day} />
         <Row
           label={say('sleep')}

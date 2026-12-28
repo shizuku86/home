@@ -508,6 +508,7 @@ describe('connecting ChatGPT', () => {
       }),
     )
     expect(start.instructions.slice(0, 512)).toContain('add_usual_food')
+    expect(start.instructions).toContain('search the web')
     const { tools } = await resultOf<{
       tools: {
         name: string
@@ -622,6 +623,8 @@ describe('the inbox', () => {
         { foods, date: '2025-12-28' },
         { foods, date: '2026-02-30' },
         { foods, date: '2026-12-28', daysAgo: 0 },
+        // For how much, is not said.
+        { foods: [{ name: '納豆', nutrients: { energy: 90 } }] },
       ])
         expect((await meal(wrong)).isError).toBe(true)
       expect(await told({ foods, date: '2025-12-28' })).toContain(

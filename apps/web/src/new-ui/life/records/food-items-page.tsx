@@ -4,14 +4,13 @@ import { Plus } from 'lucide-react'
 
 import { quantityText } from '#/lib/food/food-items'
 import type { FoodItem } from '#/lib/food/food-items'
-import { nutrientKeys, nutrientUnits } from '#/lib/food/nutrients'
-import type { Nutrients } from '#/lib/food/nutrients'
+import type { SealedFoodItems } from '#/lib/food/sealed-food-items'
 import { cn } from '#/lib/utils'
 import { NewButton } from '../../new-button'
 import { NewDialog } from '../../new-dialog'
 import { FoodItemDialog } from './food-item-dialog'
-import type { ChangeFoodItems } from './food-item-dialog'
 import { movedText } from './moved-text'
+import { nutrientsLine } from './nutrients-line'
 import { useFoodItems } from './use-food-items'
 
 import { textOf } from '#/lib/text/text'
@@ -19,15 +18,10 @@ import newLifeRecordsText from '#/text/new-life-records.gen'
 
 const say = textOf(newLifeRecordsText)
 
-/** エネルギー 90kcal、カフェイン 40mg: the nutrients known. */
-const nutrientsText = (nutrients: Nutrients) =>
-  nutrientKeys
-    .filter((key) => nutrients[key] !== undefined)
-    .map(
-      (key) =>
-        `${say(`nutrients.${key}`)} ${nutrients[key]?.toLocaleString('ja-JP')}${nutrientUnits[key]}`,
-    )
-    .join('、')
+type ChangeFoodItems = (
+  work: (items: SealedFoodItems) => Promise<unknown>,
+  messages: { done: string; failed: string },
+) => Promise<boolean>
 
 type Open =
   | { what: 'add' }
@@ -104,7 +98,7 @@ export function FoodItemsPage() {
                 </span>
                 {food.nutrients && (
                   <span className="line-clamp-3 text-n-xs text-n-muted tabular-nums">
-                    {nutrientsText(food.nutrients)}
+                    {nutrientsLine(food.nutrients)}
                   </span>
                 )}
               </span>
@@ -132,9 +126,22 @@ export function FoodItemsPage() {
       )}
       {(open?.what === 'add' || open?.what === 'edit') && (
         <FoodItemDialog
+          title={
+            open.what === 'edit'
+              ? say('foods.form-edit')
+              : say('foods.form-add')
+          }
           food={open.what === 'edit' ? open.food : undefined}
           busy={busy}
-          onChange={change}
+          onSave={(fields, id) =>
+            change(
+              (items) =>
+                open.what === 'edit'
+                  ? items.update(open.food, fields)
+                  : items.add(id, fields),
+              { done: say('foods.saved'), failed: say('meals.save-failed') },
+            )
+          }
           onClose={() => setOpen(undefined)}
         />
       )}

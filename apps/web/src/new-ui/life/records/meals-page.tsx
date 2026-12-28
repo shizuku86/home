@@ -7,7 +7,7 @@ import { PhotoImage } from '#/components/photos/photo-image'
 import { saveFoodRecord } from '#/components/meals/save-food-record'
 import { authClient } from '#/lib/auth-client'
 import { foodPhotoUrl, foodRoute } from '#/lib/food'
-import { mealText } from '#/lib/food/food-items'
+import { mealNutrients, mealText } from '#/lib/food/food-items'
 import type { FoodView } from '#/lib/food/food-types'
 import { spaceCall } from '#/lib/sealed-space/space-call'
 import type { ListPage } from '#/lib/sealed-records/list-page'
@@ -21,7 +21,9 @@ import { newButtonLook } from '../../new-button-look'
 import { NewChoice } from '../../new-choice'
 import { NewDialog } from '../../new-dialog'
 import { MealDialog } from './meal-dialog'
+import { MealNutrientsDialog } from './meal-nutrients-dialog'
 import { movedText } from './moved-text'
+import { nutrientsLine } from './nutrients-line'
 
 import { textOf } from '#/lib/text/text'
 import newLifeRecordsText from '#/text/new-life-records.gen'
@@ -315,6 +317,8 @@ function MealRow({
   onDelete: () => void
 }) {
   const text = mealText(record)
+  const nutrients = nutrientsLine(mealNutrients(record.items))
+  const [showing, setShowing] = useState(false)
   return (
     <li aria-label={text} className="border-b border-n-line px-4 py-3">
       <div className="flex items-start justify-between gap-3">
@@ -338,6 +342,9 @@ function MealRow({
         </span>{' '}
         <span className="tabular-nums">{yen(record.amount)}</span>
       </p>
+      {nutrients && (
+        <p className="mt-1 text-n-xs text-n-muted tabular-nums">{nutrients}</p>
+      )}
       {cooking && (
         <>
           <p className="text-n-sm text-n-muted tabular-nums">
@@ -387,6 +394,20 @@ function MealRow({
       >
         {say('meals.edit')}
       </button>
+      {nutrients && (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={say('meals.nutrients-of', { content: text })}
+          className={newButtonLook('secondary', 'mt-2 ml-2 h-8 px-3 text-n-xs')}
+          onClick={() => setShowing(true)}
+        >
+          {say('meals.nutrients')}
+        </button>
+      )}
+      {showing && (
+        <MealNutrientsDialog meal={record} onClose={() => setShowing(false)} />
+      )}
     </li>
   )
 }

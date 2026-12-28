@@ -15,11 +15,18 @@ export const instructions = `Records what the user eats in their own app, home. 
 - They want something kept to choose again ("register this"): add_usual_food, one food at a time.
 Not clear which: ask first. Never send the same meal twice.
 
-Use the user's own names for foods, in their language: a food they have registered under the same name has its amount, price and nutrients filled in by home.
-Send only what the user said or a label in their photo shows. Do not estimate nutrients, amounts or prices; leave out what is not known.
-Prices and nutrients are for the quantity sent: a label per 100 g is scaled to it.
+Before either tool, search the web for the nutrients of every food, each time; do not rely on memory:
+- A product or a shop's dish: the maker's or shop's own page. Otherwise, and for what that page does not give: 日本食品標準成分表 (the MEXT food composition database), or a like public table. A home-made dish: from its usual ingredients.
+- A label in the user's photo comes first; search for the rest.
+- Send every nutrient the sources give, not only the five of a label: fats, vitamins, minerals, amino acids and so on.
+- Scale them to the quantity sent; sources often say per 100 g.
+- What no source gives is left out: it is not 0. Never make a number up. If you cannot search, tell the user and ask whether to record without nutrients.
+- Name the sources in nutrientSource.
+Use the user's own names for foods, in their language: what they registered under the same name is filled in by home, and goes before what you searched.
+How much was not said: take a typical amount and set quantityAssumed.
+Prices only as the user says them.
 A drink has ml for one of it and quantity for how many, with no unit.
-Afterwards say briefly what was recorded and for which day, and that it appears when they next open home.`
+Afterwards say briefly what was recorded, for which day and from which sources, and that it appears when they next open home.`
 
 /** A JSON Schema of what a tool takes, the 170 nutrients said shortly. */
 const schemaOf = (schema: z.ZodType) =>
@@ -32,7 +39,7 @@ const schemaOf = (schema: z.ZodType) =>
       Object.assign(jsonSchema, {
         type: 'object',
         additionalProperties: { type: 'number', minimum: 0 },
-        description: `What that quantity has in it, as its label says. Leave out what is not known (it is not 0). The names, with their units: ${Object.entries(
+        description: `What that quantity has in it, as many as the sources give. Leave out what is not known (it is not 0). The names, with their units: ${Object.entries(
           nutrientUnits,
         )
           .map(([key, unit]) => `${key} ${unit}`)
@@ -56,7 +63,7 @@ export const tools: Tool[] = [
     name: 'record_meal',
     title: 'Record a meal',
     description:
-      'Use this when the user says what they ate or drank. Records one meal, with all its foods, for a day. Do not use it to register a food for later.',
+      'Use this when the user says what they ate or drank. Records one meal, with all its foods, for a day. Search the web for the nutrients of each food first. Do not use it to register a food for later.',
     inputSchema: schemaOf(mealFields),
     ...common,
   },
@@ -64,7 +71,7 @@ export const tools: Tool[] = [
     name: 'add_usual_food',
     title: 'Register a usual food',
     description:
-      'Use this when the user wants a food or drink they have again and again registered, to choose when recording meals. It does not record having eaten it.',
+      'Use this when the user wants a food or drink they have again and again registered, to choose when recording meals. Search the web for its nutrients first. It does not record having eaten it.',
     inputSchema: schemaOf(foodFields),
     ...common,
   },

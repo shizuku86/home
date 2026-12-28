@@ -19,6 +19,7 @@ const itemOf = (id: string, item: StoredFoodItem): FoodItem => ({
   price: item.price,
   ...(item.ml === undefined ? {} : { ml: item.ml }),
   ...(item.nutrients ? { nutrients: item.nutrients } : {}),
+  ...(item.nutrientSource ? { nutrientSource: item.nutrientSource } : {}),
   createdAt: isoOf(item.createdAt),
   updatedAt: isoOf(item.updatedAt),
 })

@@ -12,6 +12,7 @@ import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
 import { newFieldLook } from '../new-field-look'
 import { Row } from './life-row'
+import { MealFoodDialog } from './records/meal-food-dialog'
 import { MealFoodsField } from './records/meal-foods-field'
 import { movedText } from './records/moved-text'
 import { useFoodItems } from './records/use-food-items'
@@ -281,6 +282,7 @@ function MealDialog({
           </p>
         )}
       </form>
+      <MealFoodDialog meal={meal} />
     </NewDialog>
   )
 }

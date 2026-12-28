@@ -97,9 +97,20 @@ for (const width of [390, 1440]) {
       unit: 'g',
       price: 40,
       nutrients: { energy: 100 },
+      nutrientSource: '商品のラベル',
     })
     await use(owner, access, 'record_meal', {
-      foods: [{ name: '納豆' }, { name: 'ご飯', quantity: 150, unit: 'g' }],
+      foods: [
+        {
+          name: '納豆',
+          quantity: 1,
+          unit: 'g',
+          quantityAssumed: true,
+          nutrients: { energy: 1.84, calcium: 0.91 },
+          nutrientSource: '日本食品標準成分表',
+        },
+        { name: 'ご飯', quantity: 150, unit: 'g' },
+      ],
       note: '昼食',
     })
 
@@ -125,7 +136,12 @@ for (const width of [390, 1440]) {
       expect.objectContaining({
         amount: 40,
         items: [
-          expect.objectContaining({ name: '納豆', nutrients: { energy: 100 } }),
+          expect.objectContaining({
+            name: '納豆',
+            // What was registered first, then what was searched, for 50 g.
+            nutrients: { energy: 100, calcium: 45.5 },
+            nutrientSource: '商品のラベル、日本食品標準成分表',
+          }),
           expect.objectContaining({ name: 'ご飯', itemId: null }),
         ],
       }),
@@ -177,6 +193,8 @@ test('signed out, the owner signs in and comes back to allow it', async ({
   await page.goto(connectPath)
   const main = page.getByRole('main')
   await main.getByRole('link', { name: 'ログインへ' }).click()
+  // What is typed before the page is ready is lost.
+  await page.waitForLoadState('networkidle')
   await page.getByLabel('メールアドレス').fill(owner.email)
   await page.getByLabel('パスワード', { exact: true }).fill(owner.password)
   await page.getByRole('button', { name: 'ログイン', exact: true }).click()

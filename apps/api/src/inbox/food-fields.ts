@@ -4,7 +4,8 @@ import { nutrientUnits } from '../../../shared/nutrient-units'
 // A food or drink as an assistant puts it in the inbox: the same fields as
 // a いつもの food of the web app (apps/web/src/lib/food/food-items.ts), kept
 // to the same limits, with the same nutrients (apps/shared/nutrient-units.ts).
-// Amounts are rounded to what the web app keeps, so an assistant's 50.004 g is not refused.
+// Amounts are rounded to what the web app keeps, so an assistant's 50.004 g
+// is not refused.
 
 const rounded = (places: number) => (value: number) =>
   Math.round(value * 10 ** places) / 10 ** places
@@ -71,6 +72,14 @@ export const foodFields = z
       .optional()
       .describe('Only for a drink: how much one of it is, in ml'),
     nutrients: nutrients.optional(),
+    nutrientSource: z
+      .string()
+      .trim()
+      .max(200)
+      .optional()
+      .describe(
+        'Where the nutrients are from, in the language of the user: the name of the page, table or label, not its URL',
+      ),
   })
   .strict()
 

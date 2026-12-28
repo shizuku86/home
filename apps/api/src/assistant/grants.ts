@@ -89,10 +89,12 @@ export interface Tokens {
 }
 
 /**
- * A new pair, the only one that renews: any other refresh token of the
- * grant not used yet is marked as used long ago, so that whoever still
- * holds it ends the grant by using it. Of a client and a thief with the
- * same token, both never keep a line of their own.
+ * A new pair, the only one good from then on, in one transaction: whatever
+ * the order of two at once, the later leaves its own alone. Earlier access
+ * tokens go; any other refresh token of the grant not used yet is marked
+ * as used long ago, so that whoever still holds it ends the grant by using
+ * it. Of a client and a thief with the same token, both never keep a line
+ * of their own.
  */
 async function newTokens(
   db: D1Database,
@@ -106,7 +108,8 @@ async function newTokens(
     ...also,
     db
       .prepare(
-        `DELETE FROM assistant_token WHERE grant_id = ? AND expires_at <= ?`,
+        `DELETE FROM assistant_token
+        WHERE grant_id = ? AND (kind = 'access' OR expires_at <= ?)`,
       )
       .bind(grantId, now),
     db
@@ -210,19 +213,11 @@ export async function renew(
 ) {
   const token = await take(db, sent.refresh, 'refresh', now)
   if (!token || token.client_id !== sent.clientId) return undefined
-  if (token.usedAt === undefined) return newTokens(db, token.grant_id, now)
-  if (now - token.usedAt > REUSE_GRACE) {
+  if (token.usedAt !== undefined && now - token.usedAt > REUSE_GRACE) {
     await end(db, token.grant_id)
     return undefined
   }
-  return newTokens(db, token.grant_id, now, [
-    // The first answer's access token goes with it.
-    db
-      .prepare(
-        `DELETE FROM assistant_token WHERE grant_id = ? AND kind = 'access'`,
-      )
-      .bind(token.grant_id),
-  ])
+  return newTokens(db, token.grant_id, now)
 }
 
 /** The user an access token acts for. */

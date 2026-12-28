@@ -420,17 +420,34 @@ describe('connecting ChatGPT', () => {
     expect((await refresh(next.refresh_token)).status).toBe(400)
   })
 
-  it('keeps one line of two sent at the same moment', async () => {
+  it('keeps one pair of two sent at the same moment, in either order', async () => {
+    const live = () =>
+      sqlite.db
+        .prepare(
+          `SELECT kind, COUNT(*) AS n FROM assistant_token
+          WHERE kind != 'code' AND used_at IS NULL
+          GROUP BY kind ORDER BY kind`,
+        )
+        .all()
+    const one = [
+      { kind: 'access', n: 1 },
+      { kind: 'refresh', n: 1 },
+    ]
     const first = await connect('owner')
-    const both = await Promise.all([renewed(first), renewed(first)])
-    const live = sqlite.db
-      .prepare(
-        `SELECT COUNT(*) AS n FROM assistant_token
-        WHERE kind = 'refresh' AND used_at IS NULL`,
+    // The same token twice.
+    await Promise.all([renewed(first), renewed(first)])
+    expect(live()).toEqual(one)
+    // A copy of the old one, and the one that took its place.
+    for (const copyFirst of [true, false]) {
+      const old = await connect('owner')
+      const next = await renewed(old)
+      const pairs = await Promise.all(
+        (copyFirst ? [old, next] : [next, old]).map(renewed),
       )
-      .get()
-    expect(both).toHaveLength(2)
-    expect(live).toEqual({ n: 1 })
+      expect(live()).toEqual(one)
+      const works = await Promise.all(pairs.map(pings))
+      expect(works.sort()).toEqual([200, 401])
+    }
   })
 
   it('ends by the user, when connected anew, or with an old access token', async () => {

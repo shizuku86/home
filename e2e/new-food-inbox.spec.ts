@@ -93,3 +93,67 @@ for (const width of [390, 1440]) {
     expect((await drop(second)).status).toBe(401)
   })
 }
+
+test('a meal told to ChatGPT is among the meals, its usual food filled in', async ({
+  page,
+  owner,
+}) => {
+  const food = await Food.of(owner)
+  await food.foods.add(crypto.randomUUID(), {
+    name: '納豆',
+    quantity: 50,
+    unit: 'g',
+    price: 40,
+    nutrients: { energy: 100 },
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  // The keys opened once: the settings do not ask for them.
+  await owner.enter(page, '/life')
+  await page.goto('/settings/assistant')
+  const settings = page.getByTestId('new-right')
+  await settings.getByRole('button', { name: '新しい合言葉を作る' }).click()
+  const field = settings.getByLabel('合言葉', { exact: true })
+  await expect(field).toHaveValue(/^hk_/)
+  const response = await owner.backend.fetch(
+    '/api/v1/drop/meals',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${await field.inputValue()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        foods: [{ name: '納豆' }, { name: 'ご飯', quantity: 150, unit: 'g' }],
+        note: '昼食',
+      }),
+    },
+    new CookieJar(),
+  )
+  expect(response.status).toBe(201)
+
+  await page.goto('/life/meals')
+  const main = page.getByRole('main')
+  await expect(
+    main.getByText('ChatGPT から食事を 1 件記録しました。'),
+  ).toBeVisible()
+  const meal = main.getByRole('listitem').filter({ hasText: '納豆 50g' })
+  await expect(meal).toHaveCount(1)
+  await expect(meal).toContainText('ご飯 150g')
+  await expect(meal).toContainText('昼食')
+  await expect(meal).toContainText('40円')
+  // Moved once: read again, it is there and said no more.
+  await page.reload()
+  await expect(meal).toHaveCount(1)
+  await expect(main.getByText(/^ChatGPT から食事を/)).toHaveCount(0)
+  const { recordedOn } = (await response.json()) as { recordedOn: string }
+  expect(await food.list('meals')).toEqual([
+    expect.objectContaining({
+      recordedOn,
+      amount: 40,
+      items: [
+        expect.objectContaining({ name: '納豆', nutrients: { energy: 100 } }),
+        expect.objectContaining({ name: 'ご飯', itemId: null }),
+      ],
+    }),
+  ])
+})

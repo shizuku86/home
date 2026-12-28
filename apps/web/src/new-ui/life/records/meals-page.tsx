@@ -21,6 +21,7 @@ import { newButtonLook } from '../../new-button-look'
 import { NewChoice } from '../../new-choice'
 import { NewDialog } from '../../new-dialog'
 import { MealDialog } from './meal-dialog'
+import { movedText } from './moved-text'
 
 import { textOf } from '#/lib/text/text'
 import newLifeRecordsText from '#/text/new-life-records.gen'
@@ -40,8 +41,17 @@ const yen = (value: number) =>
 export function MealsPage() {
   const userId = authClient.useSession().data?.user.id
   const [kind, setKind] = useState<FoodKind>('meals')
+  /** What came from ChatGPT as the list was read. */
+  const [moved, setMoved] = useState('')
   const read = useCallback(
-    (page: ListPage) => spaceCall(foodRoute, (food) => food.list(kind, page)),
+    (page: ListPage) =>
+      spaceCall(foodRoute, async (food) => {
+        // Not read (offline, say), the list is as it was.
+        const came = await food.moveInbox().catch(() => undefined)
+        const said = came && movedText(came)
+        if (said) setMoved(said)
+        return food.list(kind, page)
+      }),
     [kind],
   )
   const list = useRecordList({ owner: userId, read })
@@ -56,6 +66,7 @@ export function MealsPage() {
   useEffect(() => {
     setEditor(undefined)
     setDeleting(undefined)
+    setMoved('')
   }, [userId])
   const { records, offset, busy } = list
   const cooking = kind === 'cooking'
@@ -110,7 +121,7 @@ export function MealsPage() {
           list.error ? 'text-n-danger' : 'text-n-muted',
         )}
       >
-        {list.error || list.notice}
+        {list.error || list.notice || moved}
       </p>
       {list.loading ? (
         <p role="status" className="px-4 py-6 text-n-sm text-n-muted">

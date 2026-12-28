@@ -13,6 +13,7 @@ import { NewDialog } from '../new-dialog'
 import { newFieldLook } from '../new-field-look'
 import { Row } from './life-row'
 import { MealFoodsField } from './records/meal-foods-field'
+import { movedText } from './records/moved-text'
 import { useFoodItems } from './records/use-food-items'
 import { useMealFoods } from './records/use-meal-foods'
 
@@ -70,8 +71,12 @@ export function MealsRow({ day }: { day: string }) {
     const request = ++latest.current
     if (!engine) return
     try {
+      // What ChatGPT put in first; not read (offline, say), the rest is.
+      const moved = await engine.moveInbox().catch(() => undefined)
       const found = await mealsOn(engine, day)
       if (request !== latest.current) return
+      const said = moved && movedText(moved)
+      if (said) setNotice(said)
       setShown({ engine, day, meals: found })
       setError('')
     } catch (cause) {

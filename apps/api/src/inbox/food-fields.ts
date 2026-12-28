@@ -28,7 +28,7 @@ const nutrients = z
     ) as Record<keyof typeof nutrientUnits, ReturnType<typeof nutrient>>,
   )
   .strict()
-  .openapi({
+  .openapi('InboxNutrients', {
     description:
       'What that quantity has in it, as on the nutrition label. Leave out what is not known (it is not 0).',
   })

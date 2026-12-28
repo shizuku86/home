@@ -45,12 +45,12 @@ function own(path: string, user: string, method = 'GET') {
   return app.request(`/api/v1/inbox${path}`, { method, headers }, env)
 }
 
-function drop(token: string | undefined, food: unknown) {
+function drop(token: string | undefined, sent: unknown, path = '/foods') {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (token) headers.Authorization = `Bearer ${token}`
   return app.request(
-    '/api/v1/drop/foods',
-    { method: 'POST', headers, body: JSON.stringify(food) },
+    `/api/v1/drop${path}`,
+    { method: 'POST', headers, body: JSON.stringify(sent) },
     env,
   )
 }
@@ -61,11 +61,11 @@ async function newToken(user: string) {
   return (await response.json<{ token: string }>()).token
 }
 
-async function opened(user: string) {
+async function opened(user: string, query = '?meals=1') {
   const sodium = await loadSodium()
   const key = keys.get(user)!
   const { items } = await (
-    await own('/items', user)
+    await own(`/items${query}`, user)
   ).json<{
     items: { id: string; keyVersion: number; sealed: string }[]
   }>()
@@ -179,6 +179,65 @@ describe('the inbox', () => {
     )
   })
 
+  it('takes a meal, for the day it is in Japan unless another is said', async () => {
+    vi.useFakeTimers({
+      now: Date.parse('2026-12-27T16:00:00Z'),
+      toFake: ['Date'],
+    })
+    try {
+      const token = await newToken('owner')
+      const meal = (sent: object) => drop(token, sent, '/meals')
+      const foods = [
+        { name: '納豆' },
+        { name: 'ご飯', quantity: 150, unit: 'g' },
+      ]
+      const today = await meal({ foods, note: '昼食' })
+      expect(today.status).toBe(201)
+      expect(await today.json()).toMatchObject({ recordedOn: '2026-12-28' })
+      expect(await (await meal({ foods, daysAgo: 1 })).json()).toMatchObject({
+        recordedOn: '2026-12-27',
+      })
+      expect(
+        await (await meal({ note: 'パン', date: '2026-12-20' })).json(),
+      ).toMatchObject({ recordedOn: '2026-12-20' })
+      const came = await opened('owner')
+      expect(came).toHaveLength(3)
+      expect(came).toContainEqual(
+        expect.objectContaining({
+          type: 'meal',
+          meal: { foods, note: '昼食', recordedOn: '2026-12-28' },
+        }),
+      )
+      // Nothing eaten; a day to come, of the wrong year, or not a day.
+      for (const wrong of [
+        {},
+        { foods, date: '2026-12-29' },
+        { foods, date: '2025-12-28' },
+        { foods, date: '2026-02-30' },
+        { foods, date: '2026-12-28', daysAgo: 0 },
+      ])
+        expect((await meal(wrong)).status).toBe(400)
+      expect(
+        JSON.stringify(
+          await (await meal({ foods, date: '2025-12-28' })).json(),
+        ),
+      ).toContain('today is 2026-12-28')
+      expect((await drop(undefined, { foods }, '/meals')).status).toBe(401)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('gives meals only to a page that takes them', async () => {
+    const token = await newToken('owner')
+    await drop(token, natto)
+    await drop(token, { note: 'カレー' }, '/meals')
+    const kinds = async (query: string) =>
+      (await opened('owner', query)).map(({ type }) => type).sort()
+    expect(await kinds('')).toEqual(['food'])
+    expect(await kinds('?meals=1')).toEqual(['food', 'meal'])
+  })
+
   it('refuses without a key, with a wrong one, and once it is made anew or given up', async () => {
     expect((await drop(undefined, natto)).status).toBe(401)
     expect((await drop(`hk_${'A'.repeat(43)}`, natto)).status).toBe(401)
@@ -277,10 +336,17 @@ describe('the inbox', () => {
     )
     const doc = await response.json<{
       servers: { url: string }[]
-      paths: Record<string, Record<string, { operationId: string }>>
+      paths: Record<
+        string,
+        Record<string, { operationId: string; description: string }>
+      >
     }>()
     expect(doc.servers).toEqual([{ url: 'https://home.example/api/v1/drop' }])
-    expect(Object.keys(doc.paths)).toEqual(['/foods'])
+    expect(Object.keys(doc.paths)).toEqual(['/foods', '/meals'])
     expect(doc.paths['/foods'].post.operationId).toBe('addFood')
+    expect(doc.paths['/meals'].post.operationId).toBe('addMeal')
+    // A GPT's action takes no more.
+    for (const { post } of Object.values(doc.paths))
+      expect(post.description.length).toBeLessThanOrEqual(300)
   })
 })

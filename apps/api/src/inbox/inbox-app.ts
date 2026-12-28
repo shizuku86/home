@@ -3,6 +3,7 @@ import { createApiApp } from '../http/api-app'
 import { errorResponse, json, okResponse } from '../http/openapi-responses'
 import { isWrite, signedInUser } from '../http/signed-in-user'
 import type { ApiBindings } from '../bindings'
+import { inboxKinds } from './inbox-kinds'
 import { inboxTokenHash, newInboxToken } from './inbox-token'
 
 // The user's own side of the inbox (docs/food-inbox.md), from the web app:
@@ -97,6 +98,13 @@ inboxApp.openapi(
   createRoute({
     method: 'get',
     path: '/items',
+    request: {
+      query: z.object({
+        // A page that does not say it takes meals (open since before
+        // there were any) is given foods only: it drops the rest.
+        meals: z.literal('1').optional(),
+      }),
+    },
     responses: {
       200: json(
         z.object({
@@ -117,9 +125,13 @@ inboxApp.openapi(
   async (c) => {
     const { results } = await c.env.DB.prepare(
       `SELECT id, key_version, sealed, created_at FROM inbox_item
-      WHERE user_id = ? ORDER BY created_at, id`,
+      WHERE user_id = ? AND kind IN (SELECT value FROM json_each(?))
+      ORDER BY created_at, id`,
     )
-      .bind(c.get('inboxUserId'))
+      .bind(
+        c.get('inboxUserId'),
+        JSON.stringify(c.req.valid('query').meals ? inboxKinds : ['food']),
+      )
       .all<{
         id: string
         key_version: number

@@ -579,9 +579,9 @@ unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-set
   （`2026-12-26T10:00`）。`repeat` は `none`・`daily`・`weekly`・`monthly`・`yearly`、`until` は繰り返しの最後の日か `null`。
 - ほかの人には渡さない。
 
-### 5.1.15 ChatGPT から追加（受信箱）
+### 5.1.15 ChatGPT から記録（受信箱）
 
-- いつもの食べ物と食事を、書き込み専用の合言葉で外から1件ずつ入れる（docs/food-inbox.md）。サーバーは受け取った内容を
+- いつもの食べ物と食事を、持ち主が許可した ChatGPT（書き込みだけの OAuth 接続）から1件ずつ入れる（docs/food-inbox.md）。サーバーは受け取った内容を
   持ち主の受け取り用の公開鍵で sealed box にして `inbox_item` に置き、平文は残さない。持ち主の端末が開けて、
   食事の範囲（`food`）の `foodItem` か `meal` として暗号化し直し、受信箱から消す。食べ物か食事かの種類は平文で置く。
 - サーバーが平文を見るのは受け取った処理の間だけ。送り手（ChatGPT）は、送った内容を知っている。

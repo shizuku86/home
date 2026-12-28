@@ -8,9 +8,8 @@ import {
 import { user } from './auth-schema'
 
 /**
- * The write-only key of a user's inbox (docs/food-inbox.md): what an
- * assistant such as ChatGPT is given to put foods in, and nothing more.
- * One per user; only its SHA-256 is kept, the key itself is shown once.
+ * No longer read: the write-only keys of custom GPTs, which ChatGPT ended
+ * on 2026-12-11. ChatGPT connects as in assistant-schema.ts.
  */
 export const inboxToken = sqliteTable(
   'inbox_token',

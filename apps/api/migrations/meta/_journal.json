@@ -393,6 +393,13 @@
       "when": 1798425463734,
       "tag": "0055_inbox_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "6",
+      "when": 1798427497954,
+      "tag": "0056_assistant_grant",
+      "breakpoints": true
     }
   ]
 }

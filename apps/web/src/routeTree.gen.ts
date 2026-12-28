@@ -21,6 +21,7 @@ import { Route as QuotesRouteImport } from './routes/quotes'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as UtilitiesRouteImport } from './routes/utilities'
+import { Route as ConnectChatgptRouteImport } from './routes/connect.chatgpt'
 import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
 import { Route as LifeCleaningRouteImport } from './routes/life_.cleaning'
@@ -132,6 +133,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const UtilitiesRoute = UtilitiesRouteImport.update({
   id: '/utilities',
   path: '/utilities',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectChatgptRoute = ConnectChatgptRouteImport.update({
+  id: '/connect/chatgpt',
+  path: '/connect/chatgpt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IIdRoute = IIdRouteImport.update({
@@ -408,6 +414,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/utilities': typeof UtilitiesRoute
+  '/connect/chatgpt': typeof ConnectChatgptRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/life/cleaning': typeof LifeCleaningRoute
@@ -474,6 +481,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/utilities': typeof UtilitiesRoute
+  '/connect/chatgpt': typeof ConnectChatgptRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/life/cleaning': typeof LifeCleaningRoute
@@ -541,6 +549,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/utilities': typeof UtilitiesRoute
+  '/connect/chatgpt': typeof ConnectChatgptRoute
   '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
   '/life_/cleaning': typeof LifeCleaningRoute
@@ -609,6 +618,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/utilities'
+    | '/connect/chatgpt'
     | '/i/$id'
     | '/library/$bookId'
     | '/life/cleaning'
@@ -675,6 +685,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/utilities'
+    | '/connect/chatgpt'
     | '/i/$id'
     | '/library/$bookId'
     | '/life/cleaning'
@@ -741,6 +752,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/utilities'
+    | '/connect/chatgpt'
     | '/i/$id'
     | '/library_/$bookId'
     | '/life_/cleaning'
@@ -808,6 +820,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   UtilitiesRoute: typeof UtilitiesRoute
+  ConnectChatgptRoute: typeof ConnectChatgptRoute
   IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
   LifeCleaningRoute: typeof LifeCleaningRoute
@@ -946,6 +959,13 @@ declare module '@tanstack/react-router' {
       path: '/utilities'
       fullPath: '/utilities'
       preLoaderRoute: typeof UtilitiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect/chatgpt': {
+      id: '/connect/chatgpt'
+      path: '/connect/chatgpt'
+      fullPath: '/connect/chatgpt'
+      preLoaderRoute: typeof ConnectChatgptRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/i/$id': {
@@ -1328,6 +1348,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   UtilitiesRoute: UtilitiesRoute,
+  ConnectChatgptRoute: ConnectChatgptRoute,
   IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
   LifeCleaningRoute: LifeCleaningRoute,

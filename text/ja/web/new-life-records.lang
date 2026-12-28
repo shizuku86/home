@@ -295,7 +295,7 @@ nutrients.calcium = カルシウム
 nutrients.iron = 鉄
 nutrients.vitaminC = ビタミンC
 nutrients.caffeine = カフェイン
-foods.from-chatgpt = ChatGPT から追加する
+foods.from-chatgpt = ChatGPT から記録・登録する
 foods.moved = ChatGPT から {count} 件追加しました。
 meals.moved = ChatGPT から食事を {count} 件記録しました。
 

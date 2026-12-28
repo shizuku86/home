@@ -5,6 +5,7 @@ import { KeyRound } from 'lucide-react'
 import { AuthCard, inputClassName } from '#/components/auth-card'
 import { Button } from '#/components/ui/button'
 import { errorText } from '#/lib/error-text'
+import { pageAfterLogin } from '#/lib/login/next-page'
 import { signInWithPasskey } from '#/lib/login/passkey-login'
 import { signInWithPassword } from '#/lib/login/password-login'
 
@@ -21,6 +22,13 @@ function Login() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string>()
 
+  /** Home, or back to the page that asked to sign in first. */
+  async function enter() {
+    const next = pageAfterLogin(window.location.search)
+    if (next) window.location.assign(next)
+    else await navigate({ to: '/' })
+  }
+
   async function passwordLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
@@ -33,7 +41,7 @@ function Login() {
       return setMessage(errorText(cause, say('login.error-text')))
     }
     setBusy(false)
-    await navigate({ to: '/' })
+    await enter()
   }
   async function passkeyLogin() {
     setBusy(true)
@@ -42,7 +50,7 @@ function Login() {
     const result = await signInWithPasskey()
     setBusy(false)
     if (result.error) return setMessage(say('login.set-message'))
-    await navigate({ to: '/' })
+    await enter()
   }
 
   return (

@@ -47,14 +47,16 @@ export function MealsPage() {
   /** Every meal, for what each day comes to. */
   const [all, setAll] = useState<FoodView[]>([])
   const read = useCallback(
-    (page: ListPage) =>
+    (page: ListPage, signal: AbortSignal) =>
       spaceCall(foodRoute, async (food) => {
         // Not read (offline, say), the list is as it was.
         const came = await food.moveInbox().catch(() => undefined)
         const said = came && movedText(came)
-        if (said) setMoved(said)
-        if (kind === 'meals') setAll(await food.meals())
-        return food.list(kind, page)
+        if (said && !signal.aborted) setMoved(said)
+        const every = kind === 'meals' ? await food.meals() : []
+        const shown = await food.list(kind, page)
+        if (!signal.aborted) setAll(every)
+        return shown
       }),
     [kind],
   )

@@ -1,5 +1,6 @@
 import { z } from '@hono/zod-openapi'
 import { dayInJapan } from '../day-in-japan'
+import { mealKinds } from '../../../shared/meal-kinds'
 import { foodFields } from './food-fields'
 
 // A meal as an assistant puts it in the inbox: what was eaten and when.
@@ -66,7 +67,13 @@ export const mealFields = z
       .max(1000)
       .optional()
       .describe(
-        'Which meal it was (朝食, 昼食, 夕食, 間食) and anything else said of it',
+        'Anything else said of it: where, with whom, how it was. Not which meal it was',
+      ),
+    mealKind: z
+      .enum(mealKinds)
+      .optional()
+      .describe(
+        'Which meal it was (朝食 breakfast, 昼食 lunch, 間食 snack, 夕食 dinner, 夜食 lateNight): as the user says, or by the time they ate. Leave out when neither tells.',
       ),
     price: foodFields.shape.price.describe(
       'What the whole meal cost, in yen, only when the user says it',

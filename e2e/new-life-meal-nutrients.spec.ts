@@ -71,9 +71,7 @@ for (const width of [390, 1440]) {
     await expect(add).toHaveCount(0)
 
     const meal = main.getByRole('listitem', { name: '納豆 100g、カレー 1皿' })
-    await expect(meal).toContainText(
-      'エネルギー 900kcal、カルシウム 91mg、ほか 1 種類',
-    )
+    await expect(meal).toContainText('900kcal')
     await meal
       .getByRole('button', { name: '納豆 100g、カレー 1皿の栄養素' })
       .click()

@@ -526,6 +526,7 @@ describe('connecting ChatGPT', () => {
       'daysAgo',
       'date',
       'note',
+      'mealKind',
       'price',
     ])
     expect(JSON.stringify(tools[0].inputSchema)).toContain('vitaminC mg')
@@ -603,7 +604,7 @@ describe('the inbox', () => {
         { name: 'ご飯', quantity: 150, unit: 'g' },
       ]
       const told = async (sent: object) => (await meal(sent)).text
-      expect(await told({ foods, note: '昼食' })).toContain('2026-12-28')
+      expect(await told({ foods, mealKind: 'lunch' })).toContain('2026-12-28')
       expect(await told({ foods, daysAgo: 1 })).toContain('2026-12-27')
       expect(await told({ note: 'パン', date: '2026-12-20' })).toContain(
         '2026-12-20',
@@ -613,7 +614,7 @@ describe('the inbox', () => {
       expect(came).toContainEqual(
         expect.objectContaining({
           type: 'meal',
-          meal: { foods, note: '昼食', recordedOn: '2026-12-28' },
+          meal: { foods, mealKind: 'lunch', recordedOn: '2026-12-28' },
         }),
       )
       // Nothing eaten; a day to come, of the wrong year, or not a day.
@@ -623,6 +624,7 @@ describe('the inbox', () => {
         { foods, date: '2025-12-28' },
         { foods, date: '2026-02-30' },
         { foods, date: '2026-12-28', daysAgo: 0 },
+        { foods, mealKind: 'brunch' },
         // For how much, is not said.
         { foods: [{ name: '納豆', nutrients: { energy: 90 } }] },
       ])

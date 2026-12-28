@@ -2,6 +2,7 @@ import { textOf } from '../text/text'
 import mealsText from '../../text/meals.gen'
 import { eatenAs, foodItemLimits, isDrink, mealItemsOf } from './food-items'
 import type { FoodItem, MealItem } from './food-items'
+import { isMealKind } from './meal-kinds'
 import { scaledNutrients } from './nutrients'
 import type { Nutrient, Nutrients } from './nutrients'
 
@@ -30,6 +31,7 @@ interface InboxMeal {
   recordedOn: string
   foods: (InboxFood | null)[]
   note?: string
+  mealKind?: string
   price?: number | null
 }
 
@@ -162,6 +164,7 @@ export function mealFromInbox(value: unknown, usuals: FoodItem[]) {
       .join('\n'),
     amount: Math.min(meal.price ?? total, foodItemLimits.price),
     recordedOn: meal.recordedOn,
+    ...(isMealKind(meal.mealKind) ? { mealKind: meal.mealKind } : {}),
     items: items ?? [],
   }
 }

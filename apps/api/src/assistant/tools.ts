@@ -11,7 +11,7 @@ import { scope } from './clients'
 
 /** The first 512 characters must stand alone for ChatGPT. */
 export const instructions = `Records what the user eats in their own app, home. Write-only: nothing can be read back.
-- They ate or drank something ("I had this for lunch", "record this"): record_meal, once per meal with all its foods.
+- They ate or drank something ("I had this for lunch", "record this"): record_meal, once per meal with all its foods and mealKind.
 - They want something kept to choose again ("register this"): add_usual_food, one food at a time.
 Not clear which: ask first. Never send the same meal twice.
 

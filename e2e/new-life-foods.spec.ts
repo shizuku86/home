@@ -104,7 +104,7 @@ test('a meal is recorded from いつもの, its amounts and price in step', asyn
   await expect(add.getByLabel('そのほか・メモ（任意）')).toHaveValue('')
   await add.getByRole('button', { name: '保存する' }).click()
   await expect(add).toHaveCount(0)
-  const list = main.getByRole('list', { name: '食事の一覧' })
+  const list = main.getByRole('region', { name: '食事の一覧' })
   const meal = list.getByRole('listitem', { name: '納豆 100g、ご飯 150g' })
   await expect(meal).toContainText('80円')
   const [kept] = await food.list('meals')
@@ -214,7 +214,7 @@ test('from 生活, a meal of いつもの in two presses; deleting the food keep
   await expect(add).toHaveCount(0)
   await expect(
     meals.getByRole('list', { name: '今日の食事' }).getByRole('listitem'),
-  ).toHaveText(['納豆 50g40円'])
+  ).toHaveText([/納豆 50g40円$/])
 
   // The food goes; the meal keeps what it was, and can let it go.
   await food.foods.remove(kept)

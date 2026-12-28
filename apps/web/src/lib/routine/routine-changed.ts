@@ -1,0 +1,17 @@
+// Tells every part of the page showing the morning routine that its plan or
+// a morning changed elsewhere on the page.
+
+const listeners = new Set<() => void>()
+
+/** Calls `listener` on each change told, until the returned function. */
+export function onRoutineChanged(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/** The plan was changed, or a morning finished: read again. */
+export function routineChanged() {
+  for (const listener of listeners) listener()
+}

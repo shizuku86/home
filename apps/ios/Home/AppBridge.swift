@@ -12,6 +12,7 @@ final class AppBridge: NSObject, WKScriptMessageHandlerWithReply {
     /// way.
     static let shield = ControlShield()
     static let night = NightShield()
+    static let morning = MorningShield()
 
     func userContentController(
         _ controller: WKUserContentController,
@@ -25,6 +26,9 @@ final class AppBridge: NSObject, WKScriptMessageHandlerWithReply {
             return (["release": NSNull()], nil)
         case .sleepChanged(let mark, let user):
             Self.night.apply(mark, user: user)
+            return (["ok": true], nil)
+        case .morningChanged(let state):
+            Self.morning.apply(state)
             return (["ok": true], nil)
         case .pushToken:
             let token: Any = PushDevice.shared.token.map { $0 as Any } ?? NSNull()

@@ -13,6 +13,8 @@ struct SiteView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
+        // The morning's videos play in the page, not over it.
+        configuration.allowsInlineMediaPlayback = true
         configuration.userContentController.addScriptMessageHandler(
             Self.bridge, contentWorld: .page, name: AppBridge.name)
         let view = WKWebView(frame: .zero, configuration: configuration)

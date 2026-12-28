@@ -11,6 +11,15 @@ routine-steps.label-5 = 着替える
 routine-steps.face = 顔を洗う
 routine-steps.shave = ひげをそる
 
+# 朝にスマホを覆うとき（morning.lang）の初めの手順
+morning.toilet = トイレを済ませる
+morning.curtain = カーテンを開ける
+morning.futon = 布団を整える
+morning.face = 洗顔して保湿する
+morning.undress = 服を脱ぐ
+morning.laundry = タオルとパジャマを洗濯機に入れて回す
+morning.dress = 服を着る
+
 # sealed-routine
 sealed-routine.record-refused = 手順を保存できませんでした。名前と動画の URL を確かめてください。
 

@@ -26,15 +26,22 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didReceiveRemoteNotification info: [AnyHashable: Any]
     ) async -> UIBackgroundFetchResult {
-        // Any wake ends a night shield that has run out.
-        await MainActor.run { AppBridge.night.check() }
+        // Any wake ends a shield that has run out.
+        await MainActor.run {
+            AppBridge.night.check()
+            AppBridge.morning.check()
+        }
         guard let user = info["user"] as? String else { return .noData }
         if let state = ControlState.read(info["control"]) {
             await MainActor.run { AppBridge.shield.applyPushed(state, user: user) }
             return .newData
         }
         if let press = SleepPress.read(info["sleep"]) {
-            await MainActor.run { AppBridge.night.applyPushed(press, user: user) }
+            // The morning's shield first: no moment between the two.
+            await MainActor.run {
+                AppBridge.morning.applyPushed(press, user: user)
+                AppBridge.night.applyPushed(press, user: user)
+            }
             return .newData
         }
         return .noData

@@ -84,6 +84,29 @@ describe('sealed routine', () => {
     await expect(routine.saveSteps([])).rejects.toBeInstanceOf(RecordRefused)
   })
 
+  it('keeps whether the mornings are covered apart from the steps', async () => {
+    const { routine } = routineOver()
+    expect(await routine.plan()).toEqual({ steps: defaultSteps })
+    await routine.savePlan({ coverFrom: '2026-12-29' })
+    const mine = [
+      { id: 'a', kind: 'check', label: '水を飲む', seconds: 15 },
+      { id: 'b', kind: 'check', label: '歯を磨く', together: true },
+    ]
+    await routine.saveSteps(mine)
+    expect(await routine.plan()).toEqual({
+      steps: mine,
+      coverFrom: '2026-12-29',
+    })
+    await expect(
+      routine.savePlan({ coverFrom: 'tomorrow' }),
+    ).rejects.toBeInstanceOf(RecordRefused)
+    await expect(
+      routine.saveSteps([{ ...mine[0], seconds: 1.5 }]),
+    ).rejects.toBeInstanceOf(RecordRefused)
+    await routine.savePlan({ coverFrom: null })
+    expect(await routine.plan()).toEqual({ steps: mine })
+  })
+
   it('keeps each morning’s checks in one record', async () => {
     const { routine, tick, memory } = routineOver()
     await routine.mark({ day: '2026-12-19', stepId: 'dress', done: true })

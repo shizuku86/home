@@ -23,9 +23,14 @@ import {
 import type { NightSettings } from '#/lib/night-settings/night-settings'
 import {
   defaultSteps,
+  MOST_SECONDS,
   MOST_STEPS,
+  secondsOf,
   singleKinds,
 } from '#/lib/routine/routine-steps'
+import { morningPreset } from '#/lib/routine/morning-preset'
+import { nextMorning } from '#/lib/routine/morning-screens'
+import { routineChanged } from '#/lib/routine/routine-changed'
 import type { RoutineStep, RoutineStepKind } from '#/lib/routine/routine-types'
 import { videoIdOfUrl, watchUrl } from '#/lib/routine/youtube'
 import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
@@ -40,12 +45,14 @@ import { SettingsSection } from './settings-section'
 import { textOf } from '#/lib/text/text'
 import cleaningText from '#/text/cleaning.gen'
 import dayChecksText from '#/text/day-checks.gen'
+import morningText from '#/text/morning.gen'
 import newSettingsText from '#/text/new-settings.gen'
 import nightSettingsText from '#/text/night-settings.gen'
 import routineText from '#/text/routine.gen'
 import sleepSettingsText from '#/text/sleep-settings.gen'
 
 const say = textOf(newSettingsText)
+const sayMorning = textOf(morningText)
 const sayRoutine = textOf(routineText)
 const sayCleaning = textOf(cleaningText)
 const sayChecks = textOf(dayChecksText)
@@ -188,6 +195,9 @@ interface DraftStep {
   kind: RoutineStepKind
   label: string
   url: string
+  together: boolean
+  /** As typed. */
+  seconds: string
 }
 
 const kindNames: Record<RoutineStepKind, () => string> = {
@@ -210,7 +220,14 @@ const stepDraftOf = (steps: readonly RoutineStep[]): DraftStep[] =>
     kind: s.kind,
     label: s.label,
     url: s.videoId ? watchUrl(s.videoId) : '',
+    together: !!s.together,
+    seconds: String(s.seconds ?? 0),
   }))
+
+/** Whether the row can go on the screen of a row above it. */
+const canJoin = (draft: DraftStep[], index: number) =>
+  draft[index].kind !== 'wake' &&
+  draft.slice(0, index).some((row) => row.kind !== 'wake')
 
 function stepsOfDraft(
   draft: DraftStep[],
@@ -227,8 +244,24 @@ function stepsOfDraft(
           LONGESTLABEL: LONGEST_LABEL,
         }),
       }
+    const together = row.together && canJoin(draft, index)
+    const seconds =
+      together || row.kind === 'wake'
+        ? 0
+        : secondsOf(row.seconds.trim() ? Number(row.seconds) : NaN)
+    if (seconds === undefined)
+      return {
+        error: sayMorning('settings.seconds-invalid', {
+          n: index + 1,
+          most: MOST_SECONDS,
+        }),
+      }
+    const screen = {
+      ...(together && { together }),
+      ...(seconds > 0 && { seconds }),
+    }
     if (row.kind !== 'video') {
-      steps.push({ id: row.id, kind: row.kind, label })
+      steps.push({ id: row.id, kind: row.kind, label, ...screen })
       continue
     }
     const videoId = videoIdOfUrl(row.url)
@@ -236,7 +269,7 @@ function stepsOfDraft(
       return {
         error: sayRoutine('routine-steps-editor.error-3', { value: index + 1 }),
       }
-    steps.push({ id: row.id, kind: row.kind, label, videoId })
+    steps.push({ id: row.id, kind: row.kind, label, videoId, ...screen })
   }
   return { steps }
 }
@@ -249,12 +282,39 @@ function RoutineSection() {
       title={say('life.routine')}
       lead={say('life.routine-lead')}
     >
+      {records && (
+        <Check
+          title={sayMorning('settings.cover')}
+          description={sayMorning('settings.cover-note')}
+          checked={!!records.coverFrom}
+          disabled={busy}
+          onChange={(cover) =>
+            void routine
+              .change(
+                (engine) =>
+                  engine.routine.savePlan({
+                    coverFrom: cover
+                      ? nextMorning(new Date(), records.dayStartHour)
+                      : null,
+                  }),
+                {
+                  done: cover
+                    ? sayMorning('settings.covered')
+                    : sayMorning('settings.uncovered'),
+                  failed: say('life.failed'),
+                },
+              )
+              .then((saved) => saved && routineChanged())
+          }
+        />
+      )}
       {records ? (
         <StepsEditor
           // A save reads the steps again: the draft starts from them.
           key={JSON.stringify(records.steps)}
           busy={busy}
           steps={records.steps}
+          covers={!!records.coverFrom}
           onSave={(steps) =>
             routine.change((engine) => engine.routine.saveSteps(steps), {
               done: say('life.routine-saved'),
@@ -282,10 +342,13 @@ function RoutineSection() {
 
 function StepsEditor({
   steps,
+  covers,
   busy,
   onSave,
 }: {
   steps: RoutineStep[]
+  /** The mornings are covered: a step's screen is set here too. */
+  covers: boolean
   busy: boolean
   onSave: (steps: RoutineStep[]) => Promise<boolean>
 }) {
@@ -363,6 +426,36 @@ function StepsEditor({
                 />
               </label>
             )}
+            {covers && canJoin(draft, index) && (
+              <label className="flex items-center gap-2 text-n-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-n-accent"
+                  checked={row.together}
+                  disabled={busy}
+                  onChange={(event) =>
+                    edit(index, { together: event.target.checked })
+                  }
+                />
+                {sayMorning('settings.together')}
+              </label>
+            )}
+            {covers &&
+              row.kind !== 'wake' &&
+              !(row.together && canJoin(draft, index)) && (
+                <label className="grid gap-1 text-n-sm font-bold">
+                  {sayMorning('settings.seconds')}
+                  <input
+                    className={cn(newFieldLook, 'w-28')}
+                    disabled={busy}
+                    inputMode="numeric"
+                    value={row.seconds}
+                    onChange={(event) =>
+                      edit(index, { seconds: event.target.value })
+                    }
+                  />
+                </label>
+              )}
           </li>
         ))}
       </ol>
@@ -394,7 +487,14 @@ function StepsEditor({
           onClick={() =>
             setDraft([
               ...draft,
-              { id: crypto.randomUUID(), kind: kindToAdd, label: '', url: '' },
+              {
+                id: crypto.randomUUID(),
+                kind: kindToAdd,
+                label: '',
+                url: '',
+                together: false,
+                seconds: '0',
+              },
             ])
           }
         >
@@ -412,7 +512,9 @@ function StepsEditor({
         error={error}
         resetLabel={sayRoutine('routine-steps-editor.reset-label')}
         resetNote={sayRoutine('routine-steps-editor.reset-note')}
-        onReset={() => setDraft(stepDraftOf(defaultSteps))}
+        onReset={() =>
+          setDraft(stepDraftOf(covers ? morningPreset() : defaultSteps))
+        }
       />
     </form>
   )

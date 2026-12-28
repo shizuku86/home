@@ -1,3 +1,6 @@
+import { useEffect } from 'react'
+
+import { onRoutineChanged } from '#/lib/routine/routine-changed'
 import { useHealthRecords } from '#/components/records/use-health-records'
 import type { MorningRecords } from '#/lib/routine/routine-morning'
 import type { SleepEngine } from '#/lib/sleep/sleep-types'
@@ -8,14 +11,14 @@ const SLEEPS_READ = 100
 const pick = (engine: SleepEngine) => engine
 
 async function load(engine: SleepEngine): Promise<MorningRecords> {
-  const [steps, days, weights, settings, sleeps] = await Promise.all([
-    engine.routine.steps(),
+  const [plan, days, weights, settings, sleeps] = await Promise.all([
+    engine.routine.plan(),
     engine.routine.days(),
     engine.weights.list(),
     engine.settings.get(),
     engine.sleeps.list({ limit: SLEEPS_READ, offset: 0 }),
   ])
-  return { steps, days, weights, sleeps, dayStartHour: settings.dayStartHour }
+  return { ...plan, days, weights, sleeps, dayStartHour: settings.dayStartHour }
 }
 
 /**
@@ -24,6 +27,9 @@ async function load(engine: SleepEngine): Promise<MorningRecords> {
  * to them.
  */
 export function useRoutine() {
-  const { data, ...rest } = useHealthRecords({ pick, load })
-  return { records: data, ...rest }
+  const { data, reload, ...rest } = useHealthRecords({ pick, load })
+  // The morning's covering screen and the page under it each read these
+  // records: a change in one is read again in the other.
+  useEffect(() => onRoutineChanged(() => void reload()), [reload])
+  return { records: data, reload, ...rest }
 }

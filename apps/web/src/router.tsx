@@ -3,6 +3,7 @@ import { createIsomorphicFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
 import { routeTree } from './routeTree.gen'
 import { AppError } from './components/app-error'
+import { keepLevels } from './new-ui/phone/phone-history'
 import { cspNonceHeader } from './csp-nonce-header'
 
 /**
@@ -22,6 +23,8 @@ export function getRouter() {
     defaultErrorComponent: AppError,
     ssr: { nonce: cspNonce() },
   })
+
+  if (typeof window !== 'undefined') keepLevels(router)
 
   return router
 }

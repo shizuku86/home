@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react'
 
-/** A phone (narrower than Tailwind's `sm`): the left column is not shown. */
-const phone = '(max-width: 39.999rem)'
+import { iosBridge } from '#/lib/app-bridge'
+import { isPhone } from './slide'
 
 /** What a swipe across must not be taken from: it moves there itself. */
 const ownMoves = 'input, textarea, select, [contenteditable], [data-no-swipe]'
+
+/** The edge from which iOS itself goes back, in Safari; not in the app. */
+const browsersEdge = 24
 
 /** Whether `element` or one above it scrolls sideways. */
 function scrollsAcross(element: Element | null) {
@@ -20,25 +23,25 @@ function scrollsAcross(element: Element | null) {
 }
 
 /**
- * On a phone, a swipe to the right begun on the left part of the page
- * (as on Twitter) calls `onOpen`, to slide the menu in. Not when it
- * begins on something that moves across itself (a row of photos, a
- * field), nor while a window is open.
+ * On a phone, a swipe to the right begun on the left part of the page calls
+ * `onSwipe`, to go one level up (the menu, at the home). Not when it begins
+ * on something that moves across itself (a row of photos, a field), nor
+ * while a window is open.
  */
-export function useMenuSwipe(onOpen: () => void) {
-  const open = useRef(onOpen)
-  open.current = onOpen
+export function usePhoneSwipe(onSwipe: () => void) {
+  const swiped = useRef(onSwipe)
+  swiped.current = onSwipe
   useEffect(() => {
     let start: { x: number; y: number } | undefined
     const begin = (event: TouchEvent) => {
       start = undefined
       if (event.touches.length !== 1) return
-      if (!window.matchMedia(phone).matches) return
+      if (!isPhone()) return
       if (document.querySelector('dialog[open]')) return
       const [touch] = event.touches
-      // The left part of the page, past the very edge the browser may
-      // take for going back.
       if (touch.clientX > window.innerWidth * 0.4) return
+      // The browser's own way back, which goes to the same page.
+      if (touch.clientX < browsersEdge && !iosBridge()) return
       const target = event.target instanceof Element ? event.target : null
       if (target?.closest(ownMoves) || scrollsAcross(target)) return
       start = { x: touch.clientX, y: touch.clientY }
@@ -50,7 +53,7 @@ export function useMenuSwipe(onOpen: () => void) {
       const dy = touch.clientY - start.y
       start = undefined
       // Across to the right, far enough and more across than down.
-      if (dx > 70 && Math.abs(dy) < dx / 2) open.current()
+      if (dx > 70 && Math.abs(dy) < dx / 2) swiped.current()
     }
     const cancel = () => {
       start = undefined

@@ -18,7 +18,9 @@ struct SiteView: UIViewRepresentable {
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
-        view.allowsBackForwardNavigationGestures = true
+        // Swipes are the site's own: up a level, to the menu at the home
+        // (docs/new-ui.md), not back through what was seen.
+        view.allowsBackForwardNavigationGestures = false
         // A page that fits the screen (the login) does not move when
         // pulled; a longer one still scrolls.
         view.scrollView.bounces = false

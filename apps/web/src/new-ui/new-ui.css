@@ -67,3 +67,68 @@ html:has(.new-ui) {
     animation: none;
   }
 }
+
+/* On a phone, as an app rather than a page in a browser: no grey flash
+   where it is pressed (what is pressed pales instead), no wait for a
+   double press, and the names of buttons are not selected by a long press. */
+@media (max-width: 39.999rem) {
+  .new-ui {
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .new-ui :is(button, nav, header) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .new-ui :is(a, button, label):active {
+    opacity: 0.6;
+  }
+  .n-bar {
+    view-transition-name: n-bar;
+  }
+}
+
+/* A page a level deeper comes in from the right, over the one it is
+   opened from; going up, it goes back there (phone/slide.ts). The menu
+   across the foot stands still. */
+@keyframes n-slide-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes n-slide-behind {
+  from {
+    transform: translateX(-25%);
+  }
+}
+[data-n-slide]::view-transition {
+  pointer-events: none;
+}
+[data-n-slide]::view-transition-group(*),
+[data-n-slide]::view-transition-old(*),
+[data-n-slide]::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+[data-n-slide]::view-transition-old(n-bar) {
+  display: none;
+}
+[data-n-slide='none']::view-transition-old(root) {
+  display: none;
+}
+[data-n-slide='down']::view-transition-old(root) {
+  animation: n-slide-behind 240ms cubic-bezier(0.8, 0, 0.8, 0.2) reverse both;
+}
+[data-n-slide='down']::view-transition-new(root) {
+  animation: n-slide-right 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+[data-n-slide='up']::view-transition-old(root) {
+  z-index: 1;
+  animation: n-slide-right 240ms cubic-bezier(0.8, 0, 0.8, 0.2) reverse both;
+}
+[data-n-slide='up']::view-transition-new(root) {
+  animation: n-slide-behind 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}

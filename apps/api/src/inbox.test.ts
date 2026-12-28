@@ -8,7 +8,7 @@ import { sqliteD1 } from './testing/sqlite-d1'
 
 // The inbox (docs/food-inbox.md) against a real SQLite database with every
 // migration. The session is read from a test header; the way in is
-// reached with the write-only key alone.
+// reached as ChatGPT does, connected by the user.
 
 vi.mock('./auth', async (importOriginal) => {
   const actual = await importOriginal<typeof AuthModule>()
@@ -45,21 +45,144 @@ function own(path: string, user: string, method = 'GET') {
   return app.request(`/api/v1/inbox${path}`, { method, headers }, env)
 }
 
-function drop(token: string | undefined, sent: unknown, path = '/foods') {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (token) headers.Authorization = `Bearer ${token}`
+/** The address ChatGPT is answered at, and who it says it is. */
+const chatGpt = {
+  client_id: 'https://chatgpt.com/oauth/client.json',
+  redirect_uri: 'https://chatgpt.com/connector_platform_oauth_redirect',
+}
+const MCP = 'http://localhost:8787/api/v1/mcp'
+const verifier = 'v'.repeat(43)
+
+async function challengeOf(text: string) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(text),
+  )
+  return toBase64Url(new Uint8Array(digest))
+}
+
+/** The user's answer on the web app's page; `more` changes what was asked. */
+async function answer(
+  user: string,
+  more: Record<string, string | undefined> = {},
+  { allowed = true, origin = WEB } = {},
+) {
   return app.request(
-    `/api/v1/drop${path}`,
-    { method: 'POST', headers, body: JSON.stringify(sent) },
+    '/api/v1/assistant/answer',
+    {
+      method: 'POST',
+      headers: {
+        'X-Test-User': user,
+        'X-Expected-User': user,
+        'Content-Type': 'application/json',
+        Origin: origin,
+      },
+      body: JSON.stringify({
+        allowed,
+        request: {
+          ...chatGpt,
+          response_type: 'code',
+          code_challenge: await challengeOf(verifier),
+          code_challenge_method: 'S256',
+          resource: MCP,
+          state: 's 1&2',
+          ...more,
+        },
+      }),
+    },
     env,
   )
 }
 
-async function newToken(user: string) {
-  const response = await own('/token', user, 'PUT')
-  expect(response.status).toBe(200)
-  return (await response.json<{ token: string }>()).token
+const backOf = async (response: Response) =>
+  new URL((await response.json<{ redirect: string }>()).redirect)
+
+function token(form: Record<string, string>) {
+  return app.request(
+    '/api/v1/assistant/token',
+    { method: 'POST', body: new URLSearchParams(form) },
+    env,
+  )
 }
+
+const exchange = (code: string, more: Record<string, string> = {}) =>
+  token({
+    grant_type: 'authorization_code',
+    code,
+    code_verifier: verifier,
+    resource: MCP,
+    ...chatGpt,
+    ...more,
+  })
+const refresh = (refresh_token: string, more: Record<string, string> = {}) =>
+  token({
+    grant_type: 'refresh_token',
+    refresh_token,
+    client_id: chatGpt.client_id,
+    ...more,
+  })
+
+interface Tokens {
+  access_token: string
+  refresh_token: string
+}
+
+const codeFor = async (user: string) =>
+  (await backOf(await answer(user))).searchParams.get('code')!
+
+/** Connects ChatGPT to the user, as it and the page do. */
+async function connect(user: string) {
+  const response = await exchange(await codeFor(user))
+  expect(response.status).toBe(200)
+  return response.json<Tokens>()
+}
+
+function mcp(access: string | undefined, message: object) {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json, text/event-stream',
+    'MCP-Protocol-Version': '2025-11-25',
+  }
+  if (access) headers.Authorization = `Bearer ${access}`
+  return app.request(
+    MCP,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, ...message }),
+    },
+    env,
+  )
+}
+
+/** The result in an answer: JSON, or one event of a stream. */
+async function resultOf<T>(response: Response) {
+  expect(response.status).toBe(200)
+  const text = await response.text()
+  const json = text.startsWith('{')
+    ? text
+    : text
+        .split('\n')
+        .find((line) => line.startsWith('data: {'))!
+        .slice(6)
+  return (JSON.parse(json) as { result: T }).result
+}
+
+/** Has ChatGPT use a tool: what it was told. */
+async function use(access: string, name: string, input: unknown) {
+  const { content, isError = false } = await resultOf<{
+    content: { text: string }[]
+    isError?: boolean
+  }>(
+    await mcp(access, {
+      method: 'tools/call',
+      params: { name, arguments: input },
+    }),
+  )
+  return { text: content[0].text, isError }
+}
+const addFood = (access: string, food: unknown) =>
+  use(access, 'add_usual_food', food)
 
 async function opened(user: string, query = '?meals=1') {
   const sodium = await loadSodium()
@@ -120,12 +243,244 @@ const natto = {
   nutrients: { energy: 100, protein: 8.25, salt: null },
 }
 
+describe('connecting ChatGPT', () => {
+  it('tells ChatGPT where to go, in names that agree', async () => {
+    const unauthorized = await mcp(undefined, { method: 'ping' })
+    expect(unauthorized.status).toBe(401)
+    const url = /resource_metadata="([^"]+)"/.exec(
+      unauthorized.headers.get('WWW-Authenticate')!,
+    )![1]
+    const resource = await (
+      await app.request(url, {}, env)
+    ).json<{ resource: string; authorization_servers: string[] }>()
+    expect(resource.resource).toBe(MCP)
+    const server = await (
+      await app.request(
+        `${resource.authorization_servers[0]}/.well-known/oauth-authorization-server`,
+        {},
+        env,
+      )
+    ).json<Record<string, unknown>>()
+    expect(server).toMatchObject({
+      issuer: resource.authorization_servers[0],
+      authorization_endpoint: `${WEB}/connect/chatgpt`,
+      code_challenge_methods_supported: ['S256'],
+      client_id_metadata_document_supported: true,
+      authorization_response_iss_parameter_supported: true,
+      token_endpoint_auth_methods_supported: ['none'],
+    })
+    // The addresses ChatGPT calls, in production.
+    const production = await (
+      await app.request(
+        'https://home.shizuku86.com/.well-known/oauth-protected-resource',
+        {},
+        { ...env, ENVIRONMENT: 'production' },
+      )
+    ).json<{ resource: string }>()
+    expect(production.resource).toBe('https://home.shizuku86.com/api/v1/mcp')
+  })
+
+  it('gives a code to ChatGPT alone, which it changes for tokens once', async () => {
+    const back = await backOf(await answer('owner'))
+    expect(back.origin + back.pathname).toBe(chatGpt.redirect_uri)
+    expect(back.searchParams.get('iss')).toBe('http://localhost:8787')
+    expect(back.searchParams.get('state')).toBe('s 1&2')
+    const state = async () =>
+      (
+        await app.request(
+          '/api/v1/assistant',
+          { headers: { 'X-Test-User': 'owner' } },
+          env,
+        )
+      ).json()
+    expect(await state()).toEqual({ connectedAt: null, url: MCP })
+    const code = back.searchParams.get('code')!
+    const tokens = await exchange(code)
+    expect(tokens.headers.get('Cache-Control')).toBe('no-store')
+    const { access_token: access } = await tokens.json<Tokens>()
+    expect((await mcp(access, { method: 'ping' })).status).toBe(200)
+    expect(await state()).toEqual({
+      connectedAt: expect.any(Number),
+      url: MCP,
+    })
+    // Neither the code nor a token is in the database.
+    const kept = JSON.stringify(
+      sqlite.db.prepare(`SELECT * FROM assistant_token`).all(),
+    )
+    expect(kept).not.toContain(code)
+    expect(kept).not.toContain(access)
+    // Used again, someone has a copy: the connection ends.
+    expect((await exchange(code)).status).toBe(400)
+    expect((await mcp(access, { method: 'ping' })).status).toBe(401)
+  })
+
+  it('sends nothing to anyone but ChatGPT', async () => {
+    for (const wrong of [
+      { client_id: 'https://evil.example/client.json' },
+      { redirect_uri: 'https://evil.example/' },
+      { redirect_uri: `${chatGpt.redirect_uri}.evil.example` },
+      { redirect_uri: 'https://chatgpt.com/connector/oauth/abc' },
+      { client_id: 'https://chatgpt.com/oauth/abc/client.json' },
+      {
+        client_id: 'https://chatgpt.com/oauth/abc/client.json',
+        redirect_uri: 'https://chatgpt.com/connector/oauth/other',
+      },
+    ])
+      expect((await answer('owner', wrong)).status).toBe(400)
+    // The pair of one connection is ChatGPT's too.
+    const one = await answer('owner', {
+      client_id: 'https://chatgpt.com/oauth/abc/client.json',
+      redirect_uri: 'https://chatgpt.com/connector/oauth/abc',
+    })
+    expect((await backOf(one)).searchParams.has('code')).toBe(true)
+    // Nor is it allowed from another page.
+    expect(
+      (await answer('owner', {}, { origin: 'https://evil.example' })).status,
+    ).toBe(403)
+  })
+
+  it('answers a refusal, or a request it does not take, without a code', async () => {
+    const errorOf = async (response: Response) => {
+      const { searchParams } = await backOf(response)
+      expect(searchParams.has('code')).toBe(false)
+      expect(searchParams.get('iss')).toBe('http://localhost:8787')
+      return searchParams.get('error')
+    }
+    expect(await errorOf(await answer('owner', {}, { allowed: false }))).toBe(
+      'access_denied',
+    )
+    expect(
+      await errorOf(await answer('owner', { code_challenge_method: 'plain' })),
+    ).toBe('invalid_request')
+    expect(
+      await errorOf(await answer('owner', { code_challenge: undefined })),
+    ).toBe('invalid_request')
+    expect(
+      await errorOf(await answer('owner', { resource: 'https://x.example' })),
+    ).toBe('invalid_target')
+    expect(
+      await errorOf(await answer('owner', { response_type: 'token' })),
+    ).toBe('unsupported_response_type')
+  })
+
+  it('refuses a code with another verifier, client or address, or too late', async () => {
+    for (const wrong of [
+      { code_verifier: 'w'.repeat(43) },
+      { client_id: 'https://chatgpt.com/oauth/abc/client.json' },
+      { redirect_uri: 'https://chatgpt.com/connector/oauth/abc' },
+      { resource: 'https://x.example' },
+      { grant_type: 'client_credentials' },
+    ] as Record<string, string>[])
+      expect((await exchange(await codeFor('owner'), wrong)).status).toBe(400)
+    const code = await codeFor('owner')
+    sqlite.db.prepare(`UPDATE assistant_token SET expires_at = 1`).run()
+    expect((await exchange(code)).status).toBe(400)
+    // A code is not a token.
+    expect((await mcp(await codeFor('owner'), { method: 'ping' })).status).toBe(
+      401,
+    )
+  })
+
+  it('renews its tokens, and ends when an old one is used again later', async () => {
+    const first = await connect('owner')
+    const second = await (await refresh(first.refresh_token)).json<Tokens>()
+    expect((await mcp(second.access_token, { method: 'ping' })).status).toBe(
+      200,
+    )
+    // At once: the answer was lost, or two were sent.
+    expect((await refresh(first.refresh_token)).status).toBe(200)
+    expect(
+      (await refresh(second.refresh_token, { client_id: 'other' })).status,
+    ).toBe(400)
+    // An access token does not renew.
+    expect((await refresh(second.access_token)).status).toBe(400)
+    // Later, it is a copy.
+    sqlite.db
+      .prepare(`UPDATE assistant_token SET used_at = 1 WHERE used_at > 1`)
+      .run()
+    expect((await refresh(first.refresh_token)).status).toBe(400)
+    expect((await mcp(second.access_token, { method: 'ping' })).status).toBe(
+      401,
+    )
+  })
+
+  it('ends by the user, when connected anew, or with an old access token', async () => {
+    const first = await connect('owner')
+    const second = await connect('owner')
+    const member = await connect('member')
+    const works = async ({ access_token }: Tokens) =>
+      (await mcp(access_token, { method: 'ping' })).status === 200
+    expect(await works(first)).toBe(false)
+    expect(await works(second)).toBe(true)
+    // Asking again and not finishing leaves the one in use.
+    await codeFor('owner')
+    expect(await works(second)).toBe(true)
+    await app.request(
+      '/api/v1/assistant',
+      {
+        method: 'DELETE',
+        headers: {
+          'X-Test-User': 'owner',
+          'X-Expected-User': 'owner',
+          Origin: WEB,
+        },
+      },
+      env,
+    )
+    expect(await works(second)).toBe(false)
+    expect((await refresh(second.refresh_token)).status).toBe(400)
+    expect(await works(member)).toBe(true)
+    sqlite.db
+      .prepare(
+        `UPDATE assistant_token SET expires_at = 1 WHERE kind = 'access'`,
+      )
+      .run()
+    expect(await works(member)).toBe(false)
+  })
+
+  it('offers two tools, both writing, and says how to use them', async () => {
+    const { access_token: access } = await connect('owner')
+    const start = await resultOf<{ instructions: string }>(
+      await mcp(access, {
+        method: 'initialize',
+        params: {
+          protocolVersion: '2025-11-25',
+          capabilities: {},
+          clientInfo: { name: 'test', version: '1' },
+        },
+      }),
+    )
+    expect(start.instructions.slice(0, 512)).toContain('add_usual_food')
+    const { tools } = await resultOf<{
+      tools: {
+        name: string
+        inputSchema: { properties: Record<string, object> }
+        annotations: { readOnlyHint: boolean }
+      }[]
+    }>(await mcp(access, { method: 'tools/list' }))
+    expect(tools.map(({ name }) => name)).toEqual([
+      'record_meal',
+      'add_usual_food',
+    ])
+    for (const tool of tools) expect(tool.annotations.readOnlyHint).toBe(false)
+    expect(Object.keys(tools[0].inputSchema.properties)).toEqual([
+      'foods',
+      'daysAgo',
+      'date',
+      'note',
+      'price',
+    ])
+    expect(JSON.stringify(tools[0].inputSchema)).toContain('vitaminC mg')
+    // Read with every conversation: kept short.
+    expect(JSON.stringify(tools).length).toBeLessThan(16_000)
+    expect((await use(access, 'read_meals', {})).isError).toBe(true)
+  })
+})
+
 describe('the inbox', () => {
-  it('takes a food with the key, sealed so only the user opens it', async () => {
-    const token = await newToken('owner')
-    expect(token).toMatch(/^hk_[A-Za-z0-9_-]{43}$/)
-    const response = await drop(token, natto)
-    expect(response.status).toBe(201)
+  it('takes a food, sealed so only the user opens it', async () => {
+    const { access_token: token } = await connect('owner')
+    expect(await addFood(token, natto)).toMatchObject({ isError: false })
     // The server keeps it sealed: not a word of it in the clear.
     const row = sqlite.db.prepare(`SELECT sealed FROM inbox_item`).get() as {
       sealed: string
@@ -151,18 +506,14 @@ describe('the inbox', () => {
   })
 
   it('rounds amounts to what the app keeps, and says what is wrong', async () => {
-    const token = await newToken('owner')
-    expect(
-      (
-        await drop(token, {
-          name: ' 麦茶 ',
-          quantity: 1.004,
-          ml: 500,
-          price: 99.6,
-          nutrients: { energy: 0.12345, caffeine: 20, water: 499 },
-        })
-      ).status,
-    ).toBe(201)
+    const { access_token: token } = await connect('owner')
+    await addFood(token, {
+      name: ' 麦茶 ',
+      quantity: 1.004,
+      ml: 500,
+      price: 99.6,
+      nutrients: { energy: 0.12345, caffeine: 20, water: 499 },
+    })
     expect((await opened('owner'))[0].food).toEqual({
       name: '麦茶',
       quantity: 1,
@@ -171,12 +522,14 @@ describe('the inbox', () => {
       price: 100,
       nutrients: { energy: 0.123, caffeine: 20, water: 499 },
     })
-    const wrong = await drop(token, { name: '', quantity: -1, extra: 1 })
-    expect(wrong.status).toBe(400)
-    const { issues } = await wrong.json<{ issues: { path: string }[] }>()
-    expect(issues.map((issue) => issue.path)).toEqual(
-      expect.arrayContaining(['name', 'quantity']),
-    )
+    const wrong = await addFood(token, { name: '', quantity: -1, extra: 1 })
+    expect(wrong.isError).toBe(true)
+    expect(wrong.text).toContain('- name:')
+    expect(wrong.text).toContain('- quantity:')
+    expect(
+      (await addFood(token, { ...natto, nutrients: { kcal: 1 } })).isError,
+    ).toBe(true)
+    expect(await opened('owner')).toHaveLength(1)
   })
 
   it('takes a meal, for the day it is in Japan unless another is said', async () => {
@@ -185,21 +538,18 @@ describe('the inbox', () => {
       toFake: ['Date'],
     })
     try {
-      const token = await newToken('owner')
-      const meal = (sent: object) => drop(token, sent, '/meals')
+      const { access_token: token } = await connect('owner')
+      const meal = (sent: object) => use(token, 'record_meal', sent)
       const foods = [
         { name: '納豆' },
         { name: 'ご飯', quantity: 150, unit: 'g' },
       ]
-      const today = await meal({ foods, note: '昼食' })
-      expect(today.status).toBe(201)
-      expect(await today.json()).toMatchObject({ recordedOn: '2026-12-28' })
-      expect(await (await meal({ foods, daysAgo: 1 })).json()).toMatchObject({
-        recordedOn: '2026-12-27',
-      })
-      expect(
-        await (await meal({ note: 'パン', date: '2026-12-20' })).json(),
-      ).toMatchObject({ recordedOn: '2026-12-20' })
+      const told = async (sent: object) => (await meal(sent)).text
+      expect(await told({ foods, note: '昼食' })).toContain('2026-12-28')
+      expect(await told({ foods, daysAgo: 1 })).toContain('2026-12-27')
+      expect(await told({ note: 'パン', date: '2026-12-20' })).toContain(
+        '2026-12-20',
+      )
       const came = await opened('owner')
       expect(came).toHaveLength(3)
       expect(came).toContainEqual(
@@ -216,86 +566,49 @@ describe('the inbox', () => {
         { foods, date: '2026-02-30' },
         { foods, date: '2026-12-28', daysAgo: 0 },
       ])
-        expect((await meal(wrong)).status).toBe(400)
-      expect(
-        JSON.stringify(
-          await (await meal({ foods, date: '2025-12-28' })).json(),
-        ),
-      ).toContain('today is 2026-12-28')
-      expect((await drop(undefined, { foods }, '/meals')).status).toBe(401)
+        expect((await meal(wrong)).isError).toBe(true)
+      expect(await told({ foods, date: '2025-12-28' })).toContain(
+        'today is 2026-12-28',
+      )
+      expect(await opened('owner')).toHaveLength(3)
     } finally {
       vi.useRealTimers()
     }
   })
 
   it('gives meals only to a page that takes them', async () => {
-    const token = await newToken('owner')
-    await drop(token, natto)
-    await drop(token, { note: 'カレー' }, '/meals')
+    const { access_token: token } = await connect('owner')
+    await addFood(token, natto)
+    await use(token, 'record_meal', { note: 'カレー' })
     const kinds = async (query: string) =>
       (await opened('owner', query)).map(({ type }) => type).sort()
     expect(await kinds('')).toEqual(['food'])
     expect(await kinds('?meals=1')).toEqual(['food', 'meal'])
   })
 
-  it('refuses without a key, with a wrong one, and once it is made anew or given up', async () => {
-    expect((await drop(undefined, natto)).status).toBe(401)
-    expect((await drop(`hk_${'A'.repeat(43)}`, natto)).status).toBe(401)
-    const first = await newToken('owner')
-    const second = await newToken('owner')
-    expect((await drop(first, natto)).status).toBe(401)
-    expect((await drop(second, natto)).status).toBe(201)
-    expect(
-      (await (await own('/token', 'owner')).json<{ createdAt: number }>())
-        .createdAt,
-    ).toEqual(expect.any(Number))
-    expect((await own('/token', 'owner', 'DELETE')).status).toBe(200)
-    expect((await drop(second, natto)).status).toBe(401)
-    expect(await (await own('/token', 'owner')).json()).toEqual({
-      createdAt: null,
-    })
-  })
-
   it('refuses too many at once, and a user without keys', async () => {
-    const token = await newToken('owner')
-    // By the user's key.
+    const { access_token: token } = await connect('owner')
     limited = (key) => key === 'inbox:owner'
-    expect((await drop(token, natto)).status).toBe(429)
-    // From one address, before any key is looked up: made-up ones too.
-    const lookups: string[] = []
-    limited = (key) => key.startsWith('inbox-ip:')
-    const d1 = env.DB as D1Database
-    env.DB = new Proxy(d1, {
-      get: (target, name) =>
-        name === 'prepare'
-          ? (sql: string) => {
-              lookups.push(sql)
-              return target.prepare(sql)
-            }
-          : Reflect.get(target, name),
-    })
-    expect((await drop(`hk_${'A'.repeat(43)}`, natto)).status).toBe(429)
-    expect((await drop(token, natto)).status).toBe(429)
-    expect(lookups).toEqual([])
-    env.DB = d1
+    expect((await addFood(token, natto)).text).toContain('Wait a minute')
+    limited = (key) => key.startsWith('assistant-token:')
+    expect((await exchange('x')).status).toBe(429)
     limited = () => false
     sqlite.db.prepare(`DELETE FROM user_key WHERE user_id = 'owner'`).run()
-    expect((await drop(token, natto)).status).toBe(409)
+    expect((await addFood(token, natto)).isError).toBe(true)
+    expect(sqlite.db.prepare(`SELECT 1 FROM inbox_item`).all()).toEqual([])
   })
 
   it('holds 200 at most, however many come at once', async () => {
-    const token = await newToken('owner')
+    const { access_token: token } = await connect('owner')
     const insert = sqlite.db.prepare(
       `INSERT INTO inbox_item (id, user_id, key_version, sealed, created_at)
       VALUES (?, 'owner', 1, 'x', 0)`,
     )
     for (let i = 0; i < 198; i++) insert.run(`old-${i}`)
     const answers = await Promise.all(
-      Array.from({ length: 5 }, () => drop(token, natto)),
+      Array.from({ length: 5 }, () => addFood(token, natto)),
     )
-    expect(answers.map((answer) => answer.status).sort()).toEqual([
-      201, 201, 409, 409, 409,
-    ])
+    expect(answers.filter(({ isError }) => !isError)).toHaveLength(2)
     expect(
       sqlite.db
         .prepare(`SELECT COUNT(*) AS n FROM inbox_item WHERE user_id = 'owner'`)
@@ -304,8 +617,8 @@ describe('the inbox', () => {
   })
 
   it('is emptied by its user only, from the web app only', async () => {
-    const token = await newToken('owner')
-    await drop(token, natto)
+    const { access_token: token } = await connect('owner')
+    await addFood(token, natto)
     const [item] = await opened('owner')
     // Someone else's delete leaves it.
     await own(`/items/${item.id}`, 'member', 'DELETE')
@@ -322,31 +635,5 @@ describe('the inbox', () => {
     expect(elsewhere.status).toBe(403)
     expect((await own(`/items/${item.id}`, 'owner', 'DELETE')).status).toBe(200)
     expect(await opened('owner')).toEqual([])
-    // Nor is the key made without a session.
-    expect(
-      (await app.request('/api/v1/inbox/token', { method: 'PUT' }, env)).status,
-    ).toBe(401)
-  })
-
-  it('describes the way in alone, for a GPT to import', async () => {
-    const response = await app.request(
-      'https://home.example/api/v1/drop/openapi.json',
-      {},
-      env,
-    )
-    const doc = await response.json<{
-      servers: { url: string }[]
-      paths: Record<
-        string,
-        Record<string, { operationId: string; description: string }>
-      >
-    }>()
-    expect(doc.servers).toEqual([{ url: 'https://home.example/api/v1/drop' }])
-    expect(Object.keys(doc.paths)).toEqual(['/foods', '/meals'])
-    expect(doc.paths['/foods'].post.operationId).toBe('addFood')
-    expect(doc.paths['/meals'].post.operationId).toBe('addMeal')
-    // A GPT's action takes no more.
-    for (const { post } of Object.values(doc.paths))
-      expect(post.description.length).toBeLessThanOrEqual(300)
   })
 })

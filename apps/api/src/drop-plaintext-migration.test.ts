@@ -36,6 +36,8 @@ it('leaves only the tables in use, rows or not', () => {
   sqlite.migrateRest()
   expect(tables(sqlite)).toEqual([
     'account',
+    'assistant_grant',
+    'assistant_token',
     'audience',
     'audience_member',
     'consult_usage',

@@ -54,7 +54,7 @@ test('the new settings list 言語, セキュリティ and 制御', async ({
     /^招待/,
     /^蔵書・本棚/,
     /^生活/,
-    /^ChatGPT から追加/,
+    /^ChatGPT から記録/,
     /^セキュリティ/,
     /^制御/,
     /^このサイトについて/,

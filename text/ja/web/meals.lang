@@ -58,4 +58,3 @@ food-inbox.fallback = ChatGPT から届いたものを読み込めませんで�
 # 量が分からないときの単位（例: カレー 1食）
 food-inbox.serving = 食
 food-inbox.between = 、
-inbox-token.failed = ChatGPT の合言葉を変えられませんでした。

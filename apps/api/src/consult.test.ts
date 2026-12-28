@@ -257,6 +257,34 @@ it('ends an answer longer than the next question can carry', async () => {
   expect((await lines(next)).at(-1)).toEqual({ type: 'end', how: 'done' })
 })
 
+it.each([
+  ['error', { error: { code: 'insufficient_quota', message: 'SECRET' } }],
+  ['error', { code: 'insufficient_quota', message: 'SECRET' }],
+  [
+    'response.failed',
+    { response: { error: { code: 'insufficient_quota', message: 'SECRET' } } },
+  ],
+])('logs the code of an OpenAI answer that fails (%s)', async (type, rest) => {
+  serve(() => events([{ type, ...rest }]))
+  const response = await call('POST', { ...question, service: 'openai' })
+  expect(response.status).toBe(502)
+  expect(used()).toBe(0)
+  expect(JSON.parse(logged.mock.calls[0][0] as string)).toMatchObject({
+    event: 'consult_failed',
+    service: 'openai',
+    code: 'insufficient_quota',
+  })
+  expect(JSON.stringify(logged.mock.calls)).not.toContain('SECRET')
+})
+
+it('does not log a code that is not a plain name', async () => {
+  serve(() => events([{ type: 'error', code: 'my SECRET words' }]))
+  await call('POST', { ...question, service: 'openai' })
+  expect(JSON.parse(logged.mock.calls[0][0] as string)).toMatchObject({
+    code: null,
+  })
+})
+
 it('does not count a question the service did not take, nor log its words', async () => {
   serve(() =>
     Response.json(

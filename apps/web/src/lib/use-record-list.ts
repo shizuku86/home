@@ -11,8 +11,15 @@ export const recordPageSize = 50
 /** The furthest the APIs page into a list. */
 export const lastRecordOffset = 1_000_000
 
-/** Reads one page of records (narrowed as the page shows them). */
-export type RecordPageReader<TRecord> = (page: ListPage) => Promise<TRecord[]>
+/**
+ * Reads one page of records (narrowed as the page shows them). `signal` is
+ * aborted once the page is no longer wanted (another account, another
+ * kind): a reader that keeps more than it returns keeps nothing then.
+ */
+export type RecordPageReader<TRecord> = (
+  page: ListPage,
+  signal: AbortSignal,
+) => Promise<TRecord[]>
 
 /**
  * A page of records and what is being done to them (the items, the meals
@@ -42,7 +49,7 @@ export function useRecordList<TRecord>({
     const controller = new AbortController()
     setLoading(true)
     setError('')
-    read({ limit: recordPageSize, offset })
+    read({ limit: recordPageSize, offset }, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) setRecords(data)
       })

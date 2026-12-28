@@ -112,20 +112,28 @@ sleep.failed.join = まとめられませんでした。
 
 meals.title = 食事
 meals.opening = 食事の記録を開いています…
-meals.lead = 食べた内容と金額、自炊のレシピと一食あたりの材料費を記録します。
 meals.kind = 記録の種類
 meals.kind-meals = 食事
 meals.kind-cooking = 自炊
 meals.add-meals = 食事を記録
 meals.add-cooking = 自炊を記録
 meals.list-meals = 食事の一覧
+meals.of-day = {day}の食事
+meals.day-today = 今日 {day}
+meals.day-yesterday = 昨日 {day}
+meals.day-year = {year}年{day}
+# 栄養素の分からない食べ物もあるとき。分かる分だけの合計なので、実際はこれより多い
+meals.at-least = {amount}以上
+meals.which = どの食事
+meals.foods-of = {content}の内訳
+meals.th-food = 食べ物
+meals.th-quantity = 量
 meals.list-cooking = 自炊の一覧
 meals.loading = 読み込み中…
 meals.empty = 記録はありません。
 meals.load-failed = 読み込めませんでした。
 meals.reload = もう一度読む
 meals.yen = {yen}円
-meals.amount = 金額
 meals.cost = 材料費
 meals.times = 食べた回数 {count}回
 # 食べた回数と一食あたりの間の区切り。

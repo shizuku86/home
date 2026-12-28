@@ -6,6 +6,8 @@ import { errorText } from '#/lib/error-text'
 import { foodRoute } from '#/lib/food'
 import { mealText } from '#/lib/food/food-items'
 import type { FoodView } from '#/lib/food/food-types'
+import { inDayOrder, mealKindAt, mealKindName } from '#/lib/food/meal-kinds'
+import { today } from '#/lib/calendar/calendar-days'
 import type { SealedFood } from '#/lib/sealed-food'
 import { cn } from '#/lib/utils'
 import { newButtonLook } from '../new-button-look'
@@ -15,6 +17,7 @@ import { Row } from './life-row'
 import { MealDeleteDialog } from './records/meal-delete-dialog'
 import { MealFoodDialog } from './records/meal-food-dialog'
 import { MealFoodsField } from './records/meal-foods-field'
+import { MealKindChoice } from './records/meal-kind-choice'
 import { movedText } from './records/moved-text'
 import { useFoodItems } from './records/use-food-items'
 import { useMealFoods } from './records/use-meal-foods'
@@ -40,7 +43,7 @@ async function mealsOn(food: SealedFood, day: string) {
     found.push(...page.filter((meal) => meal.recordedOn === day))
     const last = page.at(-1)
     if (page.length < MEALS_PAGE || !last || last.recordedOn < day)
-      return found.reverse()
+      return inDayOrder(found.reverse())
   }
 }
 
@@ -112,7 +115,12 @@ export function MealsRow({ day }: { day: string }) {
                   key={meal.id}
                   className="flex items-baseline justify-between gap-3 px-2 py-1 text-n-sm"
                 >
-                  <span className="min-w-0 [overflow-wrap:anywhere] whitespace-pre-line">
+                  {meal.mealKind && (
+                    <span className="shrink-0 font-bold">
+                      {mealKindName(meal.mealKind)}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere] whitespace-pre-line">
                     {mealText(meal)}
                   </span>
                   <span className="shrink-0 text-n-muted">
@@ -249,6 +257,10 @@ function MealDialog({
   onSaved: () => Promise<void>
 }) {
   const formId = useId()
+  // By the clock today; of a day past, what is chosen.
+  const [mealKind, setMealKind] = useState(() =>
+    day === today() ? mealKindAt(new Date()) : undefined,
+  )
   const foods = useFoodItems().foods
   const meal = useMealFoods()
   const [content, setContent] = useState('')
@@ -279,6 +291,7 @@ function MealDialog({
         amount: yenValue,
         recordedOn: day,
         items: meal.items ?? [],
+        ...(mealKind ? { mealKind } : {}),
       })
     } catch (cause) {
       setError(errorText(cause))
@@ -311,6 +324,11 @@ function MealDialog({
           void save()
         }}
       >
+        <MealKindChoice
+          value={mealKind}
+          onChange={setMealKind}
+          disabled={busy}
+        />
         <MealFoodsField foods={foods} meal={meal} disabled={busy} />
         <label className="block">
           <span className="mb-1 block text-n-xs font-bold">

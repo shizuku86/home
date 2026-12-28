@@ -7,7 +7,7 @@ import { PhotoImage } from '#/components/photos/photo-image'
 import { saveFoodRecord } from '#/components/meals/save-food-record'
 import { authClient } from '#/lib/auth-client'
 import { foodPhotoUrl, foodRoute } from '#/lib/food'
-import { mealNutrients, mealText } from '#/lib/food/food-items'
+import { mealText } from '#/lib/food/food-items'
 import type { FoodView } from '#/lib/food/food-types'
 import { spaceCall } from '#/lib/sealed-space/space-call'
 import type { ListPage } from '#/lib/sealed-records/list-page'
@@ -20,10 +20,9 @@ import { cn } from '#/lib/utils'
 import { newButtonLook } from '../../new-button-look'
 import { NewChoice } from '../../new-choice'
 import { MealDeleteDialog } from './meal-delete-dialog'
+import { MealDays } from './meal-days'
 import { MealDialog } from './meal-dialog'
-import { MealNutrientsDialog } from './meal-nutrients-dialog'
 import { movedText } from './moved-text'
-import { nutrientsLine } from './nutrients-line'
 
 import { textOf } from '#/lib/text/text'
 import newLifeRecordsText from '#/text/new-life-records.gen'
@@ -45,14 +44,19 @@ export function MealsPage() {
   const [kind, setKind] = useState<FoodKind>('meals')
   /** What came from ChatGPT as the list was read. */
   const [moved, setMoved] = useState('')
+  /** Every meal, for what each day comes to. */
+  const [all, setAll] = useState<FoodView[]>([])
   const read = useCallback(
-    (page: ListPage) =>
+    (page: ListPage, signal: AbortSignal) =>
       spaceCall(foodRoute, async (food) => {
         // Not read (offline, say), the list is as it was.
         const came = await food.moveInbox().catch(() => undefined)
         const said = came && movedText(came)
-        if (said) setMoved(said)
-        return food.list(kind, page)
+        if (said && !signal.aborted) setMoved(said)
+        const every = kind === 'meals' ? await food.meals() : []
+        const shown = await food.list(kind, page)
+        if (!signal.aborted) setAll(every)
+        return shown
       }),
     [kind],
   )
@@ -69,13 +73,21 @@ export function MealsPage() {
     setEditor(undefined)
     setDeleting(undefined)
     setMoved('')
+    setAll([])
   }, [userId])
   const { records, offset, busy } = list
   const cooking = kind === 'cooking'
+  const edit = (record: FoodRecord) => {
+    list.clearMessages()
+    setEditor({ key: record.id, record })
+  }
+  const ask = (record: FoodRecord) => {
+    list.clearMessages()
+    setDeleting(records.find((one) => one.id === record.id))
+  }
   return (
     <div>
       <div className="border-b border-n-line px-4 py-3">
-        <p className="text-n-sm text-n-muted">{say('meals.lead')}</p>
         <Link
           to="/life/foods"
           className="mt-1 inline-block text-n-sm text-n-accent hover:underline"
@@ -152,26 +164,23 @@ export function MealsPage() {
             {say('meals.empty')}
           </p>
         )
+      ) : !cooking ? (
+        <MealDays
+          records={records}
+          all={all}
+          busy={busy}
+          onEdit={edit}
+          onDelete={ask}
+        />
       ) : (
-        <ul
-          aria-label={
-            cooking ? say('meals.list-cooking') : say('meals.list-meals')
-          }
-        >
+        <ul aria-label={say('meals.list-cooking')}>
           {records.map((record) => (
-            <MealRow
+            <CookingRow
               key={record.id}
               record={record}
-              cooking={cooking}
               busy={busy}
-              onEdit={() => {
-                list.clearMessages()
-                setEditor({ key: record.id, record })
-              }}
-              onDelete={() => {
-                list.clearMessages()
-                setDeleting(record)
-              }}
+              onEdit={() => edit(record)}
+              onDelete={() => ask(record)}
             />
           ))}
         </ul>
@@ -279,23 +288,19 @@ export function MealsPage() {
   )
 }
 
-/** One record: its photos, day, what was eaten and what it cost. */
-function MealRow({
+/** One cooking: its photos, day, what was made and what it cost. */
+function CookingRow({
   record,
-  cooking,
   busy,
   onEdit,
   onDelete,
 }: {
   record: FoodRecord
-  cooking: boolean
   busy: boolean
   onEdit: () => void
   onDelete: () => void
 }) {
   const text = mealText(record)
-  const nutrients = nutrientsLine(mealNutrients(record.items))
-  const [showing, setShowing] = useState(false)
   return (
     <li aria-label={text} className="border-b border-n-line px-4 py-3">
       <div className="flex items-start justify-between gap-3">
@@ -314,31 +319,22 @@ function MealRow({
       </div>
       <p className="mt-0.5 font-bold break-words whitespace-pre-wrap">{text}</p>
       <p className="mt-1 text-n-sm">
-        <span className="text-n-muted">
-          {cooking ? say('meals.cost') : say('meals.amount')}
-        </span>{' '}
+        <span className="text-n-muted">{say('meals.cost')}</span>{' '}
         <span className="tabular-nums">{yen(record.amount)}</span>
       </p>
-      {nutrients && (
-        <p className="mt-1 text-n-xs text-n-muted tabular-nums">{nutrients}</p>
-      )}
-      {cooking && (
-        <>
-          <p className="text-n-sm text-n-muted tabular-nums">
-            {say('meals.times', { count: record.timesEaten ?? 0 })}
-            {` ${say('meals.between')} `}
-            {record.costPerMeal == null
-              ? say('meals.per-meal-none')
-              : say('meals.per-meal', { yen: yen(record.costPerMeal) })}
-          </p>
-          {record.recipe && (
-            // The whole recipe is in the window 編集 opens.
-            <p className="mt-1 line-clamp-3 text-n-sm break-words whitespace-pre-wrap">
-              <span className="text-n-muted">{say('meals.recipe')}</span>{' '}
-              {record.recipe}
-            </p>
-          )}
-        </>
+      <p className="text-n-sm text-n-muted tabular-nums">
+        {say('meals.times', { count: record.timesEaten ?? 0 })}
+        {` ${say('meals.between')} `}
+        {record.costPerMeal == null
+          ? say('meals.per-meal-none')
+          : say('meals.per-meal', { yen: yen(record.costPerMeal) })}
+      </p>
+      {record.recipe && (
+        // The whole recipe is in the window 編集 opens.
+        <p className="mt-1 line-clamp-3 text-n-sm break-words whitespace-pre-wrap">
+          <span className="text-n-muted">{say('meals.recipe')}</span>{' '}
+          {record.recipe}
+        </p>
       )}
       {!!record.photos?.length && (
         <ul
@@ -371,20 +367,6 @@ function MealRow({
       >
         {say('meals.edit')}
       </button>
-      {nutrients && (
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-label={say('meals.nutrients-of', { content: text })}
-          className={newButtonLook('secondary', 'mt-2 ml-2 h-8 px-3 text-n-xs')}
-          onClick={() => setShowing(true)}
-        >
-          {say('meals.nutrients')}
-        </button>
-      )}
-      {showing && (
-        <MealNutrientsDialog meal={record} onClose={() => setShowing(false)} />
-      )}
     </li>
   )
 }

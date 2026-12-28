@@ -1,11 +1,18 @@
 import { isDate, isInt, textOf } from '../sealed-records/request-values'
 import { mealItemsOf } from './food-items'
 import type { StoredFood } from './food-types'
+import { isMealKind } from './meal-kinds'
 
 /** The fields a request sets. */
 export type Fields = Pick<
   StoredFood,
-  'content' | 'amount' | 'recordedOn' | 'recipe' | 'timesEaten' | 'items'
+  | 'content'
+  | 'amount'
+  | 'recordedOn'
+  | 'recipe'
+  | 'timesEaten'
+  | 'items'
+  | 'mealKind'
 >
 
 /**
@@ -35,6 +42,11 @@ export function fieldsOf(
     const items = mealItemsOf(body.items)
     if (!items) return undefined
     out.items = items
+  }
+  // Left out of the meals recorded before there was one.
+  if (!cooking && body.mealKind !== undefined) {
+    if (!isMealKind(body.mealKind)) return undefined
+    out.mealKind = body.mealKind
   }
   for (const [key, rule] of rules) {
     if (!(key in body) || body[key] === undefined) {

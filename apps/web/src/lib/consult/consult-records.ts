@@ -1,6 +1,7 @@
 import type { DayChecks } from '../day-checks/day-checks-types'
 import { mealNutrients, mealText } from '../food/food-items'
 import type { FoodView } from '../food/food-types'
+import { mealKindName } from '../food/meal-kinds'
 import { nutrientKeys, nutrientUnits } from '../food/nutrients'
 import type { SealedFood } from '../sealed-food'
 import { dateValue, timeValue } from '../sleep/moment-input'
@@ -51,6 +52,7 @@ function nutrientsText(meal: FoodView) {
 
 const mealLine = (meal: FoodView) =>
   `${meal.recordedOn}: ${parts(
+    meal.mealKind && mealKindName(meal.mealKind),
     oneLine(mealText(meal)),
     say('records.yen', { yen: meal.amount }),
     nutrientsText(meal),

@@ -45,6 +45,15 @@ describe('mealFromInbox', () => {
     })
   })
 
+  it('keeps which meal it was, when it is one known', () => {
+    expect(meal([{ name: '納豆' }], { mealKind: 'lunch' })).toMatchObject({
+      mealKind: 'lunch',
+    })
+    expect(meal([{ name: '納豆' }], { mealKind: 'x' })).not.toHaveProperty(
+      'mealKind',
+    )
+  })
+
   it('scales it to the amount said, and keeps what was said of it', () => {
     const read = meal([
       {

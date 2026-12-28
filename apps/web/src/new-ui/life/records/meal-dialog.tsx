@@ -13,6 +13,8 @@ import { foodPhotoUrl } from '#/lib/food'
 import { dateValue } from '#/lib/sleep/moment-input'
 import { photosPerRecord } from '#/lib/photos/photo-rules'
 import { cn } from '#/lib/utils'
+import { mealKindAt } from '#/lib/food/meal-kinds'
+import { MealKindChoice } from './meal-kind-choice'
 import { MealFoodDialog } from './meal-food-dialog'
 import { MealFoodsField } from './meal-foods-field'
 import { useFoodItems } from './use-food-items'
@@ -60,6 +62,9 @@ export function MealDialog({
   const photos = usePhotoChanges(record?.photos ?? [])
   const [content, setContent] = useState(record?.content ?? '')
   const [day, setDay] = useState(record?.recordedOn ?? dateValue(new Date()))
+  const [mealKind, setMealKind] = useState(
+    record ? record.mealKind : mealKindAt(new Date()),
+  )
   const foods = useFoodItems().foods
   const meal = useMealFoods(record?.items)
   const [amount, setAmount] = useState(record ? String(record.amount) : '')
@@ -131,13 +136,19 @@ export function MealDialog({
               recordedOn: day,
               ...(cooking
                 ? { recipe: recipe.trim(), timesEaten: eaten }
-                : { items: meal.items ?? [] }),
+                : {
+                    items: meal.items ?? [],
+                    ...(mealKind ? { mealKind } : {}),
+                  }),
             },
             photos.changes(),
           )
         }}
       >
         <fieldset disabled={busy} className="grid gap-4">
+          {!cooking && (
+            <MealKindChoice value={mealKind} onChange={setMealKind} />
+          )}
           {!cooking && <MealFoodsField foods={foods} meal={meal} />}
           <label className="grid gap-1">
             <span className="text-n-xs font-bold text-n-muted">

@@ -111,7 +111,7 @@ for (const width of [390, 1440]) {
         },
         { name: 'ご飯', quantity: 150, unit: 'g' },
       ],
-      note: '昼食',
+      mealKind: 'lunch',
     })
 
     await page.goto('/life/meals')
@@ -119,9 +119,9 @@ for (const width of [390, 1440]) {
     await expect(
       main.getByText('ChatGPT から食事を 1 件記録しました。'),
     ).toBeVisible()
-    const meal = main.getByRole('listitem').filter({ hasText: '納豆 50g' })
+    const meal = main.getByRole('listitem').filter({ hasText: '納豆50g' })
     await expect(meal).toHaveCount(1)
-    await expect(meal).toContainText('ご飯 150g')
+    await expect(meal).toContainText('ご飯150g')
     await expect(meal).toContainText('昼食')
     await expect(meal).toContainText('40円')
     // Moved once: read again, it is there and said no more.
@@ -135,6 +135,7 @@ for (const width of [390, 1440]) {
     expect(await food.list('meals')).toEqual([
       expect.objectContaining({
         amount: 40,
+        mealKind: 'lunch',
         items: [
           expect.objectContaining({
             name: '納豆',

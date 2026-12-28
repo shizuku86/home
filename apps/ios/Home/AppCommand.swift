@@ -1,14 +1,16 @@
 import Foundation
 
 /// A command the site's page sends to the app, as the Windows app's bridge
-/// takes them (docs/windows-app-design.md 4). The devices' hold and the
-/// newest sleep record; anything else is refused.
+/// takes them (docs/windows-app-design.md 4). The devices' hold, the
+/// newest sleep record and the morning; anything else is refused.
 enum AppCommand: Equatable {
     /// The hold now and whose it is (nil: signed out).
     case controlChanged(ControlState?, user: String?)
     /// The newest sleep record (nil: none yet) and whose it is (nil:
     /// signed out).
     case sleepChanged(SleepMark?, user: String?)
+    /// The morning routine as the page works it out (nil: signed out).
+    case morningChanged(MorningState?)
     /// This device's push token, for the page to register.
     case pushToken
 
@@ -36,6 +38,11 @@ enum AppCommand: Equatable {
             let record = fields["record"]
             if record == nil || record is NSNull { return .sleepChanged(nil, user: user) }
             return SleepMark.read(record).map { .sleepChanged($0, user: user) }
+        case "morning_changed":
+            // `{ state: { user, until, from } }`; a null state is signed out.
+            guard let state = args["state"] else { return nil }
+            if state is NSNull { return .morningChanged(nil) }
+            return MorningState.read(state).map { .morningChanged($0) }
         case "push_token":
             return .pushToken
         default:

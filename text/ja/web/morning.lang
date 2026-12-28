@@ -1,0 +1,43 @@
+# 朝のルーティンの文言です。おはようから服を着るまで、スマホの画面全体を覆って1画面ずつ進めます。
+# 手順の名前は routine.lang にあります。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+title = 朝のルーティン
+failed = 記録できませんでした。通信を確かめて、もう一度押してください。
+
+# おはようの画面
+wake.heading = 朝です
+wake.note = おはようを押して、一日を始めましょう。
+wake.press = おはよう
+
+# 手順の画面
+count = {n} / {count}
+list = この画面ですること
+left = 次へ進めるまで あと {time}
+unchecked = 終わったものにチェックを入れてください。
+next = 次へ
+finish = 終わる
+
+# 時間
+time.seconds = {s}秒
+time.minutes = {m}分
+time.both = {m}分{s}秒
+
+# 生活のページの案内
+card.lead = おはようのあと、服を着るまでスマホの画面を覆って、1画面ずつ進めます。
+card.open = 内容を見る
+card.replaces = いまの「朝の手順」は、この手順に置き換わります。
+card.least = {time}以上
+card.begin = {date}の朝から始める
+card.begins = {date}の朝、おはようから始まります。
+card.note = iPhone・iPad のアプリでは、終わるまでほかのアプリも使えません。途中のままでも、おはようから3時間たつと使えるようになります。
+card.failed = 始められませんでした。もう一度お試しください。
+
+# 設定（生活 › 朝の手順）
+settings.cover = 朝はスマホを覆う
+settings.cover-note = 次の朝から、おはようのあと、手順が終わるまでスマホの画面を覆います。iPhone・iPad のアプリでは、ほかのアプリも使えなくします。
+settings.covered = 次の朝から、手順が終わるまで覆います。
+settings.uncovered = 朝に覆うのをやめました。
+settings.together = 前の手順と同じ画面に出す
+settings.seconds = この画面にかける最低の秒数
+settings.seconds-invalid = {n}番目の手順の秒数は、0 から {most} までの整数で入れてください。

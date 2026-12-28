@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { ShieldBan } from 'lucide-react'
 
 import { authClient } from '#/lib/auth-client'
-import { noteCoverOpened } from '#/lib/cover/cover-count'
 import type { Control } from '#/lib/control/control-api'
 import { releaseControlOf, useControl } from '#/lib/control/control-store'
 import { errorText } from '#/lib/error-text'
 import { NewButton } from '../new-button'
+import { CoverDialog } from './cover-dialog'
 
 import { textOf } from '#/lib/text/text'
 import appCoverText from '#/text/app-cover.gen'
@@ -31,44 +31,13 @@ export function AppControlCover() {
 }
 
 function Cover({ user, control }: { user: string; control: Control }) {
-  const ref = useRef<HTMLDialogElement>(null)
   const [releasing, setReleasing] = useState(false)
   const [error, setError] = useState('')
 
-  // Over everything (the top layer), with the page behind it out of reach.
-  // A ringing alarm's window alone stands over it, whichever opened first
-  // (stopping an alarm is not using the app; once stopped, the cover is
-  // there again): told here, it opens again on top. The page's scrolling
-  // is left alone: the cover fills the screen, and that window holds and
-  // gives back the scrolling itself.
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    dialog.showModal()
-    noteCoverOpened()
-    return () => {
-      if (dialog.open) dialog.close()
-    }
-  }, [])
-
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="app-control-cover-heading"
-      data-testid="app-control-cover"
-      className="new-ui m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-n-bg p-0 text-n-ink backdrop:bg-n-bg"
-      // Esc does not take it away: only 解除する does.
-      onCancel={(event) => event.preventDefault()}
-      // Should a browser close it anyway, it opens again while held.
-      onClose={() => {
-        setTimeout(() => {
-          const dialog = ref.current
-          if (!dialog?.isConnected || dialog.open) return
-          dialog.showModal()
-          // On top again: a ringing alarm's window goes over it again.
-          noteCoverOpened()
-        })
-      }}
+    <CoverDialog
+      labelledBy="app-control-cover-heading"
+      testId="app-control-cover"
     >
       <div className="flex h-full flex-col items-center justify-center px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center">
         <ShieldBan aria-hidden="true" className="size-12 text-n-muted" />
@@ -109,6 +78,6 @@ function Cover({ user, control }: { user: string; control: Control }) {
           </p>
         )}
       </div>
-    </dialog>
+    </CoverDialog>
   )
 }

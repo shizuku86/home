@@ -3,10 +3,11 @@ import Foundation
 import ManagedSettings
 
 /// One reason to shield this device with Screen Time, in a store of its own
-/// (`control`, `night`): every other app and website is shielded by iOS
+/// (`control`, `night`, `morning`): every other app and website is shielded by iOS
 /// itself while any store holds. Screen Time's permission is asked the
 /// first time it holds; refused, nothing is shielded. Whether to hold is
-/// the owner's to decide (`ControlShield`, `NightShield`).
+/// the owner's to decide (`ControlShield`, `NightShield`,
+/// `MorningShield`).
 @MainActor
 final class ScreenTimeHold {
     private let store: ManagedSettingsStore
@@ -14,8 +15,11 @@ final class ScreenTimeHold {
     /// shields only if it is still wanted when it comes.
     private var wanted = false
     private var asking = false
+    /// Whether websites are shielded besides the apps.
+    private let websites: Bool
 
-    init(name: String) {
+    init(name: String, websites: Bool = true) {
+        self.websites = websites
         store = ManagedSettingsStore(named: .init(name))
     }
 
@@ -29,6 +33,16 @@ final class ScreenTimeHold {
             shield()
             return
         }
+        ask()
+    }
+
+    /// Asks for Screen Time's permission before it is needed, unless it was
+    /// answered already.
+    func askPermission() {
+        if AuthorizationCenter.shared.authorizationStatus == .notDetermined { ask() }
+    }
+
+    private func ask() {
         guard !asking else { return }
         asking = true
         Task {
@@ -44,6 +58,6 @@ final class ScreenTimeHold {
 
     private func shield() {
         store.shield.applicationCategories = .all()
-        store.shield.webDomainCategories = .all()
+        if websites { store.shield.webDomainCategories = .all() }
     }
 }

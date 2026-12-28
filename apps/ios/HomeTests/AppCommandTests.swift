@@ -63,6 +63,23 @@ final class AppCommandTests: XCTestCase {
         XCTAssertNil(SleepPress.read(["asleep": true]))
     }
 
+    func testReadsTheMorning() {
+        XCTAssertEqual(
+            AppCommand.read([
+                "command": "morning_changed",
+                "args": ["state": ["user": "u1", "until": 1_800_000_000_000, "from": NSNull()]],
+            ]),
+            .morningChanged(MorningState(user: "u1", until: 1_800_000_000_000, from: nil)))
+        XCTAssertEqual(
+            AppCommand.read(["command": "morning_changed", "args": ["state": NSNull()]]),
+            .morningChanged(nil))
+        // A morning without whose it is is not taken.
+        XCTAssertNil(
+            AppCommand.read([
+                "command": "morning_changed", "args": ["state": ["until": 1, "from": 2]],
+            ]))
+    }
+
     func testReadsTheAskForThePushToken() {
         XCTAssertEqual(AppCommand.read(["command": "push_token", "args": [:]]), .pushToken)
     }

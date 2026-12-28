@@ -18,6 +18,23 @@ export interface RoutineStep {
   label: string
   /** The YouTube video a `video` step plays (its 11-character ID). */
   videoId?: string
+  /**
+   * On the covering screens of the morning (morning-screens.ts): shown on
+   * the same screen as the step before it.
+   */
+  together?: boolean
+  /** The least seconds its screen takes, when it is the screen's first. */
+  seconds?: number
+}
+
+/** The routine as kept: its steps, and whether the mornings are covered. */
+export interface RoutinePlan {
+  steps: RoutineStep[]
+  /**
+   * The first day (`2026-12-29`) whose morning covers the phone until the
+   * steps are done; undefined while it is not used.
+   */
+  coverFrom?: string
 }
 
 /**

@@ -531,12 +531,13 @@ unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-set
 ### 5.1.10 朝の習慣
 
 - 手順は、睡眠記録の範囲（健康の記録の範囲）に1件のデータ（種類 `routine` = 12）として
-  `{schema: 1, steps, updatedAt}` の形で置く（`apps/web/src/lib/routine/`）。`steps` は 1〜20 件の
-  `{id, kind, label, videoId?}`。`kind` は `wake`・`video`・`weight`・`check`、`label` は 1〜40 文字、
+  `{schema: 1, steps, coverFrom?, updatedAt}` の形で置く（`apps/web/src/lib/routine/`）。`coverFrom` は朝に
+  スマホを覆い始める日（[morning.md](morning.md)）。`steps` は 1〜20 件の
+  `{id, kind, label, videoId?, together?, seconds?}`。`kind` は `wake`・`video`・`weight`・`check`、`label` は 1〜40 文字、
   `video` は YouTube の動画 ID（11 文字）を持つ。`wake` と `weight` は1件まで。保存するまでは初めの手順を使う。
 - 毎朝の記録は、同じ範囲に1日1件のデータ（種類 `routineDay` = 13）として
   `{schema: 1, day, done, createdAt, updatedAt}` の形で置く。`day` は睡眠の一日が始まった日付、`done` は
-  手順の ID ごとの済んだ時刻（ミリ秒）。`wake` と `weight` の手順はここに書かず、睡眠と体重の記録から決める。
+  手順の ID ごとの済んだ時刻（ミリ秒）。覆った朝は、画面を終えた印（`screen:…`・`morning:done`）も入る。`wake` と `weight` の手順はここに書かず、睡眠と体重の記録から決める。
 - ほかの人には渡さない。
 
 ### 5.1.11 掃除

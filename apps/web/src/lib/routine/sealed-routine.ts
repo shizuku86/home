@@ -9,7 +9,8 @@ import { RoutineTampered } from './routine-errors'
 import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import { defaultSteps, stepsOf } from './routine-steps'
 import { ROUTINE_DAY_KIND, ROUTINE_KIND } from './routine-types'
-import type { RoutineStep, RoutineStore } from './routine-types'
+import type { RoutinePlan, RoutineStep, RoutineStore } from './routine-types'
+import { dayOf } from '../weight/weight-values'
 
 import { textOf } from '../text/text'
 import routineText from '../../text/routine.gen'
@@ -26,9 +27,10 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
   const item = createSealedSingleItem({
     ...deps,
     kind: ROUTINE_KIND,
-    valueOf: (stored) => {
+    valueOf: (stored): RoutinePlan | undefined => {
       const kept = stepsOf(stored.steps)
-      return kept && { steps: kept }
+      const coverFrom = dayOf(stored.coverFrom)
+      return kept && { steps: kept, ...(coverFrom && { coverFrom }) }
     },
     name: 'routine',
   })
@@ -39,17 +41,39 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
     refused: (message) => new RecordRefused(message),
   })
 
-  /** The steps in order: the defaults until the user changes them. */
-  async function steps(): Promise<RoutineStep[]> {
-    return (await item.get())?.steps ?? defaultSteps.map((s) => ({ ...s }))
+  /** The steps in order (the defaults until the user changes them). */
+  async function plan(): Promise<RoutinePlan> {
+    return (await item.get()) ?? { steps: defaultSteps.map((s) => ({ ...s })) }
   }
+
+  const steps = async (): Promise<RoutineStep[]> => (await plan()).steps
 
   /** Keeps the steps; refuses ones that cannot be kept. */
   async function saveSteps(next: unknown) {
-    const kept = stepsOf(next)
-    if (!kept) throw new RecordRefused(say('sealed-routine.record-refused'))
-    await item.put({ steps: kept })
-    return kept
+    return (await savePlan({ steps: next })).steps
+  }
+
+  /**
+   * Keeps what is given of the plan, the rest as it is: `coverFrom` null
+   * stops covering the mornings.
+   */
+  async function savePlan(change: {
+    steps?: unknown
+    coverFrom?: string | null
+  }): Promise<RoutinePlan> {
+    const before = await plan()
+    const kept = stepsOf(change.steps ?? before.steps)
+    const coverFrom =
+      change.coverFrom === undefined
+        ? before.coverFrom
+        : change.coverFrom === null
+          ? undefined
+          : dayOf(change.coverFrom)
+    if (!kept || (change.coverFrom && !coverFrom))
+      throw new RecordRefused(say('sealed-routine.record-refused'))
+    const next: RoutinePlan = { steps: kept, ...(coverFrom && { coverFrom }) }
+    await item.put(next)
+    return next
   }
 
   /** Every morning recorded, the newest first. */
@@ -59,7 +83,7 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
   const mark = (input: { day: string; stepId: string; done: boolean }) =>
     mornings.mark({ day: input.day, itemId: input.stepId, done: input.done })
 
-  return { steps, saveSteps, days, mark }
+  return { plan, savePlan, steps, saveSteps, days, mark }
 }
 
 export type SealedRoutine = ReturnType<typeof createSealedRoutine>

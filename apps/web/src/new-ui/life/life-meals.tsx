@@ -6,8 +6,8 @@ import { errorText } from '#/lib/error-text'
 import { foodRoute } from '#/lib/food'
 import { mealText } from '#/lib/food/food-items'
 import type { FoodView } from '#/lib/food/food-types'
-import { inDayOrder, mealKindAt, mealKindName } from '#/lib/food/meal-kinds'
-import { today } from '#/lib/calendar/calendar-days'
+import { inDayOrder, mealKindName } from '#/lib/food/meal-kinds'
+import type { MealKind } from '#/lib/food/meal-kinds'
 import type { SealedFood } from '#/lib/sealed-food'
 import { cn } from '#/lib/utils'
 import { newButtonLook } from '../new-button-look'
@@ -257,10 +257,8 @@ function MealDialog({
   onSaved: () => Promise<void>
 }) {
   const formId = useId()
-  // By the clock today; of a day past, what is chosen.
-  const [mealKind, setMealKind] = useState(() =>
-    day === today() ? mealKindAt(new Date()) : undefined,
-  )
+  // Never chosen for them, and not saved without one.
+  const [mealKind, setMealKind] = useState<MealKind>()
   const foods = useFoodItems().foods
   const meal = useMealFoods()
   const [content, setContent] = useState('')
@@ -276,6 +274,7 @@ function MealDialog({
   const amountOk =
     Number.isInteger(yenValue) && yenValue >= 0 && yenValue <= 100_000_000
   const valid =
+    !!mealKind &&
     (content.trim() !== '' || withFoods) &&
     (!withFoods || !!meal.items) &&
     Number.isInteger(yenValue) &&
@@ -291,7 +290,7 @@ function MealDialog({
         amount: yenValue,
         recordedOn: day,
         items: meal.items ?? [],
-        ...(mealKind ? { mealKind } : {}),
+        mealKind,
       })
     } catch (cause) {
       setError(errorText(cause))
@@ -327,6 +326,7 @@ function MealDialog({
         <MealKindChoice
           value={mealKind}
           onChange={setMealKind}
+          required
           disabled={busy}
         />
         <MealFoodsField foods={foods} meal={meal} disabled={busy} />

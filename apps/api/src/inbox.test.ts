@@ -605,10 +605,12 @@ describe('the inbox', () => {
       ]
       const told = async (sent: object) => (await meal(sent)).text
       expect(await told({ foods, mealKind: 'lunch' })).toContain('2026-12-28')
-      expect(await told({ foods, daysAgo: 1 })).toContain('2026-12-27')
-      expect(await told({ note: 'パン', date: '2026-12-20' })).toContain(
-        '2026-12-20',
+      expect(await told({ foods, mealKind: 'snack', daysAgo: 1 })).toContain(
+        '2026-12-27',
       )
+      expect(
+        await told({ note: 'パン', mealKind: 'breakfast', date: '2026-12-20' }),
+      ).toContain('2026-12-20')
       const came = await opened('owner')
       expect(came).toHaveLength(3)
       expect(came).toContainEqual(
@@ -617,21 +619,26 @@ describe('the inbox', () => {
           meal: { foods, mealKind: 'lunch', recordedOn: '2026-12-28' },
         }),
       )
+      const mealKind = 'lunch'
       // Nothing eaten; a day to come, of the wrong year, or not a day.
       for (const wrong of [
-        {},
-        { foods, date: '2026-12-29' },
-        { foods, date: '2025-12-28' },
-        { foods, date: '2026-02-30' },
-        { foods, date: '2026-12-28', daysAgo: 0 },
+        { mealKind },
+        { foods, mealKind, date: '2026-12-29' },
+        { foods, mealKind, date: '2025-12-28' },
+        { foods, mealKind, date: '2026-02-30' },
+        { foods, mealKind, date: '2026-12-28', daysAgo: 0 },
         { foods, mealKind: 'brunch' },
         // For how much, is not said.
-        { foods: [{ name: '納豆', nutrients: { energy: 90 } }] },
+        { foods: [{ name: '納豆', nutrients: { energy: 90 } }], mealKind },
       ])
         expect((await meal(wrong)).isError).toBe(true)
-      expect(await told({ foods, date: '2025-12-28' })).toContain(
+      expect(await told({ foods, mealKind, date: '2025-12-28' })).toContain(
         'today is 2026-12-28',
       )
+      // Which meal it was is asked, not guessed.
+      const unsaid = await meal({ foods })
+      expect(unsaid.isError).toBe(true)
+      expect(unsaid.text).toContain('ask the user')
       expect(await opened('owner')).toHaveLength(3)
     } finally {
       vi.useRealTimers()
@@ -641,7 +648,10 @@ describe('the inbox', () => {
   it('gives meals only to a page that takes them', async () => {
     const { access_token: token } = await connect('owner')
     await addFood(token, natto)
-    await use(token, 'record_meal', { note: 'カレー' })
+    await use(token, 'record_meal', {
+      note: 'カレー',
+      mealKind: 'dinner',
+    })
     const kinds = async (query: string) =>
       (await opened('owner', query)).map(({ type }) => type).sort()
     expect(await kinds('')).toEqual(['food'])

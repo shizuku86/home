@@ -165,7 +165,12 @@ for (const width of [390, 1440]) {
       settings.getByRole('button', { name: '接続を切る' }),
     ).toBeDisabled()
     expect(
-      (await use(owner, access, 'record_meal', { note: 'x' })).status,
+      (
+        await use(owner, access, 'record_meal', {
+          note: 'x',
+          mealKind: 'lunch',
+        })
+      ).status,
     ).toBe(401)
   })
 }

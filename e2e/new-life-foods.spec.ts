@@ -86,6 +86,10 @@ test('a meal is recorded from いつもの, its amounts and price in step', asyn
   const main = page.getByRole('main')
   await main.getByRole('button', { name: '食事を記録' }).click()
   const add = page.getByRole('dialog', { name: '食事を記録' })
+  await add
+    .getByRole('radiogroup', { name: 'どの食事' })
+    .getByText('昼食')
+    .click()
   const foods = add.getByRole('group', { name: 'いつもの' })
   await foods.getByText('納豆 50g').click()
   await expect(foods.getByRole('checkbox', { name: '納豆 50g' })).toBeChecked()
@@ -178,6 +182,10 @@ for (const width of [390, 1440]) {
     await page.goto('/life/meals')
     await main.getByRole('button', { name: '食事を記録' }).click()
     const meal = page.getByRole('dialog', { name: '食事を記録' })
+    await meal
+      .getByRole('radiogroup', { name: 'どの食事' })
+      .getByText('昼食')
+      .click()
     await meal.getByText('カフェオレ 500ml').click()
     await meal.getByRole('textbox', { name: 'カフェオレの数' }).fill('2')
     await expect(meal.getByLabel('金額（円）')).toHaveValue('300')
@@ -209,6 +217,10 @@ test('from 生活, a meal of いつもの in two presses; deleting the food keep
     .getByRole('listitem', { name: '食事', exact: true })
   await meals.getByRole('button', { name: '食事を記録' }).click()
   const add = page.getByRole('dialog', { name: '食事を記録' })
+  await add
+    .getByRole('radiogroup', { name: 'どの食事' })
+    .getByText('昼食')
+    .click()
   await add.getByText('納豆 50g').click()
   await add.getByRole('button', { name: '記録する' }).click()
   await expect(add).toHaveCount(0)

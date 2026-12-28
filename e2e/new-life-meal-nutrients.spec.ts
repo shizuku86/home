@@ -23,6 +23,10 @@ for (const width of [390, 1440]) {
     const main = page.getByRole('main')
     await main.getByRole('button', { name: '食事を記録' }).click()
     const add = page.getByRole('dialog', { name: '食事を記録' })
+    await add
+      .getByRole('radiogroup', { name: 'どの食事' })
+      .getByText('昼食')
+      .click()
     await add.getByText('納豆 50g').click()
     const eaten = add.getByRole('list', { name: 'この食事の食べ物' })
 

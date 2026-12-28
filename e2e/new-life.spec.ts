@@ -267,6 +267,12 @@ test('食事 and 掃除 are kept in their own records from 生活', async ({
   )
   await expect(adding.getByRole('button', { name: '記録する' })).toBeDisabled()
   await adding.getByLabel('金額（円）').fill('600')
+  // Not without saying which meal it was.
+  await expect(adding.getByRole('button', { name: '記録する' })).toBeDisabled()
+  await adding
+    .getByRole('radiogroup', { name: 'どの食事' })
+    .getByText('昼食')
+    .click()
   await adding.getByRole('button', { name: '記録する' }).click()
   await expect(adding).toHaveCount(0)
   await expect(meals.getByRole('status')).toHaveText('食事を記録しました。')

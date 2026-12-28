@@ -125,6 +125,8 @@ meals.day-year = {year}年{day}
 # 栄養素の分からない食べ物もあるとき。分かる分だけの合計なので、実際はこれより多い
 meals.at-least = {amount}以上
 meals.which = どの食事
+meals.which-required = どの食事（必須）
+meals.no-which = 朝食・昼食・間食・夕食・夜食から選んでください。
 meals.foods-of = {content}の内訳
 meals.th-food = 食べ物
 meals.th-quantity = 量

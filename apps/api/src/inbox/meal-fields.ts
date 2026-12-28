@@ -70,10 +70,11 @@ export const mealFields = z
         'Anything else said of it: where, with whom, how it was. Not which meal it was',
       ),
     mealKind: z
-      .enum(mealKinds)
-      .optional()
+      .enum(mealKinds, {
+        error: `Say which meal it was (${mealKinds.join(', ')}): ask the user if they did not say`,
+      })
       .describe(
-        'Which meal it was (朝食 breakfast, 昼食 lunch, 間食 snack, 夕食 dinner, 夜食 lateNight): as the user says, or by the time they ate. Leave out when neither tells.',
+        'Which meal it was (朝食 breakfast, 昼食 lunch, 間食 snack, 夕食 dinner, 夜食 lateNight): as the user says. Never guess it, not from the time or the foods either: when they did not say, ask them before recording.',
       ),
     price: foodFields.shape.price.describe(
       'What the whole meal cost, in yen, only when the user says it',

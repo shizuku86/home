@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { fieldsOf } from './food-fields'
 import { foodViewOf } from './food-view'
-import { inDayOrder, kindFromWords, mealKindAt } from './meal-kinds'
+import { inDayOrder, kindFromWords } from './meal-kinds'
 
 const stored = {
   schema: 1 as const,
@@ -15,24 +15,6 @@ const stored = {
 }
 
 describe('meal kinds', () => {
-  it('goes by the time of day', () => {
-    const at = (hour: number) => mealKindAt(new Date(2026, 11, 28, hour))
-    expect([0, 3, 4, 9, 10, 14, 15, 16, 17, 21, 22, 23].map(at)).toEqual([
-      'lateNight',
-      'lateNight',
-      'breakfast',
-      'breakfast',
-      'lunch',
-      'lunch',
-      'snack',
-      'snack',
-      'dinner',
-      'dinner',
-      'lateNight',
-      'lateNight',
-    ])
-  })
-
   it('orders a day, those of no kind last', () => {
     expect(
       inDayOrder([

@@ -16,16 +16,6 @@ export const isMealKind = (value: unknown): value is MealKind =>
 
 export const mealKindName = (kind: MealKind) => say(`meal-kind.${kind}`)
 
-/** The meal usually had at this time of day. */
-export function mealKindAt(at: Date): MealKind {
-  const hour = at.getHours()
-  if (hour < 4) return 'lateNight'
-  if (hour < 10) return 'breakfast'
-  if (hour < 15) return 'lunch'
-  if (hour < 17) return 'snack'
-  return hour < 22 ? 'dinner' : 'lateNight'
-}
-
 /** The meals of one day in its order; those of no kind last. */
 export const inDayOrder = <T extends { mealKind?: MealKind }>(meals: T[]) => {
   const place = ({ mealKind }: T) =>

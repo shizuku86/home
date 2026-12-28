@@ -11,19 +11,22 @@ const say = textOf(newLifeRecordsText)
 export function MealKindChoice({
   value,
   onChange,
+  required,
   disabled,
 }: {
   value: MealKind | undefined
   onChange: (kind: MealKind) => void
+  /** Said beside it: a new meal is not saved without one. */
+  required?: boolean
   disabled?: boolean
 }) {
   return (
     <div className="grid gap-1">
       <span aria-hidden="true" className="text-n-xs font-bold text-n-muted">
-        {say('meals.which')}
+        {required ? say('meals.which-required') : say('meals.which')}
       </span>
       <NewChoice<MealKind | ''>
-        legend={say('meals.which')}
+        legend={required ? say('meals.which-required') : say('meals.which')}
         legendHidden
         fill
         className="max-w-96"

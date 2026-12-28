@@ -29,6 +29,9 @@ ChatGPT の[認証の決まり](https://developers.openai.com/plugins/build/auth
    `POST /api/v1/assistant/answer` がコードを作り、ブラウザを ChatGPT に戻す。戻り先が ChatGPT でない要求には何も返さない。
 4. ChatGPT は `POST /api/v1/assistant/token` でコードをトークンに換える。
 
+ChatGPT は、つないだときのツールの一覧（名前・説明・項目）を使い続ける。変えたら本番に出したあと、持ち主が ChatGPT の「プラグイン」で接続を開いて
+「更新」を押し、新しいチャットを始める（[手順](https://developers.openai.com/plugins/deploy/connect-chatgpt)）。
+
 - PKCE（S256）は必須。戻すときは必ず `iss` を付ける（RFC 9207）。範囲は `food:write` だけ、対象は MCP の URL だけ。
 - コードは5分・1回だけ。もう一度使われたら、写しを持つ人がいるとみなして接続ごと消す。
 - アクセストークンは1時間。更新トークンは90日で、使うたびに替わる。替わったあとの古いものは、1分以内なら受け付け（答えが届かなかった
@@ -44,7 +47,7 @@ ChatGPT は送る前に持ち主に確かめる（会話の間だけ省ける）
 1分に10件まで、受信箱は1人200件まで。
 
 - `add_usual_food`: いつもの食べ物と同じ `{name, quantity, unit, price?, ml?, nutrients?, nutrientSource?}`。上限も同じで、アプリの持つ桁に丸める。
-- `record_meal`: `{foods, mealKind?, daysAgo?, date?, note?, price?}`。`foods` は30品まで。栄養素を付けるときは量も要る。
+- `record_meal`: `{foods, mealKind, daysAgo?, date?, note?, price?}`。`foods` は30品まで。`mealKind`（どの食事か）は必須で、利用者が言わなければ ChatGPT が聞き返す。無いものは受け取らない。栄養素を付けるときは量も要る。
 
 栄養素は170種類あるので、一つずつの説明は付けず、名前と単位の一覧だけを渡す（会話のたびに読まれるため）。
 断るときは直すべき項目を返し、ChatGPT が直して送り直せるようにする。

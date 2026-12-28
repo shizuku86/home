@@ -31,6 +31,10 @@ test('食事: opened from 生活, a meal with a photo added and edited in a wind
   // Said what is missing, in the window.
   await main.getByRole('button', { name: '食事を記録' }).click()
   const add = page.getByRole('dialog', { name: '食事を記録' })
+  await add
+    .getByRole('radiogroup', { name: 'どの食事' })
+    .getByText('昼食')
+    .click()
   await add.getByRole('button', { name: '保存する' }).click()
   await expect(add.getByRole('alert')).toHaveText(
     '食べた内容を入れてください。',
@@ -237,13 +241,17 @@ for (const width of [390, 1440]) {
       expect.objectContaining({ mealKind: 'snack', content: '外で食べた' }),
     )
 
-    // A new one is of the meal had at this time, until another is chosen.
+    // A new one is not saved until it is said which it was.
     await main.getByRole('button', { name: '食事を記録' }).click()
     const add = page.getByRole('dialog', { name: '食事を記録' })
-    await expect(add.getByRole('radio', { checked: true })).toHaveCount(1)
-    await add.getByText('夜食').click()
     await add.getByLabel('食べた内容・料理名').fill('お茶漬け')
     await add.getByLabel('金額（円）').fill('0')
+    await expect(add.getByRole('radio', { checked: true })).toHaveCount(0)
+    await add.getByRole('button', { name: '保存する' }).click()
+    await expect(add.getByRole('alert')).toHaveText(
+      '朝食・昼食・間食・夕食・夜食から選んでください。',
+    )
+    await add.getByText('夜食', { exact: true }).click()
     await add.getByRole('button', { name: '保存する' }).click()
     await expect(add).toHaveCount(0)
     await expect(now.getByRole('heading', { level: 3 })).toHaveText([

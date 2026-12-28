@@ -5,6 +5,9 @@ import { instructions, recordsText } from './instructions'
 
 const model = 'gpt-6.2-sol'
 
+const failure = (code: string | null | undefined) =>
+  Object.assign(new Error('The OpenAI response failed'), { code })
+
 /** Asks ChatGPT's model (the OpenAI API); the answer's text as written. */
 export async function* askOpenAi(
   apiKey: string,
@@ -49,8 +52,9 @@ export async function* askOpenAi(
           ? 'refused'
           : 'cut'
       case 'response.failed':
+        throw failure(event.response.error?.code)
       case 'error':
-        throw new Error('The OpenAI response failed')
+        throw failure(event.code)
     }
   throw new Error('The OpenAI response ended early')
 }

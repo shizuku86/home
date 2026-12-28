@@ -22,7 +22,7 @@
     "@modelcontextprotocol/server": "^2.6.0",
     "@noble/ciphers": "^2.4.0",
     "@noble/hashes": "^2.4.0",
-    "better-auth": "1.7.7",
+    "better-auth": "1.7.16",
     "drizzle-orm": "^0.45.2",
     "hono": "^4.13.11",
     "openai": "^7.82.1",

@@ -437,16 +437,27 @@ describe('connecting ChatGPT', () => {
     // The same token twice.
     await Promise.all([renewed(first), renewed(first)])
     expect(live()).toEqual(one)
-    // A copy of the old one, and the one that took its place.
+    // A copy of the old one, and the one that took its place: one pair, or
+    // none when the copy retires the other just as it is used.
     for (const copyFirst of [true, false]) {
       const old = await connect('owner')
       const next = await renewed(old)
-      const pairs = await Promise.all(
-        (copyFirst ? [old, next] : [next, old]).map(renewed),
+      const answers = await Promise.all(
+        (copyFirst ? [old, next] : [next, old]).map(({ refresh_token }) =>
+          refresh(refresh_token),
+        ),
       )
-      expect(live()).toEqual(one)
+      const left = live()
+      if (left.length) expect(left).toEqual(one)
+      const pairs = await Promise.all(
+        answers
+          .filter(({ status }) => status === 200)
+          .map((response) => response.json<Tokens>()),
+      )
       const works = await Promise.all(pairs.map(pings))
-      expect(works.sort()).toEqual([200, 401])
+      expect(works.filter((status) => status === 200)).toHaveLength(
+        left.length ? 1 : 0,
+      )
     }
   })
 

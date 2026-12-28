@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
-import { eatenAs } from '#/lib/food/food-items'
-import type { FoodItem, MealItem } from '#/lib/food/food-items'
+import { eatenAs, foodItemLimits } from '#/lib/food/food-items'
+import type { FoodItem, FoodItemFields, MealItem } from '#/lib/food/food-items'
 
 /** One food chosen for a meal: what it is from, and the amount typed. */
 export interface MealFoodRow {
@@ -39,6 +39,11 @@ export function useMealFoods(initial: MealItem[] = []) {
       quantity: String(item.quantity),
     })),
   )
+  /** The food whose window is open: one of the rows, or a new one. */
+  const [editing, setEditing] = useState<{
+    key: string
+    food?: FoodItemFields
+  }>()
   const eaten = rows.map((row) => {
     const quantity = quantityOf(row.quantity)
     return quantity === undefined ? undefined : eatenAs(row.base, quantity)
@@ -65,6 +70,40 @@ export function useMealFoods(initial: MealItem[] = []) {
               ]
           : now.filter((row) => row.key !== food.id),
       ),
+    editing,
+    /** Opens the window of a row, as much as is typed; or of a new food. */
+    edit: (row?: MealFoodRow) =>
+      setEditing(
+        row
+          ? {
+              key: row.key,
+              food: eatenAs(
+                row.base,
+                quantityOf(row.quantity) ?? row.base.quantity,
+              ),
+            }
+          : { key: crypto.randomUUID() },
+      ),
+    closeEditing: () => setEditing(undefined),
+    isFull: rows.length >= foodItemLimits.perMeal,
+    /** A food as it is for this meal alone: いつもの stays as it is. */
+    put: (key: string, fields: FoodItemFields) =>
+      setRows((now) => {
+        const row = now.find((other) => other.key === key)
+        const itemId = !row
+          ? null
+          : 'id' in row.base
+            ? row.base.id
+            : row.base.itemId
+        const changed = {
+          base: { itemId, ...fields },
+          key,
+          quantity: String(fields.quantity),
+        }
+        return row
+          ? now.map((other) => (other === row ? changed : other))
+          : [...now, changed]
+      }),
     /** Takes out a food chosen before that is no longer among them. */
     drop: (key: string) =>
       setRows((now) => now.filter((row) => row.key !== key)),

@@ -53,6 +53,7 @@ describe('mealFromInbox', () => {
         unit: 'g',
         price: 90,
         nutrients: { energy: 210, salt: null },
+        nutrientsFromLabel: true,
       },
     ])
     expect(read?.items[0]).toMatchObject({
@@ -62,6 +63,72 @@ describe('mealFromInbox', () => {
     })
     expect(read?.items[0].nutrients).not.toHaveProperty('salt')
     expect(read?.amount).toBe(90)
+  })
+
+  it('fills in what was searched, but not over what is registered', () => {
+    const searched = {
+      name: '納豆',
+      quantity: 100,
+      unit: 'g',
+      nutrients: { energy: 184, calcium: 91 },
+      nutrientSource: '日本食品標準成分表',
+    }
+    const kept = usual('n', { ...natto, nutrientSource: '商品のラベル' })
+    expect(meal([searched], {}, [kept])?.items[0]).toMatchObject({
+      itemId: 'n',
+      quantity: 100,
+      nutrients: { energy: 200, protein: 16, calcium: 91 },
+      nutrientSource: '商品のラベル、日本食品標準成分表',
+    })
+    // An amount only assumed gives way to the usual one: half of it here.
+    expect(
+      meal([{ ...searched, quantityAssumed: true }])?.items[0],
+    ).toMatchObject({
+      quantity: 50,
+      price: 40,
+      nutrients: { energy: 100, protein: 8, calcium: 45.5 },
+    })
+    // Drinks by their ml: 麦茶 is kept as 500 ml.
+    expect(
+      meal([
+        {
+          name: '麦茶',
+          quantity: 1,
+          ml: 200,
+          quantityAssumed: true,
+          nutrients: { potassium: 12 },
+        },
+      ])?.items[0],
+    ).toMatchObject({ itemId: 't', ml: 500, nutrients: { potassium: 30 } })
+  })
+
+  it('does not scale between a pack and 50 g', () => {
+    const pack = {
+      name: '納豆',
+      quantity: 1,
+      unit: 'パック',
+      quantityAssumed: true,
+      nutrients: { energy: 83, calcium: 41 },
+    }
+    // What is registered stands alone,
+    expect(meal([pack])?.items[0]).toMatchObject({
+      itemId: 'n',
+      quantity: 50,
+      nutrients: { energy: 100, protein: 8 },
+    })
+    expect(meal([pack])?.items[0].nutrients).not.toHaveProperty('calcium')
+    // or, with none registered, what was found, for its own amount.
+    const bare = usual('n', { ...natto, nutrients: undefined })
+    expect(meal([pack], {}, [bare])?.items).toEqual([
+      {
+        itemId: null,
+        name: '納豆',
+        quantity: 1,
+        unit: 'パック',
+        price: 40,
+        nutrients: { energy: 83, calcium: 41 },
+      },
+    ])
   })
 
   it('does not take 2 packs for 2 g, nor 500 ml for 500 bottles', () => {

@@ -34,7 +34,9 @@ const allowed: Partial<Record<string, RegExp>> = {
   'apps/api/src/inbox/food-fields.ts': /^\s*\.describe\('Such as g, ml, /,
   // The same, and the names of the meals.
   'apps/api/src/inbox/meal-fields.ts':
-    /^\s*\.describe\('Such as g, |^\s*'Which meal it was \(/,
+    /\.describe\('Such as g, |^\s*'Which meal it was \(/,
+  // The table's own name, told to the assistant to search in.
+  'apps/api/src/assistant/tools.ts': /^- A product or a shop's dish: /,
   // A message for the developer when the impossible happens.
   'apps/windows/night/src/night_file.rs': /\.expect\("/,
 }

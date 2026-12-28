@@ -1,10 +1,9 @@
 import { useState } from 'react'
 
 import { foodItemFieldsOf, foodItemLimits } from '#/lib/food/food-items'
-import type { FoodItem } from '#/lib/food/food-items'
+import type { FoodItemFields } from '#/lib/food/food-items'
 import { basicNutrients, nutrientKeys } from '#/lib/food/nutrients'
 import type { Nutrient } from '#/lib/food/nutrients'
-import type { SealedFoodItems } from '#/lib/food/sealed-food-items'
 import { cn } from '#/lib/utils'
 import { NewButton } from '../../new-button'
 import { NewChoice } from '../../new-choice'
@@ -18,11 +17,6 @@ import newLifeRecordsText from '#/text/new-life-records.gen'
 
 const say = textOf(newLifeRecordsText)
 
-export type ChangeFoodItems = (
-  work: (items: SealedFoodItems) => Promise<unknown>,
-  messages: { done: string; failed: string },
-) => Promise<boolean>
-
 /** What is typed as a number; undefined while nothing is. */
 const typed = (text: string) =>
   text.trim() === '' ? undefined : Number(text.trim())
@@ -33,18 +27,21 @@ const wrongQuantity = (text: string) =>
   !foodItemFieldsOf({ name: 'x', unit: '', quantity: typed(text) })
 
 /**
- * いつものを追加 / いつものを編集: a food (how much, in a unit) or a drink
- * (how many, of how many ml), its price and what nutrients are known.
+ * A food (how much, in a unit) or a drink (how many, of how many ml), its
+ * price and what nutrients are known: one of いつもの, or of one meal.
  */
 export function FoodItemDialog({
+  title,
   food,
-  busy,
-  onChange,
+  busy = false,
+  onSave,
   onClose,
 }: {
-  food?: FoodItem
-  busy: boolean
-  onChange: ChangeFoodItems
+  title: string
+  food?: FoodItemFields
+  busy?: boolean
+  /** Whether it was kept; `id` is the same at a second try. */
+  onSave: (fields: FoodItemFields, id: string) => boolean | Promise<boolean>
   onClose: () => void
 }) {
   const [id] = useState(() => crypto.randomUUID())
@@ -74,6 +71,7 @@ export function FoodItemDialog({
         nutrientKeys.map((key) => [key, String(food?.nutrients?.[key] ?? '')]),
       ),
   )
+  const [source, setSource] = useState(food?.nutrientSource ?? '')
   const [working, setWorking] = useState(false)
 
   /** The nutrients beside the basic ones that have a field. */
@@ -111,6 +109,7 @@ export function FoodItemDialog({
           nutrients: Object.fromEntries(
             asked.map((key) => [key, typed(nutrients[key] ?? '')]),
           ),
+          nutrientSource: source,
           ...(drink
             ? { quantity: typed(count), unit: '', ml: typed(ml) }
             : { quantity: typed(quantity), unit }),
@@ -118,17 +117,14 @@ export function FoodItemDialog({
   const save = () => {
     if (!fields || working) return
     setWorking(true)
-    void onChange(
-      (items) => (food ? items.update(food, fields) : items.add(id, fields)),
-      { done: say('foods.saved'), failed: say('meals.save-failed') },
-    ).then((done) => {
+    void Promise.resolve(onSave(fields, id)).then((done) => {
       setWorking(false)
       if (done) onClose()
     })
   }
   return (
     <NewDialog
-      title={food ? say('foods.form-edit') : say('foods.form-add')}
+      title={title}
       closable={!working}
       onClose={onClose}
       footer={
@@ -231,6 +227,15 @@ export function FoodItemDialog({
             )
           }
         />
+        <label className={labelLook}>
+          {say('foods.nutrient-source')}
+          <input
+            className={newFieldLook}
+            maxLength={foodItemLimits.nutrientSource}
+            value={source}
+            onChange={(event) => setSource(event.target.value)}
+          />
+        </label>
         {problem && (
           <p role="alert" className="text-n-sm text-n-danger">
             {problem}

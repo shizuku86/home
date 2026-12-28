@@ -1,5 +1,5 @@
 import type { SealedStore } from '../sealed-records/sealed-store'
-import { nutrientsOf, scaledNutrients } from './nutrients'
+import { nutrientKeys, nutrientsOf, scaledNutrients } from './nutrients'
 import type { Nutrients } from './nutrients'
 
 // いつもの食べ物・飲み物 (docs/meals-api.md): a food or a drink had again and
@@ -16,6 +16,7 @@ export const foodItemLimits = {
   quantity: 100_000,
   ml: 100_000,
   price: 100_000_000,
+  nutrientSource: 200,
   /** Foods chosen for one meal. */
   perMeal: 30,
 } as const
@@ -32,6 +33,8 @@ export interface FoodItemFields {
   ml?: number
   /** What that much has in it; left out when none is known. */
   nutrients?: Nutrients
+  /** Where the nutrients are from, in words; only beside them. */
+  nutrientSource?: string
 }
 
 export interface StoredFoodItem extends FoodItemFields {
@@ -85,6 +88,8 @@ export function foodItemFieldsOf(input: unknown): FoodItemFields | undefined {
   const price = value.price ?? null
   const ml = value.ml ?? undefined
   const nutrients = nutrientsOf(value.nutrients)
+  const source =
+    typeof value.nutrientSource === 'string' ? value.nutrientSource.trim() : ''
   if (
     !name ||
     name.length > foodItemLimits.name ||
@@ -93,7 +98,8 @@ export function foodItemFieldsOf(input: unknown): FoodItemFields | undefined {
     !isQuantity(value.quantity) ||
     !isPrice(price) ||
     (ml !== undefined && !isMl(ml)) ||
-    !nutrients
+    !nutrients ||
+    source.length > foodItemLimits.nutrientSource
   )
     return undefined
   return {
@@ -102,7 +108,9 @@ export function foodItemFieldsOf(input: unknown): FoodItemFields | undefined {
     unit,
     price,
     ...(ml === undefined ? {} : { ml }),
-    ...(Object.keys(nutrients).length ? { nutrients } : {}),
+    ...(Object.keys(nutrients).length
+      ? { nutrients, ...(source ? { nutrientSource: source } : {}) }
+      : {}),
   }
 }
 
@@ -144,9 +152,26 @@ export function eatenAs(item: FoodItem | MealItem, quantity: number): MealItem {
       item.price === null ? null : Math.round((item.price * quantity) / from),
     ...(item.ml === undefined ? {} : { ml: item.ml }),
     ...(item.nutrients
-      ? { nutrients: scaledNutrients(item.nutrients, quantity / from) }
+      ? {
+          nutrients: scaledNutrients(item.nutrients, quantity / from),
+          ...(item.nutrientSource
+            ? { nutrientSource: item.nutrientSource }
+            : {}),
+        }
       : {}),
   }
+}
+
+/** The nutrients of a meal's foods added up; those no food says, left out. */
+export function mealNutrients(items: MealItem[] = []) {
+  const total: Nutrients = {}
+  for (const item of items)
+    for (const key of nutrientKeys) {
+      const amount = item.nutrients?.[key]
+      if (amount !== undefined)
+        total[key] = Math.round(((total[key] ?? 0) + amount) * 1000) / 1000
+    }
+  return total
 }
 
 /** What a meal was: its foods (納豆 50g、ご飯 150g), then what was written. */

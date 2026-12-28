@@ -2,6 +2,7 @@ import { textOf } from '../text/text'
 import mealsText from '../../text/meals.gen'
 import { eatenAs, foodItemLimits, isDrink, mealItemsOf } from './food-items'
 import type { FoodItem, MealItem } from './food-items'
+import { scaledNutrients } from './nutrients'
 import type { Nutrient, Nutrients } from './nutrients'
 
 const say = textOf(mealsText)
@@ -18,6 +19,11 @@ interface InboxFood {
   price?: number | null
   ml?: number
   nutrients?: Partial<Record<Nutrient, number | null>>
+  nutrientSource?: string
+  /** The amount is the assistant's, not the user's. */
+  quantityAssumed?: boolean
+  /** The nutrients are from the user's label, not searched. */
+  nutrientsFromLabel?: boolean
 }
 
 interface InboxMeal {
@@ -37,6 +43,7 @@ const isMeasure = (unit: string) => /^(ml|l|cc|dl|g|kg|mg)$/i.test(unit)
 /** Whether `usual` is what was eaten, its amount said in the same terms. */
 function isSame(food: InboxFood, usual: FoodItem) {
   if (plainName(food.name) !== plainName(usual.name)) return false
+  if (food.quantityAssumed) return true
   const unit = food.unit ?? ''
   if (isDrink(usual))
     return (food.ml ?? usual.ml) === usual.ml && !isMeasure(unit)
@@ -47,6 +54,58 @@ function isSame(food: InboxFood, usual: FoodItem) {
     : unit === usual.unit
 }
 
+/**
+ * How many times what `food` says its nutrients are for was eaten; undefined
+ * when the two cannot be told apart (1 パック against 50 g).
+ */
+function ratioOf(eaten: MealItem, food: InboxFood) {
+  const quantity = food.quantity ?? 1
+  if (eaten.ml !== undefined && food.ml !== undefined)
+    return (eaten.ml * eaten.quantity) / (food.ml * quantity)
+  if (food.quantity === undefined) return 1
+  if (eaten.ml !== undefined)
+    return isMeasure(food.unit ?? '') ? undefined : eaten.quantity / quantity
+  return food.ml === undefined && (food.unit ?? '') === eaten.unit
+    ? eaten.quantity / quantity
+    : undefined
+}
+
+/**
+ * What was eaten of a usual food, with what the assistant found of it: the
+ * nutrients registered go first and those found fill in the rest, but a
+ * label's go before both. undefined when what was found is all there is to
+ * keep and is for another amount.
+ */
+function filledIn(food: InboxFood, usual: FoodItem, said: Nutrients) {
+  const eaten = eatenAs(
+    usual,
+    (food.quantityAssumed ? undefined : food.quantity) ?? usual.quantity,
+  )
+  const price = food.price ?? eaten.price
+  if (!Object.keys(said).length) return { ...eaten, price }
+  const ratio = ratioOf(eaten, food)
+  if (ratio === undefined)
+    return usual.nutrients && !food.nutrientsFromLabel
+      ? { ...eaten, price }
+      : undefined
+  const found = scaledNutrients(said, ratio)
+  const own = eaten.nutrients ?? {}
+  const sources = food.nutrientsFromLabel
+    ? [food.nutrientSource, eaten.nutrientSource]
+    : [eaten.nutrientSource, food.nutrientSource]
+  const nutrientSource = [...new Set(sources.filter(Boolean))]
+    .join(say('food-inbox.between'))
+    .slice(0, foodItemLimits.nutrientSource)
+  return {
+    ...eaten,
+    price,
+    nutrients: food.nutrientsFromLabel
+      ? { ...own, ...found }
+      : { ...found, ...own },
+    ...(nutrientSource ? { nutrientSource } : {}),
+  }
+}
+
 /** A food as the meal keeps it; undefined when only its name is known. */
 function itemOf(food: InboxFood, usuals: FoodItem[]): MealItem | undefined {
   const same = usuals.filter((usual) => isSame(food, usual))
@@ -54,21 +113,19 @@ function itemOf(food: InboxFood, usuals: FoodItem[]): MealItem | undefined {
     Object.entries(food.nutrients ?? {}).filter(([, value]) => value !== null),
   ) as Nutrients
   // Two of one name (麦茶 500ml and 600ml): which is not known.
-  if (same.length === 1) {
-    const eaten = eatenAs(same[0], food.quantity ?? same[0].quantity)
-    const nutrients = { ...eaten.nutrients, ...said }
-    return {
-      ...eaten,
-      price: food.price ?? eaten.price,
-      ...(Object.keys(nutrients).length ? { nutrients } : {}),
-    }
-  }
+  const filled = same.length === 1 ? filledIn(food, same[0], said) : undefined
+  if (filled) return filled
   const more = {
     itemId: null,
     name: food.name,
-    price: food.price ?? null,
+    // One serving, as is usually had, costs what it usually does.
+    price:
+      food.price ??
+      (food.quantityAssumed && same.length === 1 ? same[0].price : null),
     ...(food.ml === undefined ? {} : { ml: food.ml }),
-    ...(Object.keys(said).length ? { nutrients: said } : {}),
+    ...(Object.keys(said).length
+      ? { nutrients: said, nutrientSource: food.nutrientSource }
+      : {}),
   }
   if (food.quantity !== undefined)
     return { ...more, quantity: food.quantity, unit: food.unit ?? '' }

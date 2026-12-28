@@ -89,7 +89,7 @@ test('a meal is recorded from いつもの, its amounts and price in step', asyn
   const foods = add.getByRole('group', { name: 'いつもの' })
   await foods.getByText('納豆 50g').click()
   await expect(foods.getByRole('checkbox', { name: '納豆 50g' })).toBeChecked()
-  const eaten = add.getByRole('list', { name: '選んだいつもの' })
+  const eaten = add.getByRole('list', { name: 'この食事の食べ物' })
   await expect(eaten.getByRole('textbox', { name: '納豆の量' })).toHaveValue(
     '50',
   )
@@ -230,9 +230,9 @@ test('from 生活, a meal of いつもの in two presses; deleting the food keep
     '50',
   )
   await edit.getByRole('button', { name: '納豆を外す' }).click()
-  await expect(edit.getByRole('list', { name: '選んだいつもの' })).toHaveCount(
-    0,
-  )
+  await expect(
+    edit.getByRole('list', { name: 'この食事の食べ物' }),
+  ).toHaveCount(0)
 })
 
 for (const width of [390, 1440]) {

@@ -13,6 +13,7 @@ import { foodPhotoUrl } from '#/lib/food'
 import { dateValue } from '#/lib/sleep/moment-input'
 import { photosPerRecord } from '#/lib/photos/photo-rules'
 import { cn } from '#/lib/utils'
+import { MealFoodDialog } from './meal-food-dialog'
 import { MealFoodsField } from './meal-foods-field'
 import { useFoodItems } from './use-food-items'
 import { useMealFoods } from './use-meal-foods'
@@ -291,6 +292,7 @@ export function MealDialog({
           </p>
         )}
       </form>
+      <MealFoodDialog meal={meal} />
     </NewDialog>
   )
 }

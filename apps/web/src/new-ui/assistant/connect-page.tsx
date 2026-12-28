@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
 
 import {
   answerAssistant,
@@ -20,28 +19,11 @@ const points = ['can', 'cannot', 'sent', 'end'] as const
  * it will be able to do, and the user's answer, taken back to ChatGPT.
  */
 export function ConnectPage() {
-  const session = authClient.useSession()
-  const user = session.data?.user
+  const user = authClient.useSession().data?.user
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  if (session.isPending)
-    return (
-      <p role="status" className="px-4 py-12 text-center text-n-muted">
-        {say('connect.checking')}
-      </p>
-    )
-  if (!user)
-    return (
-      <div className="px-4 py-6">
-        <p>{say('connect.signed-out')}</p>
-        <Link
-          to="/login"
-          className="mt-3 inline-block text-n-accent hover:underline"
-        >
-          {say('connect.login')}
-        </Link>
-      </div>
-    )
+  // The frame shows this only to one signed in.
+  if (!user) return null
   const answer = async (allowed: boolean) => {
     setBusy(true)
     setError('')

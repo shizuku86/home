@@ -29,9 +29,6 @@ use.when = 記録する前に、ChatGPT が内容を確かめます。届いた�
 
 # 許可の画面
 connect.page = ChatGPT とつなぐ
-connect.checking = 確認しています…
-connect.signed-out = ログインしていません。ログインしてから、ChatGPT でもう一度つないでください。
-connect.login = ログインする
 connect.title = ChatGPT からの書き込みを許可しますか？
 connect.as = {name} さんのアカウントにつなぎます。
 connect.can = できること: 食事の記録と、いつもの食べ物・飲み物の登録

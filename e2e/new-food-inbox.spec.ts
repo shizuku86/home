@@ -32,7 +32,7 @@ async function answer(page: Page, button: string) {
   await page.route('https://chatgpt.com/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: 'ChatGPT' }),
   )
-  await page.goto(connectPath)
+  if (!page.url().includes('/connect/chatgpt')) await page.goto(connectPath)
   await page.getByRole('main').getByRole('button', { name: button }).click()
   await page.waitForURL('https://chatgpt.com/**')
   return new URL(page.url())
@@ -167,4 +167,21 @@ test('ChatGPT is refused by the owner, and anyone else by the page', async ({
   await main.getByRole('button', { name: '許可する' }).click()
   await expect(main.getByRole('alert')).toContainText('受け付けられません')
   expect(new URL(page.url()).pathname).toBe('/connect/chatgpt')
+})
+
+test('signed out, the owner signs in and comes back to allow it', async ({
+  page,
+  owner,
+}) => {
+  owner.backend.browser = new CookieJar()
+  await page.goto(connectPath)
+  const main = page.getByRole('main')
+  await main.getByRole('link', { name: 'ログインへ' }).click()
+  await page.getByLabel('メールアドレス').fill(owner.email)
+  await page.getByLabel('パスワード', { exact: true }).fill(owner.password)
+  await page.getByRole('button', { name: 'ログイン', exact: true }).click()
+  await page.waitForURL('**/connect/chatgpt?**')
+  const back = await answer(page, '許可する')
+  expect(back.searchParams.get('state')).toBe('oauth_s_1/2=')
+  expect(back.searchParams.has('code')).toBe(true)
 })

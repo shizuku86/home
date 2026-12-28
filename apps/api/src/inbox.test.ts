@@ -381,27 +381,56 @@ describe('connecting ChatGPT', () => {
     )
   })
 
+  const pings = async ({ access_token }: Tokens) =>
+    (await mcp(access_token, { method: 'ping' })).status
+  const renewed = async ({ refresh_token }: Tokens) => {
+    const response = await refresh(refresh_token)
+    expect(response.status).toBe(200)
+    return response.json<Tokens>()
+  }
+
   it('renews its tokens, and ends when an old one is used again later', async () => {
     const first = await connect('owner')
-    const second = await (await refresh(first.refresh_token)).json<Tokens>()
-    expect((await mcp(second.access_token, { method: 'ping' })).status).toBe(
-      200,
-    )
-    // At once: the answer was lost, or two were sent.
-    expect((await refresh(first.refresh_token)).status).toBe(200)
+    const second = await renewed(first)
+    expect(await pings(second)).toBe(200)
     expect(
       (await refresh(second.refresh_token, { client_id: 'other' })).status,
     ).toBe(400)
     // An access token does not renew.
     expect((await refresh(second.access_token)).status).toBe(400)
-    // Later, it is a copy.
     sqlite.db
       .prepare(`UPDATE assistant_token SET used_at = 1 WHERE used_at > 1`)
       .run()
     expect((await refresh(first.refresh_token)).status).toBe(400)
-    expect((await mcp(second.access_token, { method: 'ping' })).status).toBe(
-      401,
-    )
+    expect(await pings(second)).toBe(401)
+  })
+
+  it('answers a refresh token again at once, but keeps one line only', async () => {
+    const first = await connect('owner')
+    const lost = await renewed(first)
+    const again = await renewed(first)
+    // The first answer is no longer good; the second goes on.
+    expect(await pings(lost)).toBe(401)
+    expect(await pings(again)).toBe(200)
+    const next = await renewed(again)
+    expect(await pings(next)).toBe(200)
+    // Someone still has the first answer: the connection ends for both.
+    expect((await refresh(lost.refresh_token)).status).toBe(400)
+    expect(await pings(next)).toBe(401)
+    expect((await refresh(next.refresh_token)).status).toBe(400)
+  })
+
+  it('keeps one line of two sent at the same moment', async () => {
+    const first = await connect('owner')
+    const both = await Promise.all([renewed(first), renewed(first)])
+    const live = sqlite.db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM assistant_token
+        WHERE kind = 'refresh' AND used_at IS NULL`,
+      )
+      .get()
+    expect(both).toHaveLength(2)
+    expect(live).toEqual({ n: 1 })
   })
 
   it('ends by the user, when connected anew, or with an old access token', async () => {

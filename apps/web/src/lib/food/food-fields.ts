@@ -1,6 +1,6 @@
 import { isDate, isInt, textOf } from '../sealed-records/request-values'
 import { mealItemsOf } from './food-items'
-import type { StoredFood } from './food-types'
+import type { GumTime, StoredFood } from './food-types'
 import { isMealKind } from './meal-kinds'
 
 /** The fields a request sets. */
@@ -13,6 +13,7 @@ export type Fields = Pick<
   | 'timesEaten'
   | 'items'
   | 'mealKind'
+  | 'gum'
 >
 
 /**
@@ -48,6 +49,11 @@ export function fieldsOf(
     if (!isMealKind(body.mealKind)) return undefined
     out.mealKind = body.mealKind
   }
+  if (!cooking && body.gum !== undefined) {
+    const gum = gumOf(body.gum)
+    if (!gum) return undefined
+    out.gum = gum
+  }
   for (const [key, rule] of rules) {
     if (!(key in body) || body[key] === undefined) {
       if (partial) continue
@@ -58,6 +64,13 @@ export function fieldsOf(
     ;(out as Record<string, unknown>)[key] = value
   }
   return out
+}
+
+function gumOf(value: unknown): GumTime | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const { endedAt } = value as { endedAt?: unknown }
+  if (endedAt === undefined) return {}
+  return isInt(endedAt, 0, Number.MAX_SAFE_INTEGER) ? { endedAt } : undefined
 }
 
 /** Whether a record says what was eaten: words, or いつもの foods. */

@@ -25,6 +25,7 @@ export function foodViewOf(
     recordedOn: record.recordedOn,
     createdAt: isoOf(record.createdAt),
     updatedAt: isoOf(record.updatedAt),
+    ...(record.gum ? { gum: record.gum } : {}),
     ...(record.items?.length ? { items: record.items } : {}),
     ...(cooking
       ? {

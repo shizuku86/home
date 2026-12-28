@@ -13,6 +13,18 @@ const food = (nutrients?: MealItem['nutrients']): MealItem => ({
 })
 
 describe('dailyNutrients', () => {
+  it('leaves out a gum nobody wrote the nutrients of', () => {
+    const gum = { recordedOn: '2027-01-01', gum: {} }
+    const meal = { recordedOn: '2027-01-01', items: [food({ energy: 50 })] }
+    const eaten = (more: object) =>
+      dailyNutrients([meal, { ...gum, ...more }], '2027-01-01', 1)[0]
+    expect(eaten({ items: [food()] })).toMatchObject({ foods: 1 })
+    expect(eaten({ items: [food({ energy: 5 })] })).toMatchObject({
+      foods: 2,
+      total: { energy: 55 },
+    })
+  })
+
   it('adds up each day, and says how many of its foods are known', () => {
     const days = dailyNutrients(
       [

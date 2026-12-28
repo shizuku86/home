@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
+import { GumCard } from '#/new-ui/gum/gum-card'
 import { NewClock } from '#/new-ui/home/new-clock'
 import { HomeCompose } from '#/new-ui/monologue/monologue-pages'
 import { NewButton } from '#/new-ui/new-button'
@@ -24,7 +25,15 @@ export const Route = createFileRoute('/')({
  */
 function NewHome() {
   return (
-    <NewFrame title={say('heading')} side={<NewClock />}>
+    <NewFrame
+      title={say('heading')}
+      side={
+        <>
+          <NewClock />
+          <GumCard />
+        </>
+      }
+    >
       <HomeCompose />
       <div className="px-4">
         <p className="border-b border-n-line py-4 leading-[1.8] text-n-muted">

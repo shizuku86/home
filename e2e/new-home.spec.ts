@@ -657,6 +657,7 @@ test('the left column stands in the same place on every page', async ({
     '/utilities/calculator',
     '/life/consult',
     '/connect/chatgpt',
+    '/life/nutrients',
   ]
   const left = () =>
     page

@@ -19,7 +19,7 @@ import {
 import { cn } from '#/lib/utils'
 import { newButtonLook } from '../../new-button-look'
 import { NewChoice } from '../../new-choice'
-import { NewDialog } from '../../new-dialog'
+import { MealDeleteDialog } from './meal-delete-dialog'
 import { MealDialog } from './meal-dialog'
 import { MealNutrientsDialog } from './meal-nutrients-dialog'
 import { movedText } from './moved-text'
@@ -81,6 +81,12 @@ export function MealsPage() {
           className="mt-1 inline-block text-n-sm text-n-accent hover:underline"
         >
           {say('meals.foods-link')}
+        </Link>
+        <Link
+          to="/life/nutrients"
+          className="mt-1 ml-4 inline-block text-n-sm text-n-accent hover:underline"
+        >
+          {say('meals.nutrition-link')}
         </Link>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <NewChoice<FoodKind>
@@ -239,64 +245,35 @@ export function MealsPage() {
         />
       )}
       {deleting && (
-        <NewDialog
-          title={say('meals.delete-title', { content: mealText(deleting) })}
-          closable={!busy}
+        <MealDeleteDialog
+          meal={deleting}
+          busy={busy}
+          error={list.error}
           onClose={() => setDeleting(undefined)}
-          footer={
-            <button
-              type="button"
-              disabled={busy}
-              className={newButtonLook(
-                'primary',
-                'h-9 bg-n-danger px-4 text-n-sm hover:bg-n-danger',
-              )}
-              onClick={() =>
-                void list
-                  .run(
-                    () =>
-                      spaceCall(foodRoute, (food) =>
-                        // A change made elsewhere since the list was read
-                        // is not deleted unseen.
-                        food.remove(kind, deleting.id, deleting.updatedAt),
-                      ),
-                    {
-                      done: say('meals.deleted'),
-                      failed: say('meals.delete-failed'),
-                    },
-                  )
-                  .then((deleted) => {
-                    if (!deleted) return
-                    setDeleting(undefined)
-                    // The last record of a later page: the page before.
-                    if (records.length === 1 && offset > 0)
-                      list.setOffset((value) =>
-                        Math.max(0, value - recordPageSize),
-                      )
-                    else list.reload()
-                  })
-              }
-            >
-              {busy ? say('meals.deleting') : say('meals.delete-confirm')}
-            </button>
+          onDelete={() =>
+            void list
+              .run(
+                () =>
+                  spaceCall(foodRoute, (food) =>
+                    // A change made elsewhere since the list was read is
+                    // not deleted unseen.
+                    food.remove(kind, deleting.id, deleting.updatedAt),
+                  ),
+                {
+                  done: say('meals.deleted'),
+                  failed: say('meals.delete-failed'),
+                },
+              )
+              .then((deleted) => {
+                if (!deleted) return
+                setDeleting(undefined)
+                // The last record of a later page: the page before.
+                if (records.length === 1 && offset > 0)
+                  list.setOffset((value) => Math.max(0, value - recordPageSize))
+                else list.reload()
+              })
           }
-        >
-          <p className="text-n-sm">
-            {say('meals.delete-when', { day: deleting.recordedOn })}
-          </p>
-          <p className="mt-1 text-n-sm">
-            {deleting.photos.length
-              ? say('meals.delete-body-photos', {
-                  count: deleting.photos.length,
-                })
-              : say('meals.delete-body')}
-          </p>
-          {list.error && (
-            <p role="alert" className="mt-2 text-n-sm text-n-danger">
-              {list.error}
-            </p>
-          )}
-        </NewDialog>
+        />
       )}
     </div>
   )

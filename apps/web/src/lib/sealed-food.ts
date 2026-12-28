@@ -60,6 +60,14 @@ export function createSealedFood(deps: SealedFoodDeps) {
     )
   }
 
+  /** Every meal, the newest day first: to add up over days. */
+  async function meals(): Promise<FoodView[]> {
+    await entries.refresh()
+    return entries
+      .sorted('meals')
+      .map(([id, e]) => foodViewOf(id, e.value, false))
+  }
+
   /** Records a meal or a cooking; refused when a field is not valid. */
   const create = (kind: FoodKind, input: object) => add(kind, input)
 
@@ -180,6 +188,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
     items,
     moveInbox,
     list,
+    meals,
     create,
     update,
     remove,

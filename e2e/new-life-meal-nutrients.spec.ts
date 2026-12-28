@@ -26,6 +26,14 @@ for (const width of [390, 1440]) {
     await add.getByText('納豆 50g').click()
     const eaten = add.getByRole('list', { name: 'この食事の食べ物' })
 
+    // Taken out of the meal by ×, as いつもの is unchecked with it.
+    await eaten.getByRole('button', { name: '納豆を外す' }).click()
+    await expect(eaten).toHaveCount(0)
+    await expect(
+      add.getByRole('checkbox', { name: '納豆 50g' }),
+    ).not.toBeChecked()
+    await add.getByText('納豆 50g').click()
+
     // One of いつもの, for this meal: twice as much, and more known of it.
     await eaten.getByRole('textbox', { name: '納豆の量' }).fill('100')
     await eaten.getByRole('button', { name: '納豆の栄養素などを編集' }).click()

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Utensils } from 'lucide-react'
+import { Trash2, Utensils } from 'lucide-react'
 
 import { errorText } from '#/lib/error-text'
 import { foodRoute } from '#/lib/food'
@@ -12,6 +12,7 @@ import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
 import { newFieldLook } from '../new-field-look'
 import { Row } from './life-row'
+import { MealDeleteDialog } from './records/meal-delete-dialog'
 import { MealFoodDialog } from './records/meal-food-dialog'
 import { MealFoodsField } from './records/meal-foods-field'
 import { movedText } from './records/moved-text'
@@ -20,8 +21,10 @@ import { useMealFoods } from './records/use-meal-foods'
 
 import { textOf } from '#/lib/text/text'
 import newLifeText from '#/text/new-life.gen'
+import newLifeRecordsText from '#/text/new-life-records.gen'
 
 const say = textOf(newLifeText)
+const sayRecords = textOf(newLifeRecordsText)
 
 /** How many records one read takes: read on until the day is passed. */
 const MEALS_PAGE = 50
@@ -65,6 +68,8 @@ export function MealsRow({ day }: { day: string }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [adding, setAdding] = useState(false)
+  /** The meal asked about before it is deleted. */
+  const [deleting, setDeleting] = useState<FoodView>()
   // Only the latest read is shown: one started for another account or
   // another day, finishing later, is dropped.
   const latest = useRef(0)
@@ -88,6 +93,7 @@ export function MealsRow({ day }: { day: string }) {
     setError('')
     setNotice('')
     setAdding(false)
+    setDeleting(undefined)
     void read()
   }, [read])
   return (
@@ -112,6 +118,21 @@ export function MealsRow({ day }: { day: string }) {
                   <span className="shrink-0 text-n-muted">
                     {say('meals-yen', { yen: yen(meal.amount) })}
                   </span>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={sayRecords('meals.delete-of', {
+                      content: mealText(meal),
+                    })}
+                    title={sayRecords('meals.delete')}
+                    className="-my-1 inline-flex size-8 shrink-0 items-center justify-center self-center rounded-full text-n-muted hover:bg-n-surface hover:text-n-danger focus-visible:outline-2 focus-visible:outline-n-accent"
+                    onClick={() => {
+                      setNotice('')
+                      setDeleting(meal)
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" className="size-4" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -143,6 +164,19 @@ export function MealsRow({ day }: { day: string }) {
           >
             {say('meals-more')}
           </Link>
+          {deleting && (
+            <DeleteWindow
+              key={deleting.id}
+              food={engine}
+              meal={deleting}
+              onClose={() => setDeleting(undefined)}
+              onDeleted={async () => {
+                setDeleting(undefined)
+                setNotice(sayRecords('meals.deleted'))
+                await read()
+              }}
+            />
+          )}
           {adding && (
             <MealDialog
               food={engine}
@@ -162,6 +196,43 @@ export function MealsRow({ day }: { day: string }) {
         </p>
       )}
     </Row>
+  )
+}
+
+/** Asks, then deletes the meal, unless it changed since it was shown. */
+function DeleteWindow({
+  food,
+  meal,
+  onClose,
+  onDeleted,
+}: {
+  food: SealedFood
+  meal: FoodView
+  onClose: () => void
+  onDeleted: () => Promise<void>
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const remove = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await food.remove('meals', meal.id, meal.updatedAt)
+    } catch (cause) {
+      setError(errorText(cause, sayRecords('meals.delete-failed')))
+      setBusy(false)
+      return
+    }
+    await onDeleted()
+  }
+  return (
+    <MealDeleteDialog
+      meal={meal}
+      busy={busy}
+      error={error}
+      onDelete={() => void remove()}
+      onClose={onClose}
+    />
   )
 }
 

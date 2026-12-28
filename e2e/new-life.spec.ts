@@ -282,6 +282,20 @@ test('食事 and 掃除 are kept in their own records from 生活', async ({
     ]),
   )
 
+  // Deleted from here too, asked first.
+  await list.getByRole('button', { name: 'パンを削除' }).click()
+  const ask = page.getByRole('dialog', { name: '「パン」を削除しますか？' })
+  await ask.getByRole('button', { name: '閉じる' }).click()
+  await expect(list.getByRole('listitem')).toHaveCount(2)
+  await list.getByRole('button', { name: 'パンを削除' }).click()
+  await ask.getByRole('button', { name: '削除する' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(meals.getByRole('status')).toHaveText('削除しました。')
+  await expect(list.getByRole('listitem')).toHaveText(['うどん600円'])
+  expect((await food.list('meals')).map((meal) => meal.content)).not.toContain(
+    'パン',
+  )
+
   // 掃除: each chore checked; the line is done once both are.
   const cleaning = step('掃除')
   await expect(cleaning).toContainText('0 / 2')

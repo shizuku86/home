@@ -12,7 +12,7 @@ import type { FoodKind } from './food/food-kinds'
 import type { FoodStore, FoodView, StoredFood } from './food/food-types'
 import { foodViewOf } from './food/food-view'
 import { moveFoodInbox } from './food/food-inbox'
-import type { FoodInbox } from './food/food-inbox'
+import type { FoodInbox, Moved } from './food/food-inbox'
 import { createSealedFoodItems } from './food/sealed-food-items'
 import { RecordPhotos } from './photos/record-photos'
 import type { PhotoCipher, PhotoView, SealedBlobs } from './photos/photo-types'
@@ -30,7 +30,7 @@ export interface SealedFoodDeps {
   audienceId: string
   blobs: SealedBlobs
   cipher: PhotoCipher
-  /** What an assistant put in for いつもの食べ物 (food-inbox.ts). */
+  /** The foods and meals an assistant put in (food-inbox.ts). */
   inbox?: FoodInbox
   now?: () => number
   newId?: () => string
@@ -61,13 +61,26 @@ export function createSealedFood(deps: SealedFoodDeps) {
   }
 
   /** Records a meal or a cooking; refused when a field is not valid. */
-  async function create(kind: FoodKind, input: object): Promise<FoodView> {
+  const create = (kind: FoodKind, input: object) => add(kind, input)
+
+  /** Records it, under `given` if any: sent again with it, adds nothing. */
+  async function add(
+    kind: FoodKind,
+    input: object,
+    given?: string,
+  ): Promise<FoodView> {
     const cooking = kind === 'cooking'
     const fields = fieldsOf(cooking, input as Record<string, unknown>, false)
     if (!fields || !eatenSomething(fields)) throw new RecordRefused(invalid())
-    const id = newId()
+    const id = given ?? newId()
     await entries.refresh()
     return entries.change(() => {
+      const written = entries.ofKind(kind, id)
+      if (written)
+        return {
+          changes: [],
+          result: () => foodViewOf(id, written.value, cooking),
+        }
       const at = now()
       const record: StoredFood = {
         schema: 1,
@@ -143,16 +156,29 @@ export function createSealedFood(deps: SealedFoodDeps) {
     audienceId: deps.audienceId,
     now,
   })
-  const items = {
-    ...foodItems,
-    /** Moves what came to the inbox into them: how many were added. */
-    moveInbox: async () =>
-      deps.inbox ? moveFoodInbox(foodItems, deps.inbox) : 0,
-  }
+  let moving: Promise<Moved> | undefined
+  /**
+   * Moves what came to the inbox into the records: how many were added.
+   * Two parts of a page asking at once share one move, and its count.
+   */
+  const moveInbox = (): Promise<Moved> =>
+    (moving ??= (
+      deps.inbox
+        ? moveFoodInbox(
+            foodItems,
+            (id, meal) => add('meals', meal, id),
+            deps.inbox,
+          )
+        : Promise.resolve({ foods: 0, meals: 0 })
+    ).finally(() => {
+      moving = undefined
+    }))
+  const items = { ...foodItems, moveInbox }
 
   return {
     /** いつもの食べ物, kept beside the meals. */
     items,
+    moveInbox,
     list,
     create,
     update,

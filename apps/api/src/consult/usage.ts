@@ -2,8 +2,7 @@
 export const dailyLimits = { user: 20, everyone: 100 } as const
 
 /** The day in Japan (UTC+9, no summer time), as `2026-12-27`. */
-export const dayInJapan = (now: number) =>
-  new Date(now + 9 * 3_600_000).toISOString().slice(0, 10)
+export { dayInJapan } from '../day-in-japan'
 
 /** How many more questions the user may ask that day. */
 export async function questionsLeft(

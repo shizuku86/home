@@ -36,6 +36,11 @@ export const inboxItem = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
+    /**
+     * What it holds, 'food' or 'meal': a page open since before a kind was
+     * added is not given it, as it would drop what it does not know.
+     */
+    kind: text('kind').notNull().default('food'),
     /** The version of the key it is sealed to. */
     keyVersion: integer('key_version').notNull(),
     /** The sealed box, unpadded base64url. */

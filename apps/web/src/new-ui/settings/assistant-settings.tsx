@@ -24,7 +24,7 @@ type Confirm = 'make' | 'drop'
 
 /**
  * ChatGPT から追加 (docs/food-inbox.md): the write-only key a GPT puts
- * いつもの食べ物 in with, and how to set the GPT up. The key is shown
+ * meals and いつもの食べ物 in with, and how to set the GPT up. The key is shown
  * once, when made; making a new one stops the one before. Each button
  * does its own thing: 新しい合言葉を作る and 使えなくする, both asking
  * first when a key in use would stop working.
@@ -193,6 +193,7 @@ export function AssistantSettings() {
           </li>
           <li>{say('assistant.step-use')}</li>
         </ol>
+        <p className="mt-3 text-n-sm text-n-muted">{say('assistant.update')}</p>
         <p role="status" className="mt-3 min-h-5 text-n-sm text-n-muted">
           {copied}
         </p>

@@ -16,7 +16,8 @@ export function apiFoodInbox(user: string, open: FoodInbox['open']): FoodInbox {
     list: async () =>
       (
         await apiJson<{ items: InboxItem[] }>(
-          '/inbox/items',
+          // Says it takes meals: a page from before them is not given any.
+          '/inbox/items?meals=1',
           {},
           {
             fallback: fallback(),

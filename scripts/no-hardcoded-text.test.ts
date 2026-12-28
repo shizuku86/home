@@ -32,6 +32,9 @@ const allowed: Partial<Record<string, RegExp>> = {
   'apps/shared/book-classification.ts': /^\s*(const \w+ = )?\/.*\/[a-z]*,?$/,
   // Units as the user writes them, for an assistant to copy (not shown).
   'apps/api/src/inbox/food-fields.ts': /description: 'Such as g, ml, /,
+  // The same, and the names of the meals.
+  'apps/api/src/inbox/meal-fields.ts':
+    /description: 'Such as g, |^\s*'Which meal it was \(/,
   // A message for the developer when the impossible happens.
   'apps/windows/night/src/night_file.rs': /\.expect\("/,
 }

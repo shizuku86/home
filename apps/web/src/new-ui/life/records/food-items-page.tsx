@@ -11,6 +11,7 @@ import { NewButton } from '../../new-button'
 import { NewDialog } from '../../new-dialog'
 import { FoodItemDialog } from './food-item-dialog'
 import type { ChangeFoodItems } from './food-item-dialog'
+import { movedText } from './moved-text'
 import { useFoodItems } from './use-food-items'
 
 import { textOf } from '#/lib/text/text'
@@ -41,8 +42,7 @@ type Open =
  */
 export function FoodItemsPage() {
   const { foods, moved, busy, change, error, notice } = useFoodItems()
-  const said =
-    error || notice || (moved ? say('foods.moved', { count: moved }) : '')
+  const said = error || notice || movedText(moved)
   const [open, setOpen] = useState<Open>()
   return (
     <div>

@@ -1,20 +1,23 @@
 import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import type { Context, Next } from 'hono'
 import { currentKey } from '../keys/current-key'
 import { body, errorResponse, json } from '../http/openapi-responses'
 import type { ApiBindings } from '../bindings'
 import { fromBase64Url, toBase64Url } from './base64url'
 import { foodFields } from './food-fields'
+import type { InboxKind } from './inbox-kinds'
 import { bearerToken, inboxTokenHash } from './inbox-token'
+import { dayOf, mealFields } from './meal-fields'
 import { sealTo } from './seal-to'
 
 // The inbox's way in (docs/food-inbox.md): an assistant such as a ChatGPT
-// GPT puts a food in with the user's write-only key, and can do nothing
-// else, not even read back what it put. The server seals what came to the
+// GPT puts a food or a meal in with the user's write-only key, and can do
+// nothing else, not even read back what it put. The server seals what came to the
 // user's receiving key at once and keeps only that.
 
 type DropEnv = { Bindings: ApiBindings; Variables: { dropUserId: string } }
 
-/** Foods waiting for the user's devices, at most. */
+/** Foods and meals waiting for the user's devices, at most. */
 export const INBOX_LIMIT = 200
 
 const dropErrors = {
@@ -25,7 +28,7 @@ const dropErrors = {
         .array(z.object({ path: z.string(), message: z.string() }))
         .optional(),
     }),
-    'The food was not as described: issues says what to change',
+    'What was sent was not as described: issues says what to change',
   ),
   401: errorResponse('No key, or not a key of anyone'),
   409: errorResponse(
@@ -57,7 +60,7 @@ dropApp.openAPIRegistry.registerComponent('securitySchemes', 'InboxKey', {
   description: 'The write-only key made in the app’s settings',
 })
 
-dropApp.use('/foods', async (c, next) => {
+async function withKey(c: Context<DropEnv>, next: Next) {
   c.header('Cache-Control', 'no-store')
   const token = bearerToken(c.req.header('Authorization'))
   if (!token) return c.json({ error: 'Unauthorized' }, 401)
@@ -84,8 +87,46 @@ dropApp.use('/foods', async (c, next) => {
   }
   c.set('dropUserId', row.user_id)
   return next()
-})
+}
+dropApp.use('/foods', withKey)
+dropApp.use('/meals', withKey)
 
+/** Seals what came to the user's key and keeps it, unless full. */
+async function putIn(
+  c: Context<DropEnv>,
+  item: { kind: InboxKind; at: number; body: Record<string, unknown> },
+): Promise<{ id: string } | { error: string }> {
+  const userId = c.get('dropUserId')
+  const key = await currentKey(c.env.DB, userId)
+  if (!key) return { error: 'Keys not set up' }
+  const { kind, at } = item
+  const sealed = await sealTo(
+    new TextEncoder().encode(JSON.stringify({ type: kind, ...item.body, at })),
+    fromBase64Url(key.receiving_public),
+  )
+  const id = crypto.randomUUID()
+  // The count and the insert in one statement: two at once never pass
+  // the limit together.
+  const result = await c.env.DB.prepare(
+    `INSERT INTO inbox_item (id, user_id, kind, key_version, sealed, created_at)
+    SELECT ?, ?, ?, ?, ?, ?
+    WHERE (SELECT COUNT(*) FROM inbox_item WHERE user_id = ?) < ?`,
+  )
+    .bind(
+      id,
+      userId,
+      kind,
+      key.key_version,
+      toBase64Url(sealed),
+      at,
+      userId,
+      INBOX_LIMIT,
+    )
+    .run()
+  return result.meta.changes ? { id } : { error: 'Inbox full' }
+}
+
+// A GPT's action takes a description of 300 characters at most.
 dropApp.openapi(
   createRoute({
     method: 'post',
@@ -93,7 +134,7 @@ dropApp.openapi(
     operationId: 'addFood',
     summary: 'Add a food or drink to the user’s usual foods',
     description:
-      'Puts one food or drink the user eats again and again (their usual foods) in their inbox. It is added to their list the next time they open the app. Nothing can be read back. Values are for the quantity given; nutrients are as on the label, scaled to that quantity.',
+      'Registers one food or drink the user has again and again. Not a record of having eaten it: that is addMeal. It is added when they next open the app; nothing can be read back. Nutrients and price are for the quantity given.',
     security: [{ InboxKey: [] }],
     request: body(foodFields),
     responses: {
@@ -105,39 +146,51 @@ dropApp.openapi(
     },
   }),
   async (c) => {
-    const userId = c.get('dropUserId')
-    const key = await currentKey(c.env.DB, userId)
-    if (!key) return c.json({ error: 'Keys not set up' }, 409)
-    const now = Date.now()
-    const plain = JSON.stringify({
-      type: 'food',
-      food: c.req.valid('json'),
-      at: now,
+    const put = await putIn(c, {
+      kind: 'food',
+      at: Date.now(),
+      body: { food: c.req.valid('json') },
     })
-    const sealed = await sealTo(
-      new TextEncoder().encode(plain),
-      fromBase64Url(key.receiving_public),
-    )
-    const id = crypto.randomUUID()
-    // The count and the insert in one statement: two at once never pass
-    // the limit together.
-    const result = await c.env.DB.prepare(
-      `INSERT INTO inbox_item (id, user_id, key_version, sealed, created_at)
-      SELECT ?, ?, ?, ?, ?
-      WHERE (SELECT COUNT(*) FROM inbox_item WHERE user_id = ?) < ?`,
-    )
-      .bind(
-        id,
-        userId,
-        key.key_version,
-        toBase64Url(sealed),
-        now,
-        userId,
-        INBOX_LIMIT,
-      )
-      .run()
-    if (!result.meta.changes) return c.json({ error: 'Inbox full' }, 409)
-    return c.json({ ok: true as const, id }, 201)
+    if ('error' in put) return c.json({ error: put.error }, 409)
+    return c.json({ ok: true as const, id: put.id }, 201)
+  },
+)
+
+dropApp.openapi(
+  createRoute({
+    method: 'post',
+    path: '/meals',
+    operationId: 'addMeal',
+    summary: 'Record a meal the user ate',
+    description:
+      'Records one meal: what the user ate or drank, and on which day. One call for one meal, with all its foods. It is added when they next open the app; nothing can be read back. Send it once: a second call records a second meal.',
+    security: [{ InboxKey: [] }],
+    request: body(mealFields),
+    responses: {
+      201: json(
+        z.object({
+          ok: z.literal(true),
+          id: z.string(),
+          recordedOn: z
+            .string()
+            .openapi({ description: 'The day it is recorded for' }),
+        }),
+        'Put in the inbox: it is added when the user next opens the app',
+      ),
+      ...dropErrors,
+    },
+  }),
+  async (c) => {
+    const at = Date.now()
+    const { date, daysAgo, ...meal } = c.req.valid('json')
+    const recordedOn = dayOf({ date, daysAgo }, at)
+    const put = await putIn(c, {
+      kind: 'meal',
+      at,
+      body: { meal: { ...meal, recordedOn } },
+    })
+    if ('error' in put) return c.json({ error: put.error }, 409)
+    return c.json({ ok: true as const, id: put.id, recordedOn }, 201)
   },
 )
 
@@ -146,10 +199,10 @@ dropApp.openapi(
 dropApp.doc31('/openapi.json', (c) => ({
   openapi: '3.1.0',
   info: {
-    title: 'shizuku86 home: usual foods inbox',
-    version: '1.0.0',
+    title: 'shizuku86 home: foods and meals inbox',
+    version: '1.1.0',
     description:
-      'Write-only: adds foods and drinks to the user’s usual foods. Nothing can be read.',
+      'Write-only: records the user’s meals and adds to their usual foods. Nothing can be read.',
   },
   servers: [{ url: `${new URL(c.req.url).origin}/api/v1/drop` }],
 }))

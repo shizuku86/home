@@ -1,6 +1,9 @@
 import { useSpaceRecords } from '#/components/records/use-space-records'
 import { foodRoute } from '#/lib/food'
+import type { Moved } from '#/lib/food/food-inbox'
 import type { SealedFood } from '#/lib/sealed-food'
+
+const none: Moved = { foods: 0, meals: 0 }
 
 type FoodItems = SealedFood['items']
 
@@ -11,7 +14,7 @@ const pick = (engine: SealedFood) => engine.items
  * inbox not read (offline, say) leaves the list as it is.
  */
 async function load(items: FoodItems) {
-  const moved = await items.moveInbox().catch(() => 0)
+  const moved = await items.moveInbox().catch(() => none)
   return { foods: await items.list(), moved }
 }
 
@@ -21,5 +24,5 @@ async function load(items: FoodItems) {
  */
 export function useFoodItems() {
   const { data, ...rest } = useSpaceRecords({ route: foodRoute, pick, load })
-  return { foods: data?.foods, moved: data?.moved ?? 0, ...rest }
+  return { foods: data?.foods, moved: data?.moved ?? none, ...rest }
 }

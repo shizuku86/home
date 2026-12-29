@@ -11,7 +11,10 @@ test('ガム: a press records a snack, and the time runs over two laps', async (
   owner,
 }) => {
   const food = await Food.of(owner)
-  await page.clock.install()
+  // Not near 5 in the morning: over it the gum would be the day before's.
+  const start = new Date()
+  start.setHours(10, 0, 0, 0)
+  await page.clock.install({ time: start })
   await page.setViewportSize({ width: 1440, height: 900 })
   await owner.enter(page, '/')
   const card = page

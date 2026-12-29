@@ -1,7 +1,8 @@
 import { z } from '@hono/zod-openapi'
 import { dayInJapan } from '../day-in-japan'
 import { mealKinds } from '../../../shared/meal-kinds'
-import { foodFields } from './food-fields'
+import { foodsPerMeal } from '../../../shared/meal-limits'
+import { foodFields, nutrients } from './food-fields'
 
 // A meal as an assistant puts it in the inbox: what was eaten and when.
 // The user's device fills in what it knows of a food of the same name
@@ -33,6 +34,36 @@ const mealFood = foodFields.extend({
     ),
 })
 
+/** The nutrients' names are listed once, with `foods`: they are many. */
+export const ingredientNutrients = nutrients.describe('')
+
+const ingredient = mealFood.extend({
+  quantity: foodFields.shape.quantity.describe(
+    'How much of it the user ate, in unit: of a dish for 4 people, a quarter of what went in',
+  ),
+  nutrients: ingredientNutrients.optional(),
+  quantityAssumed: z
+    .boolean()
+    .optional()
+    .describe('true when you took a typical amount for this dish'),
+})
+
+const dish = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .describe('The dish, as the user calls it'),
+    ingredients: z
+      .array(ingredient)
+      .min(1)
+      .max(foodsPerMeal)
+      .describe('Each food in it, seasonings and oil too'),
+  })
+  .strict()
+
 const isDay = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   !Number.isNaN(Date.parse(value)) &&
@@ -42,9 +73,16 @@ export const mealFields = z
   .object({
     foods: z
       .array(mealFood)
-      .max(30)
+      .max(foodsPerMeal)
       .default([])
-      .describe('Each food and drink of the meal'),
+      .describe('Each food and drink of the meal eaten as it is'),
+    dishes: z
+      .array(dish)
+      .max(foodsPerMeal)
+      .default([])
+      .describe(
+        'Each dish made of several foods, with what is in it. Never also in foods',
+      ),
     daysAgo: z
       .number()
       .int()
@@ -84,6 +122,12 @@ export const mealFields = z
   .superRefine((meal, context) => {
     const wrong = (path: string, message: string) =>
       context.addIssue({ code: 'custom', path: [path], message })
+    const inDishes = meal.dishes.flatMap(({ ingredients }) => ingredients)
+    if (meal.foods.length + inDishes.length > foodsPerMeal)
+      wrong(
+        'dishes',
+        `At most ${foodsPerMeal} foods in all, those in dishes counted too`,
+      )
     meal.foods.forEach((food, index) => {
       if (food.nutrients && food.quantity === undefined)
         context.addIssue({
@@ -92,8 +136,8 @@ export const mealFields = z
           message: 'Say how much the nutrients are for',
         })
     })
-    if (!meal.foods.length && !meal.note)
-      wrong('foods', 'Say what was eaten: a food, or a note')
+    if (!meal.foods.length && !inDishes.length && !meal.note)
+      wrong('foods', 'Say what was eaten: a food, a dish, or a note')
     if (meal.date === undefined) return
     if (meal.daysAgo !== undefined)
       wrong('date', 'Give date or daysAgo, not both')
@@ -110,6 +154,25 @@ export const mealFields = z
         `Must be within the last ${DAYS_BACK} days: today is ${today}`,
       )
   })
+
+/**
+ * The foods as the web app keeps them: those of a dish beside the rest,
+ * each with the name of its dish. A page open since before there were
+ * dishes so keeps them all, as foods. An amount taken for a dish is not
+ * put right by the usual one, which is for the food eaten as it is.
+ */
+export const allFoods = ({
+  foods,
+  dishes,
+}: Pick<z.output<typeof mealFields>, 'foods' | 'dishes'>) => [
+  ...foods,
+  ...dishes.flatMap(({ name, ingredients }) =>
+    ingredients.map(({ quantityAssumed: _, ...food }) => ({
+      ...food,
+      dish: name,
+    })),
+  ),
+]
 
 /** The day a meal was eaten: the one named, or so many days ago in Japan. */
 export const dayOf = (

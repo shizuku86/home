@@ -97,3 +97,97 @@ for (const width of [390, 1440]) {
     })
   })
 }
+
+for (const width of [390, 1440]) {
+  test(`a dish is recorded with the foods in it at ${width}px`, async ({
+    page,
+    owner,
+  }) => {
+    const food = await Food.of(owner)
+    await food.foods.add('00000000-0000-4000-8000-000000000001', {
+      name: '牛肉',
+      quantity: 100,
+      unit: 'g',
+      price: 300,
+      nutrients: { energy: 250 },
+    })
+    await page.setViewportSize({ width, height: 900 })
+    await owner.enter(page, '/life/meals')
+    const main = page.getByRole('main')
+    await main.getByRole('button', { name: '食事を記録' }).click()
+    const add = page.getByRole('dialog', { name: '食事を記録' })
+    await add
+      .getByRole('radiogroup', { name: 'どの食事' })
+      .getByText('夕食')
+      .click()
+    await add.getByRole('button', { name: '料理を追加' }).click()
+    const dish = page.getByRole('dialog', { name: '料理を追加' })
+    const keep = dish.getByRole('button', { name: '食事に入れる' })
+    await dish.getByLabel('料理の名前').fill('肉じゃが')
+    // Not without what is in it.
+    await expect(keep).toBeDisabled()
+    await dish.getByText('牛肉 100g').click()
+    await dish.getByRole('textbox', { name: '牛肉の量' }).fill('80')
+    await dish.getByRole('button', { name: '食材を追加' }).click()
+    const potato = page.getByRole('dialog', { name: '食材を追加' })
+    await potato.getByLabel('名前').fill('じゃがいも')
+    await potato.getByLabel('量', { exact: true }).fill('120')
+    await potato.getByLabel('エネルギー（kcal）').fill('70')
+    await potato.getByRole('button', { name: '保存する' }).click()
+    await expect(potato).toHaveCount(0)
+    await expect(
+      dish.getByRole('list', { name: 'この料理の食材' }).getByRole('listitem'),
+    ).toHaveCount(2)
+    await keep.click()
+    await expect(dish).toHaveCount(0)
+
+    // The meal is still open: the same food as it is, beside the dish.
+    await expect(add.getByLabel('金額（円）')).toHaveValue('240')
+    await expect(
+      add.getByRole('checkbox', { name: '牛肉 100g' }),
+    ).not.toBeChecked()
+    await add.getByText('牛肉 100g').click()
+    await expect(add.getByLabel('金額（円）')).toHaveValue('540')
+
+    // Two dishes of one name would be one.
+    await add.getByRole('button', { name: '料理を追加' }).click()
+    await dish.getByLabel('料理の名前').fill('肉じゃが')
+    await expect(dish.getByRole('alert')).toContainText('同じ名前の料理')
+    await dish.getByRole('button', { name: '閉じる' }).click()
+    await expect(dish).toHaveCount(0)
+    await add.getByRole('button', { name: '保存する' }).click()
+    await expect(add).toHaveCount(0)
+
+    const name = '牛肉 100g、肉じゃが（牛肉 80g、じゃがいも 120g）'
+    const meal = main.getByRole('listitem', { name })
+    await expect(meal.getByRole('row', { name: /^肉じゃが/ })).toContainText(
+      '270kcal',
+    )
+    await expect(meal).toContainText('520kcal')
+    await page.screenshot({ path: test.info().outputPath('dish.png') })
+
+    // Written again: the dish as it was, one food more of it taken out.
+    await meal.getByRole('button', { name: `${name}を編集` }).click()
+    const edit = page.getByRole('dialog', { name: '記録を編集' })
+    await edit.getByRole('button', { name: '肉じゃがの食材を編集' }).click()
+    const again = page.getByRole('dialog', {
+      name: '肉じゃが（この食事の料理）',
+    })
+    await expect(again.getByRole('textbox', { name: '牛肉の量' })).toHaveValue(
+      '80',
+    )
+    await page.screenshot({ path: test.info().outputPath('dish-dialog.png') })
+    await again.getByRole('button', { name: 'じゃがいもを外す' }).click()
+    await again.getByRole('button', { name: '食事に入れる' }).click()
+    await expect(again).toHaveCount(0)
+    await page.screenshot({ path: test.info().outputPath('dish-form.png') })
+    await edit.getByRole('button', { name: '保存する' }).click()
+    await expect(edit).toHaveCount(0)
+    const [kept] = await food.list('meals')
+    expect(kept.amount).toBe(540)
+    expect(kept.items).toEqual([
+      expect.not.objectContaining({ dish: expect.anything() }),
+      expect.objectContaining({ name: '牛肉', quantity: 80, dish: '肉じゃが' }),
+    ])
+  })
+}

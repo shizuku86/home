@@ -1,13 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 
-import { isDrink, quantityText } from '#/lib/food/food-items'
+import { isDrink, mealText, quantityText } from '#/lib/food/food-items'
 import type { FoodItem } from '#/lib/food/food-items'
 import { cn } from '#/lib/utils'
 import { CheckChip } from '../../check-chip'
 import { NewButton } from '../../new-button'
 import { newFieldLook } from '../../new-field-look'
-import type { MealFoods } from './use-meal-foods'
+import type { FoodRows, MealFoods } from './use-meal-foods'
 
 import { textOf } from '#/lib/text/text'
 import newLifeRecordsText from '#/text/new-life-records.gen'
@@ -21,16 +21,20 @@ const yen = (value: number) => value.toLocaleString('ja-JP')
  * listed under them with how much was eaten, its price in step, beside
  * those added for this meal alone and those chosen before and since
  * deleted. Each has × to take it out of the meal, and its own window, with its
- * nutrients (`MealFoodDialog`, which the form's owner shows).
+ * nutrients (`MealFoodDialogs`, which the form's owner shows).
+ * With `dishes`, those of the meal are listed after them, each with its
+ * own window; without, these are the foods of one dish (`DishDialog`).
  */
 export function MealFoodsField({
   foods,
   meal,
+  dishes,
   disabled,
 }: {
   /** The foods kept; undefined while they are read. */
   foods: FoodItem[] | undefined
-  meal: MealFoods
+  meal: FoodRows
+  dishes?: Pick<MealFoods, 'dishes' | 'editDish' | 'dropDish'>
   disabled?: boolean
 }) {
   return (
@@ -66,17 +70,33 @@ export function MealFoodsField({
       >
         {say('meals.foods-manage')}
       </Link>
-      <NewButton
-        look="secondary"
-        aria-haspopup="dialog"
-        disabled={meal.isFull}
-        className="h-8 w-fit px-3 text-n-xs"
-        onClick={() => meal.edit()}
-      >
-        {say('meals.food-add')}
-      </NewButton>
+      <div className="flex flex-wrap gap-2">
+        <NewButton
+          look="secondary"
+          aria-haspopup="dialog"
+          disabled={meal.isFull}
+          className="h-8 w-fit px-3 text-n-xs"
+          onClick={() => meal.edit()}
+        >
+          {dishes ? say('meals.food-add') : say('meals.part-add')}
+        </NewButton>
+        {dishes && (
+          <NewButton
+            look="secondary"
+            aria-haspopup="dialog"
+            disabled={meal.isFull}
+            className="h-8 w-fit px-3 text-n-xs"
+            onClick={() => dishes.editDish()}
+          >
+            {say('meals.dish-add')}
+          </NewButton>
+        )}
+      </div>
       {meal.rows.length > 0 && (
-        <ul aria-label={say('meals.foods-eaten')} className="grid gap-2">
+        <ul
+          aria-label={dishes ? say('meals.foods-eaten') : say('meals.parts')}
+          className="grid gap-2"
+        >
           {meal.rows.map((row, index) => {
             const item = meal.items?.[index]
             return (
@@ -140,6 +160,42 @@ export function MealFoodsField({
               </li>
             )
           })}
+        </ul>
+      )}
+      {!!dishes?.dishes.length && (
+        <ul aria-label={say('meals.dishes')} className="grid gap-2">
+          {dishes.dishes.map((dish) => (
+            <li
+              key={dish.key}
+              className="flex items-center gap-2 rounded-md border border-n-line px-3 py-2"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-n-sm font-bold [overflow-wrap:anywhere]">
+                  {dish.name}
+                </span>
+                <span className="block text-n-xs text-n-muted [overflow-wrap:anywhere]">
+                  {mealText({ content: '', items: dish.items })}
+                </span>
+              </span>
+              <NewButton
+                look="secondary"
+                aria-haspopup="dialog"
+                aria-label={say('meals.dish-edit-of', { name: dish.name })}
+                className="h-7 shrink-0 px-3 text-n-xs"
+                onClick={() => dishes.editDish(dish)}
+              >
+                {say('meals.dish-parts')}
+              </NewButton>
+              <button
+                type="button"
+                aria-label={say('meals.foods-drop', { name: dish.name })}
+                className="grid size-7 shrink-0 place-items-center rounded-full hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent"
+                onClick={() => dishes.dropDish(dish.key)}
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </li>
+          ))}
         </ul>
       )}
       {meal.rows.length > 0 && !meal.items && (

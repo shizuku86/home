@@ -523,6 +523,7 @@ describe('connecting ChatGPT', () => {
     for (const tool of tools) expect(tool.annotations.readOnlyHint).toBe(false)
     expect(Object.keys(tools[0].inputSchema.properties)).toEqual([
       'foods',
+      'dishes',
       'daysAgo',
       'date',
       'note',
@@ -530,6 +531,11 @@ describe('connecting ChatGPT', () => {
       'price',
     ])
     expect(JSON.stringify(tools[0].inputSchema)).toContain('vitaminC mg')
+    // The nutrients' names once a tool, not again for a dish's foods.
+    expect(
+      JSON.stringify(tools[0].inputSchema).match(/vitaminC mg/g),
+    ).toHaveLength(1)
+    expect(start.instructions).toContain('in dishes, each ingredient')
     // Read with every conversation: kept short.
     expect(JSON.stringify(tools).length).toBeLessThan(16_000)
     expect((await use(access, 'read_meals', {})).isError).toBe(true)
@@ -643,6 +649,55 @@ describe('the inbox', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('takes the dishes of a meal, as foods that say which they are in', async () => {
+    const { access_token: token } = await connect('owner')
+    const send = (sent: object) =>
+      use(token, 'record_meal', { mealKind: 'dinner', ...sent })
+    const rice = { name: 'ご飯', quantity: 150, unit: 'g' }
+    const beef = { name: '牛肉', quantity: 80, unit: 'g' }
+    const onion = {
+      name: '玉ねぎ',
+      quantity: 50,
+      unit: 'g',
+      nutrients: { energy: 17 },
+    }
+    const sent = await send({
+      foods: [rice],
+      dishes: [
+        {
+          name: 'カレー',
+          ingredients: [beef, { ...onion, quantityAssumed: true }],
+        },
+      ],
+    })
+    expect(sent.isError).toBe(false)
+    expect((await send({ dishes: [] })).isError).toBe(true)
+    for (const dishes of [
+      [{ name: 'カレー', ingredients: [] }],
+      [{ name: ' ', ingredients: [beef] }],
+      // How much is always said, of what is in a dish.
+      [{ name: 'カレー', ingredients: [{ name: '牛肉' }] }],
+      [{ name: 'カレー', ingredients: Array(61).fill(beef) }],
+      [
+        { name: 'カレー', ingredients: Array(40).fill(beef) },
+        { name: '肉じゃが', ingredients: Array(21).fill(beef) },
+      ],
+    ])
+      expect((await send({ foods: [rice], dishes })).isError).toBe(true)
+    const [came, ...more] = await opened('owner')
+    expect(more).toEqual([])
+    expect(came).toMatchObject({
+      meal: {
+        foods: [
+          rice,
+          { ...beef, dish: 'カレー' },
+          { ...onion, dish: 'カレー' },
+        ],
+      },
+    })
+    expect(JSON.stringify(came)).not.toContain('quantityAssumed')
   })
 
   it('gives meals only to a page that takes them', async () => {

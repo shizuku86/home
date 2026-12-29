@@ -16,11 +16,13 @@ import { addDays, today } from '#/lib/calendar/calendar-days'
 import { foodPhotoUrl } from '#/lib/food'
 import { dailyNutrients, isPartial } from '#/lib/food/daily-nutrients'
 import type { DayNutrients } from '#/lib/food/daily-nutrients'
-import { mealText, quantityText } from '#/lib/food/food-items'
+import { byDish, mealText, quantityText } from '#/lib/food/food-items'
+import type { MealItem } from '#/lib/food/food-items'
 import type { FoodView } from '#/lib/food/food-types'
 import { inDayOrder, mealKindName } from '#/lib/food/meal-kinds'
 import type { MealKind } from '#/lib/food/meal-kinds'
 import type { Nutrient } from '#/lib/food/nutrients'
+import { cn } from '#/lib/utils'
 import { newButtonLook } from '../../new-button-look'
 import { MealNutrientsDialog } from './meal-nutrients-dialog'
 import { nutrientAmount } from './nutrients-line'
@@ -141,6 +143,47 @@ export function MealDays({
   )
 }
 
+/**
+ * A line of a meal: a food eaten as it is, a dish with the energy of all
+ * in it, or, set in under the dish, one of the foods in it.
+ */
+function FoodLine({
+  day,
+  name,
+  quantity,
+  items,
+  look,
+}: {
+  /** The meal's. */
+  day: string
+  name: string
+  quantity?: string
+  items: MealItem[]
+  look: 'food' | 'dish' | 'part'
+}) {
+  const [sum] = dailyNutrients([{ recordedOn: day, items }], day, 1)
+  const part = look === 'part'
+  return (
+    <tr className={cn('align-baseline', part && 'text-n-muted')}>
+      <th
+        scope={look === 'dish' ? 'rowgroup' : 'row'}
+        className={cn(
+          'text-left [overflow-wrap:anywhere]',
+          part
+            ? 'py-0.5 pl-4 text-n-sm font-normal'
+            : 'py-1 text-n-body font-normal',
+        )}
+      >
+        {name}
+      </th>
+      <td className="py-1 pl-3 text-right whitespace-nowrap">{quantity}</td>
+      <td className="w-24 py-1 pl-3 text-right whitespace-nowrap text-n-muted">
+        {amountText(sum, 'energy') || '—'}
+      </td>
+    </tr>
+  )
+}
+
 /** One meal in its frame: which it was, its foods in columns, its photos. */
 function MealCard({
   record,
@@ -189,29 +232,28 @@ function MealCard({
                 <th scope="col">{say('nutrients.energy')}</th>
               </tr>
             </thead>
-            <tbody>
-              {items.map((item, index) => (
-                <tr key={index} className="align-baseline">
-                  <th
-                    scope="row"
-                    className="py-1 text-left text-n-body font-normal [overflow-wrap:anywhere]"
-                  >
-                    {item.name}
-                  </th>
-                  <td className="py-1 pl-3 text-right whitespace-nowrap">
-                    {quantityText(item)}
-                  </td>
-                  <td className="w-24 py-1 pl-3 text-right whitespace-nowrap text-n-muted">
-                    {item.nutrients?.energy === undefined
-                      ? '—'
-                      : nutrientAmount(
-                          'energy',
-                          Math.round(item.nutrients.energy * 10) / 10,
-                        )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+            {byDish(items).map((group, index) => (
+              <tbody key={index}>
+                {group.dish !== undefined && (
+                  <FoodLine
+                    day={record.recordedOn}
+                    name={group.dish}
+                    items={group.items}
+                    look="dish"
+                  />
+                )}
+                {group.items.map((item, at) => (
+                  <FoodLine
+                    day={record.recordedOn}
+                    key={at}
+                    name={item.name}
+                    quantity={quantityText(item)}
+                    items={[item]}
+                    look={group.dish === undefined ? 'food' : 'part'}
+                  />
+                ))}
+              </tbody>
+            ))}
           </table>
         )}
         {record.content && (

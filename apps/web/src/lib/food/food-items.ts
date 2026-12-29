@@ -1,4 +1,5 @@
 import type { SealedStore } from '../sealed-records/sealed-store'
+import { foodsPerMeal } from '../../../../shared/meal-limits'
 import { nutrientKeys, nutrientsOf, scaledNutrients } from './nutrients'
 import type { Nutrients } from './nutrients'
 
@@ -17,8 +18,8 @@ export const foodItemLimits = {
   ml: 100_000,
   price: 100_000_000,
   nutrientSource: 200,
-  /** Foods chosen for one meal. */
-  perMeal: 30,
+  /** Foods of one meal, those in its dishes counted one by one. */
+  perMeal: foodsPerMeal,
 } as const
 
 export interface FoodItemFields {
@@ -53,6 +54,11 @@ export interface FoodItem extends FoodItemFields {
 export interface MealItem extends FoodItemFields {
   /** The food it was chosen from (null once there is none to name). */
   itemId: string | null
+  /**
+   * The dish of the meal it is in (カレー); left out of a food eaten as it
+   * is. The foods of one name are one dish.
+   */
+  dish?: string
 }
 
 export type FoodItemStore = SealedStore<typeof FOOD_ITEM_KIND>
@@ -121,10 +127,21 @@ export function mealItemsOf(value: unknown): MealItem[] | undefined {
   const items: MealItem[] = []
   for (const item of value) {
     const fields = foodItemFieldsOf(item)
-    const itemId = (item as { itemId?: unknown } | null)?.itemId ?? null
-    if (!fields || (itemId !== null && typeof itemId !== 'string'))
+    const { itemId = null, dish: said } = (item ?? {}) as {
+      itemId?: unknown
+      dish?: unknown
+    }
+    const dish = typeof said === 'string' ? said.trim() : said
+    if (
+      !fields ||
+      (itemId !== null && typeof itemId !== 'string') ||
+      (dish !== undefined &&
+        (typeof dish !== 'string' ||
+          !dish ||
+          dish.length > foodItemLimits.name))
+    )
       return undefined
-    items.push({ itemId, ...fields })
+    items.push({ itemId, ...fields, ...(dish === undefined ? {} : { dish }) })
   }
   return items
 }
@@ -174,10 +191,34 @@ export function mealNutrients(items: MealItem[] = []) {
   return total
 }
 
-/** What a meal was: its foods (納豆 50g、ご飯 150g), then what was written. */
+/**
+ * A meal's foods in order, those of one dish together where its first is;
+ * a food eaten as it is stands alone, with no `dish`.
+ */
+export function byDish(items: MealItem[]) {
+  const groups: { dish?: string; items: MealItem[] }[] = []
+  for (const item of items) {
+    const same =
+      item.dish !== undefined &&
+      groups.find((group) => group.dish === item.dish)
+    if (same) same.items.push(item)
+    else groups.push({ dish: item.dish, items: [item] })
+  }
+  return groups
+}
+
+/**
+ * What a meal was: its foods and dishes (納豆 50g、カレー（牛肉 80g、玉ねぎ
+ * 50g）), then what was written.
+ */
 export function mealText(meal: { content: string; items?: MealItem[] }) {
-  const foods = (meal.items ?? [])
-    .map((item) => `${item.name} ${quantityText(item)}`)
+  const foods = byDish(meal.items ?? [])
+    .map(({ dish, items }) => {
+      const eaten = items
+        .map((item) => `${item.name} ${quantityText(item)}`)
+        .join('、')
+      return dish === undefined ? eaten : `${dish}（${eaten}）`
+    })
     .join('、')
   return [foods, meal.content].filter(Boolean).join('\n')
 }

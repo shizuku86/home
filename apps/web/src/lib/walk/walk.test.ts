@@ -65,6 +65,22 @@ describe('sealed walks', () => {
     await expect(walks.end(fixed.id)).rejects.toThrow('見つかりません')
   })
 
+  it('does not make a second one being walked by correcting an old one', async () => {
+    const { walks, pass } = walksOver()
+    const forgotten = await walks.start()
+    pass(13 * 60)
+    const out = await walks.start()
+    pass(60)
+    const startedAt = noon + minutes(12 * 60)
+    await expect(
+      walks.save({ startedAt, endedAt: null }, forgotten),
+    ).rejects.toThrow('ほかに散歩中')
+    // The one being walked is corrected all the same.
+    await walks.save({ startedAt, endedAt: null }, out)
+    const endedAt = startedAt + minutes(20)
+    await walks.save({ startedAt, endedAt }, forgotten)
+  })
+
   it('refuses times that cannot be', async () => {
     const { walks } = walksOver()
     const save = (startedAt: number, endedAt: number | null) =>

@@ -140,6 +140,12 @@ export function createSealedWalks(deps: {
     const id = newId()
     await entries.refresh()
     return entries.change(() => {
+      // Only one walk is being walked: the buttons are of that one.
+      if (
+        isOut(times, at) &&
+        entries.live().some(([i, e]) => i !== seen?.id && isOut(e.value, at))
+      )
+        return refusedPlan(say('refused.out'))
       if (!seen) {
         const plan = add(id, times, at)
         return { changes: [...plan.changes], result: plan.result }

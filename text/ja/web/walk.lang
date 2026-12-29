@@ -60,5 +60,6 @@ more = さらに{count}件を表示
 refused.not-found = 記録が見つかりません。ページを再読み込みしてください。
 refused.changed = 別の画面で記録が変わりました。ページを再読み込みしてください。
 refused.future = まだ来ていない時刻は記録できません。
+refused.out = ほかに散歩中の記録があります。帰宅の時刻も入れてください。
 refused.order = 帰宅は出発より後の時刻にしてください。
 refused.long = 1回の散歩は12時間までです。

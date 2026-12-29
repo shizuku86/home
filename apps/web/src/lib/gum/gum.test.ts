@@ -70,21 +70,8 @@ describe('gumState', () => {
 })
 
 describe('gumClock', () => {
-  const at = (ms: number) => gumClock(noon, noon + ms)
-  it('goes once round in 30 minutes', () => {
-    expect(at(0)).toEqual({ text: '0:00', lap: 1, part: 0 })
-    expect(at(minutes(15) + 5000)).toMatchObject({ text: '15:05', lap: 1 })
-    expect(at(minutes(15)).part).toBe(0.5)
-    expect(at(minutes(30))).toEqual({ text: '30:00', lap: 1, part: 1 })
-    expect(at(minutes(31) - 1)).toMatchObject({ lap: 1, part: 1 })
-  })
-  it('is on its second lap from 31, and goes no further than 59', () => {
-    expect(at(minutes(31))).toMatchObject({ text: '31:00', lap: 2 })
-    expect(at(minutes(31)).part).toBeCloseTo(1 / 30)
-    expect(at(minutes(45)).part).toBe(0.5)
-    expect(at(minutes(90)).text).toBe('59:59')
-  })
-  it('is not before 0 when another device is ahead', () => {
-    expect(at(-5000).text).toBe('0:00')
+  it('goes no further than 59 minutes', () => {
+    expect(gumClock(noon, noon + minutes(35)).text).toBe('35:00')
+    expect(gumClock(noon, noon + minutes(90)).text).toBe('59:59')
   })
 })

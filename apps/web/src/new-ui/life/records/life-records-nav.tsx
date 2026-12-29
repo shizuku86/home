@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import {
   BedDouble,
   ChevronRight,
+  Footprints,
   Scale,
   Sparkles,
   Utensils,
@@ -19,11 +20,12 @@ const records = [
   { to: '/life/weight', name: 'weight', icon: Scale },
   { to: '/life/sleep', name: 'sleep', icon: BedDouble },
   { to: '/life/meals', name: 'meals', icon: Utensils },
+  { to: '/life/walk', name: 'walk', icon: Footprints },
   { to: '/life/cleaning', name: 'cleaning', icon: Sparkles },
 ] as const
 
 /**
- * 記録: the way from 生活 to each record's own page (体重, 睡眠, 食事, 掃除), at the top of its right column; under the day where there is
+ * 記録: the way from 生活 to each record's own page (体重, 睡眠, 食事, 散歩, 掃除), at the top of its right column; under the day where there is
  * no right column.
  */
 export function LifeRecordsNav({ className }: { className?: string }) {

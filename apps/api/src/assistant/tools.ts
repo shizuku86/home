@@ -2,7 +2,12 @@ import { z } from '@hono/zod-openapi'
 import type { CallToolResult, Tool } from '@modelcontextprotocol/server'
 
 import { foodFields, nutrients } from '../inbox/food-fields'
-import { dayOf, mealFields } from '../inbox/meal-fields'
+import {
+  allFoods,
+  dayOf,
+  ingredientNutrients,
+  mealFields,
+} from '../inbox/meal-fields'
 import { putIn } from '../inbox/put-in'
 import { nutrientUnits } from '../../../shared/nutrient-units'
 import { scope } from './clients'
@@ -11,12 +16,13 @@ import { scope } from './clients'
 
 /** The first 512 characters must stand alone for ChatGPT. */
 export const instructions = `Records what the user eats in their own app, home. Write-only: nothing can be read back.
-- They ate or drank something ("I had this for lunch", "record this"): record_meal, once per meal with all its foods. mealKind is required: if they did not say which meal it was, ask; never guess.
+- They ate or drank something ("I had this for lunch", "record this"): record_meal, once per meal with all its foods and dishes. mealKind is required: if they did not say which meal it was, ask; never guess.
 - They want something kept to choose again ("register this"): add_usual_food, one food at a time.
 Not clear which: ask first. Never send the same meal twice.
 
 Before either tool, search the web for the nutrients of every food, each time; do not rely on memory:
-- A product or a shop's dish: the maker's or shop's own page. Otherwise, and for what that page does not give: 日本食品標準成分表 (the MEXT food composition database), or a like public table. A home-made dish: from its usual ingredients.
+- A product or a shop's dish: the maker's or shop's own page. Otherwise, and for what that page does not give: 日本食品標準成分表 (the MEXT food composition database), or a like public table.
+- A dish made of several foods: in dishes, each ingredient with its own amount and nutrients, as much as the user ate. What is in it was not said: take its usual ingredients. But a product or a shop's dish whose maker gives the nutrients of the whole is one food, in foods. Never send the same thing in both.
 - A label in the user's photo comes first; search for the rest.
 - Send every nutrient the sources give, not only the five of a label: fats, vitamins, minerals, amino acids and so on.
 - Scale them to the quantity sent; sources often say per 100 g.
@@ -33,17 +39,20 @@ const schemaOf = (schema: z.ZodType) =>
   z.toJSONSchema(schema, {
     io: 'input',
     override: ({ zodSchema, jsonSchema }) => {
-      if ((zodSchema as unknown) !== nutrients) return
+      const listed = (zodSchema as unknown) === nutrients
+      if (!listed && (zodSchema as unknown) !== ingredientNutrients) return
       for (const key of Object.keys(jsonSchema))
         delete (jsonSchema as Record<string, unknown>)[key]
       Object.assign(jsonSchema, {
         type: 'object',
         additionalProperties: { type: 'number', minimum: 0 },
-        description: `What that quantity has in it, as many as the sources give. Leave out what is not known (it is not 0). The names, with their units: ${Object.entries(
-          nutrientUnits,
-        )
-          .map(([key, unit]) => `${key} ${unit}`)
-          .join(', ')}`,
+        description: !listed
+          ? 'As the nutrients of foods: the same names and units'
+          : `What that quantity has in it, as many as the sources give. Leave out what is not known (it is not 0). The names, with their units: ${Object.entries(
+              nutrientUnits,
+            )
+              .map(([key, unit]) => `${key} ${unit}`)
+              .join(', ')}`,
       })
     },
   }) as Tool['inputSchema']
@@ -63,7 +72,7 @@ export const tools: Tool[] = [
     name: 'record_meal',
     title: 'Record a meal',
     description:
-      'Use this when the user says what they ate or drank. Records one meal, with all its foods, for a day. Search the web for the nutrients of each food first. Do not use it to register a food for later.',
+      'Use this when the user says what they ate or drank. Records one meal, with all its foods and dishes (each with its ingredients), for a day. Search the web for the nutrients of each food first. Do not use it to register a food for later.',
     inputSchema: schemaOf(mealFields),
     ...common,
   },
@@ -109,12 +118,14 @@ export async function callTool(
   if (name === 'record_meal') {
     const read = mealFields.safeParse(input)
     if (!read.success) return wrong(read.error)
-    const { date, daysAgo, ...meal } = read.data
+    const { date, daysAgo, foods, dishes, ...meal } = read.data
     const recordedOn = dayOf({ date, daysAgo }, at)
     const put = await putIn(db, userId, {
       kind: 'meal',
       at,
-      body: { meal: { ...meal, recordedOn } },
+      body: {
+        meal: { ...meal, foods: allFoods({ foods, dishes }), recordedOn },
+      },
     })
     return put === 'put'
       ? say(

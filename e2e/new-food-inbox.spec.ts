@@ -111,6 +111,12 @@ for (const width of [390, 1440]) {
         },
         { name: 'ご飯', quantity: 150, unit: 'g' },
       ],
+      dishes: [
+        {
+          name: '味噌汁',
+          ingredients: [{ name: '豆腐', quantity: 40, unit: 'g' }],
+        },
+      ],
       mealKind: 'lunch',
     })
 
@@ -122,6 +128,7 @@ for (const width of [390, 1440]) {
     const meal = main.getByRole('listitem').filter({ hasText: '納豆50g' })
     await expect(meal).toHaveCount(1)
     await expect(meal).toContainText('ご飯150g')
+    await expect(meal).toContainText('味噌汁')
     await expect(meal).toContainText('昼食')
     await expect(meal).toContainText('40円')
     // Moved once: read again, it is there and said no more.
@@ -144,6 +151,7 @@ for (const width of [390, 1440]) {
             nutrientSource: '商品のラベル、日本食品標準成分表',
           }),
           expect.objectContaining({ name: 'ご飯', itemId: null }),
+          expect.objectContaining({ name: '豆腐', dish: '味噌汁' }),
         ],
       }),
     ])

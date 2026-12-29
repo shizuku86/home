@@ -25,6 +25,8 @@ interface InboxFood {
   quantityAssumed?: boolean
   /** The nutrients are from the user's label, not searched. */
   nutrientsFromLabel?: boolean
+  /** The dish it is in; its amount is then always said. */
+  dish?: string
 }
 
 interface InboxMeal {
@@ -151,7 +153,10 @@ export function mealFromInbox(value: unknown, usuals: FoodItem[]) {
   const foods = meal.foods.filter(
     (food) => typeof food?.name === 'string',
   ) as InboxFood[]
-  const read = foods.map((food) => itemOf(food, usuals))
+  const read = foods.map((food) => {
+    const item = itemOf(food, usuals)
+    return item && food.dish !== undefined ? { ...item, dish: food.dish } : item
+  })
   // Foods that cannot be kept as such are not lost: they stay as words.
   const items = mealItemsOf(read.filter((item) => item !== undefined))
   const words = foods

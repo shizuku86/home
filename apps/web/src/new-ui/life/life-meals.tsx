@@ -16,7 +16,7 @@ import { NewDialog } from '../new-dialog'
 import { newFieldLook } from '../new-field-look'
 import { Row } from './life-row'
 import { MealDeleteDialog } from './records/meal-delete-dialog'
-import { MealFoodDialog } from './records/meal-food-dialog'
+import { MealFoodDialogs } from './records/meal-food-dialog'
 import { MealFoodsField } from './records/meal-foods-field'
 import { MealKindChoice } from './records/meal-kind-choice'
 import { movedText } from './records/moved-text'
@@ -271,11 +271,11 @@ function MealDialog({
   // The price follows the foods chosen until one is typed.
   const [amountTyped, setAmountTyped] = useState(false)
   const shownAmount =
-    amountTyped || !meal.rows.length ? amount : String(meal.total)
+    amountTyped || !meal.hasFoods ? amount : String(meal.total)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const yenValue = shownAmount.trim() === '' ? 0 : Number(shownAmount)
-  const withFoods = meal.rows.length > 0
+  const withFoods = meal.hasFoods
   const amountOk =
     Number.isInteger(yenValue) && yenValue >= 0 && yenValue <= 100_000_000
   const valid =
@@ -334,7 +334,12 @@ function MealDialog({
           required
           disabled={busy}
         />
-        <MealFoodsField foods={foods} meal={meal} disabled={busy} />
+        <MealFoodsField
+          foods={foods}
+          meal={meal}
+          dishes={meal}
+          disabled={busy}
+        />
         <label className="block">
           <span className="mb-1 block text-n-xs font-bold">
             {withFoods ? say('meals-content-more') : say('meals-content')}
@@ -376,7 +381,7 @@ function MealDialog({
           </p>
         )}
       </form>
-      <MealFoodDialog meal={meal} />
+      <MealFoodDialogs foods={foods} meal={meal} />
     </NewDialog>
   )
 }

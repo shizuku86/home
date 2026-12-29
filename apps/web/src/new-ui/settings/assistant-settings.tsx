@@ -128,6 +128,7 @@ export function AssistantSettings() {
         <ul className="mt-2 list-disc space-y-2 pl-5 text-n-sm">
           <li>{say('use.meal')}</li>
           <li>{say('use.which')}</li>
+          <li>{say('use.dish')}</li>
           <li>{say('use.food')}</li>
           <li>{say('use.search')}</li>
           <li>{say('use.when')}</li>

@@ -1,4 +1,9 @@
-import { mealNutrients, mealText, quantityText } from '#/lib/food/food-items'
+import {
+  byDish,
+  mealNutrients,
+  mealText,
+  quantityText,
+} from '#/lib/food/food-items'
 import type { MealItem } from '#/lib/food/food-items'
 import { NewDialog } from '../../new-dialog'
 import { NutrientList } from './nutrient-list'
@@ -33,18 +38,26 @@ export function MealNutrientsDialog({
             {say('meals.nutrients-sources')}
           </h3>
           <ul className="mt-1 grid gap-1 text-n-sm">
-            {items.map((item, index) => (
-              <li key={index}>
-                <span className="font-bold">
-                  {item.name} {quantityText(item)}
-                </span>{' '}
-                <span className="break-words text-n-muted">
-                  {!item.nutrients
-                    ? say('meals.nutrients-unknown')
-                    : item.nutrientSource || say('meals.nutrients-no-source')}
-                </span>
-              </li>
-            ))}
+            {byDish(items)
+              .flatMap((group) => group.items)
+              .map((item, index) => (
+                <li key={index}>
+                  <span className="font-bold">
+                    {item.dish === undefined
+                      ? item.name
+                      : say('meals.dish-part', {
+                          dish: item.dish,
+                          name: item.name,
+                        })}{' '}
+                    {quantityText(item)}
+                  </span>{' '}
+                  <span className="break-words text-n-muted">
+                    {!item.nutrients
+                      ? say('meals.nutrients-unknown')
+                      : item.nutrientSource || say('meals.nutrients-no-source')}
+                  </span>
+                </li>
+              ))}
           </ul>
         </section>
         <p className="text-n-xs text-n-muted">{say('meals.nutrients-note')}</p>

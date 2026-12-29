@@ -54,6 +54,21 @@ describe('mealFromInbox', () => {
     )
   })
 
+  it('keeps the dish a food is in, filled in as any other', () => {
+    const read = meal([
+      { name: 'ご飯', quantity: 150, unit: 'g' },
+      { name: '納豆', quantity: 25, unit: 'g', dish: '納豆汁' },
+      { name: '味噌', quantity: 15, unit: 'g', dish: '納豆汁' },
+    ])
+    expect(read?.items).toMatchObject([
+      { name: 'ご飯' },
+      { itemId: 'n', quantity: 25, price: 20, dish: '納豆汁' },
+      { name: '味噌', quantity: 15, dish: '納豆汁' },
+    ])
+    expect(read?.items[0]).not.toHaveProperty('dish')
+    expect(read?.amount).toBe(20)
+  })
+
   it('scales it to the amount said, and keeps what was said of it', () => {
     const read = meal([
       {

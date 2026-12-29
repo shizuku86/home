@@ -14,7 +14,7 @@ import { dateValue } from '#/lib/sleep/moment-input'
 import { photosPerRecord } from '#/lib/photos/photo-rules'
 import { cn } from '#/lib/utils'
 import { MealKindChoice } from './meal-kind-choice'
-import { MealFoodDialog } from './meal-food-dialog'
+import { MealFoodDialogs } from './meal-food-dialog'
 import { MealFoodsField } from './meal-foods-field'
 import { useFoodItems } from './use-food-items'
 import { useMealFoods } from './use-meal-foods'
@@ -77,8 +77,8 @@ export function MealDialog({
         (record.items ?? []).reduce((sum, item) => sum + (item.price ?? 0), 0),
   )
   const shownAmount =
-    amountTyped || cooking || !meal.rows.length ? amount : String(meal.total)
-  const withFoods = !cooking && meal.rows.length > 0
+    amountTyped || cooking || !meal.hasFoods ? amount : String(meal.total)
+  const withFoods = !cooking && meal.hasFoods
   const [times, setTimes] = useState(String(record?.timesEaten ?? 0))
   const [recipe, setRecipe] = useState(record?.recipe ?? '')
   const [problem, setProblem] = useState('')
@@ -155,7 +155,9 @@ export function MealDialog({
               required={kindRequired}
             />
           )}
-          {!cooking && <MealFoodsField foods={foods} meal={meal} />}
+          {!cooking && (
+            <MealFoodsField foods={foods} meal={meal} dishes={meal} />
+          )}
           <label className="grid gap-1">
             <span className="text-n-xs font-bold text-n-muted">
               {withFoods
@@ -309,7 +311,7 @@ export function MealDialog({
           </p>
         )}
       </form>
-      <MealFoodDialog meal={meal} />
+      <MealFoodDialogs foods={foods} meal={meal} />
     </NewDialog>
   )
 }

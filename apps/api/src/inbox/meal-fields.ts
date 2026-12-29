@@ -1,7 +1,6 @@
 import { z } from '@hono/zod-openapi'
 import { dayInJapan } from '../day-in-japan'
 import { mealKinds } from '../../../shared/meal-kinds'
-import { foodsPerMeal } from '../../../shared/meal-limits'
 import { foodFields, nutrients } from './food-fields'
 
 // A meal as an assistant puts it in the inbox: what was eaten and when.
@@ -12,6 +11,14 @@ import { foodFields, nutrients } from './food-fields'
 
 /** How many days back a meal may be: further is a year mistaken. */
 const DAYS_BACK = 60
+
+/**
+ * Foods of one meal, those in its dishes counted one by one. Fewer than the
+ * web app keeps (60): a page open since before there were dishes takes no
+ * more, and would keep a longer meal as bare names. The names and the note
+ * also fit in the words of a record (5000 characters) so.
+ */
+const foodsPerMeal = 30
 
 const mealFood = foodFields.extend({
   quantity: foodFields.shape.quantity

@@ -47,7 +47,7 @@ ChatGPT は送る前に持ち主に確かめる（会話の間だけ省ける）
 1分に10件まで、受信箱は1人200件まで。
 
 - `add_usual_food`: いつもの食べ物と同じ `{name, quantity, unit, price?, ml?, nutrients?, nutrientSource?}`。上限も同じで、アプリの持つ桁に丸める。
-- `record_meal`: `{foods, dishes?, mealKind, daysAgo?, date?, note?, price?}`。`dishes` は料理で、`{name, ingredients}` の並び。食材（`ingredients`）は `foods` と同じ形で、量が必須。食べ物は料理の食材も数えて60品まで。`mealKind`（どの食事か）は必須で、利用者が言わなければ ChatGPT が聞き返す。無いものは受け取らない。栄養素を付けるときは量も要る。
+- `record_meal`: `{foods, dishes?, mealKind, daysAgo?, date?, note?, price?}`。`dishes` は料理で、`{name, ingredients}` の並び。食材（`ingredients`）は `foods` と同じ形で、量が必須。食べ物は料理の食材も数えて30品まで（画面からは60品まで。料理ができる前から開いているタブは30品までしか取り込めず、超えると明細を失うため）。`mealKind`（どの食事か）は必須で、利用者が言わなければ ChatGPT が聞き返す。無いものは受け取らない。栄養素を付けるときは量も要る。
 
 栄養素は170種類あるので、一つずつの説明は付けず、名前と単位の一覧だけを渡す（会話のたびに読まれるため）。
 断るときは直すべき項目を返し、ChatGPT が直して送り直せるようにする。

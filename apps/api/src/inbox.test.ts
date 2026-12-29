@@ -679,15 +679,18 @@ describe('the inbox', () => {
       [{ name: ' ', ingredients: [beef] }],
       // How much is always said, of what is in a dish.
       [{ name: 'カレー', ingredients: [{ name: '牛肉' }] }],
-      [{ name: 'カレー', ingredients: Array(61).fill(beef) }],
+      [{ name: 'カレー', ingredients: Array(31).fill(beef) }],
       [
-        { name: 'カレー', ingredients: Array(40).fill(beef) },
-        { name: '肉じゃが', ingredients: Array(21).fill(beef) },
+        { name: 'カレー', ingredients: Array(20).fill(beef) },
+        { name: '肉じゃが', ingredients: Array(10).fill(beef) },
       ],
     ])
       expect((await send({ foods: [rice], dishes })).isError).toBe(true)
     const [came, ...more] = await opened('owner')
     expect(more).toEqual([])
+    // 30 in all are taken: as many as any page open now keeps.
+    const full = [{ name: '鍋', ingredients: Array(29).fill(beef) }]
+    expect((await send({ foods: [rice], dishes: full })).isError).toBe(false)
     expect(came).toMatchObject({
       meal: {
         foods: [

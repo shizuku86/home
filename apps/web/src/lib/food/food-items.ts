@@ -1,5 +1,4 @@
 import type { SealedStore } from '../sealed-records/sealed-store'
-import { foodsPerMeal } from '../../../../shared/meal-limits'
 import { nutrientKeys, nutrientsOf, scaledNutrients } from './nutrients'
 import type { Nutrients } from './nutrients'
 
@@ -19,7 +18,7 @@ export const foodItemLimits = {
   price: 100_000_000,
   nutrientSource: 200,
   /** Foods of one meal, those in its dishes counted one by one. */
-  perMeal: foodsPerMeal,
+  perMeal: 60,
 } as const
 
 export interface FoodItemFields {

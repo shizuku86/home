@@ -7,6 +7,8 @@ sleep = 睡眠
 sleep.about = 記録の一覧・追加・編集
 meals = 食事
 meals.about = 食事と自炊の記録・写真
+walk = 散歩
+walk.about = 時間の計測・記録の一覧
 cleaning = 掃除
 cleaning.about = 日ごとのチェック・2週間の表
 

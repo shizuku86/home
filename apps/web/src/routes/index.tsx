@@ -6,6 +6,7 @@ import { HomeCompose } from '#/new-ui/monologue/monologue-pages'
 import { NewButton } from '#/new-ui/new-button'
 import { NewFrame } from '#/new-ui/new-frame'
 import { NewSection } from '#/new-ui/new-section'
+import { WalkCard } from '#/new-ui/walk/walk-card'
 
 import { textOf } from '#/lib/text/text'
 import newHomeText from '#/text/new-home.gen'
@@ -31,6 +32,7 @@ function NewHome() {
         <>
           <NewClock />
           <GumCard />
+          <WalkCard />
         </>
       }
     >

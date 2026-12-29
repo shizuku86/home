@@ -12,9 +12,10 @@ import { invalidateSleep } from './sleep/sleep-today'
 import type { SleepEngine } from './sleep/sleep-types'
 import { createSealedCleaning } from './cleaning/sealed-cleaning'
 import { createSealedRoutine } from './routine/sealed-routine'
+import { createSealedWalks } from './walk/sealed-walks'
 import { createSealedWeights } from './weight/sealed-weights'
 
-// The health records (sleep, its settings, the weights, the morning routine, the cleaning), kept encrypted
+// The health records (sleep, its settings, the weights, the walks, the morning routine, the cleaning), kept encrypted
 // (docs/e2ee-design.md stage 6) and opened with the user's keys. Pages
 // reach them through `sleepRoute` (`sleepCall`).
 
@@ -33,6 +34,7 @@ export function SealedSleepProvider({
       nightMarks: events.marks,
       nightSettings: createSealedNightSettings({ store, audienceId }),
       weights: createSealedWeights({ store, audienceId }),
+      walks: createSealedWalks({ store, audienceId }),
       routine: createSealedRoutine({ store, audienceId }),
       cleaning: createSealedCleaning({ store, audienceId }),
     }

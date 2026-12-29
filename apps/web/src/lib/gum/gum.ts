@@ -1,3 +1,4 @@
+import { lapClock } from '../clock/lap-clock'
 import type { FoodView } from '../food/food-types'
 
 // ガム (docs/meals-api.md): a piece of gum is a snack among the meals, marked
@@ -7,10 +8,8 @@ import type { FoodView } from '../food/food-types'
 
 const MINUTE = 60_000
 
-/** One lap of the ring: chewing longer than this is rare. */
-export const GUM_LAP_MINUTES = 30
 /** The most that is measured. */
-export const GUM_MOST_MINUTES = 59
+const GUM_MOST_MINUTES = 59
 /** The time stops being counted here. */
 const GUM_ENDS_MS = (GUM_MOST_MINUTES + 1) * MINUTE
 
@@ -69,17 +68,6 @@ export function gumState(meals: GumMeal[], day: string, now: number): GumState {
 /** Below a minute is said as 1; another device's clock may be ahead. */
 const wholeMinutes = (ms: number) => Math.max(1, Math.floor(ms / MINUTE))
 
-/** The time since `since`: as 12:05, and how far round the ring it is. */
-export function gumClock(since: number, now: number) {
-  const ms = Math.min(Math.max(0, now - since), GUM_ENDS_MS - 1)
-  const seconds = Math.floor(ms / 1000)
-  const laps = ms / (GUM_LAP_MINUTES * MINUTE)
-  // 30:00 is still a full first lap; the second begins with 31 minutes.
-  const lap = seconds >= (GUM_LAP_MINUTES + 1) * 60 ? 2 : 1
-  return {
-    text: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
-    lap,
-    /** Of this lap, from 0 to 1. */
-    part: lap === 2 ? laps - 1 : Math.min(1, laps),
-  }
-}
+/** The time since `since`, no further than 59:59. */
+export const gumClock = (since: number, now: number) =>
+  lapClock(Math.min(now - since, GUM_ENDS_MS - 1))

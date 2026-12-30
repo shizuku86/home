@@ -91,8 +91,8 @@ function foodOver(m = memory()) {
   return {
     m,
     food,
-    tick: () => {
-      clock += 1000
+    tick: (ms = 1000) => {
+      clock += ms
     },
   }
 }
@@ -462,5 +462,90 @@ describe('いつもの食べ物', () => {
     expect(searchedAs('たんぱく')).toBe(searchedAs('タンパク'))
     expect(searchedAs('α-リノレン酸')).toContain(searchedAs('αリノレン'))
     expect(searchedAs('ＤＨＡ')).toBe('dha')
+  })
+})
+
+describe('gum', () => {
+  const gumFood = { name: 'ガム', unit: '個' }
+  const day = '2026-12-01'
+  const minutes = (n: number) => n * 60_000
+
+  it('chewed one after another is one snack, with the time of each', async () => {
+    const { food, tick } = foodOver()
+    const first = await food.chewGum(day, gumFood)
+    const start = Date.parse(first.createdAt)
+    tick(minutes(20))
+    // While the first is chewed, then 30 minutes after the second ended.
+    expect((await food.chewGum(day, gumFood)).id).toBe(first.id)
+    tick(minutes(10))
+    await food.endGum(first.id)
+    tick(minutes(30))
+    await food.chewGum(day, gumFood)
+    expect(await food.meals()).toEqual([
+      expect.objectContaining({
+        mealKind: 'snack',
+        amount: 0,
+        items: [expect.objectContaining({ name: 'ガム', quantity: 3 })],
+        gum: {
+          pieces: [
+            { startedAt: start },
+            {
+              startedAt: start + minutes(20),
+              endedAt: start + minutes(30),
+            },
+            { startedAt: start + minutes(60) },
+          ],
+        },
+      }),
+    ])
+  })
+
+  it('apart, over the day, or its end unknown, is a snack of its own', async () => {
+    const { food, tick } = foodOver()
+    const { id } = await food.chewGum(day, gumFood)
+    await food.endGum(id)
+    // Ended twice, the first stands.
+    const ended = (await food.meals())[0].gum
+    tick(minutes(30) + 1)
+    await food.endGum(id)
+    expect((await food.meals())[0].gum).toEqual(ended)
+    await food.chewGum(day, gumFood)
+    expect(await food.meals()).toHaveLength(2)
+    tick(minutes(60))
+    await food.chewGum(day, gumFood)
+    expect(await food.meals()).toHaveLength(3)
+    tick(minutes(1))
+    await food.chewGum('2026-12-02', gumFood)
+    expect(await food.meals()).toHaveLength(4)
+  })
+
+  it('goes on from a record made before, not from one made more of', async () => {
+    const { food, tick } = foodOver()
+    const items = [{ itemId: null, ...gumFood, quantity: 1, price: null }]
+    const old = await food.create('meals', {
+      content: '',
+      amount: 0,
+      recordedOn: day,
+      mealKind: 'snack',
+      items,
+      gum: {},
+    })
+    tick()
+    expect((await food.chewGum(day, gumFood)).id).toBe(old.id)
+    await food.update('meals', old.id, { amount: 100 })
+    tick()
+    expect((await food.chewGum(day, gumFood)).id).not.toBe(old.id)
+  })
+
+  it('made fewer by an edit, loses its last pieces', async () => {
+    const { food, tick } = foodOver()
+    const { id, createdAt, items } = await food.chewGum(day, gumFood)
+    tick()
+    await food.chewGum(day, gumFood)
+    await food.update('meals', id, { items })
+    expect((await food.meals())[0]).toMatchObject({
+      items: [{ quantity: 1 }],
+      gum: { pieces: [{ startedAt: Date.parse(createdAt) }] },
+    })
   })
 })

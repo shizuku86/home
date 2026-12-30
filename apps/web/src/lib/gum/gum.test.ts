@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { gumClock, gumState } from './gum'
+import { gumClock, gumSpan, gumState } from './gum'
 import type { GumMeal } from './gum'
 
 const noon = Date.parse('2026-12-29T03:00:00Z')
@@ -66,6 +66,47 @@ describe('gumState', () => {
       { itemId: null, name: 'ガム', quantity: 2, unit: '個', price: null },
     ]
     expect(gumState([gum('a', 0, { items })], day, noon).count).toBe(2)
+  })
+})
+
+describe('gumSpan', () => {
+  const pieces = (...times: [number, number?][]) => ({
+    gum: {
+      pieces: times.map(([from, to]) => ({
+        startedAt: noon + minutes(from),
+        ...(to === undefined ? {} : { endedAt: noon + minutes(to) }),
+      })),
+    },
+  })
+
+  it('is from the first piece to the last, the time between left out', () => {
+    const meal = gum('a', 0, pieces([0], [20, 40], [50, 65]))
+    expect(gumSpan(meal, [meal], noon + minutes(70))).toEqual({
+      since: noon,
+      until: noon + minutes(65),
+      minutes: 55,
+      chewing: false,
+    })
+    expect(gumState([meal], day, noon).today.map((one) => one.minutes)).toEqual(
+      [20, 20, 15],
+    )
+  })
+
+  it('has no end while chewed, nor when it was never said', () => {
+    const meal = gum('a', 0, pieces([0, 20], [30]))
+    const at = (n: number) => gumSpan(meal, [meal], noon + minutes(n))
+    expect(at(40)).toEqual({ since: noon, chewing: true })
+    expect(at(95)).toEqual({ since: noon, chewing: false })
+  })
+
+  it('ends with the next record, and is none of what is no gum', () => {
+    const [a, b] = [gum('a', 0), gum('b', 12)]
+    expect(gumSpan(a, [b, a], noon + minutes(13))).toMatchObject({
+      until: noon + minutes(12),
+      minutes: 12,
+    })
+    const other = gum('c', 0, { gum: undefined })
+    expect(gumSpan(other, [other], noon)).toBeUndefined()
   })
 })
 

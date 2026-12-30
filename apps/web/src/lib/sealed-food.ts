@@ -14,6 +14,14 @@ import { foodViewOf } from './food/food-view'
 import { moveFoodInbox } from './food/food-inbox'
 import type { FoodInbox, Moved } from './food/food-inbox'
 import { createSealedFoodItems } from './food/sealed-food-items'
+import {
+  endedGum,
+  firstGum,
+  gumAfterEdit,
+  latestGum,
+  withPiece,
+} from './gum/gum-record'
+import type { GumFood } from './gum/gum-record'
 import { RecordPhotos } from './photos/record-photos'
 import type { PhotoCipher, PhotoView, SealedBlobs } from './photos/photo-types'
 import { pageOf } from './sealed-records/list-page'
@@ -120,15 +128,95 @@ export function createSealedFood(deps: SealedFoodDeps) {
     return entries.change(() => {
       const entry = entries.ofKind(kind, id)
       if (!entry) return refusedPlan(notFound())
+      const gum = gumAfterEdit(entry.value.gum, fields.items)
       const record: StoredFood = {
         ...entry.value,
         ...fields,
+        ...(gum ? { gum } : {}),
         updatedAt: nextUpdated(now(), entry.value.updatedAt),
       }
       if (!eatenSomething(record)) return refusedPlan(invalid())
       return {
         changes: [rewrite(id, entry, record)],
         result: () => foodViewOf(id, record, cooking),
+      }
+    })
+  }
+
+  /**
+   * Records a piece of gum begun now: into the snack of the one before it
+   * when they are chewed one after another, or as a snack of its own. Told
+   * from the newest records, as another device may have recorded that one.
+   */
+  async function chewGum(
+    recordedOn: string,
+    gumFood: GumFood,
+  ): Promise<FoodView> {
+    const newOne = newId()
+    await entries.refresh()
+    return entries.change(() => {
+      const at = now()
+      const last = latestGum(
+        entries.sorted('meals').map(([id, entry]) => ({
+          id,
+          entry,
+          value: entry.value,
+        })),
+      )
+      const joined = last && withPiece(last.value, recordedOn, at)
+      if (last && joined) {
+        const record: StoredFood = {
+          ...last.value,
+          ...joined,
+          updatedAt: nextUpdated(at, last.value.updatedAt),
+        }
+        return {
+          changes: [rewrite(last.id, last.entry, record)],
+          result: () => foodViewOf(last.id, record, false),
+        }
+      }
+      const record: StoredFood = {
+        schema: 1,
+        ...firstGum(gumFood, recordedOn, at),
+        photos: [],
+        createdAt: at,
+        updatedAt: at,
+      }
+      return {
+        changes: [
+          {
+            id: newOne,
+            kind: codeOf('meals'),
+            expectedVersion: 0n,
+            value: record,
+          },
+        ],
+        result: () => foodViewOf(newOne, record, false),
+      }
+    })
+  }
+
+  /** Ends the last piece of a record now; one ended already stays so. */
+  async function endGum(id: string): Promise<FoodView> {
+    await entries.refresh()
+    return entries.change(() => {
+      const entry = entries.ofKind('meals', id)
+      if (!entry) return refusedPlan(notFound())
+      const at = now()
+      const gum = endedGum(entry.value, at)
+      if (!gum)
+        return {
+          changes: [],
+          result: () => foodViewOf(id, entry.value, false),
+        }
+      const record: StoredFood = {
+        ...entry.value,
+        gum,
+        updatedAt: nextUpdated(at, entry.value.updatedAt),
+      }
+      return {
+        changes: [rewrite(id, entry, record)],
+        result: () => foodViewOf(id, record, false),
       }
     })
   }
@@ -191,6 +279,8 @@ export function createSealedFood(deps: SealedFoodDeps) {
     meals,
     create,
     update,
+    chewGum,
+    endGum,
     remove,
     addPhoto: (kind: FoodKind, id: string, image: Blob): Promise<PhotoView> =>
       photos.add((r) => entries.ofKind(kind, r), id, image),

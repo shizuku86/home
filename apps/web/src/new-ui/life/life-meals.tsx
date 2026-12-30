@@ -11,6 +11,7 @@ import { inDayOrder, mealKindName } from '#/lib/food/meal-kinds'
 import type { MealKind } from '#/lib/food/meal-kinds'
 import type { SealedFood } from '#/lib/sealed-food'
 import { cn } from '#/lib/utils'
+import { GumTimes } from '../gum/gum-times'
 import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
 import { newFieldLook } from '../new-field-look'
@@ -126,6 +127,13 @@ export function MealsRow({ day }: { day: string }) {
                   )}
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere] whitespace-pre-line">
                     {mealText(meal)}
+                    {meal.gum && (
+                      <GumTimes
+                        meal={meal}
+                        meals={meals}
+                        className="block text-n-xs text-n-muted tabular-nums"
+                      />
+                    )}
                   </span>
                   <span className="shrink-0 text-n-muted">
                     {say('meals-yen', { yen: yen(meal.amount) })}

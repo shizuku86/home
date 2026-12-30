@@ -41,7 +41,8 @@ export function routePutControl(controlApp: ControlApp) {
       const { controlled, ifChangedAt } = c.req.valid('json')
       const me = c.get('controlUserId')
       if (ifChangedAt !== undefined) {
-        const done = await (
+        // The row as this wrote it: a press just after is not taken for it.
+        const written = await (
           controlled
             ? c.env.DB.prepare(
                 `INSERT INTO device_control (user_id, controlled, changed_at)
@@ -50,19 +51,23 @@ export function routePutControl(controlApp: ControlApp) {
                 ON CONFLICT (user_id) DO UPDATE SET
                   controlled = 1,
                   changed_at = MAX(excluded.changed_at, device_control.changed_at + 1)
-                WHERE device_control.changed_at = ?3`,
+                WHERE device_control.changed_at = ?3
+                RETURNING controlled, changed_at`,
               ).bind(me, Date.now(), ifChangedAt)
             : c.env.DB.prepare(
                 `UPDATE device_control SET controlled = 0, changed_at = changed_at + 1
-                WHERE user_id = ? AND controlled = 1 AND changed_at = ?`,
+                WHERE user_id = ? AND controlled = 1 AND changed_at = ?
+                RETURNING controlled, changed_at`,
               ).bind(me, ifChangedAt)
-        ).run()
-        const made = done.meta.changes === 1
-        const row = await c.env.DB.prepare(
-          `SELECT controlled, changed_at FROM device_control WHERE user_id = ?`,
-        )
-          .bind(me)
-          .first<{ controlled: number; changed_at: number }>()
+        ).first<{ controlled: number; changed_at: number }>()
+        const made = written !== null
+        const row =
+          written ??
+          (await c.env.DB.prepare(
+            `SELECT controlled, changed_at FROM device_control WHERE user_id = ?`,
+          )
+            .bind(me)
+            .first<{ controlled: number; changed_at: number }>())
         const now = {
           controlled: row?.controlled === 1,
           changedAt: row?.changed_at ?? 0,

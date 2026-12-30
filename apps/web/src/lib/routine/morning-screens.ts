@@ -5,6 +5,7 @@
 
 import { dateValue, joinDateTime } from '../sleep/moment-input'
 import { sleepDayEnd, sleepDayStart } from '../sleep/sleep-day'
+import { eveningStage } from './evening-stage'
 import { morningSteps, wokeOn } from './routine-morning'
 import type { MorningRecords, StepState } from './routine-morning'
 import type { RoutineStep } from './routine-types'
@@ -69,7 +70,7 @@ export function morningStage(
 ): MorningStage | undefined {
   const start = sleepDayStart(now, records.dayStartHour)
   const day = dateValue(start)
-  if (!records.coverFrom || day < records.coverFrom) return undefined
+  if (records.coverFrom && day < records.coverFrom) return undefined
   const at = now.getTime()
   const woke = wokeOn(day, records)
   if (!woke) {
@@ -144,26 +145,27 @@ export interface AppMorning {
    * the other apps are not a way around pressing it.
    */
   until: number | null
-  /**
-   * An おはよう from then on, pressed on any device, starts a morning; null
-   * while the mornings are not covered.
-   */
+  /** The evening's (evening-stage.ts), not the morning's. */
+  evening: boolean
+  /** An おはよう from then on, pressed on any device, starts a morning. */
   from: number | null
 }
 
 export function appMorning(records: MorningRecords, now: Date): AppMorning {
-  if (!records.coverFrom) return { until: null, from: null }
-  const until = morningStage(records, now)?.until ?? null
+  const evening = eveningStage(records, now)
+  const until = (evening ?? morningStage(records, now))?.until ?? null
   const today = dateValue(sleepDayStart(now, records.dayStartHour))
-  const waiting = !wokeOn(today, records) && today >= records.coverFrom
+  const waiting =
+    !wokeOn(today, records) && !(records.coverFrom && today < records.coverFrom)
   const next = nextMorning(now, records.dayStartHour)
   const day = waiting
     ? today
-    : next > records.coverFrom
-      ? next
-      : records.coverFrom
+    : records.coverFrom && next < records.coverFrom
+      ? records.coverFrom
+      : next
   return {
     until,
+    evening: !!evening,
     from: joinDateTime(day, `${records.dayStartHour}:00`)?.getTime() ?? null,
   }
 }

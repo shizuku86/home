@@ -22,14 +22,12 @@ import {
 } from '#/lib/night-settings/night-settings'
 import type { NightSettings } from '#/lib/night-settings/night-settings'
 import {
-  defaultSteps,
   MOST_SECONDS,
   MOST_STEPS,
   secondsOf,
   singleKinds,
 } from '#/lib/routine/routine-steps'
 import { morningPreset } from '#/lib/routine/morning-preset'
-import { nextMorning } from '#/lib/routine/morning-screens'
 import type { RoutineStep, RoutineStepKind } from '#/lib/routine/routine-types'
 import { videoIdOfUrl, watchUrl } from '#/lib/routine/youtube'
 import { useSealedLibrary } from '#/lib/sealed-library/sealed-library-context'
@@ -276,50 +274,17 @@ function stepsOfDraft(
 function RoutineSection() {
   const routine = useRoutine()
   const { records, busy } = routine
-  // Shown at once while it is saved; a failed save puts it back.
-  const [covering, setCovering] = useState<boolean>()
   return (
     <SettingsSection
       title={say('life.routine')}
       lead={say('life.routine-lead')}
     >
-      {records && (
-        <Check
-          title={sayMorning('settings.cover')}
-          description={sayMorning('settings.cover-note')}
-          checked={covering ?? !!records.coverFrom}
-          disabled={busy}
-          onChange={(cover) => {
-            setCovering(cover)
-            void routine
-              .change(
-                (engine) =>
-                  engine.routine.savePlan({
-                    coverFrom: cover
-                      ? nextMorning(new Date(), records.dayStartHour)
-                      : null,
-                  }),
-                {
-                  done: cover
-                    ? sayMorning('settings.covered')
-                    : sayMorning('settings.uncovered'),
-                  failed: say('life.failed'),
-                },
-              )
-              .then((saved) => {
-                setCovering(undefined)
-                if (saved) routine.tellOthers()
-              })
-          }}
-        />
-      )}
       {records ? (
         <StepsEditor
           // A save reads the steps again: the draft starts from them.
           key={JSON.stringify(records.steps)}
           busy={busy}
           steps={records.steps}
-          covers={!!records.coverFrom}
           onSave={(steps) =>
             routine.change((engine) => engine.routine.saveSteps(steps), {
               done: say('life.routine-saved'),
@@ -347,13 +312,10 @@ function RoutineSection() {
 
 function StepsEditor({
   steps,
-  covers,
   busy,
   onSave,
 }: {
   steps: RoutineStep[]
-  /** The mornings are covered: a step's screen is set here too. */
-  covers: boolean
   busy: boolean
   onSave: (steps: RoutineStep[]) => Promise<boolean>
 }) {
@@ -431,7 +393,7 @@ function StepsEditor({
                 />
               </label>
             )}
-            {covers && canJoin(draft, index) && (
+            {canJoin(draft, index) && (
               <label className="flex items-center gap-2 text-n-sm">
                 <input
                   type="checkbox"
@@ -445,8 +407,7 @@ function StepsEditor({
                 {sayMorning('settings.together')}
               </label>
             )}
-            {covers &&
-              row.kind !== 'wake' &&
+            {row.kind !== 'wake' &&
               !(row.together && canJoin(draft, index)) && (
                 <label className="grid gap-1 text-n-sm font-bold">
                   {sayMorning('settings.seconds')}
@@ -517,9 +478,7 @@ function StepsEditor({
         error={error}
         resetLabel={sayRoutine('routine-steps-editor.reset-label')}
         resetNote={sayRoutine('routine-steps-editor.reset-note')}
-        onReset={() =>
-          setDraft(stepDraftOf(covers ? morningPreset() : defaultSteps))
-        }
+        onReset={() => setDraft(stepDraftOf(morningPreset()))}
       />
     </form>
   )

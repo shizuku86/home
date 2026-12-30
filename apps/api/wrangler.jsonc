@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "shizuku86-api",
-  "main": "src/index.ts",
+  "main": "src/worker.ts",
   "compatibility_date": "2026-09-17",
   "compatibility_flags": ["nodejs_compat"],
   // The custom domains (`api.shizuku86.com`) are attached once in the Cloudflare
@@ -36,10 +36,10 @@
       },
     },
   ],
-  // No scheduled jobs. The empty list removes the former daily new-release
-  // check from the deployed Worker (an absent "triggers" would keep it).
+  // 22:00 and 23:00 in Japan (UTC here): the evening's notifications to the
+  // iPhones and iPads (docs/evening.md, src/control/evening-push.ts).
   "triggers": {
-    "crons": [],
+    "crons": ["0 13 * * *", "0 14 * * *"],
   },
   // Names each deploy, so cached library answers are dropped when the
   // API's answers may have changed shape (src/library-revision.ts).

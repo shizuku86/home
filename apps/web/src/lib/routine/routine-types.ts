@@ -27,12 +27,12 @@ export interface RoutineStep {
   seconds?: number
 }
 
-/** The routine as kept: its steps, and whether the mornings are covered. */
+/** The routine as kept: its steps, and since when the mornings are covered. */
 export interface RoutinePlan {
   steps: RoutineStep[]
   /**
-   * The first day (`2026-12-29`) whose morning covers the phone until the
-   * steps are done; undefined while it is not used.
+   * The first day (`2026-12-29`) whose morning and evening cover the phone
+   * until they are done; undefined: every day.
    */
   coverFrom?: string
 }

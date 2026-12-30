@@ -32,6 +32,17 @@ struct SleepMark: Decodable, Equatable {
     }
 }
 
+/// An hour of the evening, as the server's notification tells of it
+/// (docs/evening.md).
+struct EveningHour: Decodable, Equatable {
+    /// When the evening lets the device go, done or not (ms).
+    let until: Int64
+
+    static func read(_ value: Any?) -> EveningHour? {
+        decodeJSONValue(value)
+    }
+}
+
 /// おやすみ or おはよう as a notification passes it on (the server keeps
 /// nothing).
 struct SleepPress: Decodable, Equatable {

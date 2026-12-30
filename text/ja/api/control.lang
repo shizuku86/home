@@ -10,3 +10,9 @@ night.title = おやすみ中です
 night.body = ほかのアプリは使えません。
 morning.title = おはようございます
 morning.body = 夜の制限を終えました。
+
+# 22時と23時に、iPhone や iPad に届く通知の文言です。
+lights.title = 部屋の明るさを下げる時間です
+lights.body = 終わるまで、ほかのアプリは使えません。
+bed.title = 寝る時間です
+bed.body = おやすみを押して、スマホを置きましょう。

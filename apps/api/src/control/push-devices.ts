@@ -11,7 +11,7 @@ const APNS = 'https://api.push.apple.com/3/device/'
 /**
  * Sends `payload` to each of the user's iPhones and iPads; a newer one with
  * the same `collapseId` replaces one not yet delivered. Forgets a device
- * Apple says is gone. Without the APNs key (local, tests, staging) nothing
+ * Apple says is gone. After `expiresAt` (ms) it is no longer delivered. Without the APNs key (local, tests, staging) nothing
  * is sent.
  */
 export async function sendToDevices(
@@ -20,6 +20,7 @@ export async function sendToDevices(
   payload: unknown,
   collapseId: string,
   send: typeof fetch = fetch,
+  expiresAt?: number,
 ) {
   if (!env.APNS_PRIVATE_KEY || !env.APNS_KEY_ID) return
   const { results } = await env.DB.prepare(
@@ -41,6 +42,9 @@ export async function sendToDevices(
             'apns-push-type': 'alert',
             'apns-priority': '10',
             'apns-collapse-id': collapseId,
+            ...(expiresAt !== undefined && {
+              'apns-expiration': String(Math.floor(expiresAt / 1000)),
+            }),
             'content-type': 'application/json',
           },
           body,

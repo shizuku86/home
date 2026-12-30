@@ -5,8 +5,8 @@ import { cn } from '#/lib/utils'
 
 /**
  * A screen over the whole page that only its own buttons take away: the
- * iOS app's 制御 (app-control-cover.tsx) and the morning
- * (morning-cover.tsx).
+ * iOS app's 制御 (app-control-cover.tsx) and the blue
+ * screens of the evening, the night and the morning (routine-cover.tsx).
  */
 export function CoverDialog({
   labelledBy,

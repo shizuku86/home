@@ -3,9 +3,9 @@ import type { Page } from '@playwright/test'
 import { morningPreset } from '../apps/web/src/lib/routine/morning-preset'
 import { expect, test } from './support/fixtures'
 
-// The covered morning (docs/morning.md), against the real API: begun from
-// 生活, then おはよう and eight screens over the whole phone, each taking
-// its time. YouTube is never reached: the player is answered here.
+// The covered day (docs/morning.md, docs/evening.md), against the real API:
+// the evening's two hours, the night's screen, and おはよう with eight
+// screens over the whole phone, each taking its time. YouTube is never reached: the player is answered here.
 
 /** The iOS app's web view bridge, played in the page: what it was told. */
 async function installIos(page: Page) {
@@ -32,7 +32,13 @@ async function installIos(page: Page) {
           window as unknown as {
             iosPosted: {
               command: string
-              args: { state: { until: number | null; from: number | null } }
+              args: {
+                state: {
+                  until: number | null
+                  evening: boolean
+                  from: number | null
+                }
+              }
             }[]
           }
         ).iosPosted
@@ -41,8 +47,12 @@ async function installIos(page: Page) {
     )
 }
 
-const evening = new Date(2026, 11, 28, 22, 0, 0)
-const morning = new Date(2026, 11, 29, 6, 30, 0)
+/** A time in Japan, where the evening's hours are. */
+const at = (day: number, clock: string) =>
+  new Date(`2026-12-${day}T${clock}:00+09:00`)
+const morning = at(29, '06:30')
+
+test.use({ timezoneId: 'Asia/Tokyo', dayCovers: true })
 
 test.beforeEach(async ({ page }) => {
   await page.route('https://www.youtube-nocookie.com/**', (route) =>
@@ -50,58 +60,80 @@ test.beforeEach(async ({ page }) => {
   )
 })
 
-test('in the iOS app, a morning is begun from 生活 and goes a screen at a time', async ({
+test('in the iOS app, from the evening’s hours through the night to the morning', async ({
   page,
   owner,
   sleep,
 }) => {
   test.setTimeout(90_000)
-  await page.clock.install({ time: evening })
+  await sleep.add({
+    sleptAt: at(27, '23:00').toISOString(),
+    wokeAt: at(28, '07:00').toISOString(),
+  })
+  await page.clock.install({ time: at(28, '21:59') })
   await page.setViewportSize({ width: 390, height: 844 })
   const told = await installIos(page)
   await owner.enter(page, '/life')
-  await page
-    .getByRole('region', { name: '朝のルーティン' })
-    .getByRole('button', { name: '内容を見る' })
-    .click()
-  const about = page.getByRole('dialog', { name: '朝のルーティン' })
-  await expect(about.getByRole('listitem')).toHaveCount(8)
-  // The window takes nothing for a moment after opening.
-  await page.clock.runFor(500)
-  await about.getByRole('button', { name: /から始める$/ }).click()
-  await expect(about).toHaveCount(0)
-  await expect(
-    page.getByRole('region', { name: '朝のルーティン' }),
-  ).toContainText('の朝、おはようから始まります。')
-  expect(await sleep.routine.plan()).toEqual({
-    steps: morningPreset(),
-    coverFrom: '2026-12-29',
-  })
-  const cover = page.getByTestId('morning-cover')
+  await expect(page.getByRole('list', { name: '今日の生活' })).toBeVisible()
+  const cover = page.getByTestId('routine-cover')
   await expect(cover).toHaveCount(0)
   await expect
     .poll(told)
-    .toMatchObject({ until: null, from: new Date(2026, 11, 29, 5).getTime() })
+    .toMatchObject({ until: null, from: at(29, '05:00').getTime() })
 
-  // The app left open overnight: おはよう covers it, and Esc does nothing.
-  await sleep.add({ sleptAt: new Date(2026, 11, 28, 23).toISOString() })
-  await page.clock.setSystemTime(morning)
-  await page.clock.runFor(21_000)
-  await expect(cover.getByRole('heading', { name: '朝です' })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(cover).toBeVisible()
+  // 22:00: the lights, checked before it can be ended; Esc does nothing.
+  await page.clock.runFor(81_000)
+  await expect(cover).toContainText('部屋の明るさを下げる')
   await expect
-    .poll(async () => (await told())?.until)
-    .toBeGreaterThan(morning.getTime())
+    .poll(told)
+    .toMatchObject({ until: at(29, '05:00').getTime(), evening: true })
+  await page.keyboard.press('Escape')
+  const finish = cover.getByRole('button', { name: '終わる' })
+  await expect(finish).toBeDisabled()
+  await cover.locator('label', { hasText: '部屋の明るさを下げる' }).click()
+  await finish.click()
+  await expect(cover).toHaveCount(0)
+  await expect.poll(told).toMatchObject({ until: null, evening: false })
+  await page.reload()
+  await expect(page.getByRole('list', { name: '今日の生活' })).toBeVisible()
+  await expect(cover).toHaveCount(0)
+
+  // 23:00: おやすみ, and from then on the night's screen alone.
+  await page.clock.setSystemTime(at(28, '23:00'))
+  await page.clock.runFor(21_000)
+  await expect(
+    cover.getByRole('heading', { name: '寝る時間です' }),
+  ).toBeVisible()
+  await cover.getByRole('button', { name: 'おやすみ' }).click()
+  await expect(
+    cover.getByRole('heading', { name: 'おやすみなさい' }),
+  ).toBeVisible()
+  await expect(cover).toContainText('23:00 に眠り始めました。')
+  await expect(cover.getByRole('button')).toHaveCount(1)
+  expect((await sleep.list())[0]).toMatchObject({
+    sleptAt: expect.any(String),
+    wokeAt: null,
+  })
+  await page.goto('/settings/life')
+  await expect(
+    cover.getByRole('heading', { name: 'おやすみなさい' }),
+  ).toBeVisible()
+
+  // おはよう begins the morning's screens.
+  await page.clock.setSystemTime(morning)
+  await page.clock.runFor(2000)
+  await expect(cover.getByTestId('cover-clock')).toHaveText('06:30')
   await cover.getByRole('button', { name: 'おはよう' }).click()
 
   const count = cover.getByTestId('morning-count')
   const next = cover.getByRole('button', { name: '次へ' })
   await expect(count).toHaveText('1 / 8')
-  expect((await sleep.list())[0]).toMatchObject({
-    sleptAt: new Date(2026, 11, 28, 23).toISOString(),
-    wokeAt: expect.any(String),
-  })
+  const nights = await sleep.list()
+  expect(nights).toHaveLength(2)
+  expect(nights[0]).toMatchObject({ wokeAt: expect.any(String) })
+  await expect
+    .poll(async () => (await told())?.until)
+    .toBeGreaterThan(morning.getTime())
   const check = async (name: string) => {
     await cover.locator('label', { hasText: name }).click()
     await expect(cover.getByRole('checkbox', { name })).toBeChecked()
@@ -179,7 +211,7 @@ test('in the iOS app, a morning is begun from 生活 and goes a screen at a time
   // The app frees the phone until the next morning.
   await expect
     .poll(told)
-    .toMatchObject({ until: null, from: new Date(2026, 11, 30, 5).getTime() })
+    .toMatchObject({ until: null, from: at(30, '05:00').getTime() })
   await page.reload()
   await expect(
     page.getByRole('heading', { name: '蔵書' }).first(),
@@ -192,11 +224,7 @@ for (const [name, width, covered] of [
   ['a phone’s browser', 390, true],
   ['a computer’s browser', 1440, false],
 ] as const)
-  test(`the morning in ${name}`, async ({ page, owner, sleep }) => {
-    await sleep.routine.savePlan({
-      steps: morningPreset(),
-      coverFrom: '2026-12-29',
-    })
+  test(`the morning in ${name}`, async ({ page, owner }) => {
     await page.clock.install({ time: morning })
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/life')
@@ -205,7 +233,7 @@ for (const [name, width, covered] of [
       await expect(async () => {
         await owner.unlock(page)
       }).toPass()
-    const cover = page.getByTestId('morning-cover')
+    const cover = page.getByTestId('routine-cover')
     if (covered) {
       await expect(cover).toBeVisible()
       expect(
@@ -218,7 +246,26 @@ for (const [name, width, covered] of [
     }
   })
 
-test('the screens and their seconds are changed in 設定, and it is stopped there', async ({
+test('おやすみ on a computer: only the night’s screen until おはよう', async ({
+  page,
+  owner,
+  sleep,
+}) => {
+  await sleep.add({ sleptAt: at(28, '23:10').toISOString() })
+  await page.clock.install({ time: at(29, '00:30') })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await owner.unlock(page)
+  const cover = page.getByTestId('routine-cover')
+  await expect(cover).toContainText('23:10 に眠り始めました。')
+  await cover.getByRole('button', { name: 'おはよう' }).click()
+  await expect(cover).toHaveCount(0)
+  expect(await sleep.list()).toEqual([
+    expect.objectContaining({ wokeAt: expect.any(String) }),
+  ])
+})
+
+test('the screens and their seconds are changed in 設定', async ({
   page,
   owner,
   sleep,
@@ -256,9 +303,4 @@ test('the screens and their seconds are changed in 設定, and it is stopped the
     label: 'トイレを済ませる',
     seconds: 20,
   })
-  const cover = steps.getByRole('checkbox', { name: /朝はスマホを覆う/ })
-  await cover.uncheck()
-  await expect(steps.getByText('朝に覆うのをやめました。')).toBeVisible()
-  expect((await sleep.routine.plan()).coverFrom).toBeUndefined()
-  await expect(row(2).getByLabel(seconds)).toHaveCount(0)
 })

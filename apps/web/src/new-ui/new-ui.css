@@ -37,9 +37,9 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* The morning's covering screens: the dark blue and the pale yellow of the
+/* The blue covering screens (routine-cover.tsx): the dark blue and the pale yellow of the
    Windows app's own (apps/windows/app/overlay/overlay.css). */
-.n-morning {
+.n-blue {
   --color-n-bg: #1e2952;
   --color-n-ink: #eef1fb;
   --color-n-muted: #b9c1dd;
@@ -47,6 +47,11 @@
   --color-n-surface: #2a376b;
   --color-n-accent: #fad678;
   --color-n-danger: #ffb4a8;
+}
+
+/* The scrollbar's room beside the cover is the page's own. */
+html:has(.n-blue[open]) {
+  background: #1e2952;
 }
 
 /* The left column never moves (docs/new-ui.md): the scrollbar's room is

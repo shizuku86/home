@@ -72,10 +72,10 @@ describe('the morning', () => {
       kind: 'wake',
       day: '2026-12-29',
     })
-    // Not used, or not yet.
+    // Every day, or not yet.
     expect(
-      morningStage({ ...asleep, coverFrom: undefined }, at(29, 7)),
-    ).toBeUndefined()
+      morningStage({ ...asleep, coverFrom: undefined }, at(29, 7))?.kind,
+    ).toBe('wake')
     expect(
       morningStage({ ...asleep, coverFrom: '2026-12-30' }, at(29, 7)),
     ).toBeUndefined()
@@ -154,19 +154,29 @@ describe('the morning', () => {
 
 describe('what the iOS app is told', () => {
   it('is until when it is shielded and from when a morning starts', () => {
-    const off = records({ coverFrom: undefined })
-    expect(appMorning(off, at(29, 7))).toEqual({ until: null, from: null })
+    const every = records({ coverFrom: undefined })
+    expect(appMorning(every, at(29, 20))).toEqual({
+      until: null,
+      evening: false,
+      from: at(29, 5).getTime(),
+    })
     // The evening before, used from tomorrow.
     expect(appMorning(records(), at(28, 22))).toEqual({
       until: null,
+      evening: false,
       from: at(29, 5).getTime(),
     })
     expect(appMorning(records({ sleeps: [night(null)] }), at(29, 6))).toEqual({
       until: at(29, 12).getTime(),
+      evening: false,
       from: at(29, 5).getTime(),
     })
     expect(
       appMorning(records({ sleeps: [night(iso(29, 6))] }), at(29, 6, 1)),
-    ).toEqual({ until: at(29, 9).getTime(), from: at(30, 5).getTime() })
+    ).toEqual({
+      until: at(29, 9).getTime(),
+      evening: false,
+      from: at(30, 5).getTime(),
+    })
   })
 })

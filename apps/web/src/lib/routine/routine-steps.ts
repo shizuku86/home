@@ -3,78 +3,12 @@ import { videoIdOf } from './youtube'
 import { checkIdOf, labelOf } from '../day-checks/check-labels'
 import { checkListOf } from '../day-checks/check-list'
 
-import { textOf } from '../text/text'
-import routineText from '../../text/routine.gen'
-
-const say = textOf(routineText)
 /** The most steps a routine has. */
 export const MOST_STEPS = 20
 
 const kinds: readonly RoutineStepKind[] = ['wake', 'video', 'weight', 'check']
 /** Kinds done by another record: one step of each at most. */
 export const singleKinds: readonly RoutineStepKind[] = ['wake', 'weight']
-
-/** The routine until the user changes it. */
-export const defaultSteps: readonly RoutineStep[] = [
-  {
-    id: 'wake',
-    kind: 'wake',
-    get label() {
-      return say('routine-steps.label')
-    },
-  },
-  {
-    id: 'water',
-    kind: 'check',
-    get label() {
-      return say('routine-steps.water')
-    },
-  },
-  {
-    id: 'radio-1',
-    kind: 'video',
-    get label() {
-      return say('routine-steps.label-2')
-    },
-    videoId: '_YZZfaMGEOU',
-  },
-  {
-    id: 'radio-2',
-    kind: 'video',
-    get label() {
-      return say('routine-steps.label-3')
-    },
-    videoId: 'yi1TbzML2cU',
-  },
-  {
-    id: 'face',
-    kind: 'check',
-    get label() {
-      return say('routine-steps.face')
-    },
-  },
-  {
-    id: 'shave',
-    kind: 'check',
-    get label() {
-      return say('routine-steps.shave')
-    },
-  },
-  {
-    id: 'weight',
-    kind: 'weight',
-    get label() {
-      return say('routine-steps.label-4')
-    },
-  },
-  {
-    id: 'dress',
-    kind: 'check',
-    get label() {
-      return say('routine-steps.label-5')
-    },
-  },
-]
 
 /** The longest a screen of the morning can be made to take: an hour. */
 export const MOST_SECONDS = 3600

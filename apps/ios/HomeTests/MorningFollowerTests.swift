@@ -53,6 +53,35 @@ final class MorningFollowerTests: XCTestCase {
         XCTAssertEqual(follower, MorningFollower())
     }
 
+    func testTheEveningHoldsUntilOyasumi() {
+        var follower = MorningFollower()
+        let sleep = SleepPress(asleep: true, at: now, changedAt: 1)
+        // Signed out, another user's, or over: nothing.
+        XCTAssertNil(follower.toldEvening(until: now + hour, user: "u1", now: now))
+        _ = follower.read(MorningState(user: "u1", until: nil, from: now + 9 * hour), now: now)
+        XCTAssertNil(follower.toldEvening(until: now + hour, user: "u2", now: now))
+        XCTAssertNil(follower.toldEvening(until: now, user: "u1", now: now))
+        XCTAssertEqual(follower.toldEvening(until: now + 7 * hour, user: "u1", now: now), true)
+        // Done in the page: free until the next hour.
+        XCTAssertFalse(
+            follower.read(
+                MorningState(user: "u1", until: nil, evening: false, from: now + 9 * hour), now: now))
+        XCTAssertEqual(follower.toldEvening(until: now + 7 * hour, user: "u1", now: now), true)
+        XCTAssertEqual(follower.told(sleep, user: "u1", now: now), false)
+        // おはよう starts the morning as ever, which an おやすみ does not end.
+        let morning = now + 9 * hour
+        XCTAssertEqual(follower.told(woke(at: morning), user: "u1", now: morning), true)
+        XCTAssertNil(follower.told(sleep, user: "u1", now: morning))
+        XCTAssertTrue(follower.held)
+    }
+
+    func testReadsWhatWasKeptBeforeTheEvening() throws {
+        let kept = Data(#"{"user":"u1","from":5}"#.utf8)
+        let follower = try JSONDecoder().decode(MorningFollower.self, from: kept)
+        XCTAssertEqual(follower.from, 5)
+        XCTAssertFalse(follower.held)
+    }
+
     func testIsKeptAcrossLaunches() throws {
         var follower = MorningFollower()
         _ = follower.read(MorningState(user: "u1", until: now + hour, from: now), now: now)

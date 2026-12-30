@@ -75,6 +75,7 @@
 - **Windows との違い（いまの限界）**: Windows は規則（`crates/restriction`）で起床時刻より前のおはようを断るが、
   iOS はおはようで外す。緊急解除も iOS にはまだ無い（覆われたら、設定アプリのスクリーンタイムで外せる）。
   規則を iOS でも使うのは、`docs/ios-app-design.md` の I2 で行う。
+- 22 時と 23 時にも、時刻を通知で伝えて覆う（[evening.md](evening.md)）。
 - 本を読むあいだの制御は [reading.md](reading.md)。
 - おはようのあと、朝のルーティンが終わるまで覆い続けるのは、別の `morning` に置く（[morning.md](morning.md)）。
 - アプリを上にスワイプして終了させていると、iOS は通知でアプリを起こさない（制御と同じ限界）。開けば記録の通りになる。

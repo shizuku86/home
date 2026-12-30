@@ -8,11 +8,8 @@ import { Button } from '#/components/ui/button'
 import { SegmentedControl } from '#/components/ui/segmented-control'
 import { LONGEST_LABEL, labelOf } from '#/lib/day-checks/check-labels'
 import { moved } from '#/lib/day-checks/moved'
-import {
-  defaultSteps,
-  MOST_STEPS,
-  singleKinds,
-} from '#/lib/routine/routine-steps'
+import { morningPreset } from '#/lib/routine/morning-preset'
+import { MOST_STEPS, singleKinds } from '#/lib/routine/routine-steps'
 import type { RoutineStep, RoutineStepKind } from '#/lib/routine/routine-types'
 import { videoIdOfUrl, watchUrl } from '#/lib/routine/youtube'
 
@@ -243,7 +240,7 @@ export function RoutineStepsEditor({
         error={error}
         resetLabel={say('routine-steps-editor.reset-label')}
         resetNote={say('routine-steps-editor.reset-note')}
-        onReset={() => setDraft(draftOf(defaultSteps))}
+        onReset={() => setDraft(draftOf(morningPreset()))}
       />
     </form>
   )

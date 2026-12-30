@@ -1,7 +1,7 @@
 import Foundation
 
 /// Shields this device from おはよう until the morning routine is done
-/// (docs/morning.md), in Screen Time's `morning` store. What to do is
+/// (docs/morning.md), and in the evening until おやすみ (docs/evening.md), in Screen Time's `morning` store. What to do is
 /// `MorningFollower`'s to decide.
 @MainActor
 final class MorningShield {
@@ -43,6 +43,15 @@ final class MorningShield {
     func applyPushed(_ press: SleepPress, user: String, now: Date = Date()) {
         var next = follower
         let held = next.told(press, user: user, now: Self.ms(now))
+        follower = next
+        if let held { hold.set(held: held) }
+    }
+
+    /// An hour of the evening a notification told of, with the app in the
+    /// background.
+    func applyEvening(until: Int64, user: String, now: Date = Date()) {
+        var next = follower
+        let held = next.toldEvening(until: until, user: user, now: Self.ms(now))
         follower = next
         if let held { hold.set(held: held) }
     }

@@ -7,8 +7,6 @@ routine-steps.water = 水を飲む
 routine-steps.label-2 = ラジオ体操第一
 routine-steps.label-3 = ラジオ体操第二
 routine-steps.label-4 = 体重を測る
-routine-steps.label-5 = 着替える
-routine-steps.face = 顔を洗う
 routine-steps.shave = ひげをそる
 
 # 朝にスマホを覆うとき（morning.lang）の初めの手順

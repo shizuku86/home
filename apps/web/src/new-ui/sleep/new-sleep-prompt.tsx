@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { Moon, Sun } from 'lucide-react'
 
+import { appBridge } from '#/lib/app-bridge'
 import { errorText } from '#/lib/error-text'
 import { dateValue, typedMoment } from '#/lib/sleep/moment-input'
 import { hoursText } from '#/lib/sleep/nights'
@@ -31,7 +32,8 @@ const clockOf = (value: string | Date) =>
  * settings):
  * - until the day's sleep is recorded, おはよう and おやすみ stand over
  *   every page, and the page fades and cannot be used;
- * - after おやすみ, everything stays closed until おはよう.
+ * - after おやすみ, in the Windows app, everything stays closed until
+ *   おはよう (elsewhere the night's screen covers, routine-cover.tsx).
  * 設定 stays open, so either can be turned off there.
  */
 export function NewSleepPrompt({
@@ -48,7 +50,7 @@ export function NewSleepPrompt({
   // Kept open after a press, to show what was recorded and to undo it.
   const [pressed, setPressed] = useState(false)
   const now = new Date()
-  const night = lockedNight(today, now)
+  const night = appBridge() ? lockedNight(today, now) : undefined
   const asking = !night && needsRecord(today, now)
   const inSettings =
     pathname === '/settings' || pathname.startsWith('/settings/')

@@ -10,7 +10,7 @@ const sensitivePaths = [
   /^\.github\/workflows\//,
   /^apps\/api\/migrations\//,
   /^apps\/api\/src\/auth\.ts$/,
-  /^apps\/api\/src\/index\.ts$/,
+  /^apps\/api\/src\/(?:index|worker)\.ts$/,
   /^apps\/api\/wrangler(?:\.[^/]+)?\.jsonc$/,
   /^apps\/web\/src\/lib\/auth-client\.ts$/,
   /^apps\/web\/src\/server\//,
@@ -31,7 +31,7 @@ const sensitivePaths = [
  */
 const attackSurfacePaths = [
   /^apps\/api\/src\/auth\.ts$/,
-  /^apps\/api\/src\/index\.ts$/,
+  /^apps\/api\/src\/(?:index|worker)\.ts$/,
   /^apps\/web\/src\/lib\/auth-client\.ts$/,
   /^apps\/web\/src\/server\//,
   /^security\/zap-exceptions\.json$/,

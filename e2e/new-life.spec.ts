@@ -226,12 +226,11 @@ test('おやすみ pressed stays pressed when the records cannot be read again',
   })
   await button.click()
   await expect.poll(async () => (await sleep.list()).length).toBe(1)
-  // Reading again failed (and said so); the button stays off.
-  await expect(page.getByRole('alert')).toContainText(
-    '記録を読み込めませんでした',
+  // Reading again fails; the press shows all the same, and the night's
+  // screen leaves no button to press twice.
+  await expect(page.getByTestId('routine-cover')).toContainText(
+    'に眠り始めました。',
   )
-  await expect(button).toBeDisabled()
-  await button.click({ force: true })
   await page.waitForTimeout(500)
   expect(await sleep.list()).toHaveLength(1)
 })

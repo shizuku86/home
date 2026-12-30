@@ -1,5 +1,4 @@
 import { recordedSince, sleepDayStart } from './sleep-day'
-import type { SleepRecord } from './sleep-types'
 import type { SleepToday } from './sleep-today'
 
 /** Whether anything is recorded for the sleep day holding `now`. */
@@ -11,19 +10,25 @@ export function recordedToday(state: SleepToday, now = new Date()) {
 }
 
 /**
- * The night that keeps everything else closed until おはよう: the latest
- * record is a night with no waking time, however long ago it began. A
- * おはよう too long after it is recorded on its own and opens the app.
+ * The night going on: the latest record is a night with no waking time,
+ * however long ago it began. A おはよう too long after it is recorded on
+ * its own and ends it all the same.
  */
-export function lockedNight(state: SleepToday | undefined, now = new Date()) {
-  if (!state?.settings.bedtimeLock) return undefined
-  const latest = state.recent[0] as SleepRecord | undefined
+export function openNight(state: SleepToday | undefined, now = new Date()) {
+  const latest = state?.recent[0]
   return latest?.sleptAt &&
     !latest.wokeAt &&
     Date.parse(latest.sleptAt) <= now.getTime()
     ? latest
     : undefined
 }
+
+/**
+ * The night that keeps the Windows app's own pages closed until おはよう, if
+ * the user has it so (elsewhere the night's screen covers, routine-cover.tsx).
+ */
+export const lockedNight = (state: SleepToday | undefined, now = new Date()) =>
+  state?.settings.bedtimeLock ? openNight(state, now) : undefined
 
 /** Whether to ask for today's record now. */
 export function needsRecord(state: SleepToday | undefined, now = new Date()) {

@@ -28,7 +28,6 @@ import { NewFrame } from '../new-frame'
 import { CleaningRow, cleaningOf } from './life-cleaning'
 import { MealsRow } from './life-meals'
 import { Row, clock } from './life-row'
-import { MorningCard } from './morning-card'
 import { LifeRecordsNav } from './records/life-records-nav'
 import { ReadingRow } from '../reading/reading-parts'
 import { WalkRow } from '../walk/walk-parts'
@@ -170,7 +169,6 @@ function LifeDay({
       >
         {said}
       </p>
-      <MorningCard routine={routine} records={records} day={day} />
       <ol aria-label={say('list')} className="px-4">
         <Row
           label={say('wake')}

@@ -7,7 +7,8 @@ import { createSealedDayChecks } from '../day-checks/sealed-day-checks'
 import { createSealedSingleItem } from '../sealed-records/sealed-single-item'
 import { RoutineTampered } from './routine-errors'
 import { RecordRefused } from '#/lib/sealed-records/record-refused'
-import { defaultSteps, stepsOf } from './routine-steps'
+import { morningPreset } from './morning-preset'
+import { stepsOf } from './routine-steps'
 import { ROUTINE_DAY_KIND, ROUTINE_KIND } from './routine-types'
 import type { RoutinePlan, RoutineStep, RoutineStore } from './routine-types'
 import { dayOf } from '../weight/weight-values'
@@ -16,6 +17,9 @@ import { textOf } from '../text/text'
 import routineText from '../../text/routine.gen'
 
 const say = textOf(routineText)
+/** Kept with changed steps: every day is covered. */
+const FIRST_DAY = '2026-12-29'
+
 export interface SealedRoutineDeps {
   store: RoutineStore
   audienceId: string
@@ -30,6 +34,10 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
     valueOf: (stored): RoutinePlan | undefined => {
       const kept = stepsOf(stored.steps)
       const coverFrom = dayOf(stored.coverFrom)
+      // Steps from before the mornings covered the phone have no screens
+      // laid out: today's preset takes their place.
+      if (kept && !coverFrom && !kept.some((step) => step.seconds))
+        return { steps: morningPreset() }
       return kept && { steps: kept, ...(coverFrom && { coverFrom }) }
     },
     name: 'routine',
@@ -41,9 +49,9 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
     refused: (message) => new RecordRefused(message),
   })
 
-  /** The steps in order (the defaults until the user changes them). */
+  /** The steps in order (the preset until the user changes them). */
   async function plan(): Promise<RoutinePlan> {
-    return (await item.get()) ?? { steps: defaultSteps.map((s) => ({ ...s })) }
+    return (await item.get()) ?? { steps: morningPreset() }
   }
 
   const steps = async (): Promise<RoutineStep[]> => (await plan()).steps
@@ -54,24 +62,18 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
   }
 
   /**
-   * Keeps what is given of the plan, the rest as it is: `coverFrom` null
-   * stops covering the mornings.
+   * Keeps what is given of the plan, the rest as it is.
    */
   async function savePlan(change: {
     steps?: unknown
-    coverFrom?: string | null
+    coverFrom?: string
   }): Promise<RoutinePlan> {
     const before = await plan()
     const kept = stepsOf(change.steps ?? before.steps)
-    const coverFrom =
-      change.coverFrom === undefined
-        ? before.coverFrom
-        : change.coverFrom === null
-          ? undefined
-          : dayOf(change.coverFrom)
-    if (!kept || (change.coverFrom && !coverFrom))
+    const coverFrom = dayOf(change.coverFrom ?? before.coverFrom ?? FIRST_DAY)
+    if (!kept || !coverFrom)
       throw new RecordRefused(say('sealed-routine.record-refused'))
-    const next: RoutinePlan = { steps: kept, ...(coverFrom && { coverFrom }) }
+    const next: RoutinePlan = { steps: kept, coverFrom }
     await item.put(next)
     return next
   }

@@ -55,26 +55,3 @@ for (const width of [390, 1440]) {
     await expect(prompt(page)).toHaveCount(0)
   })
 }
-
-test('after おやすみ nothing else is used until おはよう', async ({
-  page,
-  owner,
-  sleep,
-}) => {
-  await sleep.set({ bedtimeLock: true })
-  const slept = new Date(Date.now() - 2 * 3_600_000).toISOString()
-  await sleep.add({ sleptAt: slept, wokeAt: null })
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await owner.enter(page, '/')
-  await expect(prompt(page).getByRole('heading')).toHaveText('おやすみ中です')
-  // Only おはよう is offered.
-  await expect(
-    prompt(page).getByRole('button', { name: 'おやすみ' }),
-  ).toHaveCount(0)
-  await expect(page.getByTestId('new-body')).toHaveAttribute('inert', '')
-  await prompt(page).getByRole('button', { name: 'おはよう' }).click()
-  await expect(page.getByTestId('new-body')).not.toHaveAttribute('inert')
-  expect(await sleep.list()).toEqual([
-    expect.objectContaining({ sleptAt: slept, wokeAt: expect.any(String) }),
-  ])
-})

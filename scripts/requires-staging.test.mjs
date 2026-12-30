@@ -25,6 +25,7 @@ describe('ZAP scope', () => {
   it.each([
     'apps/api/src/auth.ts',
     'apps/api/src/index.ts',
+    'apps/api/src/worker.ts',
     'apps/web/src/lib/auth-client.ts',
     'apps/web/src/server/security.ts',
     'security/zap-exceptions.json',

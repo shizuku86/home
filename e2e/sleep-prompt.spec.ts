@@ -60,24 +60,16 @@ test('after おやすみ nothing else is used until おはよう', async ({
   owner,
   sleep,
 }) => {
-  await sleep.set({ bedtimeLock: true })
   await owner.enter(page, '/old/library')
   await prompt(page).getByRole('button', { name: 'おやすみ' }).click()
-  await expect(prompt(page).getByRole('heading')).toHaveText('おやすみ中です')
-  const body = page.getByTestId('app-body')
-  await expect(body).toHaveAttribute('inert', '')
-  await expect(
-    prompt(page).getByRole('button', { name: 'おやすみ' }),
-  ).toHaveCount(0)
-  // Still closed on opening the app again, the sleep page too.
-  await page.goto('/old/health/sleep')
-  await expect(prompt(page).getByRole('heading')).toHaveText('おやすみ中です')
-  await expect(body).toHaveAttribute('inert', '')
-  await page.reload()
-  await expect(prompt(page).getByRole('heading')).toHaveText('おやすみ中です')
-  await expect(body).toHaveAttribute('inert', '')
-  await prompt(page).getByRole('button', { name: 'おはよう' }).click()
-  await expect(body).not.toHaveAttribute('inert')
+  const cover = page.getByTestId('routine-cover')
+  await expect(cover).toBeVisible()
+  // Still covered on opening the app again, the settings too.
+  await page.goto('/old/settings/sleep')
+  await expect(cover).toBeVisible()
+  await cover.getByRole('button', { name: 'おはよう' }).click()
+  await expect(cover).toHaveCount(0)
+  await expect(page.getByTestId('app-body')).not.toHaveAttribute('inert')
   // One night, begun and completed.
   expect(await sleep.list()).toEqual([
     expect.objectContaining({
@@ -100,21 +92,12 @@ test('おはよう completes the night that おやすみ began', async ({
   // The night began before the day did, so the day is still unrecorded.
   await sleep.add({ sleptAt: slept, wokeAt: null })
   await owner.enter(page, '/old/health/sleep')
-  // The sleep page is closed like any other until the day is recorded.
-  await expect(page.getByTestId('app-body')).toHaveAttribute('inert', '')
-  await prompt(page).getByRole('button', { name: 'おはよう' }).click()
-  await expect(prompt(page).getByRole('status')).toContainText('起きた')
+  const cover = page.getByTestId('routine-cover')
+  await cover.getByRole('button', { name: 'おはよう' }).click()
+  await expect(cover).toHaveCount(0)
   await expect(page.getByTestId('app-body')).not.toHaveAttribute('inert')
   expect(await sleep.list()).toEqual([
     expect.objectContaining({ sleptAt: slept, wokeAt: morning.toISOString() }),
-  ])
-  await prompt(page).getByRole('button', { name: '取り消す' }).click()
-  await expect(
-    prompt(page).getByRole('button', { name: '取り消す' }),
-  ).toHaveCount(0)
-  // Taken back: the night is open again, not deleted.
-  expect(await sleep.list()).toEqual([
-    expect.objectContaining({ sleptAt: slept, wokeAt: null }),
   ])
 })
 
@@ -139,7 +122,9 @@ test('the day boundary and the prompt are set in the settings', async ({
   await expect(page.getByText('保存しました。')).toBeVisible()
   await page.getByLabel('記録するまで、ほかの機能を使えなくする').uncheck()
   await expect(page.getByText('保存しました。')).toBeVisible()
-  await page.getByLabel('おやすみのあとは、おはようまで使えなくする').check()
+  await page
+    .getByLabel('Windows アプリでも、おはようまで home を使えなくする')
+    .check()
   // Saved before the page is read again: a reload meanwhile drops the save.
   await expect(page.getByText('保存しました。')).toBeVisible()
   await expect(prompt(page)).toHaveCount(0)
@@ -151,7 +136,7 @@ test('the day boundary and the prompt are set in the settings', async ({
     page.getByLabel('記録するまで、ほかの機能を使えなくする'),
   ).not.toBeChecked()
   await expect(
-    page.getByLabel('おやすみのあとは、おはようまで使えなくする'),
+    page.getByLabel('Windows アプリでも、おはようまで home を使えなくする'),
   ).toBeChecked()
   await expect(prompt(page)).toHaveCount(0)
 })
@@ -165,7 +150,8 @@ test.describe('with the prompt off', () => {
     sleep,
   }) => {
     const at = new Date(Date.now() - 2 * 86_400_000).toISOString()
-    const { id } = await sleep.add({ sleptAt: at, wokeAt: null })
+    const woke = new Date(Date.parse(at) + 7 * 3_600_000).toISOString()
+    const { id } = await sleep.add({ sleptAt: at, wokeAt: woke })
     await owner.enter(page, '/old/health/sleep')
     await page.getByRole('button', { name: /睡眠記録を編集/ }).click()
     // Another tab changes it while the form is open.
@@ -209,12 +195,12 @@ test('a night left open for days still keeps the app closed', async ({
   owner,
   sleep,
 }) => {
-  await sleep.set({ bedtimeLock: true })
   const slept = new Date(Date.now() - 50 * 3_600_000).toISOString()
   await sleep.add({ sleptAt: slept, wokeAt: null })
   await owner.enter(page, '/old/library')
-  await expect(prompt(page).getByRole('heading')).toHaveText('おやすみ中です')
-  await prompt(page).getByRole('button', { name: 'おはよう' }).click()
+  const cover = page.getByTestId('routine-cover')
+  await cover.getByRole('button', { name: 'おはよう' }).click()
+  await expect(cover).toHaveCount(0)
   await expect(page.getByTestId('app-body')).not.toHaveAttribute('inert')
   // Too long for one night: recorded on its own.
   expect(await sleep.list()).toEqual([

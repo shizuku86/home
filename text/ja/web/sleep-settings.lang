@@ -27,6 +27,6 @@ use-sleep-settings.text = 保存しました。
 # sleep-settings-form
 sleep-settings-form.description = その日に一度も記録していないと、どのページを開いても上に「おはよう」「おやすみ」を出し、ほかは薄くなって押せなくなります。
 sleep-settings-form.title = 記録するまで、ほかの機能を使えなくする
-sleep-settings-form.description-2 = 「おやすみ」を押すと、「おはよう」を押すまでほかの機能を使えなくなります。寝る前についスマートフォンを見てしまうのを防ぎます。
-sleep-settings-form.title-2 = おやすみのあとは、おはようまで使えなくする
+sleep-settings-form.description-2 = Windows アプリの中の home の画面も、「おはよう」を押すまで使えなくします。スマホとブラウザでは、この設定に関係なく、おやすみからおはようまで青い画面で覆います。
+sleep-settings-form.title-2 = Windows アプリでも、おはようまで home を使えなくする
 sleep-settings-form.p = これらの設定はあなたのアカウントだけに効き、ほかの人には影響しません。設定のページは、記録の前でもいつでも開けます。

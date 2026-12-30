@@ -2,61 +2,56 @@ import { useState } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 
 import { dayLabel } from '#/components/sleep-analysis/day-label'
-import type { Walk } from '#/lib/walk/walk-types'
-import { dayOfWalk, minutesOf } from '#/lib/walk/walks'
+import type { Span } from '#/lib/span/span-types'
+import { dayOfSpan, minutesOf } from '#/lib/span/spans'
 import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
-import type { Walks } from './use-walks'
-import { WalkDialog } from './walk-dialog'
-import { lengthText, whenText } from './walk-words'
-
-import { textOf } from '#/lib/text/text'
-import walkText from '#/text/walk.gen'
-
-const say = textOf(walkText)
+import type { Spans } from './use-spans'
+import { SpanDialog } from './span-dialog'
+import { lengthText, whenText } from './span-words'
 
 const icon =
   'inline-flex size-8 shrink-0 items-center justify-center rounded-full text-n-muted hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent disabled:opacity-50'
 
-/** Walks, each corrected in a window, or deleted after asking. */
-export function WalkList({
+/** Spans, each corrected in a window, or deleted after asking. */
+export function SpanList({
   label,
-  walks,
+  spans,
   shown,
   withDay = false,
 }: {
   label: string
-  walks: Walks
-  shown: Walk[]
+  spans: Spans
+  shown: Span[]
   /** Said of each, where they are of many days. */
   withDay?: boolean
 }) {
-  const [editing, setEditing] = useState<Walk>()
-  const [deleting, setDeleting] = useState<Walk>()
-  const { busy, now, records } = walks
-  const nameOf = (walk: Walk) =>
+  const [editing, setEditing] = useState<Span>()
+  const [deleting, setDeleting] = useState<Span>()
+  const { say, busy, now, records } = spans
+  const nameOf = (span: Span) =>
     [
-      withDay && records && dayLabel(dayOfWalk(walk, records.dayStartHour)),
-      whenText(walk, now),
+      withDay && records && dayLabel(dayOfSpan(span, records.dayStartHour)),
+      whenText(say, span, now),
     ]
       .filter(Boolean)
       .join(' ')
   return (
     <>
       <ul aria-label={label}>
-        {shown.map((walk) => {
-          const when = nameOf(walk)
-          const minutes = minutesOf(walk)
+        {shown.map((span) => {
+          const when = nameOf(span)
+          const minutes = minutesOf(span)
           return (
             <li
-              key={walk.id}
+              key={span.id}
               className="flex items-center gap-2 border-b border-n-line py-1.5 text-n-sm last:border-b-0"
             >
               <span className="min-w-0 flex-1 text-n-muted tabular-nums">
                 {when}
               </span>
               <span className="shrink-0 font-bold tabular-nums">
-                {minutes !== undefined && lengthText(minutes)}
+                {minutes !== undefined && lengthText(say, minutes)}
               </span>
               <button
                 type="button"
@@ -65,7 +60,7 @@ export function WalkList({
                 title={say('edit')}
                 disabled={busy}
                 className={icon}
-                onClick={() => setEditing(walk)}
+                onClick={() => setEditing(span)}
               >
                 <Pencil aria-hidden="true" className="size-4" />
               </button>
@@ -76,7 +71,7 @@ export function WalkList({
                 title={say('delete')}
                 disabled={busy}
                 className={`${icon} hover:text-n-danger`}
-                onClick={() => setDeleting(walk)}
+                onClick={() => setDeleting(span)}
               >
                 <Trash2 aria-hidden="true" className="size-4" />
               </button>
@@ -85,10 +80,10 @@ export function WalkList({
         })}
       </ul>
       {editing && (
-        <WalkDialog
+        <SpanDialog
           key={editing.id}
-          walks={walks}
-          walk={editing}
+          spans={spans}
+          span={editing}
           onClose={() => setEditing(undefined)}
         />
       )}
@@ -106,14 +101,9 @@ export function WalkList({
                 'h-9 bg-n-danger px-4 text-n-sm hover:bg-n-danger',
               )}
               onClick={() =>
-                void walks
-                  .change((engine) => engine.walks.remove(deleting), {
-                    done: say('deleted'),
-                    failed: say('delete-failed'),
-                  })
-                  .then((done) => {
-                    if (done) setDeleting(undefined)
-                  })
+                void spans.remove(deleting).then((done) => {
+                  if (done) setDeleting(undefined)
+                })
               }
             >
               {busy ? say('deleting') : say('delete-confirm')}
@@ -123,9 +113,9 @@ export function WalkList({
           <p className="text-n-sm">
             {say('delete-body', { when: nameOf(deleting) })}
           </p>
-          {walks.error && (
+          {spans.error && (
             <p role="alert" className="mt-2 text-n-sm text-n-danger">
-              {walks.error}
+              {spans.error}
             </p>
           )}
         </NewDialog>

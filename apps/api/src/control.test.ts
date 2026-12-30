@@ -124,13 +124,43 @@ describe('the devices’ hold', () => {
     const after = await freed.json<{ controlled: boolean; changedAt: number }>()
     expect(after.controlled).toBe(false)
     expect(after.changedAt).toBeGreaterThan(newer.changedAt)
-    // Only freeing is asked for a given hold.
-    const odd = await call({
-      method: 'PUT',
-      user: 'owner',
-      body: { controlled: true, ifChangedAt: after.changedAt },
+  })
+
+  it('holds only if nothing was pressed since, and says whether it did', async () => {
+    const holdIf = async (ifChangedAt: number) =>
+      (
+        await call({
+          method: 'PUT',
+          user: 'owner',
+          body: { controlled: true, ifChangedAt },
+        })
+      ).json<{ controlled: boolean; changedAt: number; made: boolean }>()
+    // Never pressed: 0. Something else read is not that.
+    expect(await holdIf(5)).toEqual({
+      controlled: false,
+      changedAt: 0,
+      made: false,
     })
-    expect(odd.status).toBe(400)
+    const first = await holdIf(0)
+    expect(first).toMatchObject({ controlled: true, made: true })
+    // Pressed by hand on another device after it was read.
+    const byHand = await (
+      await put('owner', true)
+    ).json<{ changedAt: number }>()
+    expect(await holdIf(0)).toMatchObject({ made: false })
+    expect(await holdIf(first.changedAt)).toEqual({
+      controlled: true,
+      changedAt: byHand.changedAt,
+      made: false,
+    })
+    // Made anew: the one before no longer frees it.
+    const anew = await holdIf(byHand.changedAt)
+    expect(anew.made).toBe(true)
+    expect(anew.changedAt).toBeGreaterThan(byHand.changedAt)
+    expect(await read('owner')).toEqual({
+      controlled: true,
+      changedAt: anew.changedAt,
+    })
   })
 
   it('answers no one signed out, and no change from elsewhere', async () => {

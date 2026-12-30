@@ -28,7 +28,9 @@ export function routePutControl(controlApp: ControlApp) {
           .object({
             controlled: z.boolean(),
             // 解除する on a device's covering screen: free only the hold it
-            // covered for, not a newer 制御する pressed meanwhile.
+            // covered for, not a newer 制御する pressed meanwhile. With
+            // `controlled`: hold only if nothing was pressed since (0:
+            // never), and say whether it did (docs/reading.md).
             ifChangedAt: z.number().int().optional(),
           })
           .strict(),
@@ -39,25 +41,39 @@ export function routePutControl(controlApp: ControlApp) {
       const { controlled, ifChangedAt } = c.req.valid('json')
       const me = c.get('controlUserId')
       if (ifChangedAt !== undefined) {
-        // Only freeing is asked for a given hold.
-        if (controlled) return c.json({ error: 'Invalid request' }, 400)
-        const freed = await c.env.DB.prepare(
-          `UPDATE device_control SET controlled = 0, changed_at = changed_at + 1
-          WHERE user_id = ? AND controlled = 1 AND changed_at = ?`,
-        )
-          .bind(me, ifChangedAt)
-          .run()
-        const row = await c.env.DB.prepare(
-          `SELECT controlled, changed_at FROM device_control WHERE user_id = ?`,
-        )
-          .bind(me)
-          .first<{ controlled: number; changed_at: number }>()
+        // The row as this wrote it: a press just after is not taken for it.
+        const written = await (
+          controlled
+            ? c.env.DB.prepare(
+                `INSERT INTO device_control (user_id, controlled, changed_at)
+                SELECT ?1, 1, ?2 WHERE ?3 = 0 OR EXISTS (
+                  SELECT 1 FROM device_control WHERE user_id = ?1)
+                ON CONFLICT (user_id) DO UPDATE SET
+                  controlled = 1,
+                  changed_at = MAX(excluded.changed_at, device_control.changed_at + 1)
+                WHERE device_control.changed_at = ?3
+                RETURNING controlled, changed_at`,
+              ).bind(me, Date.now(), ifChangedAt)
+            : c.env.DB.prepare(
+                `UPDATE device_control SET controlled = 0, changed_at = changed_at + 1
+                WHERE user_id = ? AND controlled = 1 AND changed_at = ?
+                RETURNING controlled, changed_at`,
+              ).bind(me, ifChangedAt)
+        ).first<{ controlled: number; changed_at: number }>()
+        const made = written !== null
+        const row =
+          written ??
+          (await c.env.DB.prepare(
+            `SELECT controlled, changed_at FROM device_control WHERE user_id = ?`,
+          )
+            .bind(me)
+            .first<{ controlled: number; changed_at: number }>())
         const now = {
           controlled: row?.controlled === 1,
           changedAt: row?.changed_at ?? 0,
         }
-        if (freed.meta.changes === 1) tell(c, me, now)
-        return c.json(now, 200)
+        if (made) tell(c, me, now)
+        return c.json(controlled ? { ...now, made } : now, 200)
       }
       // Every press is a new change, the same value too: a device that was
       // freed on its own screen is held again by the next 制御する.

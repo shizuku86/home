@@ -20,6 +20,8 @@ export const controlErrors = {
 export const controlSchema = z.object({
   controlled: z.boolean(),
   changedAt: z.number().int(),
+  /** Asked to hold only if unchanged (`ifChangedAt`): whether it did. */
+  made: z.boolean().optional(),
 })
 
 export const controlResponse = json(controlSchema, 'The devices’ hold now')

@@ -25,6 +25,21 @@ export const fetchControl = () => api()
 export const putControl = (user: string, controlled: boolean) =>
   api({ method: 'PUT', user, json: { controlled } })
 
+/**
+ * Holds the devices only if nothing was pressed since `changedAt` was
+ * read; `made` says whether it did.
+ */
+export const holdControlIf = (user: string, changedAt: number) =>
+  apiJson<Control & { made?: boolean }>(
+    '/control',
+    {
+      method: 'PUT',
+      user,
+      json: { controlled: true, ifChangedAt: changedAt },
+    },
+    { fallback: say('control-api.fallback') },
+  )
+
 /** Registers this device's push token (iOS) for the user. */
 export const registerPushDevice = (user: string, token: string) =>
   apiJson<{ ok: true }>(

@@ -57,7 +57,7 @@ test('a day is done from おはよう down to おやすみ', async ({
     day.getByRole('listitem', { name, exact: true })
   // おはよう at the top, おやすみ at the foot, the steps between.
   const lines = day.locator(':scope > li')
-  await expect(lines).toHaveCount(13)
+  await expect(lines).toHaveCount(14)
   expect(
     await lines.evaluateAll((items) => items.map((item) => item.ariaLabel)),
   ).toEqual([
@@ -72,6 +72,7 @@ test('a day is done from おはよう down to おやすみ', async ({
     '食事',
     'ガム',
     '散歩',
+    '読書',
     '掃除',
     'おやすみ',
   ])
@@ -165,7 +166,7 @@ test('おはよう is first and おやすみ last, wherever the routine has its 
   const lines = day.locator(':scope > li')
   const names = () =>
     lines.evaluateAll((items) => items.map((item) => item.ariaLabel))
-  await expect(lines).toHaveCount(8)
+  await expect(lines).toHaveCount(9)
   expect(await names()).toEqual([
     'おはよう',
     '着替える',
@@ -173,6 +174,7 @@ test('おはよう is first and おやすみ last, wherever the routine has its 
     '食事',
     'ガム',
     '散歩',
+    '読書',
     '掃除',
     'おやすみ',
   ])
@@ -183,13 +185,14 @@ test('おはよう is first and おやすみ last, wherever the routine has its 
     { id: 'tea', kind: 'check', label: 'お茶を飲む' },
   ])
   await page.reload()
-  await expect(lines).toHaveCount(7)
+  await expect(lines).toHaveCount(8)
   expect(await names()).toEqual([
     'おはよう',
     'お茶を飲む',
     '食事',
     'ガム',
     '散歩',
+    '読書',
     '掃除',
     'おやすみ',
   ])

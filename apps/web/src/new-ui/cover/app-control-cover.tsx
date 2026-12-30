@@ -49,6 +49,7 @@ function Cover({ user, control }: { user: string; control: Control }) {
     records?.out?.hold === control.changedAt ? records.out : undefined
   // Ended, it stays until the hold is freed (or that failed).
   const [ending, setEnding] = useState<Span>()
+  const [unfreed, setUnfreed] = useState(false)
   const reading = found ?? ending
   // The hold is made just before its reading is saved.
   const looking = !reading
@@ -73,20 +74,30 @@ function Cover({ user, control }: { user: string; control: Control }) {
           user={user}
           onEnd={async () => {
             setEnding(reading)
-            await readings.end(reading)
+            // Freed, this is gone with its hold; if not, 解除する is there.
+            setUnfreed(await readings.end(reading))
             setEnding(undefined)
           }}
         />
       ) : (
-        <Held user={user} control={control} />
+        <Held user={user} control={control} unfreed={unfreed} />
       )}
     </CoverDialog>
   )
 }
 
-function Held({ user, control }: { user: string; control: Control }) {
+function Held({
+  user,
+  control,
+  unfreed,
+}: {
+  user: string
+  control: Control
+  /** The reading was ended, but its hold was not freed. */
+  unfreed: boolean
+}) {
   const [releasing, setReleasing] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(unfreed ? say('control.failed') : '')
 
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center">

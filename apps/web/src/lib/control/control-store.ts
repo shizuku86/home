@@ -1,6 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
-import { fetchControl, putControl, releaseControl } from './control-api'
+import {
+  fetchControl,
+  holdControlIf,
+  putControl,
+  releaseControl,
+} from './control-api'
 import type { Control } from './control-api'
 
 // The devices' hold as last read, shared by the page and the Windows
@@ -39,9 +44,10 @@ export async function changeControl(user: string, controlled: boolean) {
 
 /**
  * Holds the devices for something that frees them again when it ends: the
- * `changedAt` of that hold. Held already, by hand or for something else,
- * nothing is changed and there is none to free, unless that hold is one's
- * `own` (left by one never ended).
+ * `changedAt` of that hold. Held already, by hand or for something else
+ * (at the same moment on another device, too), there is none to free.
+ * A hold that is one's `own`, left by one never ended, is made anew: that
+ * one, ended later, does not free this.
  */
 export async function holdFor(
   user: string,
@@ -49,10 +55,13 @@ export async function holdFor(
 ) {
   const now = await fetchControl()
   keep(user, now)
-  if (now.controlled) return own(now.changedAt) ? now.changedAt : undefined
-  const made = await putControl(user, true)
-  keep(user, made)
-  return made.changedAt
+  if (now.controlled && !own(now.changedAt)) return undefined
+  const { made, ...control } = await holdControlIf(user, now.changedAt)
+  keep(user, control)
+  // Freed meanwhile, the devices would not be held: asked again.
+  if (!made && !control.controlled)
+    throw new Error('the hold was freed meanwhile')
+  return made ? control.changedAt : undefined
 }
 
 /** 解除する on a covering screen: frees the hold it covered for only. */

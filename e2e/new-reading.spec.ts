@@ -87,6 +87,60 @@ test('読書: a hold made by hand stays, and one freed lets it go on', async ({
   await expect.poll(() => controlled(owner)).toBe(false)
 })
 
+test('読書: correcting one never ended does not free the next', async ({
+  page,
+  owner,
+}) => {
+  const { readings } = await Sleep.of(owner)
+  await page.clock.install({ time: new Date(2026, 11, 29, 6) })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await owner.enter(page, '/life/reading')
+  const start = page.getByRole('button', { name: '本を読む' })
+  const end = page.getByRole('button', { name: '読み終わった' })
+  await start.click()
+  await expect(end).toBeEnabled()
+  await page.clock.fastForward(minutes(13 * 60))
+  await expect(start).toBeEnabled()
+  await start.click()
+  await expect(end).toBeEnabled()
+  const [next, forgotten] = await readings.list()
+  expect(next.hold).toBeGreaterThan(forgotten.hold!)
+
+  await page
+    .getByRole('list', { name: '読書の一覧' })
+    .getByRole('button', { name: /06:00.*の読書を削除$/ })
+    .click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: '削除する' })
+    .click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await controlled(owner)).toBe(true)
+  await end.click()
+  await expect.poll(() => controlled(owner)).toBe(false)
+})
+
+test('読書 in the iOS app: a hold not freed is said, and freed by 解除する', async ({
+  page,
+  owner,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await installIos(page)
+  await owner.enter(page, '/life/reading')
+  await page.getByRole('button', { name: '本を読む' }).click()
+  const cover = page.getByTestId('app-control-cover')
+  const end = cover.getByRole('button', { name: '読み終わった' })
+  await expect(end).toBeEnabled()
+  await page.route('**/api/v1/control', (route) =>
+    route.request().method() === 'PUT' ? route.abort() : route.fallback(),
+  )
+  await end.click()
+  await expect(cover.getByRole('alert')).toContainText('解除できませんでした。')
+  await page.unroute('**/api/v1/control')
+  await cover.getByRole('button', { name: '解除する' }).click()
+  await expect(cover).toHaveCount(0)
+})
+
 test('読書 in the iOS app: covered by it, ended from the cover', async ({
   page,
   owner,

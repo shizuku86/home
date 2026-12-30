@@ -190,7 +190,7 @@ test.describe('with the prompt off', () => {
   })
 })
 
-test('a night left open for days still keeps the app closed', async ({
+test('a night left open for days covers nothing, and おはよう is its own', async ({
   page,
   owner,
   sleep,
@@ -198,9 +198,9 @@ test('a night left open for days still keeps the app closed', async ({
   const slept = new Date(Date.now() - 50 * 3_600_000).toISOString()
   await sleep.add({ sleptAt: slept, wokeAt: null })
   await owner.enter(page, '/old/library')
-  const cover = page.getByTestId('routine-cover')
-  await cover.getByRole('button', { name: 'おはよう' }).click()
-  await expect(cover).toHaveCount(0)
+  await expect(prompt(page)).toContainText('まだ記録していません')
+  await expect(page.getByTestId('routine-cover')).toHaveCount(0)
+  await prompt(page).getByRole('button', { name: 'おはよう' }).click()
   await expect(page.getByTestId('app-body')).not.toHaveAttribute('inert')
   // Too long for one night: recorded on its own.
   expect(await sleep.list()).toEqual([

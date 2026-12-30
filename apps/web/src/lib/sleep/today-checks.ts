@@ -23,6 +23,22 @@ export function openNight(state: SleepToday | undefined, now = new Date()) {
     : undefined
 }
 
+/** An おはよう this long after an おやすみ still ends that night. */
+const NIGHT_LASTS = 24 * 3_600_000
+
+/**
+ * The night whose screen covers until おはよう (routine-cover.tsx). One begun
+ * longer ago than おはよう can end, forgotten or typed in for a day long
+ * past, does not.
+ */
+export function coveringNight(state: SleepToday | undefined, now = new Date()) {
+  const night = openNight(state, now)
+  return night?.sleptAt &&
+    now.getTime() - Date.parse(night.sleptAt) < NIGHT_LASTS
+    ? { id: night.id, sleptAt: night.sleptAt }
+    : undefined
+}
+
 /**
  * The night that keeps the Windows app's own pages closed until おはよう, if
  * the user has it so (elsewhere the night's screen covers, routine-cover.tsx).

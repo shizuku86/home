@@ -13,7 +13,7 @@ import type { MorningStage } from '#/lib/routine/morning-screens'
 import type { MorningRecords } from '#/lib/routine/routine-morning'
 import { goodMorning, goodNight } from '#/lib/sleep/presses'
 import { refreshSleep, useSleepToday } from '#/lib/sleep/sleep-today'
-import { openNight } from '#/lib/sleep/today-checks'
+import { coveringNight } from '#/lib/sleep/today-checks'
 import { textScale } from '../accessibility/text-size'
 import { useTextSize } from '../accessibility/use-text-size'
 import { CoverDialog } from '../cover/cover-dialog'
@@ -75,9 +75,9 @@ export function RoutineCover() {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => setCovers(!!iosBridge() || isPhone()), [])
 
-  const night = openNight(today, now)
-  const stage: Stage | undefined = night?.sleptAt
-    ? { kind: 'night', id: night.id, sleptAt: night.sleptAt }
+  const night = coveringNight(today, now)
+  const stage: Stage | undefined = night
+    ? { kind: 'night', ...night }
     : covers && records
       ? (eveningStage(records, now) ?? morningStage(records, now))
       : undefined

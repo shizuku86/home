@@ -41,7 +41,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             await MainActor.run {
                 if press.asleep {
                     AppBridge.night.applyPushed(press, user: user)
-                    AppBridge.morning.applyPushed(press, user: user)
+                    // Only a night that shields takes the evening over: an
+                    // old press delivered again frees nothing.
+                    if AppBridge.night.held {
+                        AppBridge.morning.applyPushed(press, user: user)
+                    }
                 } else {
                     AppBridge.morning.applyPushed(press, user: user)
                     AppBridge.night.applyPushed(press, user: user)

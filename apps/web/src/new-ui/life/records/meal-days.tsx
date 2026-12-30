@@ -261,13 +261,7 @@ function MealCard({
             ))}
           </table>
         )}
-        {gum && (
-          <GumTimes
-            meal={gum}
-            meals={all}
-            className="text-n-sm text-n-muted tabular-nums"
-          />
-        )}
+        {gum && <GumTimes meal={gum} meals={all} className="text-n-sm" />}
         {record.content && (
           <p
             className={

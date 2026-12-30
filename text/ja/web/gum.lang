@@ -7,14 +7,15 @@ end = 噛み終わった
 today = 今日 {count}個
 time = 噛んでいる時間
 list = 今日のガム
-one = {clock} から{minutes}分
-one-now = {clock} から噛んでいます
+# 1個ずつの時刻と、噛んだ時間（{length} は次の length）
+one = {from}〜{to}　{length}
+length = {minutes}分{seconds}秒
+one-now = {from}〜　噛んでいます
 # 噛み終わったと押さないまま、1時間たったもの
-one-unknown = {clock} から（時間は不明）
-# 食事の記録に出す時間。続けて噛んだガムは1つの間食にまとめ、最初の1個から最後の1個まで
-span = {from}〜{to}（噛んだ時間 {minutes}分）
-span-now = {from}〜（噛んでいます）
-span-unknown = {from}〜（終わりの時刻は不明）
+one-unknown = {from}〜　時間は不明
+# 食事の記録で、ガムの下に並べる時刻の名前（読み上げ用）と、合計
+times = ガムを噛んだ時刻
+total = 合計 {length}
 failed = 記録できませんでした。もう一度お試しください。
 
 # 食事の記録に、間食として残る名前と単位

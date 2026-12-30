@@ -470,16 +470,16 @@ describe('gum', () => {
   const day = '2026-12-01'
   const minutes = (n: number) => n * 60_000
 
-  it('chewed one after another is one snack, with the time of each', async () => {
+  it('chewed with nothing between is one snack, with the time of each', async () => {
     const { food, tick } = foodOver()
     const first = await food.chewGum(day, gumFood)
     const start = Date.parse(first.createdAt)
     tick(minutes(20))
-    // While the first is chewed, then 30 minutes after the second ended.
+    // While the first is chewed, then hours after the second ended.
     expect((await food.chewGum(day, gumFood)).id).toBe(first.id)
     tick(minutes(10))
     await food.endGum(first.id, start + minutes(20))
-    tick(minutes(30))
+    tick(minutes(180))
     await food.chewGum(day, gumFood)
     expect(await food.meals()).toEqual([
       expect.objectContaining({
@@ -493,31 +493,45 @@ describe('gum', () => {
               startedAt: start + minutes(20),
               endedAt: start + minutes(30),
             },
-            { startedAt: start + minutes(60) },
+            { startedAt: start + minutes(210) },
           ],
         },
       }),
     ])
   })
 
-  it('apart, over the day, or its end unknown, is a snack of its own', async () => {
+  it('after anything else, or on another day, is a snack of its own', async () => {
+    const { food, tick } = foodOver()
+    const chewed = async (on = day) => {
+      tick()
+      await food.chewGum(on, gumFood)
+      const gums = (await food.meals()).filter((one) => one.gum)
+      return gums.map((one) => one.items?.[0].quantity).sort()
+    }
+    const eat = (mealKind: string, recordedOn = day) => {
+      tick()
+      return food.create('meals', { ...meal, mealKind, recordedOn })
+    }
+    await eat('breakfast')
+    expect(await chewed()).toEqual([1])
+    // What was eaten the day before does not part them; a snack does.
+    await eat('dinner', '2026-11-30')
+    expect(await chewed()).toEqual([2])
+    await eat('snack')
+    expect(await chewed()).toEqual([1, 2])
+    expect(await chewed()).toEqual([2, 2])
+    await eat('lunch')
+    expect(await chewed()).toEqual([1, 2, 2])
+    expect(await chewed('2026-12-02')).toEqual([1, 1, 2, 2])
+  })
+
+  it('ended twice, the first stands', async () => {
     const { food, tick } = foodOver()
     const { id, createdAt } = await food.chewGum(day, gumFood)
-    const start = Date.parse(createdAt)
-    await food.endGum(id, start)
-    // Ended twice, the first stands.
-    const ended = (await food.meals())[0].gum
-    tick(minutes(30) + 1)
-    await food.endGum(id, start)
-    expect((await food.meals())[0].gum).toEqual(ended)
-    await food.chewGum(day, gumFood)
-    expect(await food.meals()).toHaveLength(2)
-    tick(minutes(60))
-    await food.chewGum(day, gumFood)
-    expect(await food.meals()).toHaveLength(3)
-    tick(minutes(1))
-    await food.chewGum('2026-12-02', gumFood)
-    expect(await food.meals()).toHaveLength(4)
+    const ended = await food.endGum(id, Date.parse(createdAt))
+    tick()
+    const again = await food.endGum(id, Date.parse(createdAt))
+    expect(again.gum).toEqual(ended.gum)
   })
 
   it('goes on from a record made before, not from one made more of', async () => {

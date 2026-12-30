@@ -125,16 +125,16 @@ export function MealsRow({ day }: { day: string }) {
                       {mealKindName(meal.mealKind)}
                     </span>
                   )}
-                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere] whitespace-pre-line">
+                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere] whitespace-pre-line">
                     {mealText(meal)}
                     {meal.gum && (
                       <GumTimes
                         meal={meal}
                         meals={meals}
-                        className="block text-n-xs text-n-muted tabular-nums"
+                        className="mt-0.5 text-n-xs"
                       />
                     )}
-                  </span>
+                  </div>
                   <span className="shrink-0 text-n-muted">
                     {say('meals-yen', { yen: yen(meal.amount) })}
                   </span>

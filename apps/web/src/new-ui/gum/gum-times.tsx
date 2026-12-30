@@ -1,24 +1,18 @@
 import { useNow } from '#/lib/clock/use-now'
-import { gumSpan } from '#/lib/gum/gum'
-import type { GumMeal, GumSpan } from '#/lib/gum/gum'
-import { clock } from '../life/life-row'
+import { chewedSeconds, piecesIn } from '#/lib/gum/gum'
+import type { GumMeal } from '#/lib/gum/gum'
+import { cn } from '#/lib/utils'
+import { gumLine, lengthText } from './gum-line'
 
 import { textOf } from '#/lib/text/text'
 import gumText from '#/text/gum.gen'
 
 const say = textOf(gumText)
 
-const clockOf = (at: number) => clock(new Date(at).toISOString())
-
-function textOfSpan({ since, until, minutes, chewing }: GumSpan) {
-  const from = clockOf(since)
-  if (chewing) return say('span-now', { from })
-  return until === undefined || minutes === undefined
-    ? say('span-unknown', { from })
-    : say('span', { from, to: clockOf(until), minutes })
-}
-
-/** When the gum of a meal record was chewed, under what it was. */
+/**
+ * When each piece of a meal record was chewed and for how long, under what
+ * it was; of several, what they come to as well.
+ */
 export function GumTimes({
   meal,
   meals,
@@ -30,6 +24,22 @@ export function GumTimes({
   className?: string
 }) {
   const now = useNow('second')
-  const span = gumSpan(meal, meals, now)
-  return span ? <span className={className}>{textOfSpan(span)}</span> : null
+  const { pieces, chewing } = piecesIn(meal, meals, now)
+  const total = chewedSeconds(pieces)
+  return (
+    <div className={cn('text-n-muted tabular-nums', className)}>
+      <ol aria-label={say('times')} className="grid gap-0.5">
+        {pieces.map((piece) => (
+          <li key={piece.since}>
+            {gumLine(piece, piece === chewing, chewedSeconds([piece]))}
+          </li>
+        ))}
+      </ol>
+      {pieces.length > 1 && total > 0 && (
+        <p className="mt-0.5 font-bold">
+          {say('total', { length: lengthText(total) })}
+        </p>
+      )}
+    </div>
+  )
 }

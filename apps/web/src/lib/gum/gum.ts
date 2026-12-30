@@ -112,13 +112,15 @@ export function gumSpan(
   const own = chewed.filter((one) => one.meal.id === meal.id)
   const last = own.at(-1)
   if (!last) return undefined
-  const known = own.every(({ piece }) => piece.minutes !== undefined)
+  const known = own.every(({ until }) => until !== undefined)
+  const chewedMs = own.reduce(
+    (sum, { piece, until }) => sum + ((until ?? piece.since) - piece.since),
+    0,
+  )
   return {
     since: own[0].piece.since,
     ...(last.until === undefined ? {} : { until: last.until }),
-    ...(known
-      ? { minutes: own.reduce((sum, one) => sum + (one.piece.minutes ?? 0), 0) }
-      : {}),
+    ...(known ? { minutes: wholeMinutes(chewedMs) } : {}),
     chewing: chewing === last.piece,
   }
 }

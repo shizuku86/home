@@ -196,14 +196,17 @@ export function createSealedFood(deps: SealedFoodDeps) {
     })
   }
 
-  /** Ends the last piece of a record now; one ended already stays so. */
-  async function endGum(id: string): Promise<FoodView> {
+  /**
+   * Ends the piece of a record begun at `startedAt` (the one shown) now;
+   * one ended already, by hand or by the next, stays so.
+   */
+  async function endGum(id: string, startedAt: number): Promise<FoodView> {
     await entries.refresh()
     return entries.change(() => {
       const entry = entries.ofKind('meals', id)
       if (!entry) return refusedPlan(notFound())
       const at = now()
-      const gum = endedGum(entry.value, at)
+      const gum = endedGum(entry.value, startedAt, at)
       if (!gum)
         return {
           changes: [],

@@ -478,7 +478,7 @@ describe('gum', () => {
     // While the first is chewed, then 30 minutes after the second ended.
     expect((await food.chewGum(day, gumFood)).id).toBe(first.id)
     tick(minutes(10))
-    await food.endGum(first.id)
+    await food.endGum(first.id, start + minutes(20))
     tick(minutes(30))
     await food.chewGum(day, gumFood)
     expect(await food.meals()).toEqual([
@@ -502,12 +502,13 @@ describe('gum', () => {
 
   it('apart, over the day, or its end unknown, is a snack of its own', async () => {
     const { food, tick } = foodOver()
-    const { id } = await food.chewGum(day, gumFood)
-    await food.endGum(id)
+    const { id, createdAt } = await food.chewGum(day, gumFood)
+    const start = Date.parse(createdAt)
+    await food.endGum(id, start)
     // Ended twice, the first stands.
     const ended = (await food.meals())[0].gum
     tick(minutes(30) + 1)
-    await food.endGum(id)
+    await food.endGum(id, start)
     expect((await food.meals())[0].gum).toEqual(ended)
     await food.chewGum(day, gumFood)
     expect(await food.meals()).toHaveLength(2)
@@ -535,6 +536,19 @@ describe('gum', () => {
     await food.update('meals', old.id, { amount: 100 })
     tick()
     expect((await food.chewGum(day, gumFood)).id).not.toBe(old.id)
+  })
+
+  it('ends the piece shown, not one another device began since', async () => {
+    const m = memory()
+    const [here, there] = [foodOver(m), foodOver(m)]
+    const { id, createdAt } = await here.food.chewGum(day, gumFood)
+    there.tick(minutes(5))
+    const second = await there.food.chewGum(day, gumFood)
+    here.tick(minutes(6))
+    const ended = await here.food.endGum(id, Date.parse(createdAt))
+    expect(ended.gum).toEqual(second.gum)
+    expect(ended.gum?.pieces).toHaveLength(2)
+    expect((await there.food.meals())[0].gum).toEqual(second.gum)
   })
 
   it('made fewer by an edit, loses its last pieces', async () => {

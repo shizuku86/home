@@ -129,9 +129,9 @@ export function useGum() {
       if (done) setResting(true)
     },
     end: async () => {
-      const id = state?.chewing?.id
-      if (!id) return
-      await write((food) => food.endGum(id))
+      const piece = state?.chewing
+      if (!piece) return
+      await write((food) => food.endGum(piece.id, piece.since))
     },
   }
 }

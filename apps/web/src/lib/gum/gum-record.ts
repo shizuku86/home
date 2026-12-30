@@ -77,12 +77,20 @@ export function withPiece(
   }
 }
 
-/** The gum of `record` with its last piece ended at `at`, unless it was. */
-export function endedGum(record: StoredFood, at: number): GumTime | undefined {
+/**
+ * The gum of `record` with the piece begun at `startedAt` ended at `at`;
+ * undefined when it was ended, or another device began one after it.
+ */
+export function endedGum(
+  record: StoredFood,
+  startedAt: number,
+  at: number,
+): GumTime | undefined {
   if (!record.gum) return undefined
   const pieces = piecesOf(record.gum, record.createdAt)
   const last = pieces.at(-1)
-  if (!last || last.endedAt !== undefined) return undefined
+  if (last?.startedAt !== startedAt || last.endedAt !== undefined)
+    return undefined
   return { pieces: [...pieces.slice(0, -1), { ...last, endedAt: at }] }
 }
 

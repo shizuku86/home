@@ -92,6 +92,11 @@ describe('gumSpan', () => {
     )
   })
 
+  it('adds the seconds up before they are made minutes', () => {
+    const meal = gum('a', 0, pieces([0, 11 / 6], [5, 5 + 11 / 6]))
+    expect(gumSpan(meal, [meal], noon + minutes(9))?.minutes).toBe(3)
+  })
+
   it('has no end while chewed, nor when it was never said', () => {
     const meal = gum('a', 0, pieces([0, 20], [30]))
     const at = (n: number) => gumSpan(meal, [meal], noon + minutes(n))

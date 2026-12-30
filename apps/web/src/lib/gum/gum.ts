@@ -114,7 +114,8 @@ export function gumSpan(
   if (!last) return undefined
   const known = own.every(({ until }) => until !== undefined)
   const chewedMs = own.reduce(
-    (sum, { piece, until }) => sum + ((until ?? piece.since) - piece.since),
+    // Ended on a device whose clock is behind, it is none, not less.
+    (sum, { piece, until }) => sum + Math.max(0, (until ?? 0) - piece.since),
     0,
   )
   return {

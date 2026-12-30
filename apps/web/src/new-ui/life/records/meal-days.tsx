@@ -23,6 +23,7 @@ import { inDayOrder, mealKindName } from '#/lib/food/meal-kinds'
 import type { MealKind } from '#/lib/food/meal-kinds'
 import type { Nutrient } from '#/lib/food/nutrients'
 import { cn } from '#/lib/utils'
+import { GumTimes } from '../../gum/gum-times'
 import { newButtonLook } from '../../new-button-look'
 import { MealNutrientsDialog } from './meal-nutrients-dialog'
 import { nutrientAmount } from './nutrients-line'
@@ -130,6 +131,7 @@ export function MealDays({
                 <MealCard
                   key={record.id}
                   record={record}
+                  all={all}
                   busy={busy}
                   onEdit={() => onEdit(record)}
                   onDelete={() => onDelete(record)}
@@ -187,11 +189,13 @@ function FoodLine({
 /** One meal in its frame: which it was, its foods in columns, its photos. */
 function MealCard({
   record,
+  all,
   busy,
   onEdit,
   onDelete,
 }: {
   record: FoodRecord
+  all: FoodView[]
   busy: boolean
   onEdit: () => void
   onDelete: () => void
@@ -201,6 +205,7 @@ function MealCard({
   const items = record.items ?? []
   const [sum] = dailyNutrients([record], record.recordedOn, 1)
   const energy = amountText(sum, 'energy')
+  const gum = all.find((meal) => meal.id === record.id && meal.gum)
   const Icon = record.mealKind ? icons[record.mealKind] : Utensils
   return (
     <li
@@ -255,6 +260,13 @@ function MealCard({
               </tbody>
             ))}
           </table>
+        )}
+        {gum && (
+          <GumTimes
+            meal={gum}
+            meals={all}
+            className="text-n-sm text-n-muted tabular-nums"
+          />
         )}
         {record.content && (
           <p

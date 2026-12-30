@@ -4,8 +4,19 @@ import type { PhotoView, StoredPhoto } from '../photos/photo-types'
 import type { MealKind } from './meal-kinds'
 import type { FOOD_ITEM_KIND, MealItem } from './food-items'
 
-/** A gum was chewed from when it was recorded until `endedAt` (ms), if said. */
+/** A piece of gum, chewed from `startedAt` until `endedAt` (ms), if said. */
+export interface GumPiece {
+  startedAt: number
+  endedAt?: number
+}
+
+/**
+ * The pieces chewed one after another, the first one first. A record made
+ * before they were put together has none: it is one piece, from when it was
+ * recorded until its own `endedAt` (`piecesOf`, lib/gum/gum.ts).
+ */
 export interface GumTime {
+  pieces?: GumPiece[]
   endedAt?: number
 }
 
@@ -20,7 +31,7 @@ export interface StoredFood {
   mealKind?: MealKind
   /** A meal's いつもの foods; with them, `content` may be empty. */
   items?: MealItem[]
-  /** Only a piece of gum has it (lib/gum/gum.ts). */
+  /** Only gum has it (lib/gum/gum.ts). */
   gum?: GumTime
   photos: StoredPhoto[]
   createdAt: number

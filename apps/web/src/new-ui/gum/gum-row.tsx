@@ -36,7 +36,7 @@ export function GumRow() {
           className="mt-3 grid gap-1 text-n-sm text-n-muted tabular-nums"
         >
           {state.today.map((one) => (
-            <li key={one.id}>{lineOf(one, one.id === state.chewing?.id)}</li>
+            <li key={one.since}>{lineOf(one, one === state.chewing)}</li>
           ))}
         </ul>
       )}

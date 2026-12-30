@@ -20,7 +20,7 @@ const REST_MS = 2000
 
 /**
  * The gum of the meal records: what is being chewed and the day's, and
- * the two presses, 噛む (a snack recorded) and 噛み終わった (its end). The
+ * the two presses, 噛む (recorded as a snack) and 噛み終わった (its end). The
  * day is 生活's own, which begins at the hour set for it.
  */
 export function useGum() {
@@ -121,31 +121,17 @@ export function useGum() {
       if (!shown) return
       const recordedOn = morningOf(new Date(), shown.dayStartHour)
       const done = await write((food) =>
-        food.create('meals', {
-          content: '',
-          amount: 0,
-          recordedOn,
-          mealKind: 'snack',
-          items: [
-            {
-              itemId: null,
-              name: say('food-name'),
-              quantity: 1,
-              unit: say('food-unit'),
-              price: null,
-            },
-          ],
-          gum: {},
+        food.chewGum(recordedOn, {
+          name: say('food-name'),
+          unit: say('food-unit'),
         }),
       )
       if (done) setResting(true)
     },
     end: async () => {
-      const id = state?.chewing?.id
-      if (!id) return
-      await write((food) =>
-        food.update('meals', id, { gum: { endedAt: Date.now() } }),
-      )
+      const piece = state?.chewing
+      if (!piece) return
+      await write((food) => food.endGum(piece.id, piece.since))
     },
   }
 }

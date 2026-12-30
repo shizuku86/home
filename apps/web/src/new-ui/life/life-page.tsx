@@ -30,7 +30,8 @@ import { MealsRow } from './life-meals'
 import { Row, clock } from './life-row'
 import { MorningCard } from './morning-card'
 import { LifeRecordsNav } from './records/life-records-nav'
-import { WalkRow } from '../walk/walk-row'
+import { ReadingRow } from '../reading/reading-parts'
+import { WalkRow } from '../walk/walk-parts'
 import { WeightEntry } from './weight-entry'
 
 import { textOf } from '#/lib/text/text'
@@ -196,6 +197,7 @@ function LifeDay({
         <MealsRow day={day} />
         <GumRow />
         <WalkRow />
+        <ReadingRow />
         <CleaningRow cleaning={cleaning} day={day} />
         <Row
           label={say('sleep')}

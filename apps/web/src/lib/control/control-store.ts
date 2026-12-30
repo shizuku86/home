@@ -37,6 +37,24 @@ export async function changeControl(user: string, controlled: boolean) {
   keep(user, await putControl(user, controlled))
 }
 
+/**
+ * Holds the devices for something that frees them again when it ends: the
+ * `changedAt` of that hold. Held already, by hand or for something else,
+ * nothing is changed and there is none to free, unless that hold is one's
+ * `own` (left by one never ended).
+ */
+export async function holdFor(
+  user: string,
+  own: (changedAt: number) => boolean,
+) {
+  const now = await fetchControl()
+  keep(user, now)
+  if (now.controlled) return own(now.changedAt) ? now.changedAt : undefined
+  const made = await putControl(user, true)
+  keep(user, made)
+  return made.changedAt
+}
+
 /** 解除する on a covering screen: frees the hold it covered for only. */
 export async function releaseControlOf(user: string, changedAt: number) {
   keep(user, await releaseControl(user, changedAt))

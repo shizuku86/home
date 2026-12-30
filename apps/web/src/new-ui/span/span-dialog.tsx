@@ -1,67 +1,58 @@
 import { useId, useState } from 'react'
 
 import { dateValue, joinDateTime, timeValue } from '#/lib/sleep/moment-input'
-import type { Walk } from '#/lib/walk/walk-types'
+import type { Span } from '#/lib/span/span-types'
 import { cn } from '#/lib/utils'
 import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
 import { newFieldLook } from '../new-field-look'
-import type { Walks } from './use-walks'
-
-import { textOf } from '#/lib/text/text'
-import walkText from '#/text/walk.gen'
-
-const say = textOf(walkText)
+import type { Spans } from './use-spans'
 
 /**
- * 散歩を追加 / 散歩を直す: the day and time of setting out and the time of
- * coming back, which may be left empty of a walk not come back from.
+ * 散歩を追加 / 散歩を直す (or 読書): the day and time it began and the time
+ * it ended, which may be left empty of one that had none.
  */
-export function WalkDialog({
-  walks,
-  walk,
+export function SpanDialog({
+  spans,
+  span,
   onClose,
 }: {
-  walks: Walks
-  /** The walk corrected; none to add one. */
-  walk?: Walk
+  spans: Spans
+  /** The span corrected; none to add one. */
+  span?: Span
   onClose: () => void
 }) {
   const formId = useId()
   const [day, setDay] = useState(() =>
-    dateValue(walk ? new Date(walk.startedAt) : new Date()),
+    dateValue(span ? new Date(span.startedAt) : new Date()),
   )
   const [from, setFrom] = useState(() =>
-    walk ? timeValue(new Date(walk.startedAt)) : '',
+    span ? timeValue(new Date(span.startedAt)) : '',
   )
   const [to, setTo] = useState(() =>
-    walk && walk.endedAt !== null ? timeValue(new Date(walk.endedAt)) : '',
+    span && span.endedAt !== null ? timeValue(new Date(span.endedAt)) : '',
   )
   const [problem, setProblem] = useState('')
   const [tried, setTried] = useState(false)
-  const { busy } = walks
+  const { say, busy } = spans
 
   const save = async () => {
     const start = day && from ? joinDateTime(day, from) : undefined
     if (!start) return setProblem(say('form.missing'))
-    // The end of a walk that has one is not taken away by mistake.
-    if (!to && walk?.endedAt !== null)
+    // The end of a span that has one is not taken away by mistake.
+    if (!to && span?.endedAt !== null)
       return setProblem(say('form.missing-end'))
     const end = to ? joinDateTime(day, to) : undefined
     if (end && end < start) end.setDate(end.getDate() + 1)
     setProblem('')
     setTried(true)
-    const saved = await walks.change(
-      (engine) =>
-        engine.walks.save(
-          { startedAt: start.getTime(), endedAt: end?.getTime() ?? null },
-          walk,
-        ),
-      { done: say('saved'), failed: say('failed') },
+    const saved = await spans.save(
+      { startedAt: start.getTime(), endedAt: end?.getTime() ?? null },
+      span,
     )
     if (saved) onClose()
   }
-  const said = problem || (tried && walks.error)
+  const said = problem || (tried && spans.error)
   const field = (
     label: string,
     type: 'date' | 'time',
@@ -84,7 +75,7 @@ export function WalkDialog({
   )
   return (
     <NewDialog
-      title={walk ? say('form.edit') : say('form.add')}
+      title={span ? say('form.edit') : say('form.add')}
       closable={!busy}
       onClose={onClose}
       footer={

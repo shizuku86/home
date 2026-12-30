@@ -590,9 +590,15 @@ unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-set
 ### 5.1.16 散歩
 
 - 散歩は、睡眠記録の範囲（健康の記録の範囲）に1回1件のデータ（種類 `walk` = 20）として
-  `{schema: 1, startedAt, endedAt, createdAt, updatedAt}` の形で置く（`apps/web/src/lib/walk/`）。時刻はミリ秒で、
+  `{schema: 1, startedAt, endedAt, createdAt, updatedAt}` の形で置く（`apps/web/src/lib/span/`）。時刻はミリ秒で、
   `endedAt` は帰ってくるまで `null`。1回は12時間まで。12時間たっても `null` のものは帰宅の押し忘れとして扱い、
   次の散歩を始められる。時刻を直すのと削除は、読んだときから変わっていないときだけ行う。ほかの人には渡さない。
+
+### 5.1.17 読書
+
+- 読書は、散歩と同じ範囲・同じ形に、任意の `hold`（その読書のために始めた制御の `changedAt`）を足した1回1件の
+  データ（種類 `reading` = 21）として置く（[reading.md](reading.md)）。サーバーが読めるのは、制御しているかどうかと
+  その時刻だけで、読書のためかどうかは分からない。
 
 ### 5.1.7 平文の仕組みの削除（2026-12-07）
 

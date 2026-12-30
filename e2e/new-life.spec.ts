@@ -72,6 +72,7 @@ test('a day is done from おはよう down to おやすみ', async ({
     '食事',
     'ガム',
     '散歩',
+    '読書',
     '掃除',
     'おやすみ',
   ])
@@ -173,6 +174,7 @@ test('おはよう is first and おやすみ last, wherever the routine has its 
     '食事',
     'ガム',
     '散歩',
+    '読書',
     '掃除',
     'おやすみ',
   ])
@@ -190,6 +192,7 @@ test('おはよう is first and おやすみ last, wherever the routine has its 
     '食事',
     'ガム',
     '散歩',
+    '読書',
     '掃除',
     'おやすみ',
   ])

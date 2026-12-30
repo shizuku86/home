@@ -29,6 +29,7 @@ import { Route as LifeConsultRouteImport } from './routes/life_.consult'
 import { Route as LifeFoodsRouteImport } from './routes/life_.foods'
 import { Route as LifeMealsRouteImport } from './routes/life_.meals'
 import { Route as LifeNutrientsRouteImport } from './routes/life_.nutrients'
+import { Route as LifeReadingRouteImport } from './routes/life_.reading'
 import { Route as LifeSleepRouteImport } from './routes/life_.sleep'
 import { Route as LifeWalkRouteImport } from './routes/life_.walk'
 import { Route as LifeWeightRouteImport } from './routes/life_.weight'
@@ -175,6 +176,11 @@ const LifeMealsRoute = LifeMealsRouteImport.update({
 const LifeNutrientsRoute = LifeNutrientsRouteImport.update({
   id: '/life_/nutrients',
   path: '/life/nutrients',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LifeReadingRoute = LifeReadingRouteImport.update({
+  id: '/life_/reading',
+  path: '/life/reading',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LifeSleepRoute = LifeSleepRouteImport.update({
@@ -434,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/life/foods': typeof LifeFoodsRoute
   '/life/meals': typeof LifeMealsRoute
   '/life/nutrients': typeof LifeNutrientsRoute
+  '/life/reading': typeof LifeReadingRoute
   '/life/sleep': typeof LifeSleepRoute
   '/life/walk': typeof LifeWalkRoute
   '/life/weight': typeof LifeWeightRoute
@@ -503,6 +510,7 @@ export interface FileRoutesByTo {
   '/life/foods': typeof LifeFoodsRoute
   '/life/meals': typeof LifeMealsRoute
   '/life/nutrients': typeof LifeNutrientsRoute
+  '/life/reading': typeof LifeReadingRoute
   '/life/sleep': typeof LifeSleepRoute
   '/life/walk': typeof LifeWalkRoute
   '/life/weight': typeof LifeWeightRoute
@@ -573,6 +581,7 @@ export interface FileRoutesById {
   '/life_/foods': typeof LifeFoodsRoute
   '/life_/meals': typeof LifeMealsRoute
   '/life_/nutrients': typeof LifeNutrientsRoute
+  '/life_/reading': typeof LifeReadingRoute
   '/life_/sleep': typeof LifeSleepRoute
   '/life_/walk': typeof LifeWalkRoute
   '/life_/weight': typeof LifeWeightRoute
@@ -644,6 +653,7 @@ export interface FileRouteTypes {
     | '/life/foods'
     | '/life/meals'
     | '/life/nutrients'
+    | '/life/reading'
     | '/life/sleep'
     | '/life/walk'
     | '/life/weight'
@@ -713,6 +723,7 @@ export interface FileRouteTypes {
     | '/life/foods'
     | '/life/meals'
     | '/life/nutrients'
+    | '/life/reading'
     | '/life/sleep'
     | '/life/walk'
     | '/life/weight'
@@ -782,6 +793,7 @@ export interface FileRouteTypes {
     | '/life_/foods'
     | '/life_/meals'
     | '/life_/nutrients'
+    | '/life_/reading'
     | '/life_/sleep'
     | '/life_/walk'
     | '/life_/weight'
@@ -852,6 +864,7 @@ export interface RootRouteChildren {
   LifeFoodsRoute: typeof LifeFoodsRoute
   LifeMealsRoute: typeof LifeMealsRoute
   LifeNutrientsRoute: typeof LifeNutrientsRoute
+  LifeReadingRoute: typeof LifeReadingRoute
   LifeSleepRoute: typeof LifeSleepRoute
   LifeWalkRoute: typeof LifeWalkRoute
   LifeWeightRoute: typeof LifeWeightRoute
@@ -1041,6 +1054,13 @@ declare module '@tanstack/react-router' {
       path: '/life/nutrients'
       fullPath: '/life/nutrients'
       preLoaderRoute: typeof LifeNutrientsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/life_/reading': {
+      id: '/life_/reading'
+      path: '/life/reading'
+      fullPath: '/life/reading'
+      preLoaderRoute: typeof LifeReadingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/life_/sleep': {
@@ -1396,6 +1416,7 @@ const rootRouteChildren: RootRouteChildren = {
   LifeFoodsRoute: LifeFoodsRoute,
   LifeMealsRoute: LifeMealsRoute,
   LifeNutrientsRoute: LifeNutrientsRoute,
+  LifeReadingRoute: LifeReadingRoute,
   LifeSleepRoute: LifeSleepRoute,
   LifeWalkRoute: LifeWalkRoute,
   LifeWeightRoute: LifeWeightRoute,

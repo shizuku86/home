@@ -1,7 +1,8 @@
 import { Timer } from 'lucide-react'
 
-import type { ChewedGum } from '#/lib/gum/gum'
-import { Row, clock } from '../life/life-row'
+import { chewedSeconds } from '#/lib/gum/gum'
+import { Row } from '../life/life-row'
+import { gumLine } from './gum-line'
 import { GumTimer } from './gum-timer'
 import { useGum } from './use-gum'
 
@@ -9,14 +10,6 @@ import { textOf } from '#/lib/text/text'
 import gumText from '#/text/gum.gen'
 
 const say = textOf(gumText)
-
-function lineOf(gum: ChewedGum, chewing: boolean) {
-  const from = clock(new Date(gum.since).toISOString())
-  if (chewing) return say('one-now', { clock: from })
-  return gum.minutes === undefined
-    ? say('one-unknown', { clock: from })
-    : say('one', { clock: from, minutes: gum.minutes })
-}
 
 /** ガム on 生活: the timer, and how long each of the day was chewed. */
 export function GumRow() {
@@ -36,7 +29,9 @@ export function GumRow() {
           className="mt-3 grid gap-1 text-n-sm text-n-muted tabular-nums"
         >
           {state.today.map((one) => (
-            <li key={one.since}>{lineOf(one, one === state.chewing)}</li>
+            <li key={one.since}>
+              {gumLine(one, one === state.chewing, chewedSeconds([one]))}
+            </li>
           ))}
         </ul>
       )}

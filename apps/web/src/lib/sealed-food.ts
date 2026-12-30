@@ -145,7 +145,7 @@ export function createSealedFood(deps: SealedFoodDeps) {
 
   /**
    * Records a piece of gum begun now: into the snack of the one before it
-   * when they are chewed one after another, or as a snack of its own. Told
+   * when nothing else was eaten between, or as a snack of its own. Told
    * from the newest records, as another device may have recorded that one.
    */
   async function chewGum(
@@ -156,14 +156,18 @@ export function createSealedFood(deps: SealedFoodDeps) {
     await entries.refresh()
     return entries.change(() => {
       const at = now()
-      const last = latestGum(
-        entries.sorted('meals').map(([id, entry]) => ({
-          id,
-          entry,
-          value: entry.value,
-        })),
-      )
-      const joined = last && withPiece(last.value, recordedOn, at)
+      const records = entries
+        .sorted('meals')
+        .map(([id, entry]) => ({ id, entry, value: entry.value }))
+      const last = latestGum(records)
+      const joined =
+        last &&
+        withPiece(
+          last.value,
+          records.map((record) => record.value),
+          recordedOn,
+          at,
+        )
       if (last && joined) {
         const record: StoredFood = {
           ...last.value,

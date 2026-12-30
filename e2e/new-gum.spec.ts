@@ -55,8 +55,8 @@ test('ガム: a press records a snack, and the time runs over two laps', async (
   const [piece] = ended.gum!.pieces!
   expect(Math.floor((piece.endedAt! - piece.startedAt) / minutes(1))).toBe(35)
 
-  // Another soon after goes on with it: one snack, with its times.
-  await page.clock.fastForward(minutes(10))
+  // Another with nothing eaten between goes on with it: one snack, with its times.
+  await page.clock.fastForward(minutes(130))
   await chew.click()
   await expect(card).toContainText('今日 2個')
   await page.clock.fastForward(minutes(15))
@@ -64,9 +64,11 @@ test('ガム: a press records a snack, and the time runs over two laps', async (
   await expect(timer).toHaveCount(0)
   expect(await food.list('meals')).toHaveLength(1)
   await page.goto('/life/meals')
-  await expect(page.getByRole('listitem', { name: 'ガム 2個' })).toContainText(
-    /10:00〜11:0\d（噛んだ時間 50分）/,
-  )
+  const gums = page.getByRole('listitem', { name: 'ガム 2個' })
+  await expect(
+    gums.getByRole('list', { name: 'ガムを噛んだ時刻' }).getByRole('listitem'),
+  ).toHaveText([/^10:00〜10:3\d\s35分\d+秒$/, /^12:4\d〜13:0\d\s15分\d+秒$/])
+  await expect(gums).toContainText(/合計 50分\d+秒/)
 })
 
 test('ガム on 生活: goes on after a reload, and is among the meals', async ({
@@ -90,12 +92,12 @@ test('ガム on 生活: goes on after a reload, and is among the meals', async (
   await expect(row.getByRole('timer')).toBeVisible()
   const today = row.getByRole('list', { name: '今日のガム' })
   await expect(today.getByRole('listitem')).toHaveText([
-    /から1分$/,
-    /から噛んでいます$/,
+    /〜.*0分\d+秒$/,
+    /〜\s噛んでいます$/,
   ])
 
   await expect(meals.getByText('ガム 2個')).toHaveCount(1)
-  await expect(meals).toContainText(/〜（噛んでいます）/)
+  await expect(meals).toContainText(/〜\s噛んでいます/)
 
   // Deleted among the meals, it is gone here too.
   await meals.getByRole('button', { name: 'ガム 2個を削除' }).click()

@@ -1,12 +1,9 @@
 import type { Fields } from '../food/food-fields'
 import type { GumPiece, GumTime, StoredFood } from '../food/food-types'
-import { GUM_ENDS_MS, MOST_PIECES, piecesOf } from './gum'
+import { MOST_PIECES, piecesOf } from './gum'
 
-// The records gum is kept in: pieces chewed one after another are one
-// snack, 「ガム 3個」, with when each was chewed.
-
-/** A piece begun within this of the end of the last one goes on with it. */
-export const GUM_GAP_MS = 30 * 60_000
+// The records gum is kept in: the pieces of a day chewed with nothing else
+// eaten between them are one snack, 「ガム 3個」, with when each was chewed.
 
 /** What a piece of gum is called among the meals. */
 export interface GumFood {
@@ -45,21 +42,31 @@ export function latestGum<T extends { value: StoredFood }>(
 }
 
 /**
+ * Whether anything else of the day, a meal or a snack, was recorded after
+ * `since`. When it was eaten is not kept, so when it was recorded stands
+ * for it.
+ */
+const eatenSince = (records: StoredFood[], day: string, since: number) =>
+  records.some(
+    (record) =>
+      !record.gum && record.recordedOn === day && record.createdAt > since,
+  )
+
+/**
  * The fields of `record` with one more piece begun at `at`; undefined when
- * that is not one after the other, or when the record was made into more
- * than gum alone (a price, nutrients, another food): then it stands by
- * itself, and the piece is a snack of its own.
+ * something else of `records` was eaten between, on another day, or when
+ * the record was made into more than gum alone (a price, nutrients,
+ * another food): then the piece is a snack of its own.
  */
 export function withPiece(
   record: StoredFood,
+  records: StoredFood[],
   recordedOn: string,
   at: number,
 ): Pick<Fields, 'items' | 'gum'> | undefined {
   const last = lastOf(record)
   if (!record.gum || !last || record.items?.length !== 1) return undefined
   const [item] = record.items
-  // Still chewed, it ends now; after an hour nobody knows when it did.
-  const end = last.endedAt ?? (at - last.startedAt < GUM_ENDS_MS ? at : 0)
   const pieces = piecesOf(record.gum, record.createdAt)
   if (
     record.recordedOn !== recordedOn ||
@@ -68,7 +75,7 @@ export function withPiece(
     item.price !== null ||
     item.nutrients ||
     pieces.length >= MOST_PIECES ||
-    at - end > GUM_GAP_MS
+    eatenSince(records, recordedOn, last.startedAt)
   )
     return undefined
   return {

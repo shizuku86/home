@@ -2,8 +2,8 @@ import { lapClock } from '../clock/lap-clock'
 import type { FoodView, GumPiece, GumTime } from '../food/food-types'
 
 // ガム (docs/meals-api.md): gum is a snack among the meals, marked `gum`;
-// pieces chewed one after another are one snack (gum-record.ts). A piece is
-// chewed from when it was begun until 噛み終わった, the next piece, or an
+// pieces with nothing else eaten between are one snack (gum-record.ts). A
+// piece is chewed from when it was begun until 噛み終わった, the next piece, or an
 // hour, whichever comes first; so the time runs on with the page closed,
 // and on another device.
 
@@ -37,8 +37,8 @@ export interface ChewedGum {
   id: string
   /** When it was begun, in ms. */
   since: number
-  /** How long it was chewed; none while it is, or when never said. */
-  minutes?: number
+  /** When it ended, in ms; none while it is chewed, or when never said. */
+  until?: number
 }
 
 export interface GumState {
@@ -70,10 +70,11 @@ function chewedOf(meals: GumMeal[], now: number) {
     const piece: ChewedGum = {
       id: meal.id,
       since,
-      ...(ended ? { minutes: wholeMinutes(until - since) } : {}),
+      // A device whose clock is behind may have ended it before it began.
+      ...(ended ? { until: Math.max(since, until) } : {}),
     }
     if (!ended && now - since < GUM_ENDS_MS) chewing = piece
-    return { meal, piece, ...(ended ? { until } : {}) }
+    return { meal, piece }
   })
   return { chewed, chewing }
 }
@@ -92,42 +93,21 @@ export function gumState(meals: GumMeal[], day: string, now: number): GumState {
   }
 }
 
-/** When the gum of one record was chewed, from its first piece to its last. */
-export interface GumSpan {
-  since: number
-  /** When the last was ended; none while it is chewed, or never said. */
-  until?: number
-  /** Added up over the pieces, without the time between them. */
-  minutes?: number
-  chewing: boolean
+/** The pieces of `meal`, among the others (the next ends the one before). */
+export const piecesIn = (meal: GumMeal, meals: GumMeal[], now: number) => {
+  const { chewed, chewing } = chewedOf(meals, now)
+  const pieces = chewed
+    .filter((one) => one.meal.id === meal.id)
+    .map(({ piece }) => piece)
+  return { pieces, chewing }
 }
 
-/** That of `meal`, among the others (the next one ends the one before). */
-export function gumSpan(
-  meal: GumMeal,
-  meals: GumMeal[],
-  now: number,
-): GumSpan | undefined {
-  const { chewed, chewing } = chewedOf(meals, now)
-  const own = chewed.filter((one) => one.meal.id === meal.id)
-  const last = own.at(-1)
-  if (!last) return undefined
-  const known = own.every(({ until }) => until !== undefined)
-  const chewedMs = own.reduce(
-    // Ended on a device whose clock is behind, it is none, not less.
-    (sum, { piece, until }) => sum + Math.max(0, (until ?? 0) - piece.since),
+/** How long the pieces were chewed, in whole seconds each. */
+export const chewedSeconds = (pieces: ChewedGum[]) =>
+  pieces.reduce(
+    (sum, { since, until = since }) => sum + Math.floor((until - since) / 1000),
     0,
   )
-  return {
-    since: own[0].piece.since,
-    ...(last.until === undefined ? {} : { until: last.until }),
-    ...(known ? { minutes: wholeMinutes(chewedMs) } : {}),
-    chewing: chewing === last.piece,
-  }
-}
-
-/** Below a minute is said as 1; another device's clock may be ahead. */
-const wholeMinutes = (ms: number) => Math.max(1, Math.floor(ms / MINUTE))
 
 /** The time since `since`, no further than 59:59. */
 export const gumClock = (since: number, now: number) =>

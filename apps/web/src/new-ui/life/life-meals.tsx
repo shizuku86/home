@@ -36,16 +36,20 @@ const MEALS_PAGE = 50
 
 /**
  * The meals of `day`: the records come newest day first, so pages are
- * read until one ends before the day (or the records do).
+ * read until one ends before the day (or the records do). With them, all
+ * that was read, the later days too: a gum of the day may have ended with
+ * one of the next.
  */
 async function mealsOn(food: SealedFood, day: string) {
   const found: FoodView[] = []
+  const around: FoodView[] = []
   for (let offset = 0; ; offset += MEALS_PAGE) {
     const page = await food.list('meals', { limit: MEALS_PAGE, offset })
+    around.push(...page)
     found.push(...page.filter((meal) => meal.recordedOn === day))
     const last = page.at(-1)
     if (page.length < MEALS_PAGE || !last || last.recordedOn < day)
-      return inDayOrder(found.reverse())
+      return { meals: inDayOrder(found.reverse()), around }
   }
 }
 
@@ -65,11 +69,11 @@ export function MealsRow({ day }: { day: string }) {
     engine: SealedFood
     day: string
     meals: FoodView[]
+    around: FoodView[]
   }>()
-  const meals =
-    shown && shown.engine === engine && shown.day === day
-      ? shown.meals
-      : undefined
+  const current =
+    shown && shown.engine === engine && shown.day === day ? shown : undefined
+  const meals = current?.meals
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [adding, setAdding] = useState(false)
@@ -88,7 +92,7 @@ export function MealsRow({ day }: { day: string }) {
       if (request !== latest.current) return
       const said = moved && movedText(moved)
       if (said) setNotice(said)
-      setShown({ engine, day, meals: found })
+      setShown({ engine, day, ...found })
       setError('')
     } catch (cause) {
       if (request === latest.current) setError(errorText(cause))
@@ -125,16 +129,16 @@ export function MealsRow({ day }: { day: string }) {
                       {mealKindName(meal.mealKind)}
                     </span>
                   )}
-                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere] whitespace-pre-line">
+                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere] whitespace-pre-line">
                     {mealText(meal)}
                     {meal.gum && (
                       <GumTimes
                         meal={meal}
-                        meals={meals}
-                        className="block text-n-xs text-n-muted tabular-nums"
+                        meals={current.around}
+                        className="mt-0.5 text-n-xs"
                       />
                     )}
-                  </span>
+                  </div>
                   <span className="shrink-0 text-n-muted">
                     {say('meals-yen', { yen: yen(meal.amount) })}
                   </span>

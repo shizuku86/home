@@ -2,6 +2,7 @@ import { installIos } from './support/fake-ios'
 import type { HandedControl } from './support/fake-ios'
 import { expect, test } from './support/fixtures'
 import type { Owner } from './support/owner'
+import { Food } from './support/food'
 import { Sleep } from './support/sleep'
 
 // 読書 (docs/reading.md): timed as 散歩 is, with the devices held (制御)
@@ -145,6 +146,7 @@ test('読書 in the iOS app: covered by it, ended from the cover', async ({
   page,
   owner,
 }) => {
+  const food = await Food.of(owner)
   const { readings } = await Sleep.of(owner)
   await page.setViewportSize({ width: 390, height: 844 })
   const handed = await installIos(page)
@@ -154,9 +156,21 @@ test('読書 in the iOS app: covered by it, ended from the cover', async ({
   await expect(
     cover.getByRole('heading', { name: '本を読んでいます' }),
   ).toBeVisible()
-  await expect(cover.getByRole('timer')).toBeVisible()
+  await expect(
+    cover.getByRole('timer', { name: '読んでいる時間' }),
+  ).toBeVisible()
   await expect(cover.getByRole('button', { name: '解除する' })).toHaveCount(0)
   await expect.poll(async () => (await handed()).at(-1)).toBe(true)
+
+  // Gum is chewed meanwhile, the devices still held.
+  const gum = cover.getByRole('region', { name: 'ガム' })
+  await gum.getByRole('button', { name: 'ガムを噛む' }).click()
+  await expect(gum).toContainText('今日 1個')
+  await expect(gum.getByRole('timer')).toBeVisible()
+  await gum.getByRole('button', { name: '噛み終わった' }).click()
+  await expect(gum.getByRole('timer')).toHaveCount(0)
+  expect(await food.list('meals')).toHaveLength(1)
+  expect(await controlled(owner)).toBe(true)
 
   // The app opened again: still reading.
   await page.reload()
@@ -168,11 +182,17 @@ test('読書 in the iOS app: covered by it, ended from the cover', async ({
 
   // Begun on another device: covered here as reading too.
   const { changedAt } = await control(owner, true)
-  await expect(cover.getByRole('heading')).toHaveText('制御しています', {
-    timeout: 10_000,
-  })
+  await expect(cover.getByRole('heading', { level: 1 })).toHaveText(
+    '制御しています',
+    {
+      timeout: 10_000,
+    },
+  )
   await readings.start(changedAt)
-  await expect(cover.getByRole('heading')).toHaveText('本を読んでいます', {
-    timeout: 10_000,
-  })
+  await expect(cover.getByRole('heading', { level: 1 })).toHaveText(
+    '本を読んでいます',
+    {
+      timeout: 10_000,
+    },
+  )
 })

@@ -23,7 +23,11 @@ const slept = (from: string, to: string | null, nap?: boolean) =>
 const marks = (...ids: string[]) =>
   Object.fromEntries(ids.map((id) => [`evening:${id}`, iso(30, '22:01')]))
 const allDone = (day: string) => [
-  { id: 'd', day, done: marks('lights', 'teeth', 'rice', 'cooker', 'stretch') },
+  {
+    id: 'd',
+    day,
+    done: marks('lights', 'teeth', 'rice', 'cooker', 'stretch', 'alarm'),
+  },
 ]
 
 describe('the evening', () => {
@@ -54,7 +58,7 @@ describe('the evening', () => {
         }),
         at(30, '22:10'),
       )
-    expect(next()).toMatchObject({ index: 0, count: 5 })
+    expect(next()).toMatchObject({ index: 0, count: 6 })
     expect(next('lights')).toMatchObject({
       task: { mark: 'evening:teeth' },
       index: 1,
@@ -69,7 +73,12 @@ describe('the evening', () => {
       task: { mark: 'evening:stretch' },
       index: 4,
     })
-    expect(next('lights', 'teeth', 'rice', 'cooker', 'stretch')).toBeUndefined()
+    const five = ['lights', 'teeth', 'rice', 'cooker', 'stretch']
+    expect(next(...five)).toMatchObject({
+      task: { mark: 'evening:alarm' },
+      index: 5,
+    })
+    expect(next(...five, 'alarm')).toBeUndefined()
   })
 
   it('ends with a night’s sleep, not with a moment’s or a nap', () => {
@@ -95,6 +104,27 @@ describe('the evening', () => {
     const from = records({ coverFrom: '2026-12-31' })
     expect(eveningStage(from, at(30, '23:30'))).toBeUndefined()
     expect(eveningStage(from, at(31, '22:30'))).toBeDefined()
+  })
+
+  it('lets the other apps go for the alarm, until 23:00', () => {
+    const left = records({
+      days: [
+        {
+          id: 'd',
+          day: '2026-12-30',
+          done: marks('lights', 'teeth', 'rice', 'cooker', 'stretch'),
+        },
+      ],
+    })
+    expect(eveningStage(left, at(30, '22:59'))?.held).toBe(false)
+    expect(appMorning(left, at(30, '22:59'))).toMatchObject({
+      until: null,
+      evening: false,
+    })
+    expect(appMorning(left, at(30, '23:00'))).toMatchObject({
+      until: at(31, '05:00').getTime(),
+      evening: true,
+    })
   })
 
   it('is told to the iOS app as the evening’s', () => {

@@ -15,12 +15,12 @@ final class AppBridge: NSObject, WKScriptMessageHandlerWithReply {
     static let morning = MorningShield()
 
     /// The evening's hour has come, told by the device itself: shields it
-    /// unless the night does already.
-    static func coverEvening(now: Date = Date()) async {
+    /// unless the night does already. False: it could not.
+    static func coverEvening(now: Date = Date()) async -> Bool {
         night.check(now: now)
         morning.check(now: now)
-        guard !night.held, let evening = EveningHour.current(now) else { return }
-        await morning.coverEvening(until: evening.until, now: now)
+        guard !night.held, let evening = EveningHour.current(now) else { return true }
+        return await morning.coverEvening(until: evening.until, now: now)
     }
 
     func userContentController(

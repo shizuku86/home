@@ -97,12 +97,16 @@ test('in the iOS app, from the evening’s hours through the night to the mornin
     '明日の朝の米をとぐ',
     '朝8時に炊けるように予約する',
     'ストレッチをする',
+    '目覚ましをセットする',
   ]
   for (const [i, label] of evening.entries()) {
-    await expect(cover.getByTestId('routine-count')).toHaveText(`${i + 2} / 5`)
+    await expect(cover.getByTestId('routine-count')).toHaveText(`${i + 2} / 6`)
     const last = i === evening.length - 1
     const go = cover.getByRole('button', { name: last ? '終わる' : '次へ' })
     await expect(go).toBeDisabled()
+    // The clock's own app is needed for the last.
+    if (last) await expect.poll(told).toMatchObject({ until: null })
+    if (last) await page.screenshot({ path: 'test-results/evening-alarm.png' })
     await cover.locator('label', { hasText: label }).click()
     await go.click()
   }

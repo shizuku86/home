@@ -57,11 +57,12 @@ final class MorningShield {
     }
 
     /// The same, told by the device itself: for whoever is signed in here.
-    /// Returns once it is shielded.
-    func coverEvening(until: Int64, now: Date) async {
-        guard let user = follower.user else { return }
+    /// Whether it is shielded then (not signed out, nor without Screen
+    /// Time's permission).
+    func coverEvening(until: Int64, now: Date) async -> Bool {
+        guard let user = follower.user else { return false }
         applyEvening(until: until, user: user, now: now)
-        await hold.settled()
+        return await hold.settled()
     }
 
     /// Each time the app wakes or comes to the front: ends a shield that

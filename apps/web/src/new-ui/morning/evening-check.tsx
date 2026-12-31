@@ -17,6 +17,7 @@ export function EveningCheck({
   day,
   mark,
   label,
+  note,
   index,
   count,
 }: {
@@ -25,6 +26,7 @@ export function EveningCheck({
   /** What it is kept under once done. */
   mark: string
   label: string
+  note: string | undefined
   index: number
   count: number
 }) {
@@ -49,6 +51,7 @@ export function EveningCheck({
             onChange={setChecked}
           />
         </div>
+        {note && <p className="mt-4 text-n-muted">{note}</p>}
       </div>
       <div className="shrink-0">
         <Failed text={routine.error} />

@@ -23,7 +23,8 @@ export function eveningPayload(userId: string, at: number) {
         : { title: say('lights.title'), body: say('lights.body') },
       'content-available': 1,
       // Shown over the app in use, without a sound: with home swiped away
-      // it is all the notification does.
+      // it is all the notification does. That lights the screen of someone
+      // asleep before 23:00 is accepted.
       'thread-id': 'evening',
     },
     user: userId,

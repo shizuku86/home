@@ -153,7 +153,10 @@ export interface AppMorning {
 
 export function appMorning(records: MorningRecords, now: Date): AppMorning {
   const evening = eveningStage(records, now)
-  const until = (evening ?? morningStage(records, now))?.until ?? null
+  const until =
+    evening && !evening.held
+      ? null
+      : ((evening ?? morningStage(records, now))?.until ?? null)
   const today = dateValue(sleepDayStart(now, records.dayStartHour))
   const waiting =
     !wokeOn(today, records) && !(records.coverFrom && today < records.coverFrom)
@@ -165,7 +168,7 @@ export function appMorning(records: MorningRecords, now: Date): AppMorning {
       : next
   return {
     until,
-    evening: !!evening,
+    evening: !!evening?.held,
     from: joinDateTime(day, `${records.dayStartHour}:00`)?.getTime() ?? null,
   }
 }

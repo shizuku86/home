@@ -15,7 +15,16 @@ struct CoverEveningIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        await AppBridge.coverEvening()
+        guard await AppBridge.coverEvening() else { throw CoverEveningError.notReady }
         return .result()
+    }
+}
+
+/// Shown by the Shortcuts app.
+enum CoverEveningError: Error, CustomLocalizedStringResourceConvertible {
+    case notReady
+
+    var localizedStringResource: LocalizedStringResource {
+        "ほかのアプリを止められませんでした。shizuku86 のアプリを開いてログインし、スクリーンタイムを許可してください。"
     }
 }

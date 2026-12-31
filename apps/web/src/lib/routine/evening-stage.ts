@@ -18,13 +18,22 @@ const HOUR = 3_600_000
 /** One thing of the evening, asked from its hour (in Japan) on. */
 export type EveningTask =
   /** Checked as done; kept with the day's steps under `mark`. */
-  | { kind: 'check'; hour: number; mark: string; label: string }
+  | {
+      kind: 'check'
+      hour: number
+      mark: string
+      label: string
+      /** Said under it. */
+      note?: string
+      /** Needs another app: until おやすみ's hour they can be used. */
+      apps?: boolean
+    }
   /** おやすみ. */
   | { kind: 'sleep'; hour: number }
 
 /** One to do from 22:00 on. */
-const check = (id: string, label: string): EveningTask => ({
-  kind: 'check',
+const check = (id: string, label: string) => ({
+  kind: 'check' as const,
   hour: LIGHTS_HOUR,
   mark: `evening:${id}`,
   label,
@@ -37,6 +46,8 @@ export const eveningPlan = (): EveningTask[] => [
   check('rice', say('rice')),
   check('cooker', say('cooker')),
   check('stretch', say('stretch')),
+  // Last, so letting the other apps go for it is no way around the rest.
+  { ...check('alarm', say('alarm')), note: say('alarm.note'), apps: true },
   { kind: 'sleep', hour: BED_HOUR },
 ]
 
@@ -57,6 +68,8 @@ export interface EveningStage {
   count: number
   /** When the phone is let go, done or not (ms). */
   until: number
+  /** Whether the other apps are held meanwhile. */
+  held: boolean
 }
 
 /** Undefined while nothing is to be shown. */
@@ -90,5 +103,10 @@ export function eveningStage(
     index: plan.indexOf(task),
     count: checks.length,
     until,
+    held: !(
+      task.kind === 'check' &&
+      task.apps &&
+      now.getTime() < evening.at(BED_HOUR)
+    ),
   }
 }

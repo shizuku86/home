@@ -199,6 +199,7 @@ function Screen({ user, routine, records, stage, now }: ScreenProps) {
           day={stage.day}
           mark={stage.task.mark}
           label={stage.task.label}
+          note={stage.task.note}
           index={stage.index}
           count={stage.count}
         />

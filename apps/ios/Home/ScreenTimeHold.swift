@@ -14,6 +14,8 @@ final class ScreenTimeHold {
     /// Whether the last call says held: a hold waiting for the permission
     /// shields only if it is still wanted when it comes.
     private var wanted = false
+    /// Whether this run of the app put the shield up.
+    private var shielding = false
     private var asking: Task<Void, Never>?
     /// Whether websites are shielded besides the apps.
     private let websites: Bool
@@ -27,6 +29,7 @@ final class ScreenTimeHold {
         wanted = held
         guard held else {
             store.clearAllSettings()
+            shielding = false
             return
         }
         if AuthorizationCenter.shared.authorizationStatus == .approved {
@@ -43,9 +46,11 @@ final class ScreenTimeHold {
     }
 
     /// Waits for a permission being asked: iOS may stop an app it started
-    /// in the background as soon as it says it is done.
-    func settled() async {
+    /// in the background as soon as it says it is done. Whether it shields
+    /// now (not, without the permission).
+    func settled() async -> Bool {
         await asking?.value
+        return shielding
     }
 
     private func ask() {
@@ -64,5 +69,6 @@ final class ScreenTimeHold {
     private func shield() {
         store.shield.applicationCategories = .all()
         if websites { store.shield.webDomainCategories = .all() }
+        shielding = true
     }
 }

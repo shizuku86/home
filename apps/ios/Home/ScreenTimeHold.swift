@@ -50,7 +50,7 @@ final class ScreenTimeHold {
     /// now (not, without the permission).
     func settled() async -> Bool {
         await asking?.value
-        return shielding
+        return shielding && AuthorizationCenter.shared.authorizationStatus == .approved
     }
 
     private func ask() {

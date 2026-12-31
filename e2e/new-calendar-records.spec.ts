@@ -186,7 +186,7 @@ test('a day full of things without a time does not cover its hours', async ({
   ).toBeInViewport()
 })
 
-test('a sleep going on reaches the time now', async ({
+test('a sleep going on reaches the time now, until おはよう', async ({
   page,
   owner,
   sleep,
@@ -196,10 +196,13 @@ test('a sleep going on reaches the time now', async ({
   await owner.enter(page, '/calendar?view=day')
   await expect(page.getByText('睡眠中（7時間00分）')).toBeVisible()
   await expect(page.getByTestId('now-line')).toBeVisible()
-  // Its window goes on with it.
-  await page.getByRole('button', { name: /^睡眠の記録を開く/ }).click()
-  const record = page.getByRole('dialog', { name: '睡眠' })
-  await expect(record).toContainText('睡眠中（7時間')
   await page.clock.fastForward('02:00:00')
-  await expect(record).toContainText('睡眠中（9時間')
+  await expect(page.getByText('睡眠中（9時間00分）')).toBeVisible()
+  // The night's screen covers the page meanwhile; おはよう there ends the
+  // sleep here too.
+  const cover = page.getByTestId('routine-cover')
+  await cover.getByRole('button', { name: 'おはよう' }).click()
+  await expect(cover).toHaveCount(0)
+  await expect(page.getByText('9時間00分', { exact: true })).toBeVisible()
+  await expect(page.getByText(/^睡眠中/)).toHaveCount(0)
 })

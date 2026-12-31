@@ -13,8 +13,12 @@ struct HomeApp: App {
             SiteView()
         }
         .onChange(of: phase) { _, now in
-            // A night shield left after its 12 hours ends when the app opens.
-            if now == .active { AppBridge.night.check() }
+            // A shield left after its time (the night's 12 hours, the
+            // morning's 3) ends when the app opens.
+            if now == .active {
+                AppBridge.night.check()
+                AppBridge.morning.check()
+            }
         }
     }
 }

@@ -46,7 +46,7 @@ export const sealedIndex = z
 /** One encrypted item, as written. */
 export const sealedRow = z
   .object({
-    kind: z.number().int().min(1).max(19),
+    kind: z.number().int().min(1).max(21),
     audienceId: id,
     epoch: decimal,
     version: decimal,

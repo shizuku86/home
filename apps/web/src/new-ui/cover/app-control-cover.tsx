@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ShieldBan } from 'lucide-react'
 
 import { authClient } from '#/lib/auth-client'
-import { noteCoverOpened } from '#/lib/cover/cover-count'
 import type { Control } from '#/lib/control/control-api'
 import { releaseControlOf, useControl } from '#/lib/control/control-store'
 import { errorText } from '#/lib/error-text'
+import type { Span } from '#/lib/span/span-types'
 import { NewButton } from '../new-button'
+import { ReadingCover } from '../reading/reading-cover'
+import { useReadings } from '../reading/use-readings'
+import { CoverDialog } from './cover-dialog'
 
 import { textOf } from '#/lib/text/text'
 import appCoverText from '#/text/app-cover.gen'
@@ -16,7 +19,7 @@ const say = textOf(appCoverText)
 /**
  * In the iOS app (iPhone, iPad): while the devices are held (制御,
  * docs/device-control.md), the whole app is covered, as the Windows app
- * covers every screen. Only 解除する works; 制御する is shown, already in
+ * covers every screen. While reading, it is the reading's; else only 解除する works; 制御する is shown, already in
  * force, and cannot be pressed. Screen Time covers the other apps; this
  * covers the app itself. The hold is read every few seconds by
  * `ControlToApp`, so a press on another device shows here too.
@@ -30,85 +33,111 @@ export function AppControlCover() {
   return <Cover key={control.changedAt} user={user} control={control} />
 }
 
-function Cover({ user, control }: { user: string; control: Control }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const [releasing, setReleasing] = useState(false)
-  const [error, setError] = useState('')
+/** How often, and how many times, a hold just made looks for its reading. */
+const lookEvery = 2000
+const looks = 10
 
-  // Over everything (the top layer), with the page behind it out of reach.
-  // A ringing alarm's window alone stands over it, whichever opened first
-  // (stopping an alarm is not using the app; once stopped, the cover is
-  // there again): told here, it opens again on top. The page's scrolling
-  // is left alone: the cover fills the screen, and that window holds and
-  // gives back the scrolling itself.
+/**
+ * The cover of one hold: while the reading it was made for goes on, that
+ * and 読み終わった (docs/reading.md); 制御 itself for any other, and where
+ * the records are closed.
+ */
+function Cover({ user, control }: { user: string; control: Control }) {
+  const readings = useReadings()
+  const { records, readAgain } = readings
+  const found =
+    records?.out?.hold === control.changedAt ? records.out : undefined
+  // Ended, it stays until the hold is freed (or that failed).
+  const [ending, setEnding] = useState<Span>()
+  const [unfreed, setUnfreed] = useState(false)
+  const reading = found ?? ending
+  // The hold is made just before its reading is saved.
+  const looking = !reading
   useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    dialog.showModal()
-    noteCoverOpened()
-    return () => {
-      if (dialog.open) dialog.close()
-    }
-  }, [])
+    if (!looking) return
+    let left = looks
+    const timer = setInterval(() => {
+      if (left-- > 0) readAgain()
+      else clearInterval(timer)
+    }, lookEvery)
+    return () => clearInterval(timer)
+  }, [looking, readAgain])
+  return (
+    <CoverDialog
+      labelledBy="app-control-cover-heading"
+      testId="app-control-cover"
+    >
+      {reading ? (
+        <ReadingCover
+          readings={readings}
+          reading={reading}
+          user={user}
+          onEnd={async () => {
+            setEnding(reading)
+            // Freed, this is gone with its hold; if not, 解除する is there.
+            setUnfreed(await readings.end(reading))
+            setEnding(undefined)
+          }}
+        />
+      ) : (
+        <Held user={user} control={control} unfreed={unfreed} />
+      )}
+    </CoverDialog>
+  )
+}
+
+function Held({
+  user,
+  control,
+  unfreed,
+}: {
+  user: string
+  control: Control
+  /** The reading was ended, but its hold was not freed. */
+  unfreed: boolean
+}) {
+  const [releasing, setReleasing] = useState(false)
+  const [error, setError] = useState(unfreed ? say('control.failed') : '')
 
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="app-control-cover-heading"
-      data-testid="app-control-cover"
-      className="new-ui m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-n-bg p-0 text-n-ink backdrop:bg-n-bg"
-      // Esc does not take it away: only 解除する does.
-      onCancel={(event) => event.preventDefault()}
-      // Should a browser close it anyway, it opens again while held.
-      onClose={() => {
-        setTimeout(() => {
-          const dialog = ref.current
-          if (!dialog?.isConnected || dialog.open) return
-          dialog.showModal()
-          // On top again: a ringing alarm's window goes over it again.
-          noteCoverOpened()
-        })
-      }}
-    >
-      <div className="flex h-full flex-col items-center justify-center px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center">
-        <ShieldBan aria-hidden="true" className="size-12 text-n-muted" />
-        <h1
-          id="app-control-cover-heading"
-          className="mt-5 text-n-2xl font-extrabold"
+    <div className="flex h-full flex-col items-center justify-center px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center">
+      <ShieldBan aria-hidden="true" className="size-12 text-n-muted" />
+      <h1
+        id="app-control-cover-heading"
+        className="mt-5 text-n-2xl font-extrabold"
+      >
+        {say('control.heading')}
+      </h1>
+      <p className="mt-2 text-n-muted">{say('control.note')}</p>
+      <div className="mt-8 flex w-full max-w-[360px] flex-col gap-3">
+        <NewButton disabled className="h-12 w-full">
+          {say('control.on')}
+        </NewButton>
+        <NewButton
+          look="secondary"
+          disabled={releasing}
+          className="h-12 w-full"
+          onClick={() => {
+            setReleasing(true)
+            setError('')
+            // Frees only the hold this covers for: a newer 制御する
+            // pressed meanwhile stays.
+            releaseControlOf(user, control.changedAt).catch(
+              (cause: unknown) => {
+                setError(errorText(cause, say('control.failed')))
+                setReleasing(false)
+              },
+            )
+          }}
         >
-          {say('control.heading')}
-        </h1>
-        <p className="mt-2 text-n-muted">{say('control.note')}</p>
-        <div className="mt-8 flex w-full max-w-[360px] flex-col gap-3">
-          <NewButton disabled className="h-12 w-full">
-            {say('control.on')}
-          </NewButton>
-          <NewButton
-            look="secondary"
-            disabled={releasing}
-            className="h-12 w-full"
-            onClick={() => {
-              setReleasing(true)
-              setError('')
-              // Frees only the hold this covers for: a newer 制御する
-              // pressed meanwhile stays.
-              releaseControlOf(user, control.changedAt).catch(
-                (cause: unknown) => {
-                  setError(errorText(cause, say('control.failed')))
-                  setReleasing(false)
-                },
-              )
-            }}
-          >
-            {releasing ? say('control.releasing') : say('control.release')}
-          </NewButton>
-        </div>
-        {error && (
-          <p role="alert" className="mt-4 text-n-sm text-n-danger">
-            {error}
-          </p>
-        )}
+          {releasing ? say('control.releasing') : say('control.release')}
+        </NewButton>
       </div>
-    </dialog>
+      {error && (
+        <p role="alert" className="mt-4 text-n-sm text-n-danger">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }

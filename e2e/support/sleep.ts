@@ -2,7 +2,9 @@ import { createSealedSleep } from '../../apps/web/src/lib/sealed-sleep'
 import { createSealedSleepSettings } from '../../apps/web/src/lib/sealed-sleep-settings'
 import type { SleepSettingsValue } from '../../apps/web/src/lib/sealed-sleep-settings'
 import { createSealedCleaning } from '../../apps/web/src/lib/cleaning/sealed-cleaning'
+import { createSealedReadings } from '../../apps/web/src/lib/reading/sealed-readings'
 import { createSealedRoutine } from '../../apps/web/src/lib/routine/sealed-routine'
+import { createSealedWalks } from '../../apps/web/src/lib/walk/sealed-walks'
 import { createSealedWeights } from '../../apps/web/src/lib/weight/sealed-weights'
 import type { Owner } from './owner'
 
@@ -20,6 +22,10 @@ export class Sleep {
     readonly routine: ReturnType<typeof createSealedRoutine>,
     /** The cleaning, kept in the same space. */
     readonly cleaning: ReturnType<typeof createSealedCleaning>,
+    /** The walks, kept in the same space. */
+    readonly walks: ReturnType<typeof createSealedWalks>,
+    /** 読書, kept in the same space. */
+    readonly readings: ReturnType<typeof createSealedReadings>,
   ) {}
 
   static async of(owner: Owner) {
@@ -30,6 +36,8 @@ export class Sleep {
       createSealedWeights({ store: owner.store, audienceId }),
       createSealedRoutine({ store: owner.store, audienceId }),
       createSealedCleaning({ store: owner.store, audienceId }),
+      createSealedWalks({ store: owner.store, audienceId }),
+      createSealedReadings({ store: owner.store, audienceId }),
     )
   }
 

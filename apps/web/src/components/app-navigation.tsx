@@ -35,6 +35,7 @@ import { forgetListView } from '#/lib/library-view-memory'
 import { settingsPages } from '#/lib/settings-pages'
 import { clearTools } from '#/lib/utilities/tool-state'
 import { AppControlCover } from '#/new-ui/cover/app-control-cover'
+import { RoutineCover } from '#/new-ui/morning/routine-cover'
 import { inNewUi } from '#/new-ui/new-ui-paths'
 import { NewSleepPrompt } from '#/new-ui/sleep/new-sleep-prompt'
 import { NewRingingDialog } from '#/new-ui/utilities/new-ringing-dialog'
@@ -178,6 +179,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
     return (
       <>
         {bridge || (session.data && inNewUi(pathname)) ? watcher : iosControl}
+        {!bridge && <RoutineCover />}
         {session.data && inNewUi(pathname) ? (
           <NewSleepPrompt user={session.data.user.id}>
             {(closed) => (
@@ -212,6 +214,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
         <AccountMenu />
       </header>
       {watcher}
+      {!bridge && <RoutineCover />}
       <SleepPrompt user={session.data.user.id}>
         {(closed) => (
           <div

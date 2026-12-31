@@ -14,6 +14,8 @@ export interface StepState {
 /** What a morning is worked out from. */
 export interface MorningRecords {
   steps: RoutineStep[]
+  /** The first day whose morning and evening cover the phone (none: every). */
+  coverFrom?: string
   days: RoutineDay[]
   sleeps: SleepRecord[]
   weights: WeightRecord[]

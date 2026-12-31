@@ -1,3 +1,4 @@
+import { appBridge } from '#/lib/app-bridge'
 import { useRouterState } from '@tanstack/react-router'
 import { useState } from 'react'
 
@@ -34,7 +35,8 @@ export function SleepPrompt({
   // Kept open after a press, to show what was recorded and to undo it.
   const [pressed, setPressed] = useState(false)
   const now = new Date()
-  const night = lockedNight(today, now)
+  // Elsewhere the night's screen covers (new-ui/morning/routine-cover.tsx).
+  const night = appBridge() ? lockedNight(today, now) : undefined
   const asking = !night && needsRecord(today, now)
   const inSettings =
     pathname === '/old/settings' || pathname.startsWith('/old/settings/')

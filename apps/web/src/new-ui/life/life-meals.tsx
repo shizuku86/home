@@ -1,41 +1,55 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Utensils } from 'lucide-react'
+import { Trash2, Utensils } from 'lucide-react'
 
 import { errorText } from '#/lib/error-text'
 import { foodRoute } from '#/lib/food'
 import { mealText } from '#/lib/food/food-items'
+import { foodChanged, onFoodChanged } from '#/lib/food/food-changed'
 import type { FoodView } from '#/lib/food/food-types'
+import { inDayOrder, mealKindName } from '#/lib/food/meal-kinds'
+import type { MealKind } from '#/lib/food/meal-kinds'
 import type { SealedFood } from '#/lib/sealed-food'
 import { cn } from '#/lib/utils'
+import { GumTimes } from '../gum/gum-times'
 import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
 import { newFieldLook } from '../new-field-look'
 import { Row } from './life-row'
+import { MealDeleteDialog } from './records/meal-delete-dialog'
+import { MealFoodDialogs } from './records/meal-food-dialog'
 import { MealFoodsField } from './records/meal-foods-field'
+import { MealKindChoice } from './records/meal-kind-choice'
+import { movedText } from './records/moved-text'
 import { useFoodItems } from './records/use-food-items'
 import { useMealFoods } from './records/use-meal-foods'
 
 import { textOf } from '#/lib/text/text'
 import newLifeText from '#/text/new-life.gen'
+import newLifeRecordsText from '#/text/new-life-records.gen'
 
 const say = textOf(newLifeText)
+const sayRecords = textOf(newLifeRecordsText)
 
 /** How many records one read takes: read on until the day is passed. */
 const MEALS_PAGE = 50
 
 /**
  * The meals of `day`: the records come newest day first, so pages are
- * read until one ends before the day (or the records do).
+ * read until one ends before the day (or the records do). With them, all
+ * that was read, the later days too: a gum of the day may have ended with
+ * one of the next.
  */
 async function mealsOn(food: SealedFood, day: string) {
   const found: FoodView[] = []
+  const around: FoodView[] = []
   for (let offset = 0; ; offset += MEALS_PAGE) {
     const page = await food.list('meals', { limit: MEALS_PAGE, offset })
+    around.push(...page)
     found.push(...page.filter((meal) => meal.recordedOn === day))
     const last = page.at(-1)
     if (page.length < MEALS_PAGE || !last || last.recordedOn < day)
-      return found.reverse()
+      return { meals: inDayOrder(found.reverse()), around }
   }
 }
 
@@ -55,14 +69,16 @@ export function MealsRow({ day }: { day: string }) {
     engine: SealedFood
     day: string
     meals: FoodView[]
+    around: FoodView[]
   }>()
-  const meals =
-    shown && shown.engine === engine && shown.day === day
-      ? shown.meals
-      : undefined
+  const current =
+    shown && shown.engine === engine && shown.day === day ? shown : undefined
+  const meals = current?.meals
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [adding, setAdding] = useState(false)
+  /** The meal asked about before it is deleted. */
+  const [deleting, setDeleting] = useState<FoodView>()
   // Only the latest read is shown: one started for another account or
   // another day, finishing later, is dropped.
   const latest = useRef(0)
@@ -70,9 +86,13 @@ export function MealsRow({ day }: { day: string }) {
     const request = ++latest.current
     if (!engine) return
     try {
+      // What ChatGPT put in first; not read (offline, say), the rest is.
+      const moved = await engine.moveInbox().catch(() => undefined)
       const found = await mealsOn(engine, day)
       if (request !== latest.current) return
-      setShown({ engine, day, meals: found })
+      const said = moved && movedText(moved)
+      if (said) setNotice(said)
+      setShown({ engine, day, ...found })
       setError('')
     } catch (cause) {
       if (request === latest.current) setError(errorText(cause))
@@ -82,8 +102,12 @@ export function MealsRow({ day }: { day: string }) {
     setError('')
     setNotice('')
     setAdding(false)
+    setDeleting(undefined)
     void read()
   }, [read])
+  // ガム on the same page shows and changes the same records.
+  const readAgain = useCallback(() => void read(), [read])
+  useEffect(() => onFoodChanged(readAgain), [readAgain])
   return (
     <Row
       label={say('meals')}
@@ -100,12 +124,39 @@ export function MealsRow({ day }: { day: string }) {
                   key={meal.id}
                   className="flex items-baseline justify-between gap-3 px-2 py-1 text-n-sm"
                 >
-                  <span className="min-w-0 [overflow-wrap:anywhere] whitespace-pre-line">
+                  {meal.mealKind && (
+                    <span className="shrink-0 font-bold">
+                      {mealKindName(meal.mealKind)}
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1 [overflow-wrap:anywhere] whitespace-pre-line">
                     {mealText(meal)}
-                  </span>
+                    {meal.gum && (
+                      <GumTimes
+                        meal={meal}
+                        meals={current.around}
+                        className="mt-0.5 text-n-xs"
+                      />
+                    )}
+                  </div>
                   <span className="shrink-0 text-n-muted">
                     {say('meals-yen', { yen: yen(meal.amount) })}
                   </span>
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={sayRecords('meals.delete-of', {
+                      content: mealText(meal),
+                    })}
+                    title={sayRecords('meals.delete')}
+                    className="-my-1 inline-flex size-8 shrink-0 items-center justify-center self-center rounded-full text-n-muted hover:bg-n-surface hover:text-n-danger focus-visible:outline-2 focus-visible:outline-n-accent"
+                    onClick={() => {
+                      setNotice('')
+                      setDeleting(meal)
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" className="size-4" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -137,6 +188,20 @@ export function MealsRow({ day }: { day: string }) {
           >
             {say('meals-more')}
           </Link>
+          {deleting && (
+            <DeleteWindow
+              key={deleting.id}
+              food={engine}
+              meal={deleting}
+              onClose={() => setDeleting(undefined)}
+              onDeleted={async () => {
+                setDeleting(undefined)
+                setNotice(sayRecords('meals.deleted'))
+                foodChanged(readAgain)
+                await read()
+              }}
+            />
+          )}
           {adding && (
             <MealDialog
               food={engine}
@@ -159,6 +224,43 @@ export function MealsRow({ day }: { day: string }) {
   )
 }
 
+/** Asks, then deletes the meal, unless it changed since it was shown. */
+function DeleteWindow({
+  food,
+  meal,
+  onClose,
+  onDeleted,
+}: {
+  food: SealedFood
+  meal: FoodView
+  onClose: () => void
+  onDeleted: () => Promise<void>
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const remove = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await food.remove('meals', meal.id, meal.updatedAt)
+    } catch (cause) {
+      setError(errorText(cause, sayRecords('meals.delete-failed')))
+      setBusy(false)
+      return
+    }
+    await onDeleted()
+  }
+  return (
+    <MealDeleteDialog
+      meal={meal}
+      busy={busy}
+      error={error}
+      onDelete={() => void remove()}
+      onClose={onClose}
+    />
+  )
+}
+
 /** What was eaten and what it cost; saved for the day shown. */
 function MealDialog({
   food,
@@ -172,6 +274,8 @@ function MealDialog({
   onSaved: () => Promise<void>
 }) {
   const formId = useId()
+  // Never chosen for them, and not saved without one.
+  const [mealKind, setMealKind] = useState<MealKind>()
   const foods = useFoodItems().foods
   const meal = useMealFoods()
   const [content, setContent] = useState('')
@@ -179,14 +283,15 @@ function MealDialog({
   // The price follows the foods chosen until one is typed.
   const [amountTyped, setAmountTyped] = useState(false)
   const shownAmount =
-    amountTyped || !meal.rows.length ? amount : String(meal.total)
+    amountTyped || !meal.hasFoods ? amount : String(meal.total)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const yenValue = shownAmount.trim() === '' ? 0 : Number(shownAmount)
-  const withFoods = meal.rows.length > 0
+  const withFoods = meal.hasFoods
   const amountOk =
     Number.isInteger(yenValue) && yenValue >= 0 && yenValue <= 100_000_000
   const valid =
+    !!mealKind &&
     (content.trim() !== '' || withFoods) &&
     (!withFoods || !!meal.items) &&
     Number.isInteger(yenValue) &&
@@ -202,6 +307,7 @@ function MealDialog({
         amount: yenValue,
         recordedOn: day,
         items: meal.items ?? [],
+        mealKind,
       })
     } catch (cause) {
       setError(errorText(cause))
@@ -234,7 +340,18 @@ function MealDialog({
           void save()
         }}
       >
-        <MealFoodsField foods={foods} meal={meal} disabled={busy} />
+        <MealKindChoice
+          value={mealKind}
+          onChange={setMealKind}
+          required
+          disabled={busy}
+        />
+        <MealFoodsField
+          foods={foods}
+          meal={meal}
+          dishes={meal}
+          disabled={busy}
+        />
         <label className="block">
           <span className="mb-1 block text-n-xs font-bold">
             {withFoods ? say('meals-content-more') : say('meals-content')}
@@ -276,6 +393,7 @@ function MealDialog({
           </p>
         )}
       </form>
+      <MealFoodDialogs foods={foods} meal={meal} />
     </NewDialog>
   )
 }

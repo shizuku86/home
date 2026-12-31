@@ -9,7 +9,9 @@ import { spacesApp } from './spaces'
 import { catalogApp } from './catalog'
 import { consultApp } from './consult'
 import { controlApp } from './control'
-import { dropApp } from './inbox/drop-app'
+import { connectApp } from './assistant/connect-app'
+import { mcpApp } from './assistant/mcp-app'
+import { tokenApp, wellKnownApp } from './assistant/oauth-app'
 import { inboxApp } from './inbox/inbox-app'
 import { followsApp } from './follows'
 import { invitesApp } from './invites'
@@ -97,7 +99,10 @@ app.route('/api/v1/spaces', spacesApp)
 app.route('/api/v1/control', controlApp)
 app.route('/api/v1/consult', consultApp)
 app.route('/api/v1/inbox', inboxApp)
-app.route('/api/v1/drop', dropApp)
+app.route('/api/v1/assistant/token', tokenApp)
+app.route('/api/v1/assistant', connectApp)
+app.route('/api/v1/mcp', mcpApp)
+app.route('/.well-known', wellKnownApp)
 
 const healthRoute = createRoute({
   method: 'get',

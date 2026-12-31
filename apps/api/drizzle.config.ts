@@ -9,6 +9,7 @@ export default defineConfig({
     './src/db/push-schema.ts',
     './src/db/consult-schema.ts',
     './src/db/inbox-schema.ts',
+    './src/db/assistant-schema.ts',
   ],
   out: './migrations',
   dialect: 'sqlite',

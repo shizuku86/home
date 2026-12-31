@@ -13,6 +13,8 @@ import { foodPhotoUrl } from '#/lib/food'
 import { dateValue } from '#/lib/sleep/moment-input'
 import { photosPerRecord } from '#/lib/photos/photo-rules'
 import { cn } from '#/lib/utils'
+import { MealKindChoice } from './meal-kind-choice'
+import { MealFoodDialogs } from './meal-food-dialog'
 import { MealFoodsField } from './meal-foods-field'
 import { useFoodItems } from './use-food-items'
 import { useMealFoods } from './use-meal-foods'
@@ -59,6 +61,10 @@ export function MealDialog({
   const photos = usePhotoChanges(record?.photos ?? [])
   const [content, setContent] = useState(record?.content ?? '')
   const [day, setDay] = useState(record?.recordedOn ?? dateValue(new Date()))
+  // Never chosen for them. One recorded before there were any may stay
+  // without.
+  const [mealKind, setMealKind] = useState(record?.mealKind)
+  const kindRequired = !cooking && !record
   const foods = useFoodItems().foods
   const meal = useMealFoods(record?.items)
   const [amount, setAmount] = useState(record ? String(record.amount) : '')
@@ -71,8 +77,8 @@ export function MealDialog({
         (record.items ?? []).reduce((sum, item) => sum + (item.price ?? 0), 0),
   )
   const shownAmount =
-    amountTyped || cooking || !meal.rows.length ? amount : String(meal.total)
-  const withFoods = !cooking && meal.rows.length > 0
+    amountTyped || cooking || !meal.hasFoods ? amount : String(meal.total)
+  const withFoods = !cooking && meal.hasFoods
   const [times, setTimes] = useState(String(record?.timesEaten ?? 0))
   const [recipe, setRecipe] = useState(record?.recipe ?? '')
   const [problem, setProblem] = useState('')
@@ -108,19 +114,21 @@ export function MealDialog({
           const price = wholeIn(shownAmount, 0, 100_000_000)
           const eaten = wholeIn(times, 0, 100_000)
           const said =
-            withFoods && !meal.items
-              ? say('meals.foods-bad-quantity')
-              : !content.trim() && !withFoods
-                ? say('meals.form.no-content')
-                : !day
-                  ? say('meals.form.no-day')
-                  : price === undefined
-                    ? say('meals.form.bad-amount')
-                    : cooking && eaten === undefined
-                      ? say('meals.form.bad-times')
-                      : cooking && !recipe.trim()
-                        ? say('meals.form.no-recipe')
-                        : ''
+            kindRequired && !mealKind
+              ? say('meals.no-which')
+              : withFoods && !meal.items
+                ? say('meals.foods-bad-quantity')
+                : !content.trim() && !withFoods
+                  ? say('meals.form.no-content')
+                  : !day
+                    ? say('meals.form.no-day')
+                    : price === undefined
+                      ? say('meals.form.bad-amount')
+                      : cooking && eaten === undefined
+                        ? say('meals.form.bad-times')
+                        : cooking && !recipe.trim()
+                          ? say('meals.form.no-recipe')
+                          : ''
           setProblem(said)
           if (said || price === undefined) return
           onSave(
@@ -130,14 +138,26 @@ export function MealDialog({
               recordedOn: day,
               ...(cooking
                 ? { recipe: recipe.trim(), timesEaten: eaten }
-                : { items: meal.items ?? [] }),
+                : {
+                    items: meal.items ?? [],
+                    ...(mealKind ? { mealKind } : {}),
+                  }),
             },
             photos.changes(),
           )
         }}
       >
         <fieldset disabled={busy} className="grid gap-4">
-          {!cooking && <MealFoodsField foods={foods} meal={meal} />}
+          {!cooking && (
+            <MealKindChoice
+              value={mealKind}
+              onChange={setMealKind}
+              required={kindRequired}
+            />
+          )}
+          {!cooking && (
+            <MealFoodsField foods={foods} meal={meal} dishes={meal} />
+          )}
           <label className="grid gap-1">
             <span className="text-n-xs font-bold text-n-muted">
               {withFoods
@@ -291,6 +311,7 @@ export function MealDialog({
           </p>
         )}
       </form>
+      <MealFoodDialogs foods={foods} meal={meal} />
     </NewDialog>
   )
 }

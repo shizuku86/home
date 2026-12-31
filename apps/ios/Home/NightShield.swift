@@ -11,6 +11,9 @@ final class NightShield {
     private let defaults = UserDefaults.standard
     private let key = "night.follower"
 
+    /// Whether the device is shielded for the night now.
+    var held: Bool { follower.held }
+
     /// Kept across launches: a notification may wake the app alone.
     private var follower: NightFollower {
         get {

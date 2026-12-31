@@ -7,6 +7,7 @@ import type {
 } from '../sealed-sleep-settings'
 import type { SealedCleaning } from '../cleaning/sealed-cleaning'
 import type { SealedRoutine } from '../routine/sealed-routine'
+import type { SealedSpans } from '../span/sealed-spans'
 import type { SealedWeights } from '../weight/sealed-weights'
 
 // Sleep records, the one-press おはよう／おやすみ, and the sleep day that
@@ -39,6 +40,10 @@ export interface SleepEngine {
   nightSettings: SealedNightSettings
   /** The weight of each day, in the same space. */
   weights: SealedWeights
+  /** The walks, in the same space. */
+  walks: SealedSpans
+  /** 読書, in the same space. */
+  readings: SealedSpans
   /** The morning routine's steps and mornings, in the same space. */
   routine: SealedRoutine
   /** The cleaning's chores and days, in the same space. */

@@ -19,17 +19,19 @@ import { relayPress } from '#/lib/sleep/sleep-relay'
 import { sleepRoute } from '#/lib/sleep/sleep-route'
 import { notePress } from '#/lib/sleep/sleep-today'
 import { cn } from '#/lib/utils'
-import { kgOf, kgText } from '#/lib/weight/weight-values'
 import { ConsultLink } from '../consult/consult-link'
+import { GumRow } from '../gum/gum-row'
 import { NewSpaceGate } from '../keys/new-space-gate'
 import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
-import { newFieldLook } from '../new-field-look'
 import { NewFrame } from '../new-frame'
 import { CleaningRow, cleaningOf } from './life-cleaning'
 import { MealsRow } from './life-meals'
 import { Row, clock } from './life-row'
 import { LifeRecordsNav } from './records/life-records-nav'
+import { ReadingRow } from '../reading/reading-parts'
+import { WalkRow } from '../walk/walk-parts'
+import { WeightEntry } from './weight-entry'
 
 import { textOf } from '#/lib/text/text'
 import newLifeText from '#/text/new-life.gen'
@@ -191,6 +193,9 @@ function LifeDay({
           />
         ))}
         <MealsRow day={day} />
+        <GumRow />
+        <WalkRow />
+        <ReadingRow />
         <CleaningRow cleaning={cleaning} day={day} />
         <Row
           label={say('sleep')}
@@ -350,73 +355,6 @@ function SleepPress({
         </p>
       )}
     </div>
-  )
-}
-
-/** The weight of the day: a box and 記録する, then the weight recorded. */
-function WeightEntry({
-  routine,
-  records,
-  day,
-}: {
-  routine: Routine
-  records: MorningRecords
-  day: string
-}) {
-  const weight = records.weights.find((record) => record.day === day)
-  const [text, setText] = useState('')
-  const [invalid, setInvalid] = useState(false)
-  if (weight)
-    return (
-      <p className="text-n-sm text-n-muted">
-        {say('weighed', { kg: kgText(weight.kg) })}
-      </p>
-    )
-  const save = () => {
-    const kg = kgOf(text)
-    if (kg === undefined) {
-      setInvalid(true)
-      return
-    }
-    setInvalid(false)
-    void routine.change((engine) => engine.weights.record({ day, kg }), {
-      done: say('weight-saved', { kg: kgText(kg) }),
-      failed: say('failed'),
-    })
-  }
-  return (
-    <form
-      className="flex flex-wrap items-center gap-2"
-      onSubmit={(event) => {
-        event.preventDefault()
-        save()
-      }}
-    >
-      <input
-        inputMode="decimal"
-        aria-label={say('weight')}
-        aria-invalid={invalid || undefined}
-        placeholder="62.4"
-        className={cn(newFieldLook, 'h-10 w-28 text-n-sm tabular-nums')}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
-      <span aria-hidden="true" className="text-n-sm text-n-muted">
-        {say('weight-unit')}
-      </span>
-      <button
-        type="submit"
-        disabled={routine.busy}
-        className={newButtonLook('secondary', 'h-10 px-4 text-n-sm')}
-      >
-        {say('weight-save')}
-      </button>
-      {invalid && (
-        <p role="alert" className="w-full text-n-xs text-n-danger">
-          {say('weight-invalid')}
-        </p>
-      )}
-    </form>
   )
 }
 

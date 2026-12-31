@@ -1,8 +1,8 @@
 import type { DayChecks } from '../day-checks/day-checks-types'
-import { mealText } from '../food/food-items'
+import { mealNutrients, mealText } from '../food/food-items'
 import type { FoodView } from '../food/food-types'
+import { mealKindName } from '../food/meal-kinds'
 import { nutrientKeys, nutrientUnits } from '../food/nutrients'
-import type { Nutrients } from '../food/nutrients'
 import type { SealedFood } from '../sealed-food'
 import { dateValue, timeValue } from '../sleep/moment-input'
 import { hoursText } from '../sleep/nights'
@@ -33,14 +33,9 @@ const listed = (names: string[]) => names.join(say('records.list-separator'))
 /** Written on one line, so a record's own lines do not look like others. */
 const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' ').trim()
 
-/** The nutrients of a meal's foods added up; those no food says, left out. */
+/** The nutrients of a meal's foods, added up. */
 function nutrientsText(meal: FoodView) {
-  const total: Nutrients = {}
-  for (const item of meal.items ?? [])
-    for (const key of nutrientKeys) {
-      const amount = item.nutrients?.[key]
-      if (amount !== undefined) total[key] = (total[key] ?? 0) + amount
-    }
+  const total = mealNutrients(meal.items)
   return listed(
     nutrientKeys.flatMap((key) => {
       const amount = total[key]
@@ -57,6 +52,7 @@ function nutrientsText(meal: FoodView) {
 
 const mealLine = (meal: FoodView) =>
   `${meal.recordedOn}: ${parts(
+    meal.mealKind && mealKindName(meal.mealKind),
     oneLine(mealText(meal)),
     say('records.yen', { yen: meal.amount }),
     nutrientsText(meal),

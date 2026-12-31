@@ -21,13 +21,17 @@ import { Route as QuotesRouteImport } from './routes/quotes'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as UtilitiesRouteImport } from './routes/utilities'
+import { Route as ConnectChatgptRouteImport } from './routes/connect.chatgpt'
 import { Route as IIdRouteImport } from './routes/i.$id'
 import { Route as LibraryBookIdRouteImport } from './routes/library_.$bookId'
 import { Route as LifeCleaningRouteImport } from './routes/life_.cleaning'
 import { Route as LifeConsultRouteImport } from './routes/life_.consult'
 import { Route as LifeFoodsRouteImport } from './routes/life_.foods'
 import { Route as LifeMealsRouteImport } from './routes/life_.meals'
+import { Route as LifeNutrientsRouteImport } from './routes/life_.nutrients'
+import { Route as LifeReadingRouteImport } from './routes/life_.reading'
 import { Route as LifeSleepRouteImport } from './routes/life_.sleep'
+import { Route as LifeWalkRouteImport } from './routes/life_.walk'
 import { Route as LifeWeightRouteImport } from './routes/life_.weight'
 import { Route as NewIndexRouteImport } from './routes/new.index'
 import { Route as NewSplatRouteImport } from './routes/new.$'
@@ -134,6 +138,11 @@ const UtilitiesRoute = UtilitiesRouteImport.update({
   path: '/utilities',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConnectChatgptRoute = ConnectChatgptRouteImport.update({
+  id: '/connect/chatgpt',
+  path: '/connect/chatgpt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IIdRoute = IIdRouteImport.update({
   id: '/i/$id',
   path: '/i/$id',
@@ -164,9 +173,24 @@ const LifeMealsRoute = LifeMealsRouteImport.update({
   path: '/life/meals',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LifeNutrientsRoute = LifeNutrientsRouteImport.update({
+  id: '/life_/nutrients',
+  path: '/life/nutrients',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LifeReadingRoute = LifeReadingRouteImport.update({
+  id: '/life_/reading',
+  path: '/life/reading',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LifeSleepRoute = LifeSleepRouteImport.update({
   id: '/life_/sleep',
   path: '/life/sleep',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LifeWalkRoute = LifeWalkRouteImport.update({
+  id: '/life_/walk',
+  path: '/life/walk',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LifeWeightRoute = LifeWeightRouteImport.update({
@@ -408,13 +432,17 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/utilities': typeof UtilitiesRoute
+  '/connect/chatgpt': typeof ConnectChatgptRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/life/cleaning': typeof LifeCleaningRoute
   '/life/consult': typeof LifeConsultRoute
   '/life/foods': typeof LifeFoodsRoute
   '/life/meals': typeof LifeMealsRoute
+  '/life/nutrients': typeof LifeNutrientsRoute
+  '/life/reading': typeof LifeReadingRoute
   '/life/sleep': typeof LifeSleepRoute
+  '/life/walk': typeof LifeWalkRoute
   '/life/weight': typeof LifeWeightRoute
   '/new/$': typeof NewSplatRoute
   '/old/cleaning': typeof OldCleaningRoute
@@ -474,13 +502,17 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/utilities': typeof UtilitiesRoute
+  '/connect/chatgpt': typeof ConnectChatgptRoute
   '/i/$id': typeof IIdRoute
   '/library/$bookId': typeof LibraryBookIdRoute
   '/life/cleaning': typeof LifeCleaningRoute
   '/life/consult': typeof LifeConsultRoute
   '/life/foods': typeof LifeFoodsRoute
   '/life/meals': typeof LifeMealsRoute
+  '/life/nutrients': typeof LifeNutrientsRoute
+  '/life/reading': typeof LifeReadingRoute
   '/life/sleep': typeof LifeSleepRoute
+  '/life/walk': typeof LifeWalkRoute
   '/life/weight': typeof LifeWeightRoute
   '/new/$': typeof NewSplatRoute
   '/old/cleaning': typeof OldCleaningRoute
@@ -541,13 +573,17 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/utilities': typeof UtilitiesRoute
+  '/connect/chatgpt': typeof ConnectChatgptRoute
   '/i/$id': typeof IIdRoute
   '/library_/$bookId': typeof LibraryBookIdRoute
   '/life_/cleaning': typeof LifeCleaningRoute
   '/life_/consult': typeof LifeConsultRoute
   '/life_/foods': typeof LifeFoodsRoute
   '/life_/meals': typeof LifeMealsRoute
+  '/life_/nutrients': typeof LifeNutrientsRoute
+  '/life_/reading': typeof LifeReadingRoute
   '/life_/sleep': typeof LifeSleepRoute
+  '/life_/walk': typeof LifeWalkRoute
   '/life_/weight': typeof LifeWeightRoute
   '/new/$': typeof NewSplatRoute
   '/old/cleaning': typeof OldCleaningRoute
@@ -609,13 +645,17 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/utilities'
+    | '/connect/chatgpt'
     | '/i/$id'
     | '/library/$bookId'
     | '/life/cleaning'
     | '/life/consult'
     | '/life/foods'
     | '/life/meals'
+    | '/life/nutrients'
+    | '/life/reading'
     | '/life/sleep'
+    | '/life/walk'
     | '/life/weight'
     | '/new/$'
     | '/old/cleaning'
@@ -675,13 +715,17 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/utilities'
+    | '/connect/chatgpt'
     | '/i/$id'
     | '/library/$bookId'
     | '/life/cleaning'
     | '/life/consult'
     | '/life/foods'
     | '/life/meals'
+    | '/life/nutrients'
+    | '/life/reading'
     | '/life/sleep'
+    | '/life/walk'
     | '/life/weight'
     | '/new/$'
     | '/old/cleaning'
@@ -741,13 +785,17 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/utilities'
+    | '/connect/chatgpt'
     | '/i/$id'
     | '/library_/$bookId'
     | '/life_/cleaning'
     | '/life_/consult'
     | '/life_/foods'
     | '/life_/meals'
+    | '/life_/nutrients'
+    | '/life_/reading'
     | '/life_/sleep'
+    | '/life_/walk'
     | '/life_/weight'
     | '/new/$'
     | '/old/cleaning'
@@ -808,13 +856,17 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   UtilitiesRoute: typeof UtilitiesRoute
+  ConnectChatgptRoute: typeof ConnectChatgptRoute
   IIdRoute: typeof IIdRoute
   LibraryBookIdRoute: typeof LibraryBookIdRoute
   LifeCleaningRoute: typeof LifeCleaningRoute
   LifeConsultRoute: typeof LifeConsultRoute
   LifeFoodsRoute: typeof LifeFoodsRoute
   LifeMealsRoute: typeof LifeMealsRoute
+  LifeNutrientsRoute: typeof LifeNutrientsRoute
+  LifeReadingRoute: typeof LifeReadingRoute
   LifeSleepRoute: typeof LifeSleepRoute
+  LifeWalkRoute: typeof LifeWalkRoute
   LifeWeightRoute: typeof LifeWeightRoute
   NewSplatRoute: typeof NewSplatRoute
   OldCleaningRoute: typeof OldCleaningRoute
@@ -948,6 +1000,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UtilitiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/connect/chatgpt': {
+      id: '/connect/chatgpt'
+      path: '/connect/chatgpt'
+      fullPath: '/connect/chatgpt'
+      preLoaderRoute: typeof ConnectChatgptRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/i/$id': {
       id: '/i/$id'
       path: '/i/$id'
@@ -990,11 +1049,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LifeMealsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/life_/nutrients': {
+      id: '/life_/nutrients'
+      path: '/life/nutrients'
+      fullPath: '/life/nutrients'
+      preLoaderRoute: typeof LifeNutrientsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/life_/reading': {
+      id: '/life_/reading'
+      path: '/life/reading'
+      fullPath: '/life/reading'
+      preLoaderRoute: typeof LifeReadingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/life_/sleep': {
       id: '/life_/sleep'
       path: '/life/sleep'
       fullPath: '/life/sleep'
       preLoaderRoute: typeof LifeSleepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/life_/walk': {
+      id: '/life_/walk'
+      path: '/life/walk'
+      fullPath: '/life/walk'
+      preLoaderRoute: typeof LifeWalkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/life_/weight': {
@@ -1328,13 +1408,17 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   UtilitiesRoute: UtilitiesRoute,
+  ConnectChatgptRoute: ConnectChatgptRoute,
   IIdRoute: IIdRoute,
   LibraryBookIdRoute: LibraryBookIdRoute,
   LifeCleaningRoute: LifeCleaningRoute,
   LifeConsultRoute: LifeConsultRoute,
   LifeFoodsRoute: LifeFoodsRoute,
   LifeMealsRoute: LifeMealsRoute,
+  LifeNutrientsRoute: LifeNutrientsRoute,
+  LifeReadingRoute: LifeReadingRoute,
   LifeSleepRoute: LifeSleepRoute,
+  LifeWalkRoute: LifeWalkRoute,
   LifeWeightRoute: LifeWeightRoute,
   NewSplatRoute: NewSplatRoute,
   OldCleaningRoute: OldCleaningRoute,

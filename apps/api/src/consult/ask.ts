@@ -10,17 +10,26 @@ import { keyOf } from './read-consult'
 import { countQuestion, dayInJapan, uncountQuestion } from './usage'
 
 /**
- * What went wrong, for the log: the kind of error and its HTTP status
- * only. Its message may quote what was asked, so it is never logged.
+ * What went wrong, for the log: the kind of error, its HTTP status and
+ * the service's code for it (insufficient_quota) only. Its message may
+ * quote what was asked, so it is never logged; nor is a code that is not
+ * a plain name.
  */
 function logFailure(service: Service, error: unknown) {
-  const status = (error as { status?: unknown } | null)?.status
+  const { status, code } = (error ?? {}) as {
+    status?: unknown
+    code?: unknown
+  }
   console.error(
     JSON.stringify({
       event: 'consult_failed',
       service,
       error: error instanceof Error ? error.constructor.name : typeof error,
       status: typeof status === 'number' ? status : null,
+      code:
+        typeof code === 'string' && /^[a-z][a-z0-9_]{0,59}$/.test(code)
+          ? code
+          : null,
     }),
   )
 }

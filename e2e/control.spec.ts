@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test'
-
 import { CookieJar } from './support/cookie-jar'
 import { FakeApp } from './support/fake-app'
+import { installIos } from './support/fake-ios'
+import type { HandedControl } from './support/fake-ios'
 import { expect, test } from './support/fixtures'
 
 // 制御 (docs/device-control.md): 制御する and 解除する hold and free the
@@ -9,11 +9,6 @@ import { expect, test } from './support/fixtures'
 // page hands the app the hold, and frees the devices when 解除する was
 // pressed on the app's covering screen. The app is played in the page; its
 // rules are tested in Rust.
-
-interface HandedControl {
-  controlled: boolean
-  changedAt: number
-}
 
 test('制御する and 解除する hold and free the devices', async ({
   page,
@@ -66,44 +61,6 @@ test('in the Windows app, the page hands over the hold and frees it when asked',
   await app.answer('control_changed', { release: null })
   await expect.poll(async () => (await handed())?.controlled).toBe(false)
 })
-
-/** The iOS app's web view bridge, played in the page. */
-async function installIos(page: Page) {
-  await page.addInitScript(() => {
-    const posted: unknown[] = []
-    Object.assign(window, {
-      iosPosted: posted,
-      webkit: {
-        messageHandlers: {
-          home: {
-            postMessage: (body: { command: string }) => {
-              posted.push(structuredClone(body))
-              return Promise.resolve(
-                body.command === 'push_token'
-                  ? { token: 'ab'.repeat(32) }
-                  : { release: null },
-              )
-            },
-          },
-        },
-      },
-    })
-  })
-  /** Every hold handed over so far (null: signed out). */
-  return () =>
-    page.evaluate(() =>
-      (
-        window as unknown as {
-          iosPosted: {
-            command: string
-            args: { state: HandedControl | null }
-          }[]
-        }
-      ).iosPosted
-        .filter((p) => p.command === 'control_changed')
-        .map((p) => p.args.state && p.args.state.controlled),
-    )
-}
 
 test('in the iOS app, the page hands over the hold', async ({
   page,

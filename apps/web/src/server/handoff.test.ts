@@ -9,6 +9,14 @@ describe('the paths other Workers answer', () => {
     expect(handoffOf('/api/v1/spaces/items')).toBe('API')
   })
 
+  it('hands what ChatGPT looks for to the API', () => {
+    expect(handoffOf('/.well-known/oauth-authorization-server')).toBe('API')
+    expect(handoffOf('/.well-known/oauth-protected-resource/api/v1/mcp')).toBe(
+      'API',
+    )
+    expect(handoffOf('/.well-known/other')).toBeUndefined()
+  })
+
   it('hands /admin to the admin site', () => {
     expect(handoffOf('/admin')).toBe('ADMIN')
     expect(handoffOf('/admin/other')).toBeUndefined()

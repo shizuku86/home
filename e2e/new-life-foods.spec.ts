@@ -86,10 +86,14 @@ test('a meal is recorded from いつもの, its amounts and price in step', asyn
   const main = page.getByRole('main')
   await main.getByRole('button', { name: '食事を記録' }).click()
   const add = page.getByRole('dialog', { name: '食事を記録' })
+  await add
+    .getByRole('radiogroup', { name: 'どの食事' })
+    .getByText('昼食')
+    .click()
   const foods = add.getByRole('group', { name: 'いつもの' })
   await foods.getByText('納豆 50g').click()
   await expect(foods.getByRole('checkbox', { name: '納豆 50g' })).toBeChecked()
-  const eaten = add.getByRole('list', { name: '選んだいつもの' })
+  const eaten = add.getByRole('list', { name: 'この食事の食べ物' })
   await expect(eaten.getByRole('textbox', { name: '納豆の量' })).toHaveValue(
     '50',
   )
@@ -104,7 +108,7 @@ test('a meal is recorded from いつもの, its amounts and price in step', asyn
   await expect(add.getByLabel('そのほか・メモ（任意）')).toHaveValue('')
   await add.getByRole('button', { name: '保存する' }).click()
   await expect(add).toHaveCount(0)
-  const list = main.getByRole('list', { name: '食事の一覧' })
+  const list = main.getByRole('region', { name: '食事の一覧' })
   const meal = list.getByRole('listitem', { name: '納豆 100g、ご飯 150g' })
   await expect(meal).toContainText('80円')
   const [kept] = await food.list('meals')
@@ -178,6 +182,10 @@ for (const width of [390, 1440]) {
     await page.goto('/life/meals')
     await main.getByRole('button', { name: '食事を記録' }).click()
     const meal = page.getByRole('dialog', { name: '食事を記録' })
+    await meal
+      .getByRole('radiogroup', { name: 'どの食事' })
+      .getByText('昼食')
+      .click()
     await meal.getByText('カフェオレ 500ml').click()
     await meal.getByRole('textbox', { name: 'カフェオレの数' }).fill('2')
     await expect(meal.getByLabel('金額（円）')).toHaveValue('300')
@@ -209,12 +217,16 @@ test('from 生活, a meal of いつもの in two presses; deleting the food keep
     .getByRole('listitem', { name: '食事', exact: true })
   await meals.getByRole('button', { name: '食事を記録' }).click()
   const add = page.getByRole('dialog', { name: '食事を記録' })
+  await add
+    .getByRole('radiogroup', { name: 'どの食事' })
+    .getByText('昼食')
+    .click()
   await add.getByText('納豆 50g').click()
   await add.getByRole('button', { name: '記録する' }).click()
   await expect(add).toHaveCount(0)
   await expect(
     meals.getByRole('list', { name: '今日の食事' }).getByRole('listitem'),
-  ).toHaveText(['納豆 50g40円'])
+  ).toHaveText([/納豆 50g40円$/])
 
   // The food goes; the meal keeps what it was, and can let it go.
   await food.foods.remove(kept)
@@ -230,9 +242,9 @@ test('from 生活, a meal of いつもの in two presses; deleting the food keep
     '50',
   )
   await edit.getByRole('button', { name: '納豆を外す' }).click()
-  await expect(edit.getByRole('list', { name: '選んだいつもの' })).toHaveCount(
-    0,
-  )
+  await expect(
+    edit.getByRole('list', { name: 'この食事の食べ物' }),
+  ).toHaveCount(0)
 })
 
 for (const width of [390, 1440]) {

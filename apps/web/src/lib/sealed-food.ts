@@ -12,8 +12,16 @@ import type { FoodKind } from './food/food-kinds'
 import type { FoodStore, FoodView, StoredFood } from './food/food-types'
 import { foodViewOf } from './food/food-view'
 import { moveFoodInbox } from './food/food-inbox'
-import type { FoodInbox } from './food/food-inbox'
+import type { FoodInbox, Moved } from './food/food-inbox'
 import { createSealedFoodItems } from './food/sealed-food-items'
+import {
+  endedGum,
+  firstGum,
+  gumAfterEdit,
+  latestGum,
+  withPiece,
+} from './gum/gum-record'
+import type { GumFood } from './gum/gum-record'
 import { RecordPhotos } from './photos/record-photos'
 import type { PhotoCipher, PhotoView, SealedBlobs } from './photos/photo-types'
 import { pageOf } from './sealed-records/list-page'
@@ -30,7 +38,7 @@ export interface SealedFoodDeps {
   audienceId: string
   blobs: SealedBlobs
   cipher: PhotoCipher
-  /** What an assistant put in for いつもの食べ物 (food-inbox.ts). */
+  /** The foods and meals an assistant put in (food-inbox.ts). */
   inbox?: FoodInbox
   now?: () => number
   newId?: () => string
@@ -60,14 +68,35 @@ export function createSealedFood(deps: SealedFoodDeps) {
     )
   }
 
+  /** Every meal, the newest day first: to add up over days. */
+  async function meals(): Promise<FoodView[]> {
+    await entries.refresh()
+    return entries
+      .sorted('meals')
+      .map(([id, e]) => foodViewOf(id, e.value, false))
+  }
+
   /** Records a meal or a cooking; refused when a field is not valid. */
-  async function create(kind: FoodKind, input: object): Promise<FoodView> {
+  const create = (kind: FoodKind, input: object) => add(kind, input)
+
+  /** Records it, under `given` if any: sent again with it, adds nothing. */
+  async function add(
+    kind: FoodKind,
+    input: object,
+    given?: string,
+  ): Promise<FoodView> {
     const cooking = kind === 'cooking'
     const fields = fieldsOf(cooking, input as Record<string, unknown>, false)
     if (!fields || !eatenSomething(fields)) throw new RecordRefused(invalid())
-    const id = newId()
+    const id = given ?? newId()
     await entries.refresh()
     return entries.change(() => {
+      const written = entries.ofKind(kind, id)
+      if (written)
+        return {
+          changes: [],
+          result: () => foodViewOf(id, written.value, cooking),
+        }
       const at = now()
       const record: StoredFood = {
         schema: 1,
@@ -99,15 +128,102 @@ export function createSealedFood(deps: SealedFoodDeps) {
     return entries.change(() => {
       const entry = entries.ofKind(kind, id)
       if (!entry) return refusedPlan(notFound())
+      const gum = gumAfterEdit(entry.value.gum, fields.items)
       const record: StoredFood = {
         ...entry.value,
         ...fields,
+        ...(gum ? { gum } : {}),
         updatedAt: nextUpdated(now(), entry.value.updatedAt),
       }
       if (!eatenSomething(record)) return refusedPlan(invalid())
       return {
         changes: [rewrite(id, entry, record)],
         result: () => foodViewOf(id, record, cooking),
+      }
+    })
+  }
+
+  /**
+   * Records a piece of gum begun now: into the snack of the one before it
+   * when nothing else was eaten between, or as a snack of its own. Told
+   * from the newest records, as another device may have recorded that one.
+   */
+  async function chewGum(
+    recordedOn: string,
+    gumFood: GumFood,
+  ): Promise<FoodView> {
+    const newOne = newId()
+    await entries.refresh()
+    return entries.change(() => {
+      const at = now()
+      const records = entries
+        .sorted('meals')
+        .map(([id, entry]) => ({ id, entry, value: entry.value }))
+      const last = latestGum(records)
+      const joined =
+        last &&
+        withPiece(
+          last.value,
+          records.map((record) => record.value),
+          recordedOn,
+          at,
+        )
+      if (last && joined) {
+        const record: StoredFood = {
+          ...last.value,
+          ...joined,
+          updatedAt: nextUpdated(at, last.value.updatedAt),
+        }
+        return {
+          changes: [rewrite(last.id, last.entry, record)],
+          result: () => foodViewOf(last.id, record, false),
+        }
+      }
+      const record: StoredFood = {
+        schema: 1,
+        ...firstGum(gumFood, recordedOn, at),
+        photos: [],
+        createdAt: at,
+        updatedAt: at,
+      }
+      return {
+        changes: [
+          {
+            id: newOne,
+            kind: codeOf('meals'),
+            expectedVersion: 0n,
+            value: record,
+          },
+        ],
+        result: () => foodViewOf(newOne, record, false),
+      }
+    })
+  }
+
+  /**
+   * Ends the piece of a record begun at `startedAt` (the one shown) now;
+   * one ended already, by hand or by the next, stays so.
+   */
+  async function endGum(id: string, startedAt: number): Promise<FoodView> {
+    await entries.refresh()
+    return entries.change(() => {
+      const entry = entries.ofKind('meals', id)
+      if (!entry) return refusedPlan(notFound())
+      const at = now()
+      const gum = endedGum(entry.value, startedAt, at)
+      if (!gum)
+        return {
+          changes: [],
+          result: () => foodViewOf(id, entry.value, false),
+        }
+      const record: StoredFood = {
+        ...entry.value,
+        gum,
+        updatedAt: nextUpdated(at, entry.value.updatedAt),
+      }
+      return {
+        changes: [rewrite(id, entry, record)],
+        result: () => foodViewOf(id, record, false),
       }
     })
   }
@@ -143,19 +259,35 @@ export function createSealedFood(deps: SealedFoodDeps) {
     audienceId: deps.audienceId,
     now,
   })
-  const items = {
-    ...foodItems,
-    /** Moves what came to the inbox into them: how many were added. */
-    moveInbox: async () =>
-      deps.inbox ? moveFoodInbox(foodItems, deps.inbox) : 0,
-  }
+  let moving: Promise<Moved> | undefined
+  /**
+   * Moves what came to the inbox into the records: how many were added.
+   * Two parts of a page asking at once share one move, and its count.
+   */
+  const moveInbox = (): Promise<Moved> =>
+    (moving ??= (
+      deps.inbox
+        ? moveFoodInbox(
+            foodItems,
+            (id, meal) => add('meals', meal, id),
+            deps.inbox,
+          )
+        : Promise.resolve({ foods: 0, meals: 0 })
+    ).finally(() => {
+      moving = undefined
+    }))
+  const items = { ...foodItems, moveInbox }
 
   return {
     /** いつもの食べ物, kept beside the meals. */
     items,
+    moveInbox,
     list,
+    meals,
     create,
     update,
+    chewGum,
+    endGum,
     remove,
     addPhoto: (kind: FoodKind, id: string, image: Blob): Promise<PhotoView> =>
       photos.add((r) => entries.ofKind(kind, r), id, image),

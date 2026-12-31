@@ -531,12 +531,13 @@ unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-set
 ### 5.1.10 朝の習慣
 
 - 手順は、睡眠記録の範囲（健康の記録の範囲）に1件のデータ（種類 `routine` = 12）として
-  `{schema: 1, steps, updatedAt}` の形で置く（`apps/web/src/lib/routine/`）。`steps` は 1〜20 件の
-  `{id, kind, label, videoId?}`。`kind` は `wake`・`video`・`weight`・`check`、`label` は 1〜40 文字、
+  `{schema: 1, steps, coverFrom?, updatedAt}` の形で置く（`apps/web/src/lib/routine/`）。`coverFrom` は朝と夜に
+  スマホを覆い始める日（無ければ毎日。[morning.md](morning.md)）。`steps` は 1〜20 件の
+  `{id, kind, label, videoId?, together?, seconds?}`。`kind` は `wake`・`video`・`weight`・`check`、`label` は 1〜40 文字、
   `video` は YouTube の動画 ID（11 文字）を持つ。`wake` と `weight` は1件まで。保存するまでは初めの手順を使う。
 - 毎朝の記録は、同じ範囲に1日1件のデータ（種類 `routineDay` = 13）として
   `{schema: 1, day, done, createdAt, updatedAt}` の形で置く。`day` は睡眠の一日が始まった日付、`done` は
-  手順の ID ごとの済んだ時刻（ミリ秒）。`wake` と `weight` の手順はここに書かず、睡眠と体重の記録から決める。
+  手順の ID ごとの済んだ時刻（ミリ秒）。覆った朝は、画面を終えた印（`screen:…`・`morning:done`）、夜にしたこと（`evening:…`）も入る。`wake` と `weight` の手順はここに書かず、睡眠と体重の記録から決める。
 - ほかの人には渡さない。
 
 ### 5.1.11 掃除
@@ -579,12 +580,25 @@ unlockMinutes, phrase, updatedAt}` の形で置く（`apps/web/src/lib/night-set
   （`2026-12-26T10:00`）。`repeat` は `none`・`daily`・`weekly`・`monthly`・`yearly`、`until` は繰り返しの最後の日か `null`。
 - ほかの人には渡さない。
 
-### 5.1.15 ChatGPT から追加（受信箱）
+### 5.1.15 ChatGPT から記録（受信箱）
 
-- いつもの食べ物を、書き込み専用の合言葉で外から1品ずつ入れる（docs/food-inbox.md）。サーバーは受け取った内容を
+- いつもの食べ物と食事を、持ち主が許可した ChatGPT（書き込みだけの OAuth 接続）から1件ずつ入れる（docs/food-inbox.md）。サーバーは受け取った内容を
   持ち主の受け取り用の公開鍵で sealed box にして `inbox_item` に置き、平文は残さない。持ち主の端末が開けて、
-  食事の範囲（`food`）の `foodItem` として暗号化し直し、受信箱から消す。
+  食事の範囲（`food`）の `foodItem` か `meal` として暗号化し直し、受信箱から消す。食べ物か食事かの種類は平文で置く。
 - サーバーが平文を見るのは受け取った処理の間だけ。送り手（ChatGPT）は、送った内容を知っている。
+
+### 5.1.16 散歩
+
+- 散歩は、睡眠記録の範囲（健康の記録の範囲）に1回1件のデータ（種類 `walk` = 20）として
+  `{schema: 1, startedAt, endedAt, createdAt, updatedAt}` の形で置く（`apps/web/src/lib/span/`）。時刻はミリ秒で、
+  `endedAt` は帰ってくるまで `null`。1回は12時間まで。12時間たっても `null` のものは帰宅の押し忘れとして扱い、
+  次の散歩を始められる。時刻を直すのと削除は、読んだときから変わっていないときだけ行う。ほかの人には渡さない。
+
+### 5.1.17 読書
+
+- 読書は、散歩と同じ範囲・同じ形に、任意の `hold`（その読書のために始めた制御の `changedAt`）を足した1回1件の
+  データ（種類 `reading` = 21）として置く（[reading.md](reading.md)）。サーバーが読めるのは、制御しているかどうかと
+  その時刻だけで、読書のためかどうかは分からない。
 
 ### 5.1.7 平文の仕組みの削除（2026-12-07）
 

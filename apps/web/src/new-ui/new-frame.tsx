@@ -8,14 +8,16 @@ import { SignInRequired } from '#/components/sign-in-required'
 import { cn } from '#/lib/utils'
 import { useActingAccount } from '#/lib/acting-account'
 import { authClient } from '#/lib/auth-client'
-import { backWay, noteSeen } from './back-history'
 import { NewAccountButton } from './new-account-button'
 import { NewAccountContext } from './new-account-context'
 import { NewMenu } from './menu/new-menu'
 import { NewRightPanelContext } from './new-right-panel'
 import { NewSheet } from './new-sheet'
 import { NewStandardAside } from './new-standard-aside'
-import { useMenuSwipe } from './use-menu-swipe'
+import { goUp, upNow } from './phone/phone-history'
+import { seenUpTo } from './phone/seen-pages'
+import { isPhone } from './phone/slide'
+import { usePhoneSwipe } from './phone/use-phone-swipe'
 import { useRightColumn } from './use-right-column'
 import { useShownAccount } from './use-shown-account'
 import { textScale } from './accessibility/text-size'
@@ -105,13 +107,10 @@ export function NewFrame({
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
-  const historyIndex = useRouterState({
-    select: (state) => state.location.state.__TSR_index,
-  })
-  useEffect(() => {
-    noteSeen(historyIndex, pathname)
-  }, [historyIndex, pathname])
-  useMenuSwipe(() => {
+  const router = useRouter()
+  // To the right: a page in a category, the category, the home, the menu.
+  usePhoneSwipe(() => {
+    if (goUp(router)) return
     setRightOpen(false)
     setMenuOpen(true)
   })
@@ -221,7 +220,7 @@ export function NewFrame({
               {children}
             </main>
             {/* On a phone, the menu is across the foot. */}
-            <div className="fixed inset-x-0 bottom-0 z-10 border-t border-n-line bg-n-bg pb-[env(safe-area-inset-bottom)] sm:hidden">
+            <div className="n-bar fixed inset-x-0 bottom-0 z-10 border-t border-n-line bg-n-bg pb-[env(safe-area-inset-bottom)] sm:hidden">
               <NewMenu layout="bar" />
             </div>
           </div>
@@ -292,7 +291,9 @@ function MenuOpener({ onOpen }: { onOpen: () => void }) {
 /**
  * ← at the top left: back to the page before when that is `to` (as the
  * browser's own back), or else to `to` in place of this page. Neither
- * adds a page to the history, so going back never runs on for ever.
+ * adds a page to the history, so going back never runs on for ever. On a
+ * phone, one level up, as a swipe: a page opened from the home goes back
+ * to it.
  */
 function BackButton({
   to,
@@ -302,11 +303,15 @@ function BackButton({
   className?: string
 }) {
   const router = useRouter()
+  const [fromHome, setFromHome] = useState(false)
+  useEffect(() => {
+    setFromHome(isPhone() && upNow(router)?.to === '/')
+  }, [router])
   return (
     <Link
       to={to}
       replace
-      aria-label={say(backLabels[to])}
+      aria-label={say(backLabels[fromHome ? '/' : to])}
       className={cn(
         '-ml-2 flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-n-surface focus-visible:outline-2 focus-visible:outline-n-accent',
         className,
@@ -315,8 +320,13 @@ function BackButton({
         // A new tab or window is left to the link.
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
           return
+        if (isPhone()) {
+          event.preventDefault()
+          goUp(router)
+          return
+        }
         const index = router.state.location.state.__TSR_index
-        if (backWay(index, to) !== 'back') return
+        if (index < 1 || seenUpTo(index)[index - 1] !== to) return
         event.preventDefault()
         router.history.back()
       }}

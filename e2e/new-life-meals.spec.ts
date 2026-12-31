@@ -1,3 +1,4 @@
+import { addDays, today } from '../apps/web/src/lib/calendar/calendar-days'
 import { expect, test } from './support/fixtures'
 import { Food } from './support/food'
 
@@ -30,6 +31,10 @@ test('食事: opened from 生活, a meal with a photo added and edited in a wind
   // Said what is missing, in the window.
   await main.getByRole('button', { name: '食事を記録' }).click()
   const add = page.getByRole('dialog', { name: '食事を記録' })
+  await add
+    .getByRole('radiogroup', { name: 'どの食事' })
+    .getByText('昼食')
+    .click()
   await add.getByRole('button', { name: '保存する' }).click()
   await expect(add.getByRole('alert')).toHaveText(
     '食べた内容を入れてください。',
@@ -45,7 +50,7 @@ test('食事: opened from 生活, a meal with a photo added and edited in a wind
   await add.getByRole('button', { name: '保存する' }).click()
   await expect(add).toHaveCount(0)
   await expect(main.getByText('保存しました。')).toBeVisible()
-  const list = main.getByRole('list', { name: '食事の一覧' })
+  const list = main.getByRole('region', { name: '食事の一覧' })
   const meal = list.getByRole('listitem', { name: '定食' })
   await expect(meal).toContainText('800円')
   await expect(meal.getByRole('img', { name: '定食の写真1' })).toBeVisible()
@@ -134,7 +139,7 @@ test('a meal is deleted with its photos, after asking', async ({
     recordedOn: '2026-12-21',
   })
   await owner.enter(page, '/life/meals')
-  const list = page.getByRole('list', { name: '食事の一覧' })
+  const list = page.getByRole('region', { name: '食事の一覧' })
   // A photo added on the page, so its bytes are kept on the server.
   await list.getByRole('button', { name: '定食を編集' }).click()
   const edit = page.getByRole('dialog', { name: '記録を編集' })
@@ -153,14 +158,106 @@ test('a meal is deleted with its photos, after asking', async ({
   // Closed, nothing is deleted.
   await asking.getByRole('button', { name: '閉じる' }).click()
   await expect(asking).toHaveCount(0)
-  await expect(list.locator(':scope > li')).toHaveCount(2)
+  await expect(list.getByRole('listitem')).toHaveCount(2)
 
   await list.getByRole('button', { name: '定食を削除' }).click()
   await asking.getByRole('button', { name: '削除する' }).click()
   await expect(asking).toHaveCount(0)
   await expect(page.getByText('削除しました。')).toBeVisible()
-  await expect(list.locator(':scope > li')).toHaveCount(1)
+  await expect(list.getByRole('listitem')).toHaveCount(1)
   expect(await food.list('meals')).toEqual([
     expect.objectContaining({ content: 'ラーメン' }),
   ])
 })
+
+for (const width of [390, 1440]) {
+  test(`meals stand by day and by which meal they were at ${width}px`, async ({
+    page,
+    owner,
+  }) => {
+    const food = await Food.of(owner)
+    const item = (
+      name: string,
+      quantity: number,
+      unit: string,
+      nutrients?: Record<string, number>,
+    ) => ({ itemId: null, name, quantity, unit, price: null, nutrients })
+    const day = today()
+    await food.add('meals', {
+      content: '',
+      amount: 850,
+      recordedOn: day,
+      mealKind: 'dinner',
+      items: [
+        item('鶏むね肉のグリル', 150, 'g', { energy: 180, protein: 35 }),
+        item('みそ汁', 1, '杯'),
+      ],
+    })
+    // As ChatGPT wrote it before there was a place for it.
+    await food.add('meals', {
+      content: '昼食\n外で食べた',
+      amount: 0,
+      recordedOn: day,
+      items: [item('ご飯', 150, 'g', { energy: 234, protein: 3.8 })],
+    })
+    await food.add('meals', {
+      content: 'ラーメン',
+      amount: 900,
+      recordedOn: addDays(day, -1),
+    })
+    await page.setViewportSize({ width, height: 900 })
+    await owner.enter(page, '/life/meals')
+    const main = page.getByRole('main')
+    const now = main.getByRole('region', { name: /^今日 / })
+    // Of three foods, one does not say it.
+    await expect(now.locator('header')).toContainText('414kcal以上850円')
+    await expect(now.getByRole('heading', { level: 3 })).toHaveText([
+      '昼食',
+      '夕食',
+    ])
+    const lunch = now.getByRole('listitem').first()
+    await expect(lunch.getByRole('row', { name: 'ご飯 150g' })).toContainText(
+      '234kcal',
+    )
+    await expect(lunch).toContainText('外で食べた')
+    await expect(
+      main.getByRole('region', { name: /^昨日 / }).getByRole('listitem'),
+    ).toContainText('ラーメン')
+
+    // Changed from 昼食 to 間食: written in its place, no more in words.
+    await lunch.getByRole('button', { name: /を編集$/ }).click()
+    const edit = page.getByRole('dialog', { name: '記録を編集' })
+    const which = edit.getByRole('radiogroup', { name: 'どの食事' })
+    await expect(which.getByRole('radio')).toHaveCount(5)
+    await expect(which.getByRole('radio', { name: '昼食' })).toBeChecked()
+    await which.getByText('間食').click()
+    await edit.getByRole('button', { name: '保存する' }).click()
+    await expect(edit).toHaveCount(0)
+    await expect(now.getByRole('heading', { level: 3 })).toHaveText([
+      '間食',
+      '夕食',
+    ])
+    expect(await food.list('meals')).toContainEqual(
+      expect.objectContaining({ mealKind: 'snack', content: '外で食べた' }),
+    )
+
+    // A new one is not saved until it is said which it was.
+    await main.getByRole('button', { name: '食事を記録' }).click()
+    const add = page.getByRole('dialog', { name: '食事を記録' })
+    await add.getByLabel('食べた内容・料理名').fill('お茶漬け')
+    await add.getByLabel('金額（円）').fill('0')
+    await expect(add.getByRole('radio', { checked: true })).toHaveCount(0)
+    await add.getByRole('button', { name: '保存する' }).click()
+    await expect(add.getByRole('alert')).toHaveText(
+      '朝食・昼食・間食・夕食・夜食から選んでください。',
+    )
+    await add.getByText('夜食', { exact: true }).click()
+    await add.getByRole('button', { name: '保存する' }).click()
+    await expect(add).toHaveCount(0)
+    await expect(now.getByRole('heading', { level: 3 })).toHaveText([
+      '間食',
+      '夕食',
+      '夜食',
+    ])
+  })
+}

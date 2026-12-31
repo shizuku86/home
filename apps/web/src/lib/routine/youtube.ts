@@ -41,8 +41,8 @@ export function videoIdOfUrl(text: string): string | undefined {
 }
 
 /** The player of a video, to show in a frame. */
-export const embedUrl = (videoId: string) =>
-  `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`
+export const embedUrl = (videoId: string, autoplay = true) =>
+  `https://www.youtube-nocookie.com/embed/${videoId}?${autoplay ? 'autoplay=1&' : ''}rel=0&playsinline=1`
 
 /** The video's page on YouTube. */
 export const watchUrl = (videoId: string) => `https://youtu.be/${videoId}`

@@ -100,9 +100,14 @@ function useRecordsText({ kinds, period }: ConsultChoice): ConsultRecords {
       if (current) setRead({ kinds, period, records })
     }
     Promise.all([foodRoute.open(), sleepRoute.open()])
-      .then(([food, health]) =>
-        consultRecordsText({ food, health }, { kinds, days: Number(period) }),
-      )
+      .then(async ([food, health]) => {
+        // A meal just told to ChatGPT is among them.
+        await food.moveInbox().catch(() => undefined)
+        return consultRecordsText(
+          { food, health },
+          { kinds, days: Number(period) },
+        )
+      })
       .then((text) => keep({ state: 'read', text }))
       .catch((cause: unknown) => {
         console.error(cause)

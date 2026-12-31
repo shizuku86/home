@@ -1,0 +1,29 @@
+# 朝のルーティンの文言です。おはようから服を着るまで、スマホの画面全体を覆って1画面ずつ進めます。
+# 手順の名前は routine.lang にあります。
+# 1行に「キー = 文言」を書きます。{名前} の所には、画面が値を入れます。
+
+title = 朝のルーティン
+failed = 記録できませんでした。通信を確かめて、もう一度押してください。
+
+# おはようの画面
+wake.heading = 朝です
+wake.note = おはようを押して、一日を始めましょう。
+wake.press = おはよう
+
+# 手順の画面
+count = {n} / {count}
+list = この画面ですること
+left = 次へ進めるまで あと {time}
+unchecked = 終わったものにチェックを入れてください。
+next = 次へ
+finish = 終わる
+
+# 時間
+time.seconds = {s}秒
+time.minutes = {m}分
+time.both = {m}分{s}秒
+
+# 設定（生活 › 朝の手順）
+settings.together = 前の手順と同じ画面に出す
+settings.seconds = この画面にかける最低の秒数
+settings.seconds-invalid = {n}番目の手順の秒数は、0 から {most} までの整数で入れてください。

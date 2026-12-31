@@ -57,7 +57,7 @@ test('a day is done from おはよう down to おやすみ', async ({
     day.getByRole('listitem', { name, exact: true })
   // おはよう at the top, おやすみ at the foot, the steps between.
   const lines = day.locator(':scope > li')
-  await expect(lines).toHaveCount(11)
+  await expect(lines).toHaveCount(14)
   expect(
     await lines.evaluateAll((items) => items.map((item) => item.ariaLabel)),
   ).toEqual([
@@ -70,6 +70,9 @@ test('a day is done from おはよう down to おやすみ', async ({
     '体重を測る',
     '着替える',
     '食事',
+    'ガム',
+    '散歩',
+    '読書',
     '掃除',
     'おやすみ',
   ])
@@ -163,12 +166,15 @@ test('おはよう is first and おやすみ last, wherever the routine has its 
   const lines = day.locator(':scope > li')
   const names = () =>
     lines.evaluateAll((items) => items.map((item) => item.ariaLabel))
-  await expect(lines).toHaveCount(6)
+  await expect(lines).toHaveCount(9)
   expect(await names()).toEqual([
     'おはよう',
     '着替える',
     'お茶を飲む',
     '食事',
+    'ガム',
+    '散歩',
+    '読書',
     '掃除',
     'おやすみ',
   ])
@@ -179,11 +185,14 @@ test('おはよう is first and おやすみ last, wherever the routine has its 
     { id: 'tea', kind: 'check', label: 'お茶を飲む' },
   ])
   await page.reload()
-  await expect(lines).toHaveCount(5)
+  await expect(lines).toHaveCount(8)
   expect(await names()).toEqual([
     'おはよう',
     'お茶を飲む',
     '食事',
+    'ガム',
+    '散歩',
+    '読書',
     '掃除',
     'おやすみ',
   ])
@@ -217,12 +226,11 @@ test('おやすみ pressed stays pressed when the records cannot be read again',
   })
   await button.click()
   await expect.poll(async () => (await sleep.list()).length).toBe(1)
-  // Reading again failed (and said so); the button stays off.
-  await expect(page.getByRole('alert')).toContainText(
-    '記録を読み込めませんでした',
+  // Reading again fails; the press shows all the same, and the night's
+  // screen leaves no button to press twice.
+  await expect(page.getByTestId('routine-cover')).toContainText(
+    'に眠り始めました。',
   )
-  await expect(button).toBeDisabled()
-  await button.click({ force: true })
   await page.waitForTimeout(500)
   expect(await sleep.list()).toHaveLength(1)
 })
@@ -267,6 +275,12 @@ test('食事 and 掃除 are kept in their own records from 生活', async ({
   )
   await expect(adding.getByRole('button', { name: '記録する' })).toBeDisabled()
   await adding.getByLabel('金額（円）').fill('600')
+  // Not without saying which meal it was.
+  await expect(adding.getByRole('button', { name: '記録する' })).toBeDisabled()
+  await adding
+    .getByRole('radiogroup', { name: 'どの食事' })
+    .getByText('昼食')
+    .click()
   await adding.getByRole('button', { name: '記録する' }).click()
   await expect(adding).toHaveCount(0)
   await expect(meals.getByRole('status')).toHaveText('食事を記録しました。')
@@ -280,6 +294,20 @@ test('食事 and 掃除 are kept in their own records from 生活', async ({
         recordedOn: thisDay(),
       }),
     ]),
+  )
+
+  // Deleted from here too, asked first.
+  await list.getByRole('button', { name: 'パンを削除' }).click()
+  const ask = page.getByRole('dialog', { name: '「パン」を削除しますか？' })
+  await ask.getByRole('button', { name: '閉じる' }).click()
+  await expect(list.getByRole('listitem')).toHaveCount(2)
+  await list.getByRole('button', { name: 'パンを削除' }).click()
+  await ask.getByRole('button', { name: '削除する' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(meals.getByRole('status')).toHaveText('削除しました。')
+  await expect(list.getByRole('listitem')).toHaveText([/うどん600円$/])
+  expect((await food.list('meals')).map((meal) => meal.content)).not.toContain(
+    'パン',
   )
 
   // 掃除: each chore checked; the line is done once both are.

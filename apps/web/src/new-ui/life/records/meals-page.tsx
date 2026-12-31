@@ -19,8 +19,10 @@ import {
 import { cn } from '#/lib/utils'
 import { newButtonLook } from '../../new-button-look'
 import { NewChoice } from '../../new-choice'
-import { NewDialog } from '../../new-dialog'
+import { MealDeleteDialog } from './meal-delete-dialog'
+import { MealDays } from './meal-days'
 import { MealDialog } from './meal-dialog'
+import { movedText } from './moved-text'
 
 import { textOf } from '#/lib/text/text'
 import newLifeRecordsText from '#/text/new-life-records.gen'
@@ -40,8 +42,22 @@ const yen = (value: number) =>
 export function MealsPage() {
   const userId = authClient.useSession().data?.user.id
   const [kind, setKind] = useState<FoodKind>('meals')
+  /** What came from ChatGPT as the list was read. */
+  const [moved, setMoved] = useState('')
+  /** Every meal, for what each day comes to. */
+  const [all, setAll] = useState<FoodView[]>([])
   const read = useCallback(
-    (page: ListPage) => spaceCall(foodRoute, (food) => food.list(kind, page)),
+    (page: ListPage, signal: AbortSignal) =>
+      spaceCall(foodRoute, async (food) => {
+        // Not read (offline, say), the list is as it was.
+        const came = await food.moveInbox().catch(() => undefined)
+        const said = came && movedText(came)
+        if (said && !signal.aborted) setMoved(said)
+        const every = kind === 'meals' ? await food.meals() : []
+        const shown = await food.list(kind, page)
+        if (!signal.aborted) setAll(every)
+        return shown
+      }),
     [kind],
   )
   const list = useRecordList({ owner: userId, read })
@@ -56,18 +72,33 @@ export function MealsPage() {
   useEffect(() => {
     setEditor(undefined)
     setDeleting(undefined)
+    setMoved('')
+    setAll([])
   }, [userId])
   const { records, offset, busy } = list
   const cooking = kind === 'cooking'
+  const edit = (record: FoodRecord) => {
+    list.clearMessages()
+    setEditor({ key: record.id, record })
+  }
+  const ask = (record: FoodRecord) => {
+    list.clearMessages()
+    setDeleting(records.find((one) => one.id === record.id))
+  }
   return (
     <div>
       <div className="border-b border-n-line px-4 py-3">
-        <p className="text-n-sm text-n-muted">{say('meals.lead')}</p>
         <Link
           to="/life/foods"
           className="mt-1 inline-block text-n-sm text-n-accent hover:underline"
         >
           {say('meals.foods-link')}
+        </Link>
+        <Link
+          to="/life/nutrients"
+          className="mt-1 ml-4 inline-block text-n-sm text-n-accent hover:underline"
+        >
+          {say('meals.nutrition-link')}
         </Link>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <NewChoice<FoodKind>
@@ -110,7 +141,7 @@ export function MealsPage() {
           list.error ? 'text-n-danger' : 'text-n-muted',
         )}
       >
-        {list.error || list.notice}
+        {list.error || list.notice || moved}
       </p>
       {list.loading ? (
         <p role="status" className="px-4 py-6 text-n-sm text-n-muted">
@@ -133,26 +164,23 @@ export function MealsPage() {
             {say('meals.empty')}
           </p>
         )
+      ) : !cooking ? (
+        <MealDays
+          records={records}
+          all={all}
+          busy={busy}
+          onEdit={edit}
+          onDelete={ask}
+        />
       ) : (
-        <ul
-          aria-label={
-            cooking ? say('meals.list-cooking') : say('meals.list-meals')
-          }
-        >
+        <ul aria-label={say('meals.list-cooking')}>
           {records.map((record) => (
-            <MealRow
+            <CookingRow
               key={record.id}
               record={record}
-              cooking={cooking}
               busy={busy}
-              onEdit={() => {
-                list.clearMessages()
-                setEditor({ key: record.id, record })
-              }}
-              onDelete={() => {
-                list.clearMessages()
-                setDeleting(record)
-              }}
+              onEdit={() => edit(record)}
+              onDelete={() => ask(record)}
             />
           ))}
         </ul>
@@ -226,79 +254,48 @@ export function MealsPage() {
         />
       )}
       {deleting && (
-        <NewDialog
-          title={say('meals.delete-title', { content: mealText(deleting) })}
-          closable={!busy}
+        <MealDeleteDialog
+          meal={deleting}
+          busy={busy}
+          error={list.error}
           onClose={() => setDeleting(undefined)}
-          footer={
-            <button
-              type="button"
-              disabled={busy}
-              className={newButtonLook(
-                'primary',
-                'h-9 bg-n-danger px-4 text-n-sm hover:bg-n-danger',
-              )}
-              onClick={() =>
-                void list
-                  .run(
-                    () =>
-                      spaceCall(foodRoute, (food) =>
-                        // A change made elsewhere since the list was read
-                        // is not deleted unseen.
-                        food.remove(kind, deleting.id, deleting.updatedAt),
-                      ),
-                    {
-                      done: say('meals.deleted'),
-                      failed: say('meals.delete-failed'),
-                    },
-                  )
-                  .then((deleted) => {
-                    if (!deleted) return
-                    setDeleting(undefined)
-                    // The last record of a later page: the page before.
-                    if (records.length === 1 && offset > 0)
-                      list.setOffset((value) =>
-                        Math.max(0, value - recordPageSize),
-                      )
-                    else list.reload()
-                  })
-              }
-            >
-              {busy ? say('meals.deleting') : say('meals.delete-confirm')}
-            </button>
+          onDelete={() =>
+            void list
+              .run(
+                () =>
+                  spaceCall(foodRoute, (food) =>
+                    // A change made elsewhere since the list was read is
+                    // not deleted unseen.
+                    food.remove(kind, deleting.id, deleting.updatedAt),
+                  ),
+                {
+                  done: say('meals.deleted'),
+                  failed: say('meals.delete-failed'),
+                },
+              )
+              .then((deleted) => {
+                if (!deleted) return
+                setDeleting(undefined)
+                // The last record of a later page: the page before.
+                if (records.length === 1 && offset > 0)
+                  list.setOffset((value) => Math.max(0, value - recordPageSize))
+                else list.reload()
+              })
           }
-        >
-          <p className="text-n-sm">
-            {say('meals.delete-when', { day: deleting.recordedOn })}
-          </p>
-          <p className="mt-1 text-n-sm">
-            {deleting.photos.length
-              ? say('meals.delete-body-photos', {
-                  count: deleting.photos.length,
-                })
-              : say('meals.delete-body')}
-          </p>
-          {list.error && (
-            <p role="alert" className="mt-2 text-n-sm text-n-danger">
-              {list.error}
-            </p>
-          )}
-        </NewDialog>
+        />
       )}
     </div>
   )
 }
 
-/** One record: its photos, day, what was eaten and what it cost. */
-function MealRow({
+/** One cooking: its photos, day, what was made and what it cost. */
+function CookingRow({
   record,
-  cooking,
   busy,
   onEdit,
   onDelete,
 }: {
   record: FoodRecord
-  cooking: boolean
   busy: boolean
   onEdit: () => void
   onDelete: () => void
@@ -322,28 +319,22 @@ function MealRow({
       </div>
       <p className="mt-0.5 font-bold break-words whitespace-pre-wrap">{text}</p>
       <p className="mt-1 text-n-sm">
-        <span className="text-n-muted">
-          {cooking ? say('meals.cost') : say('meals.amount')}
-        </span>{' '}
+        <span className="text-n-muted">{say('meals.cost')}</span>{' '}
         <span className="tabular-nums">{yen(record.amount)}</span>
       </p>
-      {cooking && (
-        <>
-          <p className="text-n-sm text-n-muted tabular-nums">
-            {say('meals.times', { count: record.timesEaten ?? 0 })}
-            {` ${say('meals.between')} `}
-            {record.costPerMeal == null
-              ? say('meals.per-meal-none')
-              : say('meals.per-meal', { yen: yen(record.costPerMeal) })}
-          </p>
-          {record.recipe && (
-            // The whole recipe is in the window 編集 opens.
-            <p className="mt-1 line-clamp-3 text-n-sm break-words whitespace-pre-wrap">
-              <span className="text-n-muted">{say('meals.recipe')}</span>{' '}
-              {record.recipe}
-            </p>
-          )}
-        </>
+      <p className="text-n-sm text-n-muted tabular-nums">
+        {say('meals.times', { count: record.timesEaten ?? 0 })}
+        {` ${say('meals.between')} `}
+        {record.costPerMeal == null
+          ? say('meals.per-meal-none')
+          : say('meals.per-meal', { yen: yen(record.costPerMeal) })}
+      </p>
+      {record.recipe && (
+        // The whole recipe is in the window 編集 opens.
+        <p className="mt-1 line-clamp-3 text-n-sm break-words whitespace-pre-wrap">
+          <span className="text-n-muted">{say('meals.recipe')}</span>{' '}
+          {record.recipe}
+        </p>
       )}
       {!!record.photos?.length && (
         <ul

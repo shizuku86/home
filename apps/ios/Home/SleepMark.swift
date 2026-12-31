@@ -32,6 +32,29 @@ struct SleepMark: Decodable, Equatable {
     }
 }
 
+/// An hour of the evening, as the server's notification tells of it
+/// (docs/evening.md).
+struct EveningHour: Decodable, Equatable {
+    /// When the evening lets the device go, done or not (ms).
+    let until: Int64
+
+    static func read(_ value: Any?) -> EveningHour? {
+        decodeJSONValue(value)
+    }
+
+    /// The evening `now` is in: from 22:00 to 5:00 in Japan, wherever the
+    /// device's clock is (apps/shared/evening-hours.ts). Nil: not evening.
+    static func current(_ now: Date) -> EveningHour? {
+        let hour: Int64 = 60 * 60_000
+        let day = 24 * hour
+        let japan = Int64((now.timeIntervalSince1970 * 1000).rounded()) + 9 * hour
+        // Counted from 5:00, when the one before ends.
+        let start = (japan - 5 * hour) / day * day + 5 * hour
+        guard japan >= start + 17 * hour else { return nil }
+        return EveningHour(until: start + day - 9 * hour)
+    }
+}
+
 /// おやすみ or おはよう as a notification passes it on (the server keeps
 /// nothing).
 struct SleepPress: Decodable, Equatable {

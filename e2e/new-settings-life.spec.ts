@@ -89,7 +89,7 @@ test('the sleep settings are kept as soon as they change', async ({
     '保存しました。',
   )
   const lock = sleepPart.getByRole('checkbox', {
-    name: /おやすみのあとは、おはようまで使えなくする/,
+    name: /Windows アプリでも、おはようまで home を使えなくする/,
   })
   await lock.check()
   await expect(lock).toBeChecked()
@@ -102,7 +102,7 @@ test('the sleep settings are kept as soon as they change', async ({
   ).toHaveValue('4')
   await expect(
     page.getByRole('checkbox', {
-      name: /おやすみのあとは、おはようまで使えなくする/,
+      name: /Windows アプリでも、おはようまで home を使えなくする/,
     }),
   ).toBeChecked()
 })

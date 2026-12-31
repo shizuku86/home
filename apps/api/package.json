@@ -19,6 +19,7 @@
     "@better-auth/passkey": "1.7.7",
     "@hono/swagger-ui": "^0.6.2",
     "@hono/zod-openapi": "latest",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@noble/ciphers": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "better-auth": "1.7.7",
@@ -28,9 +29,9 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "latest",
     "@shizuku86/e2ee": "workspace:*",
     "@types/node": "^24.13.5",
-    "@cloudflare/workers-types": "latest",
     "drizzle-kit": "^0.31.10",
     "typescript": "^6.0.2",
     "wrangler": "^4.169.1"

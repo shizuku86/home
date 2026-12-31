@@ -5,9 +5,14 @@ import { RoutineTampered } from './routine-errors'
 import { RecordRefused } from '#/lib/sealed-records/record-refused'
 import { recentDays } from '../day-checks/recent-days'
 import { morningOf, morningSteps, sleptOn } from './routine-morning'
-import { defaultSteps, stepsOf } from './routine-steps'
+import { morningPreset } from './morning-preset'
+import { stepsOf } from './routine-steps'
 import { createSealedRoutine } from './sealed-routine'
-import type { ROUTINE_DAY_KIND, ROUTINE_KIND } from './routine-types'
+import type {
+  ROUTINE_DAY_KIND,
+  ROUTINE_KIND,
+  RoutineStep,
+} from './routine-types'
 import { videoIdOfUrl } from './youtube'
 
 function routineOver(
@@ -54,7 +59,7 @@ describe('YouTube links', () => {
 
 describe('routine steps', () => {
   it('keeps steps that can be used, and refuses others', () => {
-    expect(stepsOf(defaultSteps)).toEqual(defaultSteps)
+    expect(stepsOf(morningPreset())).toEqual(morningPreset())
     const check = { id: 'a', kind: 'check', label: ' 歯を磨く ' }
     expect(stepsOf([check])).toEqual([{ ...check, label: '歯を磨く' }])
     for (const bad of [
@@ -77,11 +82,53 @@ describe('routine steps', () => {
 describe('sealed routine', () => {
   it('has the default steps until others are saved', async () => {
     const { routine } = routineOver()
-    expect(await routine.steps()).toEqual(defaultSteps)
+    expect(await routine.steps()).toEqual(morningPreset())
     const mine = [{ id: 'a', kind: 'check', label: '水を飲む' }]
     await routine.saveSteps(mine)
     expect(await routine.steps()).toEqual(mine)
     await expect(routine.saveSteps([])).rejects.toBeInstanceOf(RecordRefused)
+  })
+
+  it('covers every day, or from the day kept with the steps', async () => {
+    const { routine } = routineOver()
+    expect(await routine.plan()).toEqual({ steps: morningPreset() })
+    await routine.savePlan({ coverFrom: '2026-12-30' })
+    const mine = [
+      { id: 'a', kind: 'check', label: '水を飲む', seconds: 15 },
+      { id: 'b', kind: 'check', label: '歯を磨く', together: true },
+    ]
+    await routine.saveSteps(mine)
+    expect(await routine.plan()).toEqual({
+      steps: mine,
+      coverFrom: '2026-12-30',
+    })
+    await expect(
+      routine.savePlan({ coverFrom: 'tomorrow' }),
+    ).rejects.toBeInstanceOf(RecordRefused)
+    await expect(
+      routine.saveSteps([{ ...mine[0], seconds: 1.5 }]),
+    ).rejects.toBeInstanceOf(RecordRefused)
+  })
+
+  it('lays out screens for steps kept before there were any', async () => {
+    const { routine, memory } = routineOver()
+    const keep = (value: object) =>
+      memory.items.set('old', {
+        kind: 12,
+        version: 1n,
+        state: 1,
+        json: JSON.stringify({ schema: 1, updatedAt: 1, ...value }),
+      })
+    const steps = [{ id: 'a', kind: 'check', label: '水を飲む' }]
+    keep({ steps })
+    expect(await routine.plan()).toEqual({ steps: morningPreset() })
+    // Laid out already, though the covering was stopped once: kept.
+    const timed = [{ ...steps[0], seconds: 15 }]
+    keep({ steps: timed })
+    expect(await routine.plan()).toEqual({ steps: timed })
+    // Saved without any time: kept too.
+    await routine.saveSteps(steps)
+    expect(await routine.steps()).toEqual(steps)
   })
 
   it('keeps each morning’s checks in one record', async () => {
@@ -130,7 +177,16 @@ describe('sealed routine', () => {
 })
 
 describe('a morning', () => {
-  const steps = [...defaultSteps]
+  const steps: RoutineStep[] = [
+    { id: 'wake', kind: 'wake', label: 'おはよう' },
+    { id: 'water', kind: 'check', label: '水を飲む' },
+    { id: 'radio-1', kind: 'check', label: '体操第一' },
+    { id: 'radio-2', kind: 'check', label: '体操第二' },
+    { id: 'face', kind: 'check', label: '顔を洗う' },
+    { id: 'shave', kind: 'check', label: 'ひげをそる' },
+    { id: 'weight', kind: 'weight', label: '体重を測る' },
+    { id: 'dress', kind: 'check', label: '着替える' },
+  ]
   const records = {
     steps,
     dayStartHour: 5,

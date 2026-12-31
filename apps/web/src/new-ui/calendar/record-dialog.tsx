@@ -32,10 +32,7 @@ export function RecordDialog({
   onClose: () => void
 }) {
   const day = dayPart(record.start)
-  const checks =
-    record.kind === 'routine' || record.kind === 'cleaning'
-      ? record.items
-      : undefined
+  const checks = 'items' in record ? record.items : undefined
   return (
     <NewDialog
       title={recordTitle(record)}

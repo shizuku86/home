@@ -122,6 +122,24 @@ describe('checks on the calendar', () => {
     ])
   })
 
+  it('tells the evening from the morning, and leaves out the screens', () => {
+    expect(
+      checked({
+        'screen:water': '2026-12-26T07:01',
+        'morning:done': '2026-12-26T07:30',
+        'evening:teeth': '2026-12-26T22:10',
+        water: '2026-12-26T07:00',
+      }),
+    ).toMatchObject([
+      { kind: 'routine', items: [{ label: '水を飲む' }] },
+      {
+        kind: 'evening',
+        start: '2026-12-26T22:10',
+        items: [{ label: '歯を磨く' }],
+      },
+    ])
+  })
+
   it('keeps the time after midnight, but only the day of a later check', () => {
     // 01:00 is still the 26th's sleep day (05:00 to 05:00).
     expect(checked({ water: '2026-12-27T01:00' })).toMatchObject([

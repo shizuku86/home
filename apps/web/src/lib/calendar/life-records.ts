@@ -1,6 +1,7 @@
 import type { DayChecks } from '../day-checks/day-checks-types'
 import { mealText } from '../food/food-items'
 import type { FoodView } from '../food/food-types'
+import { eveningPlan } from '../routine/evening-stage'
 import type { MorningRecords } from '../routine/routine-morning'
 import { dateValue, joinDateTime, timeValue } from '../sleep/moment-input'
 import { sleepDayEnd } from '../sleep/sleep-day'
@@ -14,11 +15,15 @@ import type { Chore } from '../cleaning/cleaning-types'
 export const recordKinds = [
   'sleep',
   'routine',
+  'evening',
   'cleaning',
   'meal',
   'weight',
 ] as const
 export type RecordKind = (typeof recordKinds)[number]
+
+/** Those made of checks on a list. */
+type CheckKind = 'routine' | 'evening' | 'cleaning'
 
 interface RecordBase {
   key: string
@@ -44,7 +49,7 @@ export type LifeRecord = RecordBase &
         minutes?: number
       }
     | {
-        kind: 'routine' | 'cleaning'
+        kind: CheckKind
         /** What was checked, in order; undefined for one since removed. */
         items: { label: string | undefined; at: string }[]
       }
@@ -107,7 +112,7 @@ function sleepsOf(sleeps: SleepRecord[], now: Date): LifeRecord[] {
  * gone by, says nothing of when it was done, so only the day is shown.
  */
 function checksOf(
-  kind: 'routine' | 'cleaning',
+  kind: CheckKind,
   days: DayChecks[],
   items: { id: string; label: string }[],
   dayStartHour: number,
@@ -157,6 +162,24 @@ function checksOf(
   })
 }
 
+/**
+ * The mornings' days hold more than the steps checked: the evening's
+ * (`evening:teeth`) and which screens were left (`screen:water`,
+ * `morning:done`), nothing that was done. A step's own ID has no colon.
+ */
+const daysWith = (days: DayChecks[], keep: (id: string) => boolean) =>
+  days.map((day) => ({
+    ...day,
+    done: Object.fromEntries(
+      Object.entries(day.done).filter(([id]) => keep(id)),
+    ),
+  }))
+
+const eveningItems = () =>
+  eveningPlan().flatMap((task) =>
+    task.kind === 'check' ? [{ id: task.mark, label: task.label }] : [],
+  )
+
 /** What the health records say was done, at `now`. */
 export function healthRecordsOf(
   sources: HealthSources,
@@ -164,7 +187,18 @@ export function healthRecordsOf(
 ): LifeRecord[] {
   return [
     ...sleepsOf(sources.sleeps, now),
-    ...checksOf('routine', sources.days, sources.steps, sources.dayStartHour),
+    ...checksOf(
+      'routine',
+      daysWith(sources.days, (id) => !id.includes(':')),
+      sources.steps,
+      sources.dayStartHour,
+    ),
+    ...checksOf(
+      'evening',
+      daysWith(sources.days, (id) => id.startsWith('evening:')),
+      eveningItems(),
+      sources.dayStartHour,
+    ),
     ...checksOf(
       'cleaning',
       sources.cleaned,

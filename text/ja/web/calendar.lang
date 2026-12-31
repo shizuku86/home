@@ -40,6 +40,7 @@ records.loading = 記録を読み込んでいます…
 record.sleep = 睡眠
 record.nap = 昼寝
 record.routine = 朝の習慣
+record.evening = 夜の習慣
 record.cleaning = 掃除
 record.meal = 食事
 record.weight = 体重

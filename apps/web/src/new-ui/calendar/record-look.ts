@@ -1,4 +1,4 @@
-import { BedDouble, Scale, Sparkles, Sun, Utensils } from 'lucide-react'
+import { BedDouble, Moon, Scale, Sparkles, Sun, Utensils } from 'lucide-react'
 
 import { dayPart } from '#/lib/calendar/calendar-days'
 import type { LifeRecord, RecordKind } from '#/lib/calendar/life-records'
@@ -15,6 +15,7 @@ const say = textOf(calendarText)
 export const recordIcons = {
   sleep: BedDouble,
   routine: Sun,
+  evening: Moon,
   cleaning: Sparkles,
   meal: Utensils,
   weight: Scale,
@@ -24,6 +25,7 @@ export const recordIcons = {
 export const recordPages = {
   sleep: '/life/sleep',
   routine: '/life',
+  evening: '/life',
   cleaning: '/life/cleaning',
   meal: '/life/meals',
   weight: '/life/weight',
@@ -45,6 +47,7 @@ export function recordDetail(record: LifeRecord): string {
         ? say('record.ongoing', { length: hoursText(record.minutes! / 60) })
         : hoursText(record.minutes! / 60)
     case 'routine':
+    case 'evening':
     case 'cleaning':
       return record.items
         .map((item) => item.label ?? say('record.removed'))

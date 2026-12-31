@@ -56,6 +56,14 @@ final class MorningShield {
         if let held { hold.set(held: held) }
     }
 
+    /// The same, told by the device itself: for whoever is signed in here.
+    /// Returns once it is shielded.
+    func coverEvening(until: Int64, now: Date) async {
+        guard let user = follower.user else { return }
+        applyEvening(until: until, user: user, now: now)
+        await hold.settled()
+    }
+
     /// Each time the app wakes or comes to the front: ends a shield that
     /// has run out.
     func check(now: Date = Date()) {

@@ -5,12 +5,12 @@ import { secondsLeft } from '#/lib/routine/morning-screens'
 import type { MorningStage } from '#/lib/routine/morning-screens'
 import type { MorningRecords, StepState } from '#/lib/routine/routine-morning'
 import { embedUrl } from '#/lib/routine/youtube'
-import { cn } from '#/lib/utils'
 import { WeightEntry } from '../life/weight-entry'
 import { NewButton } from '../new-button'
 import { CheckLine } from './check-line'
 import { Failed } from './press-screen'
 import { secondsText } from './seconds-text'
+import { StepsHeader } from './steps-header'
 
 import { textOf } from '#/lib/text/text'
 import morningText from '#/text/morning.gen'
@@ -49,27 +49,11 @@ export function MorningScreen({
   }
   return (
     <>
-      <header className="shrink-0">
-        <div className="flex items-baseline justify-between gap-3">
-          <h1 id="routine-cover-heading" className="text-n-lg font-bold">
-            {say('title')}
-          </h1>
-          <p data-testid="morning-count" className="text-n-muted tabular-nums">
-            {say('count', { n: stage.index + 1, count: stage.count })}
-          </p>
-        </div>
-        <div aria-hidden="true" className="mt-3 flex gap-1">
-          {Array.from({ length: stage.count }, (_, i) => (
-            <span
-              key={i}
-              className={cn(
-                'h-1 flex-1 rounded-full',
-                i <= stage.index ? 'bg-n-accent' : 'bg-n-line',
-              )}
-            />
-          ))}
-        </div>
-      </header>
+      <StepsHeader
+        title={say('title')}
+        index={stage.index}
+        count={stage.count}
+      />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-6">
         <ul aria-label={say('list')} className="my-auto grid gap-4">
           {stage.steps.map((state) => (

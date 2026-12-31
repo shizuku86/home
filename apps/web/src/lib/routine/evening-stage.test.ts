@@ -20,8 +20,10 @@ const records = (change: Partial<MorningRecords> = {}): MorningRecords => ({
 })
 const slept = (from: string, to: string | null, nap?: boolean) =>
   records({ sleeps: [{ id: 's', sleptAt: from, wokeAt: to, nap }] })
-const lit = (day: string) => [
-  { id: 'd', day, done: { 'evening:lights': iso(30, '22:01') } },
+const marks = (...ids: string[]) =>
+  Object.fromEntries(ids.map((id) => [`evening:${id}`, iso(30, '22:01')]))
+const allDone = (day: string) => [
+  { id: 'd', day, done: marks('lights', 'teeth', 'rice', 'cooker', 'stretch') },
 ]
 
 describe('the evening', () => {
@@ -32,7 +34,7 @@ describe('the evening', () => {
       task: { kind: 'check', mark: 'evening:lights' },
       until: at(31, '05:00').getTime(),
     })
-    const done = records({ days: lit('2026-12-30') })
+    const done = records({ days: allDone('2026-12-30') })
     expect(eveningStage(done, at(30, '22:59'))).toBeUndefined()
     expect(eveningStage(done, at(30, '23:00'))?.task.kind).toBe('sleep')
     expect(eveningStage(done, at(31, '04:59'))).toMatchObject({
@@ -42,6 +44,32 @@ describe('the evening', () => {
     expect(eveningStage(done, at(31, '05:00'))).toBeUndefined()
     // The lights not done by then are still asked first.
     expect(eveningStage(records(), at(30, '23:30'))?.task.kind).toBe('check')
+  })
+
+  it('asks one thing at a time, in order', () => {
+    const next = (...done: string[]) =>
+      eveningStage(
+        records({
+          days: [{ id: 'd', day: '2026-12-30', done: marks(...done) }],
+        }),
+        at(30, '22:10'),
+      )
+    expect(next()).toMatchObject({ index: 0, count: 5 })
+    expect(next('lights')).toMatchObject({
+      task: { mark: 'evening:teeth' },
+      index: 1,
+    })
+    expect(next('lights', 'teeth')?.task).toMatchObject({
+      mark: 'evening:rice',
+    })
+    expect(next('lights', 'teeth', 'rice')?.task).toMatchObject({
+      mark: 'evening:cooker',
+    })
+    expect(next('lights', 'teeth', 'rice', 'cooker')).toMatchObject({
+      task: { mark: 'evening:stretch' },
+      index: 4,
+    })
+    expect(next('lights', 'teeth', 'rice', 'cooker', 'stretch')).toBeUndefined()
   })
 
   it('ends with a night’s sleep, not with a moment’s or a nap', () => {
@@ -75,7 +103,7 @@ describe('the evening', () => {
       evening: true,
     })
     expect(
-      appMorning(records({ days: lit('2026-12-30') }), at(30, '22:30')),
+      appMorning(records({ days: allDone('2026-12-30') }), at(30, '22:30')),
     ).toMatchObject({ until: null, evening: false })
   })
 })

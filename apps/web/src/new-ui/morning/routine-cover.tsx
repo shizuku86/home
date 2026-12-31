@@ -199,6 +199,8 @@ function Screen({ user, routine, records, stage, now }: ScreenProps) {
           day={stage.day}
           mark={stage.task.mark}
           label={stage.task.label}
+          index={stage.index}
+          count={stage.count}
         />
       ) : (
         <PressScreen

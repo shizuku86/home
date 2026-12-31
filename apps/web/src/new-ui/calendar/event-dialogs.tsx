@@ -38,6 +38,7 @@ const labelLook = 'grid min-w-0 gap-1 text-n-xs font-bold text-n-muted'
 export function EventFormDialog({
   event,
   day,
+  time,
   busy,
   onChange,
   onDelete,
@@ -47,6 +48,8 @@ export function EventFormDialog({
   event?: CalendarEvent
   /** The day a new one is on. */
   day: string
+  /** The time a new one starts at (`13:00`); 10:00 without it. */
+  time?: string
   busy: boolean
   onChange: EventChange
   /** Opens the window that asks before deleting (an event rewritten). */
@@ -54,7 +57,7 @@ export function EventFormDialog({
   onClose: () => void
 }) {
   const [draft, setDraft] = useState<EventDraft>(() =>
-    event ? draftOf(event) : draftOn(day),
+    event ? draftOf(event) : draftOn(day, time),
   )
   const [id] = useState(() => crypto.randomUUID())
   const [working, setWorking] = useState(false)

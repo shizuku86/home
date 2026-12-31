@@ -95,7 +95,3 @@ export function occurrencesIn(
       a.event.title.localeCompare(b.event.title),
   )
 }
-
-/** Whether an occurrence is on the day (it starts, ends or goes over it). */
-export const isOn = (occurrence: Occurrence, day: string) =>
-  dayPart(occurrence.start) <= day && day <= dayPart(occurrence.end)

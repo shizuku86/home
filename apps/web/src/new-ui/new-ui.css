@@ -13,6 +13,8 @@
   --color-n-danger: #d93025;
   /* Only for the stars of a book's score. */
   --color-n-star: #f4a20c;
+  /* Only for the time asleep, on the calendar. */
+  --color-n-sleep: #35506b;
 }
 
 /* Text sizes, scaled by the size chosen in the accessibility settings

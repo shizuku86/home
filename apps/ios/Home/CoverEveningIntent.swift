@@ -6,7 +6,7 @@ import Foundation
 /// was swiped away, which a notification cannot do. Its names are read when
 /// the app is built, so they stand here and not in a .lang file.
 struct CoverEveningIntent: AppIntent {
-    static let title: LocalizedStringResource = "夜の画面を始める"
+    static let title: LocalizedStringResource = "ほかのアプリを止める"
     static let description = IntentDescription(
         "22時から朝5時まで、夜のルーティンとおやすみが済むまでほかのアプリを使えなくします。")
     static let openAppWhenRun = false

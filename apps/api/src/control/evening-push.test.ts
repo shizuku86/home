@@ -14,7 +14,7 @@ describe('the evening’s notifications', () => {
     expect(eveningPayload('u', at('21:59'))).toBeUndefined()
     expect(eveningPayload('u', at('22:00'))).toMatchObject({
       aps: {
-        alert: { title: '部屋の明るさを下げる時間です' },
+        alert: { title: '夜のルーティンの時間です' },
         'content-available': 1,
       },
       user: 'u',
@@ -23,7 +23,6 @@ describe('the evening’s notifications', () => {
     expect(eveningPayload('u', at('23:00'))).toMatchObject({
       aps: {
         alert: { title: '寝る時間です' },
-        'interruption-level': 'passive',
       },
       evening: { until },
     })

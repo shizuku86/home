@@ -88,10 +88,28 @@ test('in the iOS app, from the evening’s hours through the night to the mornin
     .poll(told)
     .toMatchObject({ until: at(29, '05:00').getTime(), evening: true })
   await page.keyboard.press('Escape')
-  const finish = cover.getByRole('button', { name: '終わる' })
-  await expect(finish).toBeDisabled()
+  const forward = cover.getByRole('button', { name: '次へ' })
+  await expect(forward).toBeDisabled()
   await cover.locator('label', { hasText: '部屋の明るさを下げる' }).click()
-  await finish.click()
+  await forward.click()
+  const evening = [
+    '歯を磨く',
+    '明日の朝の米をとぐ',
+    '朝8時に炊けるように予約する',
+    'ストレッチをする',
+    '目覚ましをセットする',
+  ]
+  for (const [i, label] of evening.entries()) {
+    await expect(cover.getByTestId('routine-count')).toHaveText(`${i + 2} / 6`)
+    const last = i === evening.length - 1
+    const go = cover.getByRole('button', { name: last ? '終わる' : '次へ' })
+    await expect(go).toBeDisabled()
+    // The clock's own app is needed for the last.
+    if (last) await expect.poll(told).toMatchObject({ until: null })
+    if (last) await page.screenshot({ path: 'test-results/evening-alarm.png' })
+    await cover.locator('label', { hasText: label }).click()
+    await go.click()
+  }
   await expect(cover).toHaveCount(0)
   await expect.poll(told).toMatchObject({ until: null, evening: false })
   await page.reload()
@@ -125,7 +143,7 @@ test('in the iOS app, from the evening’s hours through the night to the mornin
   await expect(cover.getByTestId('cover-clock')).toHaveText('06:30')
   await cover.getByRole('button', { name: 'おはよう' }).click()
 
-  const count = cover.getByTestId('morning-count')
+  const count = cover.getByTestId('routine-count')
   const next = cover.getByRole('button', { name: '次へ' })
   await expect(count).toHaveText('1 / 8')
   const nights = await sleep.list()

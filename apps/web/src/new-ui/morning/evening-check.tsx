@@ -4,25 +4,33 @@ import type { useRoutine } from '#/components/routine/use-routine'
 import { NewButton } from '../new-button'
 import { CheckLine } from './check-line'
 import { Failed } from './press-screen'
+import { StepsHeader } from './steps-header'
 
 import { textOf } from '#/lib/text/text'
 import eveningText from '#/text/evening.gen'
 
 const say = textOf(eveningText)
 
-/** Something to do in the evening: checked, then 終わる. */
+/** Something to do in the evening: checked, then 次へ. */
 export function EveningCheck({
   routine,
   day,
   mark,
   label,
+  note,
+  index,
+  count,
 }: {
   routine: ReturnType<typeof useRoutine>
   day: string
   /** What it is kept under once done. */
   mark: string
   label: string
+  note: string | undefined
+  index: number
+  count: number
 }) {
+  const last = index === count - 1
   const [checked, setChecked] = useState(false)
   const finish = async () => {
     const saved = await routine.change(
@@ -33,9 +41,7 @@ export function EveningCheck({
   }
   return (
     <>
-      <h1 id="routine-cover-heading" className="shrink-0 text-n-lg font-bold">
-        {say('title')}
-      </h1>
+      <StepsHeader title={say('title')} index={index} count={count} />
       <div className="flex min-h-0 flex-1 flex-col justify-center overflow-y-auto py-6">
         <div className="rounded-2xl border border-n-line">
           <CheckLine
@@ -45,6 +51,7 @@ export function EveningCheck({
             onChange={setChecked}
           />
         </div>
+        {note && <p className="mt-4 text-n-muted">{note}</p>}
       </div>
       <div className="shrink-0">
         <Failed text={routine.error} />
@@ -56,7 +63,7 @@ export function EveningCheck({
           className="h-14 w-full text-n-lg"
           onClick={() => void finish()}
         >
-          {say('finish')}
+          {last ? say('finish') : say('next')}
         </NewButton>
       </div>
     </>

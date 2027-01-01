@@ -119,6 +119,9 @@ Windows より先に進める（iPhone が主な端末のため。2026-12-10）�
 
 - **Mac を使わない**: Xcode のプロジェクトは XcodeGen の `project.yml` から CI で作る（生成物は入れない）。
   ビルド・署名・TestFlight への送信は GitHub Actions の macOS ランナーで行う。
+- **Xcode 27**（2027-01-01）: 2027 年 4 月から、Apple は Xcode 27 以降で作ったアプリだけを受け付ける（ITMS-90725）。送る版は
+  `xcode-27` のランナーで作り、PR でも同じ環境で端末向けにビルドできることを確かめる。試験は `macos-latest` のまま
+  （`xcode-27` のシミュレーターが止まる不具合があるため）。
 - **署名**: App Store Connect の API キー（管理者の権限）で、Xcode の自動署名（`-allowProvisioningUpdates`）に任せる。
   同じ API キーを、archive・export では自動署名とプロビジョニングに、送信では App Store Connect の認証に使う。
   - Pull Request のビルドは署名せず、ビルドと試験だけを行い、秘密情報を使わない。

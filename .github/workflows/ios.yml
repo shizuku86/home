@@ -50,9 +50,8 @@ jobs:
             ios-rust-${{ hashFiles('crates/Cargo.lock', 'crates/rust-toolchain.toml') }}-
       - run: brew install xcodegen
       - run: scripts/build-rust.sh
-      # The release job uses the same build of the rules.
+      # The jobs below use the same build of the rules.
       - uses: actions/upload-artifact@v7
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           name: ios-generated
           path: apps/ios/Generated
@@ -83,13 +82,48 @@ jobs:
           test "$(name CFBundleName)" = Shizuku86Home
           test "$(name CFBundleDisplayName)" = shizuku86
 
+  # The app built for a device with Xcode 27, as the release job builds it:
+  # from April 2027 App Store Connect takes only apps built with it
+  # (ITMS-90725). The tests stay on macos-latest: the simulators of this
+  # image hang (actions/runner-images#15609).
+  xcode-27:
+    needs: swift
+    if: github.event_name == 'pull_request'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-generated
+          path: apps/ios/Generated
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: xcodebuild -version
+      - name: Build for a device, unsigned
+        run: |
+          xcodebuild archive -project Home.xcodeproj -scheme Home \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Home.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          app="$RUNNER_TEMP/Home.xcarchive/Products/Applications/Shizuku86Home.app"
+          ls "$app/PlugIns"
+          test -d "$app/PlugIns/Monitor.appex"
+          test -d "$app/PlugIns/Shield.appex"
+          sdk=$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$app/Info.plist")
+          echo "Built with $sdk"
+          case "$sdk" in iphoneos27*) ;; *) exit 1 ;; esac
+
   # Signs and sends the app only from main, in the app-store environment
   # whose secrets are the App Store Connect API key. The key reaches only
   # the step that runs xcodebuild, and is removed when it ends.
   release:
     needs: swift
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 45
     environment: app-store
     defaults:

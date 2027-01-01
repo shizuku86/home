@@ -131,6 +131,34 @@ describe('sealed routine', () => {
     expect(await routine.steps()).toEqual(steps)
   })
 
+  it('puts the preset’s later steps into steps kept before them, once', async () => {
+    const { routine, memory } = routineOver()
+    const plain = (id: string) => ({
+      id,
+      kind: 'check',
+      label: id,
+      seconds: 15,
+    })
+    const ids = async () => (await routine.steps()).map((step) => step.id)
+    memory.items.set('old', {
+      kind: 12,
+      version: 1n,
+      state: 1,
+      json: JSON.stringify({
+        schema: 1,
+        updatedAt: 1,
+        coverFrom: '2026-12-29',
+        steps: ['face', 'laundry', 'dress'].map(plain),
+      }),
+    })
+    const all = ['face', 'dryer', 'laundry', 'bath-door', 'dress']
+    expect(await ids()).toEqual(all)
+    // Taken out, they stay out.
+    const kept = (await routine.steps()).filter((step) => step.id !== 'dryer')
+    await routine.saveSteps(kept)
+    expect(await ids()).toEqual(['face', 'laundry', 'bath-door', 'dress'])
+  })
+
   it('keeps each morning’s checks in one record', async () => {
     const { routine, tick, memory } = routineOver()
     await routine.mark({ day: '2026-12-19', stepId: 'dress', done: true })

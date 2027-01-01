@@ -6,6 +6,7 @@ import { iosBridge } from '#/lib/app-bridge'
 import { authClient } from '#/lib/auth-client'
 import { useControl } from '#/lib/control/control-store'
 import { useKeyring } from '#/lib/keys/keyring-context'
+import { leaveEvening, useBegunEvening } from '#/lib/routine/evening-early'
 import { eveningStage } from '#/lib/routine/evening-stage'
 import type { EveningStage } from '#/lib/routine/evening-stage'
 import { appMorning, morningStage } from '#/lib/routine/morning-screens'
@@ -17,6 +18,7 @@ import { coveringNight } from '#/lib/sleep/today-checks'
 import { textScale } from '../accessibility/text-size'
 import { useTextSize } from '../accessibility/use-text-size'
 import { CoverDialog } from '../cover/cover-dialog'
+import { NewButton } from '../new-button'
 import { isPhone } from '../phone/slide'
 import { EveningCheck } from './evening-check'
 import { MorningScreen } from './morning-screen'
@@ -53,7 +55,8 @@ const clockOf = (value: string | Date) =>
  *   covers the screens itself;
  * - on a phone, and in the iOS app on an iPad too, the evening from 22:00
  *   until おやすみ, and from おはよう the routine's screens until the last
- *   is done. The iOS app is told, so Screen Time holds the other apps.
+ *   is done. The evening can be begun before its hour, anywhere, and left
+ *   until then (evening-early.ts). The iOS app is told, so Screen Time holds the other apps.
  */
 export function RoutineCover() {
   const userId = authClient.useSession().data?.user.id
@@ -75,12 +78,16 @@ export function RoutineCover() {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => setCovers(!!iosBridge() || isPhone()), [])
 
+  const begun = useBegunEvening()
+  const early = begun && records ? eveningStage(records, now, true) : undefined
+
   const night = coveringNight(today, now)
-  const stage: Stage | undefined = night
+  const due: Stage | undefined = night
     ? { kind: 'night', ...night }
     : covers && records
       ? (eveningStage(records, now) ?? morningStage(records, now))
       : undefined
+  const stage = due ?? (early?.day === begun ? early : undefined)
   const every = stage ? 1000 : 20_000
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), every)
@@ -143,11 +150,18 @@ export function RoutineCover() {
       records={records}
       stage={stage}
       now={now}
+      early={!due}
     />
   )
 }
 
-function Cover(props: ScreenProps) {
+function Cover({
+  early,
+  ...props
+}: ScreenProps & {
+  /** Begun before its hour: it can be left. */
+  early: boolean
+}) {
   const size = useTextSize()
   return (
     <CoverDialog
@@ -158,7 +172,18 @@ function Cover(props: ScreenProps) {
       style={{ '--n-text-scale': textScale(size) } as React.CSSProperties}
     >
       <div className="mx-auto flex h-full max-w-[480px] flex-col px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <Screen {...props} />
+        <div className="flex min-h-0 flex-1 flex-col">
+          <Screen {...props} />
+        </div>
+        {early && (
+          <NewButton
+            look="secondary"
+            className="mt-3 h-12 w-full shrink-0"
+            onClick={leaveEvening}
+          >
+            {sayEvening('leave')}
+          </NewButton>
+        )}
       </div>
     </CoverDialog>
   )

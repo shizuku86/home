@@ -75,6 +75,17 @@ final class MorningFollowerTests: XCTestCase {
         XCTAssertTrue(follower.held)
     }
 
+    func testAnEveningDoneEarlyIsNotHeldUntilTheNextHour() {
+        var follower = MorningFollower()
+        _ = follower.read(
+            MorningState(user: "u1", until: nil, evening: false, free: now + hour, from: nil),
+            now: now)
+        XCTAssertNil(follower.toldEvening(until: now + 7 * hour, user: "u1", now: now + hour - 1))
+        XCTAssertFalse(follower.held)
+        XCTAssertEqual(
+            follower.toldEvening(until: now + 7 * hour, user: "u1", now: now + hour), true)
+    }
+
     func testReadsWhatWasKeptBeforeTheEvening() throws {
         let kept = Data(#"{"user":"u1","from":5}"#.utf8)
         let follower = try JSONDecoder().decode(MorningFollower.self, from: kept)

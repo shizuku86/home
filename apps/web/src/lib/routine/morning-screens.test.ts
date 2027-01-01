@@ -35,7 +35,7 @@ const night = (woke: string | null) => ({
 })
 
 describe('the screens', () => {
-  it('are eight, with the least each takes', () => {
+  it('are nine, with the least each takes', () => {
     expect(stepsOf(morningPreset())).toEqual(morningPreset())
     expect(
       screensOf(morningPreset()).map((s) => [
@@ -49,7 +49,8 @@ describe('the screens', () => {
       ['radio-2', 180],
       ['shave', 60],
       ['face', 120],
-      ['undress laundry weight', 15],
+      ['dryer', 60],
+      ['undress laundry bath-door weight', 15],
       ['dress', 15],
     ])
   })
@@ -102,7 +103,7 @@ describe('the morning', () => {
     expect(first).toMatchObject({
       kind: 'screen',
       index: 0,
-      count: 8,
+      count: 9,
       leaves: leftMark('water'),
     })
     if (first?.kind !== 'screen') throw new Error('no screen')
@@ -142,7 +143,7 @@ describe('the morning', () => {
     )
     const day = { id: 'd', day: '2026-12-29', done }
     expect(morningStage({ ...woke, days: [day] }, at(29, 6, 20))).toMatchObject(
-      { index: 7, leaves: FINISHED },
+      { index: 8, leaves: FINISHED },
     )
     const finished = {
       ...woke,
@@ -155,25 +156,27 @@ describe('the morning', () => {
 describe('what the iOS app is told', () => {
   it('is until when it is shielded and from when a morning starts', () => {
     const every = records({ coverFrom: undefined })
-    expect(appMorning(every, at(29, 20))).toEqual({
+    expect(appMorning(every, at(29, 20))).toMatchObject({
       until: null,
       evening: false,
       from: at(29, 5).getTime(),
     })
     // The evening before, used from tomorrow.
-    expect(appMorning(records(), at(28, 22))).toEqual({
+    expect(appMorning(records(), at(28, 22))).toMatchObject({
       until: null,
       evening: false,
       from: at(29, 5).getTime(),
     })
-    expect(appMorning(records({ sleeps: [night(null)] }), at(29, 6))).toEqual({
+    expect(
+      appMorning(records({ sleeps: [night(null)] }), at(29, 6)),
+    ).toMatchObject({
       until: at(29, 12).getTime(),
       evening: false,
       from: at(29, 5).getTime(),
     })
     expect(
       appMorning(records({ sleeps: [night(iso(29, 6))] }), at(29, 6, 1)),
-    ).toEqual({
+    ).toMatchObject({
       until: at(29, 9).getTime(),
       evening: false,
       from: at(30, 5).getTime(),

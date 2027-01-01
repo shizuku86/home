@@ -51,8 +51,11 @@ export const eveningPlan = (): EveningTask[] => [
   { kind: 'sleep', hour: BED_HOUR },
 ]
 
-/** A sleep begun from this hour on is the night's. */
-const NIGHT_FROM_HOUR = 18
+/**
+ * A sleep begun from this hour on is the night's, and the evening can be
+ * begun early from it on.
+ */
+export const NIGHT_FROM_HOUR = 18
 /**
  * A sleep this long ends the evening. A shorter one (おやすみ and at once
  * おはよう) does not: おやすみ is asked again.
@@ -72,30 +75,46 @@ export interface EveningStage {
   held: boolean
 }
 
-/** Undefined while nothing is to be shown. */
-export function eveningStage(
-  records: MorningRecords,
-  now: Date,
-): EveningStage | undefined {
+/** The evening `now` is in or comes to, as recorded; undefined: not used. */
+function readEvening(records: MorningRecords, now: Date) {
   const evening = eveningOf(now.getTime())
-  const { day, until } = evening
-  if (records.coverFrom && day < records.coverFrom) return undefined
-  const slept = records.sleeps.some((r) => {
+  if (records.coverFrom && evening.day < records.coverFrom) return undefined
+  const night = records.sleeps.find((r) => {
     if (r.nap || !r.sleptAt) return false
     const from = Date.parse(r.sleptAt)
     if (from < evening.at(NIGHT_FROM_HOUR)) return false
     return !r.wokeAt || Date.parse(r.wokeAt) - from >= SLEPT_ENOUGH
   })
-  if (slept) return undefined
-  const done = records.days.find((d) => d.day === day)?.done ?? {}
   const plan = eveningPlan()
+  return {
+    evening,
+    night,
+    plan,
+    checks: plan.filter((t) => t.kind === 'check'),
+    done: records.days.find((d) => d.day === evening.day)?.done ?? {},
+  }
+}
+
+/**
+ * Undefined while nothing is to be shown. With `early`, what is next
+ * before its hour has come too: begun by choice, it can be left.
+ */
+export function eveningStage(
+  records: MorningRecords,
+  now: Date,
+  early = false,
+): EveningStage | undefined {
+  const read = readEvening(records, now)
+  if (!read || read.night) return undefined
+  const { evening, plan, checks, done } = read
+  const { day, until } = evening
+  if (early && now.getTime() < evening.at(NIGHT_FROM_HOUR)) return undefined
   const task = plan.find(
     (t) =>
-      now.getTime() >= evening.at(t.hour) &&
+      (early || now.getTime() >= evening.at(t.hour)) &&
       !(t.kind === 'check' && t.mark in done),
   )
   if (!task) return undefined
-  const checks = plan.filter((t) => t.kind === 'check')
   return {
     kind: 'evening',
     day,
@@ -108,5 +127,39 @@ export function eveningStage(
       task.apps &&
       now.getTime() < evening.at(BED_HOUR)
     ),
+  }
+}
+
+/**
+ * Until when (ms) an hour of the evening told to the iOS app holds
+ * nothing: what it asks is done already, or needs another app. Null: it
+ * holds.
+ */
+export function eveningFree(records: MorningRecords, now: Date) {
+  const read = readEvening(records, now)
+  if (!read) return eveningOf(now.getTime()).until
+  const { evening, night, checks, done } = read
+  // Asleep still: the night's own shield holds.
+  if (night) return night.wokeAt ? evening.until : null
+  // A minute short of the hour: the device's clock may be a little behind.
+  const bed = evening.at(BED_HOUR) - 60_000
+  const left = checks.some((t) => !t.apps && !(t.mark in done))
+  return left || now.getTime() >= bed ? null : bed
+}
+
+/** How far the evening's checks have come; undefined: not used. */
+export function eveningProgress(records: MorningRecords, now: Date) {
+  const read = readEvening(records, now)
+  if (!read) return undefined
+  const { evening, night, checks, done } = read
+  const times = checks.flatMap((t) => (t.mark in done ? [done[t.mark]] : []))
+  return {
+    day: evening.day,
+    done: times.length,
+    count: checks.length,
+    /** When the last of them was done, once all are. */
+    doneAt: times.length === checks.length ? times.sort().at(-1) : undefined,
+    /** Whether they can be begun now, before their hour too. */
+    open: !night && now.getTime() >= evening.at(NIGHT_FROM_HOUR),
   }
 }

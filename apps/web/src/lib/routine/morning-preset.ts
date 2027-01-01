@@ -5,8 +5,40 @@ import routineText from '../../text/routine.gen'
 
 const say = textOf(routineText)
 
+const dryer = (): RoutineStep => ({
+  id: 'dryer',
+  kind: 'check',
+  label: say('morning.dryer'),
+  seconds: 60,
+})
+const bathDoor = (): RoutineStep => ({
+  id: 'bath-door',
+  kind: 'check',
+  label: say('morning.bath-door'),
+  together: true,
+})
+
+/** Kept with the steps: which of the preset's later steps they have had. */
+export const PRESET = 1
+
 /**
- * The steps the covered mornings start with: eight screens from the water
+ * Steps kept from before `PRESET`, with the ones the preset has gained
+ * since, each under the step it follows. Once only: one taken out after
+ * that stays out.
+ */
+export function withPresetSteps(steps: RoutineStep[]): RoutineStep[] {
+  const added = [
+    { after: 'face', step: dryer() },
+    { after: 'laundry', step: bathDoor() },
+  ].filter(({ step }) => !steps.some((kept) => kept.id === step.id))
+  return steps.flatMap((kept) => [
+    kept,
+    ...added.filter((a) => a.after === kept.id).map((a) => a.step),
+  ])
+}
+
+/**
+ * The steps the covered mornings start with: nine screens from the water
  * to the clothes, each with the least time it takes.
  */
 export const morningPreset = (): RoutineStep[] => [
@@ -51,6 +83,7 @@ export const morningPreset = (): RoutineStep[] => [
     seconds: 60,
   },
   { id: 'face', kind: 'check', label: say('morning.face'), seconds: 120 },
+  dryer(),
   { id: 'undress', kind: 'check', label: say('morning.undress'), seconds: 15 },
   {
     id: 'laundry',
@@ -58,6 +91,7 @@ export const morningPreset = (): RoutineStep[] => [
     label: say('morning.laundry'),
     together: true,
   },
+  bathDoor(),
   {
     id: 'weight',
     kind: 'weight',

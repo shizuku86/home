@@ -26,6 +26,7 @@ import { newButtonLook } from '../new-button-look'
 import { NewDialog } from '../new-dialog'
 import { NewFrame } from '../new-frame'
 import { CleaningRow, cleaningOf } from './life-cleaning'
+import { EveningRow } from './life-evening'
 import { MealsRow } from './life-meals'
 import { Row, clock } from './life-row'
 import { LifeRecordsNav } from './records/life-records-nav'
@@ -119,6 +120,7 @@ export function LifePage() {
             cleaning={cleaning}
             records={records}
             day={day}
+            now={now}
             states={states}
             woke={woke}
             slept={slept}
@@ -142,6 +144,7 @@ function LifeDay({
   cleaning,
   records,
   day,
+  now,
   states,
   woke,
   slept,
@@ -151,6 +154,7 @@ function LifeDay({
   cleaning: ReturnType<typeof useCleaning>
   records: MorningRecords
   day: string
+  now: Date
   states: StepState[]
   woke: string | undefined
   slept: string | undefined
@@ -197,6 +201,7 @@ function LifeDay({
         <WalkRow />
         <ReadingRow />
         <CleaningRow cleaning={cleaning} day={day} />
+        <EveningRow records={records} now={now} />
         <Row
           label={say('sleep')}
           doneAt={slept}

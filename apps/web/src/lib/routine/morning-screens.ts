@@ -5,7 +5,7 @@
 
 import { dateValue, joinDateTime } from '../sleep/moment-input'
 import { sleepDayEnd, sleepDayStart } from '../sleep/sleep-day'
-import { eveningStage } from './evening-stage'
+import { eveningFree, eveningStage } from './evening-stage'
 import { morningSteps, wokeOn } from './routine-morning'
 import type { MorningRecords, StepState } from './routine-morning'
 import type { RoutineStep } from './routine-types'
@@ -147,6 +147,8 @@ export interface AppMorning {
   until: number | null
   /** The evening's (evening-stage.ts), not the morning's. */
   evening: boolean
+  /** An hour of the evening told before then holds nothing. */
+  free: number | null
   /** An おはよう from then on, pressed on any device, starts a morning. */
   from: number | null
 }
@@ -169,6 +171,7 @@ export function appMorning(records: MorningRecords, now: Date): AppMorning {
   return {
     until,
     evening: !!evening?.held,
+    free: eveningFree(records, now),
     from: joinDateTime(day, `${records.dayStartHour}:00`)?.getTime() ?? null,
   }
 }

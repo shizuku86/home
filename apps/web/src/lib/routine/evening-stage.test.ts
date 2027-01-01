@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { eveningStage } from './evening-stage'
+import { eveningFree, eveningProgress, eveningStage } from './evening-stage'
 import { morningPreset } from './morning-preset'
 import { appMorning } from './morning-screens'
 import type { MorningRecords } from './routine-morning'
@@ -125,6 +125,42 @@ describe('the evening', () => {
       until: at(31, '05:00').getTime(),
       evening: true,
     })
+  })
+
+  it('can be begun early from 18:00, straight on to おやすみ', () => {
+    expect(eveningStage(records(), at(30, '17:59'), true)).toBeUndefined()
+    expect(eveningStage(records(), at(30, '18:00'), true)).toMatchObject({
+      task: { mark: 'evening:lights' },
+    })
+    expect(eveningStage(records(), at(30, '18:00'))).toBeUndefined()
+    const done = records({ days: allDone('2026-12-30') })
+    expect(eveningStage(done, at(30, '20:00'), true)?.task.kind).toBe('sleep')
+    expect(
+      eveningStage(slept(iso(30, '20:00'), null), at(30, '20:10'), true),
+    ).toBeUndefined()
+    expect(eveningProgress(records(), at(30, '17:59'))).toMatchObject({
+      done: 0,
+      count: 6,
+      open: false,
+    })
+    expect(eveningProgress(done, at(30, '20:00'))).toMatchObject({
+      done: 6,
+      doneAt: iso(30, '22:01'),
+      open: true,
+    })
+  })
+
+  it('done early, holds nothing at 22:00 but at 23:00', () => {
+    const done = records({ days: allDone('2026-12-30') })
+    expect(eveningFree(records(), at(30, '21:00'))).toBeNull()
+    expect(eveningFree(done, at(30, '21:00'))).toBe(at(30, '22:59').getTime())
+    expect(eveningFree(done, at(30, '23:00'))).toBeNull()
+    // Slept through already, or asleep still (the night's shield holds).
+    const early = slept(iso(30, '18:30'), iso(30, '22:00'))
+    expect(eveningFree(early, at(30, '22:10'))).toBe(at(31, '05:00').getTime())
+    expect(
+      eveningFree(slept(iso(30, '20:00'), null), at(30, '22:00')),
+    ).toBeNull()
   })
 
   it('is told to the iOS app as the evening’s', () => {

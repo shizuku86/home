@@ -4,7 +4,7 @@ import { morningPreset } from '../apps/web/src/lib/routine/morning-preset'
 import { expect, test } from './support/fixtures'
 
 // The covered day (docs/morning.md, docs/evening.md), against the real API:
-// the evening's two hours, the night's screen, and おはよう with eight
+// the evening's two hours, the night's screen, and おはよう with nine
 // screens over the whole phone, each taking its time. YouTube is never reached: the player is answered here.
 
 /** The iOS app's web view bridge, played in the page: what it was told. */
@@ -145,7 +145,7 @@ test('in the iOS app, from the evening’s hours through the night to the mornin
 
   const count = cover.getByTestId('routine-count')
   const next = cover.getByRole('button', { name: '次へ' })
-  await expect(count).toHaveText('1 / 8')
+  await expect(count).toHaveText('1 / 9')
   const nights = await sleep.list()
   expect(nights).toHaveLength(2)
   expect(nights[0]).toMatchObject({ wokeAt: expect.any(String) })
@@ -165,7 +165,7 @@ test('in the iOS app, from the evening’s hours through the night to the mornin
   await page.clock.runFor(15_000)
   await expect(next).toBeEnabled()
   await next.click()
-  await expect(count).toHaveText('2 / 8')
+  await expect(count).toHaveText('2 / 9')
 
   // Time alone is not enough.
   await page.clock.runFor(31_000)
@@ -179,7 +179,7 @@ test('in the iOS app, from the evening’s hours through the night to the mornin
   await next.click()
 
   // The exercise: closed and opened again, it goes on where it was.
-  await expect(count).toHaveText('3 / 8')
+  await expect(count).toHaveText('3 / 9')
   await expect(cover.locator('iframe')).toHaveAttribute(
     'src',
     /\/embed\/_YZZfaMGEOU\?/,
@@ -188,7 +188,7 @@ test('in the iOS app, from the evening’s hours through the night to the mornin
   await page.clock.runFor(100_000)
   await expect(next).toBeDisabled()
   await page.goto('/library')
-  await expect(count).toHaveText('3 / 8')
+  await expect(count).toHaveText('3 / 9')
   await expect(
     cover.getByRole('checkbox', { name: 'ラジオ体操第一' }),
   ).toBeChecked()
@@ -196,22 +196,24 @@ test('in the iOS app, from the evening’s hours through the night to the mornin
   await page.clock.runFor(82_000)
   await next.click()
 
-  await expect(count).toHaveText('4 / 8')
+  await expect(count).toHaveText('4 / 9')
   for (const [n, names, seconds] of [
     [5, ['ラジオ体操第二'], 181],
     [6, ['ひげをそる'], 61],
     [7, ['洗顔して保湿する'], 121],
+    [8, ['ドライヤーで髪を乾かす'], 61],
   ] as const) {
     for (const name of names) await check(name)
     await page.clock.runFor((seconds - 5) * 1000)
     await expect(next).toBeDisabled()
     await page.clock.runFor(6000)
     await next.click()
-    await expect(count).toHaveText(`${n} / 8`)
+    await expect(count).toHaveText(`${n} / 9`)
   }
   // The weight goes to the weight records.
   await check('服を脱ぐ')
   await check('タオルとパジャマを洗濯機に入れて回す')
+  await check('お風呂場の扉を開ける')
   await page.clock.runFor(16_000)
   await expect(next).toBeDisabled()
   await cover.getByLabel('体重（kg）').fill('62.4')
@@ -221,7 +223,7 @@ test('in the iOS app, from the evening’s hours through the night to the mornin
   expect(await sleep.weights.list()).toEqual([
     expect.objectContaining({ day: '2026-12-29', kg: 62.4 }),
   ])
-  await expect(count).toHaveText('8 / 8')
+  await expect(count).toHaveText('9 / 9')
   await check('服を着る')
   await page.clock.runFor(16_000)
   await cover.getByRole('button', { name: '終わる' }).click()
@@ -263,6 +265,66 @@ for (const [name, width, covered] of [
       await expect(cover).toHaveCount(0)
     }
   })
+
+test('the evening is begun early, left, and ended with おやすみ', async ({
+  page,
+  owner,
+  sleep,
+}) => {
+  await sleep.add({
+    sleptAt: at(27, '23:00').toISOString(),
+    wokeAt: at(28, '07:00').toISOString(),
+  })
+  await page.clock.install({ time: at(28, '17:50') })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const told = await installIos(page)
+  await owner.enter(page, '/life')
+  const row = page.getByRole('listitem', { name: '夜のルーティン' })
+  await expect(row).toContainText('18時から始められます。')
+  await page.clock.setSystemTime(at(28, '19:30'))
+  await page.clock.runFor(61_000)
+  await row.getByRole('button', { name: '夜のルーティンを始める' }).click()
+  const cover = page.getByTestId('routine-cover')
+  const step = async (label: string, button = '次へ') => {
+    await cover.locator('label', { hasText: label }).click()
+    await cover.getByRole('button', { name: button }).click()
+  }
+  await step('部屋の明るさを下げる')
+  await expect(cover.getByTestId('routine-count')).toHaveText('2 / 6')
+  await page.screenshot({ path: 'test-results/early-check.png' })
+  // Before its hour it holds nothing, and can be left.
+  expect(await told()).toMatchObject({ until: null, free: null })
+  await cover.getByRole('button', { name: 'あとにする' }).click()
+  await expect(cover).toHaveCount(0)
+  await expect(row).toContainText('1 / 6')
+  await row.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: 'test-results/early-row.png' })
+  await row.getByRole('button').click()
+  await step('歯を磨く')
+  await step('明日の朝の米をとぐ')
+  await step('朝8時に炊けるように予約する')
+  await step('ストレッチをする')
+  await step('目覚ましをセットする', '終わる')
+  const bed = cover.getByRole('heading', { name: '寝る時間です' })
+  await expect(bed).toBeVisible()
+  await page.screenshot({ path: 'test-results/early-bed.png' })
+  // 22:00 holds nothing any more; 23:00 does, and cannot be left.
+  await expect
+    .poll(told)
+    .toMatchObject({ until: null, free: at(28, '22:59').getTime() })
+  await cover.getByRole('button', { name: 'あとにする' }).click()
+  await page.clock.setSystemTime(at(28, '22:10'))
+  await page.clock.runFor(61_000)
+  await expect(cover).toHaveCount(0)
+  await page.clock.setSystemTime(at(28, '23:00'))
+  await page.clock.runFor(21_000)
+  await expect(bed).toBeVisible()
+  await expect(cover.getByRole('button')).toHaveCount(1)
+  await cover.getByRole('button', { name: 'おやすみ' }).click()
+  await expect(
+    cover.getByRole('heading', { name: 'おやすみなさい' }),
+  ).toBeVisible()
+})
 
 test('おやすみ on a computer: only the night’s screen until おはよう', async ({
   page,

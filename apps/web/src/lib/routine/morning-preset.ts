@@ -23,18 +23,28 @@ export const PRESET = 1
 
 /**
  * Steps kept from before `PRESET`, with the ones the preset has gained
- * since, each under the step it follows. Once only: one taken out after
+ * since, each under the step it follows there (or the nearest before it
+ * that is kept; at the end without any). Once only: one taken out after
  * that stays out.
  */
 export function withPresetSteps(steps: RoutineStep[]): RoutineStep[] {
-  const added = [
-    { after: 'face', step: dryer() },
-    { after: 'laundry', step: bathDoor() },
-  ].filter(({ step }) => !steps.some((kept) => kept.id === step.id))
-  return steps.flatMap((kept) => [
-    kept,
-    ...added.filter((a) => a.after === kept.id).map((a) => a.step),
-  ])
+  const preset = morningPreset()
+  const next = [...steps]
+  for (const step of [dryer(), bathDoor()]) {
+    if (next.some((kept) => kept.id === step.id)) continue
+    const before = preset
+      .slice(
+        0,
+        preset.findIndex((p) => p.id === step.id),
+      )
+      .map((p) => p.id)
+    const after = before
+      .reverse()
+      .map((id) => next.findIndex((kept) => kept.id === id))
+      .find((index) => index >= 0)
+    next.splice(after === undefined ? next.length : after + 1, 0, step)
+  }
+  return next
 }
 
 /**

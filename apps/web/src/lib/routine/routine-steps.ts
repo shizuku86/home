@@ -4,7 +4,7 @@ import { checkIdOf, labelOf } from '../day-checks/check-labels'
 import { checkListOf } from '../day-checks/check-list'
 
 /** The most steps a routine has. */
-export const MOST_STEPS = 20
+export const MOST_STEPS = 30
 
 const kinds: readonly RoutineStepKind[] = ['wake', 'video', 'weight', 'check']
 /** Kinds done by another record: one step of each at most. */
@@ -44,7 +44,7 @@ function stepOf(value: unknown): RoutineStep | undefined {
 }
 
 /**
- * Steps that can be kept: 1 to 20, IDs not repeated, at most one おはよう
+ * Steps that can be kept: 1 to 30, IDs not repeated, at most one おはよう
  * and one weight; undefined otherwise.
  */
 export function stepsOf(value: unknown): RoutineStep[] | undefined {

@@ -73,7 +73,7 @@ describe('routine steps', () => {
         { id: 'w1', kind: 'weight', label: '体重' },
         { id: 'w2', kind: 'weight', label: '体重' },
       ],
-      Array.from({ length: 21 }, (_, i) => ({ ...check, id: `s${i}` })),
+      Array.from({ length: 31 }, (_, i) => ({ ...check, id: `s${i}` })),
     ])
       expect(stepsOf(bad)).toBeUndefined()
   })
@@ -122,10 +122,12 @@ describe('sealed routine', () => {
     const steps = [{ id: 'a', kind: 'check', label: '水を飲む' }]
     keep({ steps })
     expect(await routine.plan()).toEqual({ steps: morningPreset() })
+    keep({ steps: [{ id: 'face', kind: 'check', label: '顔を洗う' }] })
+    expect(await routine.plan()).toEqual({ steps: morningPreset() })
     // Laid out already, though the covering was stopped once: kept.
     const timed = [{ ...steps[0], seconds: 15 }]
     keep({ steps: timed })
-    expect(await routine.plan()).toEqual({ steps: timed })
+    expect((await routine.steps())[0]).toEqual(timed[0])
     // Saved without any time: kept too.
     await routine.saveSteps(steps)
     expect(await routine.steps()).toEqual(steps)
@@ -140,17 +142,33 @@ describe('sealed routine', () => {
       seconds: 15,
     })
     const ids = async () => (await routine.steps()).map((step) => step.id)
-    memory.items.set('old', {
-      kind: 12,
-      version: 1n,
-      state: 1,
-      json: JSON.stringify({
-        schema: 1,
-        updatedAt: 1,
-        coverFrom: '2026-12-29',
-        steps: ['face', 'laundry', 'dress'].map(plain),
-      }),
-    })
+    const keep = (steps: string[]) =>
+      memory.items.set('old', {
+        kind: 12,
+        version: 1n,
+        state: 1,
+        json: JSON.stringify({
+          schema: 1,
+          updatedAt: 1,
+          coverFrom: '2026-12-29',
+          steps: steps.map(plain),
+        }),
+      })
+    // Without the steps they follow: after the nearest one before.
+    keep(['water', 'undress', 'dress'])
+    expect(await ids()).toEqual([
+      'water',
+      'dryer',
+      'undress',
+      'bath-door',
+      'dress',
+    ])
+    keep(['x'])
+    expect(await ids()).toEqual(['x', 'dryer', 'bath-door'])
+    // As many steps as could be kept before: still saved.
+    keep(Array.from({ length: 20 }, (_, i) => `s${i}`))
+    expect(await routine.saveSteps(await routine.steps())).toHaveLength(22)
+    keep(['face', 'laundry', 'dress'])
     const all = ['face', 'dryer', 'laundry', 'bath-door', 'dress']
     expect(await ids()).toEqual(all)
     // Taken out, they stay out.

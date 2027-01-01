@@ -34,12 +34,12 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
     valueOf: (stored): RoutinePlan | undefined => {
       const read = stepsOf(stored.steps)
       const coverFrom = dayOf(stored.coverFrom)
-      const kept =
-        read && stored.preset !== PRESET ? withPresetSteps(read) : read
       // Steps from before the mornings covered the phone have no screens
       // laid out: today's preset takes their place.
-      if (kept && !coverFrom && !kept.some((step) => step.seconds))
+      if (read && !coverFrom && !read.some((step) => step.seconds))
         return { steps: morningPreset() }
+      const kept =
+        read && stored.preset !== PRESET ? withPresetSteps(read) : read
       return kept && { steps: kept, ...(coverFrom && { coverFrom }) }
     },
     name: 'routine',

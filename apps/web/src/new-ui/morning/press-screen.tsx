@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 
 import { errorText } from '#/lib/error-text'
@@ -15,6 +15,12 @@ export function Failed({ text }: { text: string | undefined }) {
     </p>
   )
 }
+
+/**
+ * How long (ms) a new screen takes no press: its button stands where the
+ * one before it did, and a double press there is not one here.
+ */
+const SETTLES = 500
 
 /** A covering screen of one press: おはよう or おやすみ, recorded as now. */
 export function PressScreen({
@@ -49,8 +55,13 @@ export function PressScreen({
   // the records cannot be read again.
   const [recorded, setRecorded] = useState(false)
   const [error, setError] = useState('')
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), SETTLES)
+    return () => clearTimeout(timer)
+  }, [])
   const onPress = async () => {
-    if (busy || recorded) return
+    if (!settled || busy || recorded) return
     setBusy(true)
     setError('')
     try {
@@ -87,7 +98,7 @@ export function PressScreen({
       </div>
       <Failed text={error || outside} />
       <NewButton
-        disabled={busy || recorded}
+        disabled={!settled || busy || recorded}
         className="h-14 w-full shrink-0 text-n-lg"
         onClick={() => void onPress()}
       >

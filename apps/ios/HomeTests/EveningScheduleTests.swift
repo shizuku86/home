@@ -45,6 +45,8 @@ final class EveningScheduleTests: XCTestCase {
         // Registered now, it would begin at once.
         XCTAssertEqual(step(.lights, "2027-01-01T22:30"), .leave)
         XCTAssertEqual(step(.bed, "2027-01-02T01:00"), .leave)
+        // One for another clock would begin at the wrong time.
+        XCTAssertEqual(step(.lights, "2027-01-01T22:30", registered: .otherwise), .stop)
     }
 
     func testAnEveningDoneEarlyTakesTheHourBack() {

@@ -22,7 +22,9 @@ enum EveningSchedule {
         if let free, Int64(next.start.timeIntervalSince1970 * 1000) < free {
             return registered == .no ? .leave : .stop
         }
-        return registered == .asNow || next.inside ? .leave : .start
+        if registered == .asNow { return .leave }
+        if next.inside { return registered == .otherwise ? .stop : .leave }
+        return .start
     }
 
     /// The hours on this device's own clock.

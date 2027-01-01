@@ -10,7 +10,7 @@ final class EveningScheduleTests: XCTestCase {
 
     private func step(
         _ activity: EveningActivity, _ clock: String, free: String? = nil,
-        registered: Bool = false
+        registered: EveningSchedule.Registered = .no
     ) -> EveningSchedule.Step {
         EveningSchedule.step(
             activity, free: free.map(ms), registered: registered, now: at(clock))
@@ -40,7 +40,8 @@ final class EveningScheduleTests: XCTestCase {
 
     func testAreRegisteredOnceAndNotWithinOne() {
         XCTAssertEqual(step(.lights, "2027-01-01T12:00"), .start)
-        XCTAssertEqual(step(.lights, "2027-01-01T12:00", registered: true), .leave)
+        XCTAssertEqual(step(.lights, "2027-01-01T12:00", registered: .asNow), .leave)
+        XCTAssertEqual(step(.lights, "2027-01-01T12:00", registered: .otherwise), .start)
         // Registered now, it would begin at once.
         XCTAssertEqual(step(.lights, "2027-01-01T22:30"), .leave)
         XCTAssertEqual(step(.bed, "2027-01-02T01:00"), .leave)
@@ -48,10 +49,12 @@ final class EveningScheduleTests: XCTestCase {
 
     func testAnEveningDoneEarlyTakesTheHourBack() {
         let free = "2027-01-01T22:59"
-        XCTAssertEqual(step(.lights, "2027-01-01T20:00", free: free, registered: true), .stop)
-        XCTAssertEqual(step(.bed, "2027-01-01T20:00", free: free, registered: true), .leave)
+        XCTAssertEqual(step(.lights, "2027-01-01T20:00", free: free, registered: .asNow), .stop)
+        XCTAssertEqual(step(.bed, "2027-01-01T20:00", free: free, registered: .asNow), .leave)
         // Done within the hour: tomorrow's stays.
-        XCTAssertEqual(step(.lights, "2027-01-01T22:20", free: free, registered: true), .leave)
+        XCTAssertEqual(step(.lights, "2027-01-01T22:20", free: free, registered: .asNow), .leave)
+        // Abroad since: taken back all the same.
+        XCTAssertEqual(step(.lights, "2027-01-01T20:00", free: free, registered: .otherwise), .stop)
         // Registered again the next day.
         XCTAssertEqual(step(.lights, "2027-01-02T06:30"), .start)
     }

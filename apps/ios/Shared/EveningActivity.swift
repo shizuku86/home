@@ -3,6 +3,7 @@ import Foundation
 /// The evening's hours as iOS keeps them for the app (docs/evening.md 4):
 /// at each start it runs the Monitor extension, with the app closed or
 /// swiped away. Shared by the app, which registers them, and the extension.
+/// Its raw value names both what is registered and its Screen Time store.
 enum EveningActivity: String, CaseIterable {
     /// 22:00: the evening's routine.
     case lights = "evening.lights"

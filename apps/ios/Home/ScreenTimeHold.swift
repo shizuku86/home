@@ -17,6 +17,8 @@ final class ScreenTimeHold {
     /// Whether this run of the app put the shield up.
     private var shielding = false
     private var asking: Task<Void, Never>?
+    /// Called once the permission asked here is given.
+    var approved: () -> Void = {}
     /// Whether websites are shielded besides the apps.
     private let websites: Bool
 
@@ -63,6 +65,7 @@ final class ScreenTimeHold {
                 return
             }
             if wanted { shield() }
+            approved()
         }
     }
 

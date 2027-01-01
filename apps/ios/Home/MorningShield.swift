@@ -11,6 +11,14 @@ final class MorningShield {
     private let defaults = UserDefaults.standard
     private let key = "morning.follower"
 
+    init() {
+        // Refused until then, the evening's hours are registered at once.
+        hold.approved = { [weak self] in
+            guard let follower = self?.follower, follower.user != nil else { return }
+            EveningSchedule.update(free: follower.free)
+        }
+    }
+
     /// Kept across launches: a notification may wake the app alone.
     private var follower: MorningFollower {
         get {
@@ -30,13 +38,16 @@ final class MorningShield {
             next.signOut()
             follower = next
             hold.set(held: false)
+            EveningSchedule.stop()
             return
         }
         let held = next.read(state, now: Self.ms(now))
         follower = next
         hold.set(held: held)
+        EveningSchedule.release()
         // Asked when the mornings are begun, not first thing in one.
         if state.from != nil { hold.askPermission() }
+        EveningSchedule.update(free: state.free, now: now)
     }
 
     /// A press a notification passed on, with the app in the background.
@@ -45,6 +56,8 @@ final class MorningShield {
         let held = next.told(press, user: user, now: Self.ms(now))
         follower = next
         if let held { hold.set(held: held) }
+        // The night's shield, or the morning's, holds from here.
+        if press.asleep || held == true { EveningSchedule.release() }
     }
 
     /// An hour of the evening a notification told of, with the app in the

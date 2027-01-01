@@ -39,6 +39,12 @@ xcodebuild archive -project Home.xcodeproj -scheme Home \
 # those the archived app has (build 51 lacked Screen Time). So the app is
 # signed here to run locally, with its entitlements, by codesign itself
 # (no certificate); the export signs it again, for App Store Connect.
+# The extensions inside it first: the app's signature covers them.
+for extension in Monitor Shield; do
+  codesign --force --sign - --entitlements "$extension/$extension.entitlements" \
+    --timestamp=none \
+    "$work/Home.xcarchive/Products/Applications/"*.app/PlugIns/"$extension.appex"
+done
 codesign --force --sign - --entitlements Home/Home.entitlements \
   --timestamp=none "$work/Home.xcarchive/Products/Applications/"*.app
 
@@ -57,6 +63,13 @@ for entitlement in com.apple.developer.family-controls aps-environment \
   com.apple.developer.associated-domains; do
   printf '%s' "$entitlements" | grep -q "$entitlement" || {
     echo "The signed app lacks $entitlement" >&2
+    exit 1
+  }
+done
+for extension in Monitor Shield; do
+  codesign -d --entitlements - --xml "$app/PlugIns/$extension.appex" 2>/dev/null \
+    | grep -q com.apple.developer.family-controls || {
+    echo "The signed $extension extension lacks Screen Time" >&2
     exit 1
   }
 done

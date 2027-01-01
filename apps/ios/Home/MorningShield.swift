@@ -30,6 +30,7 @@ final class MorningShield {
             next.signOut()
             follower = next
             hold.set(held: false)
+            EveningSchedule.stop()
             return
         }
         let held = next.read(state, now: Self.ms(now))
@@ -37,6 +38,7 @@ final class MorningShield {
         hold.set(held: held)
         // Asked when the mornings are begun, not first thing in one.
         if state.from != nil { hold.askPermission() }
+        EveningSchedule.update(free: state.free, now: now)
     }
 
     /// A press a notification passed on, with the app in the background.

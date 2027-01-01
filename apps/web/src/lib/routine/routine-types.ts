@@ -35,6 +35,8 @@ export interface RoutinePlan {
    * until they are done; undefined: every day.
    */
   coverFrom?: string
+  /** Written only: `PRESET` (morning-preset.ts) when they were kept. */
+  preset?: number
 }
 
 /**

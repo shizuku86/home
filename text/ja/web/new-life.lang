@@ -20,6 +20,12 @@ sleep = おやすみ
 slept = {clock} におやすみと記録しています。
 fix = 直すときは睡眠のページで
 
+# 夜のルーティン（22時より早く始める。手順の名前は evening.lang にあります）
+evening = 夜のルーティン
+evening-count = {done} / {count}
+evening-begin = 夜のルーティンを始める
+evening-from = {hour}時から始められます。
+
 # 動画
 video-play = 動画を再生
 video-open = YouTube で開く

@@ -7,7 +7,7 @@ import { createSealedDayChecks } from '../day-checks/sealed-day-checks'
 import { createSealedSingleItem } from '../sealed-records/sealed-single-item'
 import { RoutineTampered } from './routine-errors'
 import { RecordRefused } from '#/lib/sealed-records/record-refused'
-import { morningPreset } from './morning-preset'
+import { PRESET, morningPreset, withPresetSteps } from './morning-preset'
 import { stepsOf } from './routine-steps'
 import { ROUTINE_DAY_KIND, ROUTINE_KIND } from './routine-types'
 import type { RoutinePlan, RoutineStep, RoutineStore } from './routine-types'
@@ -32,12 +32,14 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
     ...deps,
     kind: ROUTINE_KIND,
     valueOf: (stored): RoutinePlan | undefined => {
-      const kept = stepsOf(stored.steps)
+      const read = stepsOf(stored.steps)
       const coverFrom = dayOf(stored.coverFrom)
       // Steps from before the mornings covered the phone have no screens
       // laid out: today's preset takes their place.
-      if (kept && !coverFrom && !kept.some((step) => step.seconds))
+      if (read && !coverFrom && !read.some((step) => step.seconds))
         return { steps: morningPreset() }
+      const kept =
+        read && stored.preset !== PRESET ? withPresetSteps(read) : read
       return kept && { steps: kept, ...(coverFrom && { coverFrom }) }
     },
     name: 'routine',
@@ -74,7 +76,7 @@ export function createSealedRoutine(deps: SealedRoutineDeps) {
     if (!kept || !coverFrom)
       throw new RecordRefused(say('sealed-routine.record-refused'))
     const next: RoutinePlan = { steps: kept, coverFrom }
-    await item.put(next)
+    await item.put({ ...next, preset: PRESET })
     return next
   }
 

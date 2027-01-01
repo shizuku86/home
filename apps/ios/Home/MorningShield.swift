@@ -57,10 +57,11 @@ final class MorningShield {
     }
 
     /// The same, told by the device itself: for whoever is signed in here.
-    /// Whether it is shielded then (not signed out, nor without Screen
+    /// Whether it is shielded then, or need not be (not signed out, nor without Screen
     /// Time's permission).
     func coverEvening(until: Int64, now: Date) async -> Bool {
         guard let user = follower.user else { return false }
+        if follower.isFree(now: Self.ms(now)) { return true }
         applyEvening(until: until, user: user, now: now)
         return await hold.settled()
     }
